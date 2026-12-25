@@ -18,7 +18,7 @@ xcodebuild -quiet -project App/OpenAnalysisStudio.xcodeproj -scheme OpenAnalysis
   ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- build
 
-APP="$WORK/build/Build/Products/Release/OpenAnalysisStudio.app"
+APP="$WORK/build/Build/Products/Release/Open Analysis Studio.app"
 # Sign here rather than in Xcode, so the project needs no developer team.
 [ "$IDENTITY" = - ] || codesign --force --options runtime --timestamp \
   --entitlements App/OpenAnalysisStudio.entitlements --sign "$IDENTITY" "$APP"
