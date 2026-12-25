@@ -10,12 +10,21 @@ struct ModelResult: Identifiable, Sendable {
         let y: Double
     }
 
+    struct CountShare: Identifiable, Sendable {
+        let count: Int
+        let share: Double
+        let isObserved: Bool
+        var id: Int { count * 2 + (isObserved ? 1 : 0) }
+    }
+
     let id = UUID()
     let fit: FittedModel
-    /// Linear regression: fitted value against residual.
+    /// Linear and mixed models: fitted value against residual.
     private(set) var residuals: [Point] = []
-    /// Linear regression: normal quantile against standardised residual.
+    /// Linear and mixed models: normal quantile against standardised residual.
     private(set) var quantiles: [Point] = []
+    /// Count models: each count against the share of rows with it, observed and fitted.
+    private(set) var countShares: [CountShare] = []
     /// Binary models: false against true positive rate.
     private(set) var roc: [Point] = []
     /// Binary models: mean predicted against observed share, in ten equal groups.
@@ -39,7 +48,16 @@ struct ModelResult: Identifiable, Sendable {
             residuals = thinned(errors.indices.map { Point(id: $0, x: p[$0], y: errors[$0]) })
             quantiles = thinned(errors.sorted().enumerated().map { Point(id: $0, x: Double($0), y: $1 / sigma) })
                 .map { Point(id: $0.id, x: Distributions.normalQuantile(($0.x + 0.5) / Double(n)), y: $0.y) }
-        } else {
+        } else if fit.family.isCount {
+            // Counts beyond the usual range are left off the plot.
+            let sorted = y.sorted()
+            let largest = max(1, min(30, Int(sorted[Int(0.98 * Double(n - 1))])))
+            for (count, share) in fit.countShares(upTo: largest).enumerated() {
+                let observed = Double(y.count { $0 == Double(count) }) / Double(n)
+                countShares.append(CountShare(count: count, share: observed, isObserved: true))
+                countShares.append(CountShare(count: count, share: share, isObserved: false))
+            }
+        } else if fit.family.isBinary {
             let order = p.indices.sorted { p[$0] > p[$1] }
             let events = y.reduce(0, +), others = Double(n) - events
             var hits = 0.0, curve = [Point(id: 0, x: 0, y: 0)]
@@ -69,6 +87,13 @@ enum Format {
             return x.formatted(.number.notation(.scientific).precision(.fractionLength(3)))
         }
         return x.formatted(.number.precision(.fractionLength(size >= 1000 ? 1 : size >= 100 ? 2 : size >= 1 ? 3 : 4)))
+    }
+
+    /// A value from the data, such as a minimum, without decimals it does not have.
+    static func value(_ x: Double) -> String {
+        let size = abs(x)
+        if size != 0, size < 0.001 || size >= 1e7 { return number(x) }
+        return x.formatted(.number.precision(.fractionLength(0...(size >= 1000 ? 1 : size >= 1 ? 3 : 4))))
     }
 
     /// Test statistics.

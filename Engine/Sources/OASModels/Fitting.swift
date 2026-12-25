@@ -3,18 +3,25 @@ import OASCore
 import OASData
 
 extension FittedModel {
-    /// Estimates the model, or throws a `ModelError` written for the user.
+    /// Estimates the model, or throws a `ModelError` written for the user. `isCancelled` is asked
+    /// often, possibly from several threads; once it returns true this throws `CancellationError`.
     public init(_ spec: ModelSpecification, columns: [DataColumn],
                 backend: any LinearAlgebraBackend = LinearAlgebra.defaultBackend,
-                method: Optimizer.Method = .newtonRaphson) throws {
+                method: Optimizer.Method = .newtonRaphson,
+                isCancelled: @escaping @Sendable () -> Bool = { false }) throws {
         let design = try Design(spec, columns: columns)
         let n = Double(design.y.count)
 
-        // Least squares also serves the binary models as a check for collinearity.
+        // Least squares also serves the other models as a check for collinearity.
         let ols: LinearAlgebra.LeastSquaresSolution
         switch try LinearAlgebra.leastSquares(x: design.x, y: design.y, backend: backend) {
         case .solved(let solution): ols = solution
         case .collinear(let columns): throw ModelError.collinear(columns.map(design.label))
+        }
+
+        if let second = design.second,
+           case .collinear(let columns) = try LinearAlgebra.leastSquares(x: second.x, y: design.y, backend: backend) {
+            throw ModelError.collinear(columns.map { Design.label($0, second.terms) })
         }
 
         specification = spec
@@ -26,45 +33,100 @@ extension FittedModel {
                 VariableDiagnostics(id: $0.id, name: $0.name, test: try test($0), vif: vifs[$0.id])
             }
         }
-        let slopes = design.x.columns - 1
+        // The multinomial model has a set of coefficients for each category but the base.
+        let equations = spec.family == .multinomial ? design.categories.count - 1 : 1
+        let slopes = (design.x.columns - 1) * equations
 
-        if let link = BinaryLink(spec.family) {
-            func fit(_ x: Matrix) throws -> (OptimizationResult, BinaryLikelihood) {
-                let likelihood = BinaryLikelihood(x: x, y: design.y, link: link, backend: backend)
-                let result = Optimizer(method: method, backend: backend)
-                    .maximize(likelihood, from: [Double](repeating: 0, count: x.columns))
-                switch result.status {
-                case .converged: return (result, likelihood)
-                case .noFiniteMaximum: throw ModelError.separation(design.separatingLevels)
-                default:
-                    // Near-separation can also stop the search in other ways.
-                    let levels = design.separatingLevels
-                    throw levels.isEmpty ? ModelError.didNotConverge : ModelError.separation(levels)
-                }
-            }
-            let (result, likelihood) = try fit(design.x)
-            guard let covariance = try? result.covariance(backend: backend) else { throw ModelError.didNotConverge }
-            let share = design.y.reduce(0, +) / n
-            let index = likelihood.index(result.parameters)
+        if !spec.family.isLeastSquares {
+            let estimator = Estimator(family: spec.family, design: design,
+                                      groupName: columns.first { $0.id == spec.group }?.name ?? "", backend: backend, method: method,
+                                      isCancelled: isCancelled)
+            let result = try estimator.fit(design.x)
+            let null = slopes == 0 ? result : try estimator.fit(Matrix(columns: [design.x.column(0)]), isReduced: true)
+            let v = result.covariance, p = result.parameters
 
-            self.covariance = covariance
-            coefficients = Self.estimates(design, result.parameters, covariance, residualDF: nil)
+            parameters = p
+            covariance = v
+            coefficients = Self.estimates(design, spec.family, p, v, residualDF: nil)
+            extraParameters = estimator.extraParameters(result)
             logLikelihood = result.value
-            nullLogLikelihood = n * (share * log(share) + (1 - share) * log(1 - share))
-            parameterCount = design.x.columns
+            nullLogLikelihood = null.value
+            parameterCount = p.count
             iterations = result.iterations
-            fitted = index.map(link.probability)
             overallTest = slopes == 0 ? nil
-                : SignificanceTest(likelihoodRatio: 2 * (result.value - nullLogLikelihood), df: slopes)
-            self.diagnostics = try diagnostics { term in
-                let reduced = try fit(design.matrix(without: term)).0.value
-                return SignificanceTest(likelihoodRatio: 2 * (result.value - reduced), df: term.columns.count)
+                : SignificanceTest(likelihoodRatio: 2 * (result.value - null.value), df: slopes)
+            // Models whose rows are not computed in parallel have their tests done side by side.
+            let cost = spec.family.computesRowsInParallel ? 0 : design.x.rows * design.x.columns
+            let reduced = Parallel.map(design.terms.count, cost: cost) { k in
+                Swift.Result { try estimator.fit(design.matrix(without: design.terms[k]), isReduced: true).value }
             }
-            marginalEffects = Self.marginalEffects(design, link, result.parameters, covariance, index)
+            self.diagnostics = try diagnostics { term in
+                let value = try reduced[design.terms.firstIndex { $0.id == term.id }!].get()
+                return SignificanceTest(likelihoodRatio: 2 * (result.value - value),
+                                        df: term.columns.count * equations)
+            }
+            extraTest = try estimator.extraTest(result)
+            secondCoefficients = design.second.map { second in
+                (0..<second.x.columns).map { j in
+                    let k = design.x.columns + j
+                    return Self.estimate(id: k, term: second.terms.first { $0.columns.contains(j) }, column: j,
+                                         value: p[k], standardError: v[k, k].squareRoot(), residualDF: nil)
+                }
+            } ?? []
+            secondDiagnostics = try design.second?.terms.map { term in
+                let reduced = try estimator.fit(design.x, second: Design.matrix(design.second!.x, without: term), isReduced: true)
+                return VariableDiagnostics(id: term.id, name: term.name, test: SignificanceTest(
+                    likelihoodRatio: 2 * (result.value - reduced.value), df: term.columns.count), vif: nil)
+            } ?? []
+            let index = spec.family.isCount ? estimator.index(p) : []
+            let secondIndex: [Double] = if let z = design.second?.x {
+                (0..<z.rows).map { i in (0..<z.columns).reduce(0) { $0 + z[i, $1] * p[design.x.columns + $1] } }
+            } else if spec.family == .cmp { index.map { _ in p.last! } } else { [] }
+            countIndex = (index, secondIndex)
+            extraZeroShare = spec.family.isZeroInflated
+                ? secondIndex.reduce(0) { $0 + BinaryLink.logit.probability($1) } / n : nil
+            var effects: [GroupEffect] = []
+            if spec.family == .mixed {
+                (fitted, effects) = estimator.groupFit(p)
+                marginalEffects = []
+                categoryProbabilities = []
+                shareCorrect = nil
+            } else if spec.family.isZeroInflated {
+                fitted = zip(index, secondIndex).map { exp($0) * BinaryLink.logit.probability(-$1) }
+                marginalEffects = Self.inflatedMarginalEffects(design, p, v, (index, secondIndex))
+                categoryProbabilities = []
+                shareCorrect = nil
+            } else if let response = SingleResponse(spec.family) {
+                let index = estimator.index(p)
+                fitted = index.map(response.mean)
+                marginalEffects = Self.marginalEffects(design, response, p, v, index)
+                categoryProbabilities = []
+                shareCorrect = nil
+            } else if spec.family.isSurvival {
+                fitted = []
+                marginalEffects = []
+                categoryProbabilities = []
+                shareCorrect = nil
+            } else {
+                let response = CategoryResponse(spec.family, design)
+                let probabilities = response.probabilities(design.x, p)
+                fitted = []
+                marginalEffects = Self.marginalEffects(design, response, p, v)
+                categoryProbabilities = probabilities
+                shareCorrect = Double(design.y.indices.count { i in
+                    let observed = probabilities[Int(design.y[i])][i]
+                    return probabilities.allSatisfy { $0[i] <= observed }
+                }) / n
+            }
+            groupEffects = effects
+            survival = design.events.map { SurvivalCurves(design, spec.family, p, events: $0) }
             rSquared = nil
             adjustedRSquared = nil
-            residualStandardError = nil
-            areaUnderROC = Self.areaUnderROC(fitted, design.y)
+            residualStandardError = spec.family == .mixed ? extraParameters[1].value : nil
+            areaUnderROC = spec.family.isBinary ? Self.areaUnderROC(fitted, design.y) : nil
+            pearsonDispersion = spec.family == .poisson
+                ? zip(design.y, fitted).reduce(0) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) / $1.1 }
+                    / Double(design.y.count - design.x.columns) : nil
             return
         }
 
@@ -82,7 +144,19 @@ extension FittedModel {
         let inverse = ols.inverseCrossProduct
         covariance = Matrix(rows: inverse.rows, columns: inverse.columns,
                             columnMajor: inverse.storage.map { $0 * variance })
-        coefficients = Self.estimates(design, ols.coefficients, covariance, residualDF: df)
+        parameters = ols.coefficients
+        coefficients = Self.estimates(design, .linear, ols.coefficients, covariance, residualDF: df)
+        extraParameters = []
+        extraTest = nil
+        pearsonDispersion = nil
+        shareCorrect = nil
+        survival = nil
+        extraZeroShare = nil
+        secondCoefficients = []
+        secondDiagnostics = []
+        countIndex = ([], [])
+        groupEffects = []
+        categoryProbabilities = []
         logLikelihood = normalLogLikelihood(rss)
         nullLogLikelihood = normalLogLikelihood(total)
         parameterCount = design.x.columns + 1
@@ -107,63 +181,33 @@ extension FittedModel {
 
     // MARK: Parts
 
-    /// `residualDF` selects the t distribution; nil means normal.
-    private static func estimate(id: Int, term: Design.Term?, level: String?, value: Double,
-                                 standardError: Double, residualDF: Int?) -> Estimate {
+    /// `column` is the design matrix column; `residualDF` selects the t distribution, nil means normal.
+    static func estimate(id: Int, category: String? = nil, term: Design.Term?, column: Int, value: Double,
+                         standardError: Double, residualDF: Int?) -> Estimate {
         let statistic = value / standardError
         let margin = standardError * (residualDF.map {
             Distributions.studentTwoSidedQuantile(0.05, df: Double($0))
         } ?? Distributions.normalQuantile(0.975))
         return Estimate(
-            id: id, variable: term?.name ?? "Constant", level: level, reference: term?.reference,
-            value: value, standardError: standardError, statistic: statistic,
+            id: id, category: category, variable: term?.name ?? "Constant", isConstant: term == nil,
+            level: term.flatMap { $0.isNumeric ? nil : $0.levels[column - $0.columns.lowerBound] },
+            reference: term?.reference, value: value, standardError: standardError, statistic: statistic,
             pValue: residualDF.map { Distributions.studentTwoSidedP(statistic, df: Double($0)) }
                 ?? Distributions.normalTwoSidedP(statistic),
             lower: value - margin, upper: value + margin)
     }
 
-    private static func estimates(_ design: Design, _ b: [Double], _ v: Matrix, residualDF: Int?) -> [Estimate] {
-        b.indices.map { j in
-            let term = design.terms.first { $0.columns.contains(j) }
-            let level = term.flatMap { $0.isNumeric ? nil : $0.levels[j - $0.columns.lowerBound] }
-            return estimate(id: j, term: term, level: level, value: b[j],
-                            standardError: v[j, j].squareRoot(), residualDF: residualDF)
-        }
-    }
-
-    /// Average marginal effects with delta-method standard errors: the mean slope for a
-    /// numeric variable, and for a category the mean change in probability when every
-    /// row moves from the reference to that category.
-    private static func marginalEffects(_ design: Design, _ link: BinaryLink, _ b: [Double],
-                                        _ v: Matrix, _ index: [Double]) -> [Estimate] {
-        let n = index.count, x = design.x
-        return design.terms.flatMap { term in
-            term.columns.map { j in
-                var effect = 0.0
-                var jacobian = [Double](repeating: 0, count: b.count)
-                if term.isNumeric {
-                    for i in 0..<n {
-                        let density = link.density(index[i]), slope = link.densitySlope(index[i])
-                        effect += density * b[j]
-                        for k in b.indices { jacobian[k] += slope * x[i, k] * b[j] }
-                        jacobian[j] += density
-                    }
-                } else {
-                    for i in 0..<n {
-                        let base = index[i] - term.columns.reduce(0) { $0 + x[i, $1] * b[$1] }
-                        let moved = base + b[j]
-                        effect += link.probability(moved) - link.probability(base)
-                        let after = link.density(moved), before = link.density(base)
-                        for k in b.indices where !term.columns.contains(k) {
-                            jacobian[k] += (after - before) * x[i, k]
-                        }
-                        jacobian[j] += after
-                    }
-                }
-                let se = quadraticForm(jacobian.map { $0 / Double(n) }, v).squareRoot()
-                return estimate(id: j, term: term,
-                                level: term.isNumeric ? nil : term.levels[j - term.columns.lowerBound],
-                                value: effect / Double(n), standardError: se, residualDF: nil)
+    private static func estimates(_ design: Design, _ family: ModelFamily, _ b: [Double], _ v: Matrix,
+                                  residualDF: Int?) -> [Estimate] {
+        let p = design.x.columns
+        // Cut-points, or the baseline hazard in Cox, take the place of the constant.
+        let first = family.isOrdered || family == .cox ? 1 : 0
+        let equations: [String?] = family == .multinomial ? Array(design.categories.dropFirst()) : [nil]
+        return equations.enumerated().flatMap { e, category in
+            (first..<p).map { j in
+                let k = e * p + j - first
+                return estimate(id: k, category: category, term: design.terms.first { $0.columns.contains(j) },
+                                column: j, value: b[k], standardError: v[k, k].squareRoot(), residualDF: residualDF)
             }
         }
     }
@@ -209,21 +253,5 @@ extension FittedModel {
         }
         let events = y.reduce(0, +)
         return (rankSum - events * (events + 1) / 2) / (events * (Double(y.count) - events))
-    }
-}
-
-extension Design {
-    /// Categories in which the binary outcome never varies.
-    var separatingLevels: [String] {
-        terms.filter { !$0.isNumeric }.flatMap { term -> [String] in
-            var counts = [[Int]](repeating: [0, 0], count: term.levels.count + 1)
-            for i in y.indices {
-                let k = term.columns.first { x[i, $0] == 1 }.map { $0 - term.columns.lowerBound + 1 } ?? 0
-                counts[k][Int(y[i])] += 1
-            }
-            return counts.enumerated().filter { $0.element.contains(0) }.map {
-                "\(term.name) = \($0.offset == 0 ? term.reference! : term.levels[$0.offset - 1])"
-            }
-        }
     }
 }

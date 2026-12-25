@@ -1,3 +1,4 @@
+import OASCore
 import OASModels
 import SwiftUI
 
@@ -7,8 +8,13 @@ struct PredictionForm: View {
     @State private var changes: [Int: FittedModel.Value] = [:]
 
     var body: some View {
-        let inputs = fit.design.terms.map { Input($0, fit) }
-        let values = Dictionary(uniqueKeysWithValues: inputs.map { ($0.id, changes[$0.id] ?? $0.start) })
+        let inputs = fit.design.terms.map { Input($0, fit.design.x) }
+            + (fit.design.second.map { second in
+                second.terms.filter { term in !fit.design.terms.contains { $0.id == term.id } }.map { Input($0, second.x) }
+            } ?? [])
+        let exposure = fit.design.exposureName.flatMap { name in fit.specification.exposure.map { (id: $0, name: name) } }
+        let values = Dictionary(uniqueKeysWithValues: inputs.map { ($0.id, changes[$0.id] ?? $0.start) }
+            + (exposure.map { [($0.id, changes[$0.id] ?? .number(1))] } ?? []))
         HStack(alignment: .top, spacing: 18) {
             Card(title: "Values") {
                 Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 10) {
@@ -19,13 +25,21 @@ struct PredictionForm: View {
                                 get: { values[input.id]! }, set: { changes[input.id] = $0 }))
                         }
                     }
+                    if let exposure {
+                        GridRow {
+                            Text(exposure.name)
+                            NumberField(name: exposure.name, value: Binding(
+                                get: { if case .number(let x) = values[exposure.id]! { x } else { 1 } },
+                                set: { changes[exposure.id] = .number($0) }))
+                        }
+                    }
                 }
                 Text("Numeric variables start at their mean and categories at their reference.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Card(title: "Prediction") {
                 if let prediction = try? fit.predict(values) {
-                    PredictionSummary(prediction: prediction, isProbability: fit.family.isBinary)
+                    PredictionSummary(prediction: prediction, family: fit.family)
                 } else {
                     Text("Enter a number for every variable.").foregroundStyle(.secondary)
                 }
@@ -47,13 +61,13 @@ struct PredictionForm: View {
 
         var id: Int { term.id }
 
-        init(_ term: Design.Term, _ fit: FittedModel) {
+        init(_ term: Design.Term, _ matrix: Matrix) {
             self.term = term
             if let reference = term.reference {
                 start = .level(reference)
                 range = 0...0
             } else {
-                let x = fit.design.x.column(term.columns.lowerBound)
+                let x = matrix.column(term.columns.lowerBound)
                 let mean = x.reduce(0, +) / Double(x.count)
                 start = .number(Double(String(format: "%.4g", mean)) ?? mean)
                 range = x.min()!...x.max()!
@@ -73,10 +87,7 @@ struct ValueField: View {
     var body: some View {
         switch value {
         case .number(let x):
-            TextField(input.term.name, value: Binding(get: { x }, set: { value = .number($0) }),
-                      format: .number.grouping(.never).precision(.significantDigits(1...10)))
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 130)
+            NumberField(name: input.term.name, value: Binding(get: { x }, set: { value = .number($0) }))
         case .level(let level):
             Picker(input.term.name, selection: Binding(get: { level }, set: { value = .level($0) })) {
                 ForEach([input.term.reference!] + input.term.levels, id: \.self) { Text($0).tag($0) }
@@ -87,22 +98,60 @@ struct ValueField: View {
     }
 }
 
-struct PredictionSummary: View {
-    let prediction: Prediction
-    let isProbability: Bool
+struct NumberField: View {
+    let name: String
+    @Binding var value: Double
 
     var body: some View {
-        let format = isProbability ? Format.percent : Format.number
+        TextField(name, value: $value, format: .number.grouping(.never).precision(.significantDigits(1...10)))
+            .textFieldStyle(.roundedBorder)
+            .frame(width: 130)
+    }
+}
+
+struct PredictionSummary: View {
+    let prediction: Prediction
+    let family: ModelFamily
+
+    var body: some View {
+        let format = family.isBinary ? Format.percent : Format.number
         VStack(alignment: .leading, spacing: 8) {
-            Text(format(prediction.value))
-                .font(.system(size: 40, weight: .semibold, design: .rounded)).monospacedDigit()
-                .contentTransition(.numericText())
-            Text("95% confidence interval: \(format(prediction.lower)) to \(format(prediction.upper))")
+            if prediction.categories.isEmpty {
+                Text(format(prediction.value))
+                    .font(.system(size: 40, weight: .semibold, design: .rounded)).monospacedDigit()
+                    .contentTransition(.numericText())
+                if let meaning { Text(meaning).foregroundStyle(.secondary) }
+                Text("95% confidence interval: \(format(prediction.lower)) to \(format(prediction.upper))")
+            } else {
+                ForEach(prediction.categories) { c in
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack {
+                            Text(c.category)
+                            Spacer()
+                            Text(Format.percent(c.value)).fontWeight(.semibold).monospacedDigit()
+                        }
+                        ProgressView(value: min(1, max(0, c.value)))
+                        Text("95% confidence interval: \(Format.percent(max(0, c.lower))) to \(Format.percent(min(1, c.upper)))")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    .padding(.bottom, 4)
+                }
+            }
             if let one = prediction.observation {
                 Text("95% range for a single new observation: \(format(one.lowerBound)) to \(format(one.upperBound))")
                     .foregroundStyle(.secondary)
             }
         }
         .textSelection(.enabled)
+    }
+
+    private var meaning: LocalizedStringKey? {
+        switch family {
+        case _ where family.isCount: "Expected count"
+        case .mixed: "Expected value for an average group"
+        case _ where family.isAcceleratedTime: "Median duration"
+        case .cox: "Hazard ratio, compared with average numbers and reference categories"
+        default: nil
+        }
     }
 }

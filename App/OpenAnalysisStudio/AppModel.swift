@@ -2,11 +2,13 @@ import Foundation
 import OASData
 import OASModels
 import Observation
+import Synchronization
 
 @MainActor
 @Observable
 final class AppModel {
     var isChoosingFile = false
+    var isConfirmingRemoval = false
     var errorMessage: String?
     private(set) var isLoading = false
     private(set) var file: LoadedFile?
@@ -16,14 +18,24 @@ final class AppModel {
     private(set) var isFitting = false
     private(set) var fitError: String?
     private(set) var result: ModelResult?
+    /// Kept while one of its models is open in `result`.
+    private(set) var comparison: ComparisonResult?
+    /// How the comparison is sorted.
+    var criterion = ModelComparison.Criterion.aic
+    /// How far a comparison has come.
+    private(set) var progress: FittingProgress?
 
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var fitting: Task<Void, Never>?
+    @ObservationIgnored private var stopSignal = StopSignal()
 
     func open(_ url: URL) {
         load {
             let isScoped = url.startAccessingSecurityScopedResource()
             defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
+            if ["csv", "tsv", "txt"].contains(url.pathExtension.lowercased()) {
+                return LoadedFile(name: url.lastPathComponent, table: try TextTable.read(contentsOf: url))
+            }
             let workbook = try ExcelWorkbook(contentsOf: url)
             let sheet = workbook.sheets.first { !$0.isHidden } ?? workbook.sheets[0]
             return try LoadedFile(name: url.lastPathComponent, workbook: workbook, sheet: sheet)
@@ -31,8 +43,22 @@ final class AppModel {
     }
 
     func select(_ sheet: ExcelWorkbook.Sheet) {
-        guard let file, sheet != file.sheet else { return }
-        load { try LoadedFile(name: file.name, workbook: file.workbook, sheet: sheet) }
+        guard let file, let workbook = file.workbook, sheet != file.sheet else { return }
+        load { try LoadedFile(name: file.name, workbook: workbook, sheet: sheet) }
+    }
+
+    /// Asks first if a model would be lost with the data.
+    func askToRemoveData() {
+        if result != nil || comparison != nil || draft.outcome != nil { isConfirmingRemoval = true } else { removeData() }
+    }
+
+    /// Clears the app only. The file on disk is not touched.
+    func removeData() {
+        loading?.cancel()
+        isLoading = false
+        file = nil
+        forgetModel()
+        step = .data
     }
 
     func setKind(_ kind: ColumnKind, of variable: Variable.ID) {
@@ -43,30 +69,77 @@ final class AppModel {
     func fit() {
         guard let file, let specification = draft.specification(file.variables) else { return }
         let columns = file.variables.map(\.column)
-        isFitting = true
-        fitError = nil
-        fitting?.cancel()
+        let signal = startFitting()
         fitting = Task {
             let outcome = await Task.detached(priority: .userInitiated) {
-                Result { ModelResult(try FittedModel(specification, columns: columns)) }
+                Result { ModelResult(try FittedModel(specification, columns: columns, isCancelled: { signal.isSet })) }
             }.value
             guard !Task.isCancelled else { return }
             isFitting = false
             switch outcome {
             case .success(let fitted):
                 result = fitted
+                comparison = nil
                 step = .results
             case .failure(let error): fitError = error.localizedDescription
             }
         }
     }
 
-    private func forgetModel() {
+    /// Fits one model after another, because each already uses several processor cores.
+    func compare() {
+        guard let file, let specifications = draft.comparison(file.variables) else { return }
+        let columns = file.variables.map(\.column)
+        let signal = startFitting()
+        fitting = Task {
+            var entries: [ComparisonResult.Entry] = []
+            for (i, specification) in specifications.enumerated() {
+                progress = FittingProgress(family: specification.family, position: i + 1, count: specifications.count)
+                let outcome = await Task.detached(priority: .userInitiated) {
+                    Result { ModelResult(try FittedModel(specification, columns: columns, isCancelled: { signal.isSet })) }
+                }.value
+                guard !Task.isCancelled else { return }
+                entries.append(.init(family: specification.family, outcome: outcome.mapError { .init(message: $0.localizedDescription) }))
+            }
+            isFitting = false
+            progress = nil
+            let compared = ComparisonResult(outcomeName: columns.first { $0.id == specifications[0].outcome }!.name, entries: entries)
+            guard !compared.fits.isEmpty else {
+                fitError = compared.commonProblem ?? String(localized: "None of the models could be fitted.")
+                return
+            }
+            comparison = compared
+            criterion = .aic
+            result = nil
+            step = .results
+        }
+    }
+
+    /// Shows one model of the comparison, or the comparison again if nil.
+    func open(_ compared: ModelResult?) { result = compared }
+
+    /// Ends the calculation and leaves everything else as it was before it started.
+    func stopFitting() {
         fitting?.cancel()
+        stopSignal.set()
         isFitting = false
+        progress = nil
+    }
+
+    private func startFitting() -> StopSignal {
+        stopFitting()
+        stopSignal = StopSignal()
+        isFitting = true
+        fitError = nil
+        return stopSignal
+    }
+
+    private func forgetModel() {
+        stopFitting()
         fitError = nil
         draft = ModelDraft()
         result = nil
+        comparison = nil
     }
 
     /// Reads off the main thread. A newer request replaces an unfinished one, and a
@@ -90,10 +163,24 @@ final class AppModel {
     }
 }
 
+struct FittingProgress {
+    let family: ModelFamily
+    let position: Int
+    let count: Int
+}
+
+/// Tells a calculation on other threads to end.
+final class StopSignal: Sendable {
+    private let flag = Atomic(false)
+    var isSet: Bool { flag.load(ordering: .relaxed) }
+    func set() { flag.store(true, ordering: .relaxed) }
+}
+
 struct LoadedFile: Sendable {
     let name: String
-    let workbook: ExcelWorkbook
-    let sheet: ExcelWorkbook.Sheet
+    /// Nil for a text file, which holds a single table.
+    let workbook: ExcelWorkbook?
+    let sheet: ExcelWorkbook.Sheet?
     let rowCount: Int
     let missingCount: Int
     let warnings: [String]
@@ -101,7 +188,10 @@ struct LoadedFile: Sendable {
     var variables: [Variable]
 
     init(name: String, workbook: ExcelWorkbook, sheet: ExcelWorkbook.Sheet) throws {
-        let table = try DataTable(workbook: workbook, sheet: sheet)
+        self.init(name: name, table: try DataTable(workbook: workbook, sheet: sheet), workbook: workbook, sheet: sheet)
+    }
+
+    init(name: String, table: DataTable, workbook: ExcelWorkbook? = nil, sheet: ExcelWorkbook.Sheet? = nil) {
         self.name = name
         self.workbook = workbook
         self.sheet = sheet
@@ -128,11 +218,16 @@ struct Variable: Identifiable, Sendable {
     private(set) var column: DataColumn
     private(set) var bars: [Bar]
     private(set) var summary: String
+    /// Of the values as numbers and as categories, whichever type is chosen.
+    let statistics: NumericSummary?
+    let levelCounts: [Int]
 
     var id: Int { column.id }
 
     init(_ column: DataColumn) {
         self.column = column
+        statistics = column.numericSummary
+        levelCounts = column.levelCounts
         (bars, summary) = Self.describe(column)
     }
 
@@ -167,9 +262,7 @@ struct Variable: Identifiable, Sendable {
     }
 
     private static func levelBars(_ column: DataColumn) -> [Bar] {
-        var counts = [Int](repeating: 0, count: column.levels.count)
-        for case let index? in column.levelIndices { counts[index] += 1 }
-        return counts.enumerated().map { Bar(id: $0, label: column.levels[$0], count: $1) }
+        column.levelCounts.enumerated().map { Bar(id: $0, label: column.levels[$0], count: $1) }
     }
 
     private static func histogram(_ x: [Double], _ low: Double, _ high: Double) -> [Bar] {

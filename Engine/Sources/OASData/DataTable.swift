@@ -1,6 +1,6 @@
 import Foundation
 
-/// A worksheet understood as a table: the first non-empty row holds the names and
+/// A worksheet or text file understood as a table: the first non-empty row holds the names and
 /// every row below it is one observation.
 public struct DataTable: Sendable {
     public let name: String
@@ -21,7 +21,7 @@ public struct DataTable: Sendable {
         let rows = grid.rows.filter { !$0.allSatisfy(isBlank) }
         guard rows.count >= 2 else { throw ExcelError.emptySheet(name) }
         let header = rows[0], body = rows.dropFirst()
-        var warnings: [String] = []
+        var warnings = grid.notes
 
         let blankInside = {
             let filled = grid.rows.indices.filter { !grid.rows[$0].allSatisfy(isBlank) }

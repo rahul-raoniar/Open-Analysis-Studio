@@ -7,6 +7,8 @@ public struct OptimizationResult: Sendable {
         case iterationLimit
         case lineSearchFailed
         case invalidStart
+        /// `isCancelled` returned true.
+        case cancelled
     }
 
     public let status: Status
@@ -48,13 +50,17 @@ public struct Optimizer: Sendable {
     public var maxIterations: Int
     public var tolerance: Double
     public var backend: any LinearAlgebraBackend
+    /// Asked before every step, possibly from several threads, so that a slow fit can be stopped.
+    public var isCancelled: @Sendable () -> Bool
 
     public init(method: Method = .newtonRaphson, maxIterations: Int = 200, tolerance: Double = 1e-12,
-                backend: any LinearAlgebraBackend = LinearAlgebra.defaultBackend) {
+                backend: any LinearAlgebraBackend = LinearAlgebra.defaultBackend,
+                isCancelled: @escaping @Sendable () -> Bool = { false }) {
         self.method = method
         self.maxIterations = maxIterations
         self.tolerance = tolerance
         self.backend = backend
+        self.isCancelled = isCancelled
     }
 
     public func maximize(_ objective: some Objective, from start: [Double]) -> OptimizationResult {
@@ -92,6 +98,7 @@ public struct Optimizer: Sendable {
                 OptimizationResult(status: status, parameters: point.x, value: point.value,
                                    gradient: point.gradient, hessian: hessian, iterations: iteration)
             }
+            if isCancelled() { return finish(.cancelled) }
             guard let (step, exact) = ascentStep(hessian: hessian, gradient: point.gradient) else {
                 return finish(.lineSearchFailed)
             }
@@ -152,6 +159,7 @@ public struct Optimizer: Sendable {
         let slack = 1e-13 * (1 + abs(point.value))
         var t = 1.0
         for _ in 0..<60 {
+            if isCancelled() { return nil }
             let x = moved(point.x, by: t, along: step)
             let value = objective.value(at: x)
             if value.isFinite, value >= point.value + 1e-4 * t * slope - slack {
@@ -175,6 +183,7 @@ public struct Optimizer: Sendable {
         for i in 0..<n { b[i, i] = scales[i] * scales[i] }
 
         for iteration in 0..<maxIterations {
+            if isCancelled() { return iteration }
             let step = backend.multiply(b, transposeA: false, Matrix(vector: point.gradient), transposeB: false).storage
             let slope = dot(point.gradient, step)
             guard slope > 1e-8, slope.isFinite else { return iteration }
@@ -203,6 +212,7 @@ public struct Optimizer: Sendable {
         var low = 0.0, high = Double.infinity, t = 1.0
         var fallback: Point?
         for _ in 0..<60 {
+            if isCancelled() { return nil }
             let x = moved(point.x, by: t, along: step)
             let value = objective.value(at: x)
             if !value.isFinite || value < point.value + 1e-4 * t * slope {

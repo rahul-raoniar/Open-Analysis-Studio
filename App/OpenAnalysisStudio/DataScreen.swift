@@ -4,24 +4,19 @@ import SwiftUI
 struct DataScreen: View {
     @Bindable var model: AppModel
     @State private var isDropTarget = false
-    @State private var showsVariables = true
 
     var body: some View {
         ZStack {
             if let file = model.file {
                 VStack(spacing: 0) {
-                    SummaryHeader(file: file)
+                    SummaryHeader(file: file, change: { model.isChoosingFile = true }, remove: model.askToRemoveData)
                     DataGrid(rows: file.rows, variables: file.variables)
-                }
-                .inspector(isPresented: $showsVariables) {
-                    VariableList(variables: file.variables, setKind: model.setKind)
-                        .inspectorColumnWidth(min: 300, ideal: 340, max: 460)
                 }
             } else {
                 DropZone(isTargeted: isDropTarget) { model.isChoosingFile = true }
             }
             if model.isLoading {
-                ProgressView("Reading the Excel file…")
+                ProgressView("Reading the file…")
                     .padding(24)
                     .background(.regularMaterial, in: .rect(cornerRadius: 16))
             }
@@ -42,20 +37,12 @@ struct DataScreen: View {
         } isTargeted: { isDropTarget = $0 }
         .navigationTitle(model.file?.name ?? String(localized: "Data"))
         .toolbar {
-            if let file = model.file, file.workbook.sheets.count > 1 {
+            if let file = model.file, let sheet = file.sheet, let sheets = file.workbook?.sheets, sheets.count > 1 {
                 ToolbarItem {
-                    Picker("Worksheet", selection: Binding(get: { file.sheet }, set: model.select)) {
-                        ForEach(file.workbook.sheets, id: \.self) { Text($0.name).tag($0) }
+                    Picker("Worksheet", selection: Binding(get: { sheet }, set: model.select)) {
+                        ForEach(sheets, id: \.self) { Text($0.name).tag($0) }
                     }
                     .pickerStyle(.menu)
-                }
-            }
-            ToolbarItem {
-                Button("Open Excel File", systemImage: "folder") { model.isChoosingFile = true }
-            }
-            if model.file != nil {
-                ToolbarItem {
-                    Button("Variables", systemImage: "sidebar.trailing") { showsVariables.toggle() }
                 }
             }
         }
@@ -73,7 +60,7 @@ struct DropZone: View {
                 .foregroundStyle(.tint)
                 .symbolEffect(.bounce, value: isTargeted)
             VStack(spacing: 6) {
-                Text("Drop an Excel file here").font(.title.weight(.semibold))
+                Text("Drop an Excel or CSV file here").font(.title.weight(.semibold))
                 Text("Names in the first row, one observation per row. No other formatting needed.")
                     .foregroundStyle(.secondary)
             }
@@ -100,6 +87,8 @@ struct DropZone: View {
 
 struct SummaryHeader: View {
     let file: LoadedFile
+    let change: () -> Void
+    let remove: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -108,6 +97,14 @@ struct SummaryHeader: View {
                 Statistic(value: file.variables.count, label: "Variables")
                 Statistic(value: file.missingCount, label: "Missing cells")
                 Spacer()
+                HStack(spacing: 8) {
+                    Button("Change File…", systemImage: "folder", action: change)
+                        .help("Open another data file in place of this one")
+                    Button("Remove", systemImage: "trash", action: remove)
+                        .help("Clear the data from the app. The file on your Mac is not changed.")
+                }
+                .controlSize(.large)
+                .fixedSize()
             }
             ForEach(file.warnings, id: \.self) { warning in
                 Label {

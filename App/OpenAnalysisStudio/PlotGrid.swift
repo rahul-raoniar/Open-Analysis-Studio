@@ -18,6 +18,21 @@ struct PlotGrid: View {
                               x: "Mean predicted probability", y: "Observed share")
                     PlotNote("Rows in ten equal groups by predicted probability. Points near the dashed line mean good calibration.")
                 }
+            } else if result.fit.family.isCount {
+                Card(title: "Observed and fitted counts") {
+                    CountPlot(shares: result.countShares)
+                    PlotNote("The share of rows with each count. Bars of similar height mean the model fits. A Poisson model often predicts too few zeros and too few large counts.")
+                }
+            } else if result.fit.family.isCategorical {
+                EffectPlot(fit: result.fit)
+            } else if let curves = result.fit.survival {
+                Card(title: "Share still ongoing") {
+                    let isCox = result.fit.family == .cox
+                    SurvivalPlot(curves: curves, fittedInSteps: isCox)
+                    PlotNote(isCox
+                             ? "Observed is the Kaplan–Meier estimate. Fitted is the model, averaged over the rows. Cox takes its shape over time from the data, so the lines are close even when the model is poor."
+                             : "Observed is the Kaplan–Meier estimate. Fitted is the model, averaged over the rows. Close lines mean this model's shape over time suits the data.")
+                }
             } else {
                 Card(title: "Residuals and fitted values") {
                     ScatterPlot(points: result.residuals, line: .zero, x: "Fitted value", y: "Residual")
@@ -30,6 +45,7 @@ struct PlotGrid: View {
                 }
             }
         }
+        if !result.fit.groupEffects.isEmpty { GroupEffectPlot(effects: result.fit.groupEffects) }
         if result.isThinned {
             Text("Showing \(result.residuals.count) of \(result.fit.observations) points.")
                 .font(.caption).foregroundStyle(.secondary)
@@ -99,5 +115,138 @@ struct ScatterPlot: View {
         .chartXAxisLabel(x, alignment: .center)
         .chartYAxisLabel(y)
         .frame(height: 280)
+    }
+}
+
+struct CountPlot: View {
+    let shares: [ModelResult.CountShare]
+
+    var body: some View {
+        Chart(shares) { item in
+            let series = item.isObserved ? String(localized: "Observed") : String(localized: "Fitted")
+            BarMark(x: .value("Count", "\(item.count)"), y: .value("Share of rows", item.share))
+                .foregroundStyle(by: .value("Series", series))
+                .position(by: .value("Series", series))
+        }
+        .chartForegroundStyleScale(range: [Color.secondary.opacity(0.5), Color.accentColor])
+        .chartXAxisLabel("Count", alignment: .center)
+        .chartYAxisLabel("Share of rows")
+        .frame(height: 300)
+    }
+}
+
+struct SurvivalPlot: View {
+    let curves: SurvivalCurves
+    let fittedInSteps: Bool
+
+    private struct Point: Identifiable {
+        let id: Int
+        let time: Double
+        let share: Double
+    }
+
+    private func points(_ curve: [SurvivalCurves.Point]) -> [Point] {
+        [Point(id: 0, time: 0, share: 1)] + curve.enumerated().map { Point(id: $0 + 1, time: $1.time, share: $1.share) }
+    }
+
+    var body: some View {
+        let observed = String(localized: "Observed"), fitted = String(localized: "Fitted")
+        Chart {
+            ForEach(points(curves.observed)) { p in
+                LineMark(x: .value("Time", p.time), y: .value("Share", p.share), series: .value("Series", observed))
+                    .interpolationMethod(.stepEnd)
+                    .foregroundStyle(by: .value("Series", observed))
+            }
+            ForEach(points(curves.fitted)) { p in
+                LineMark(x: .value("Time", p.time), y: .value("Share", p.share), series: .value("Series", fitted))
+                    .interpolationMethod(fittedInSteps ? .stepEnd : .linear)
+                    .foregroundStyle(by: .value("Series", fitted))
+            }
+        }
+        .chartForegroundStyleScale([observed: Color.secondary, fitted: Color.accentColor])
+        .chartYScale(domain: 0...1)
+        .chartXAxisLabel("Duration", alignment: .center)
+        .chartYAxisLabel("Share still ongoing")
+        .frame(height: 320)
+    }
+}
+
+/// How the probability of each outcome category changes along one numeric variable.
+struct EffectPlot: View {
+    let fit: FittedModel
+    @State private var chosen: Int?
+
+    private struct Point: Identifiable {
+        let id: Int
+        let x: Double
+        let category: String
+        let probability: Double
+    }
+
+    var body: some View {
+        let inputs = fit.design.terms.map { PredictionForm.Input($0, fit.design.x) }
+        let numeric = inputs.filter(\.term.isNumeric)
+        Card(title: "Predicted probabilities") {
+            if let input = numeric.first(where: { $0.id == chosen }) ?? numeric.first {
+                if numeric.count > 1 {
+                    Picker("Along", selection: Binding(get: { input.id }, set: { chosen = $0 })) {
+                        ForEach(numeric) { Text($0.term.name).tag($0.id) }
+                    }
+                    .fixedSize()
+                }
+                Chart(points(input, inputs)) { p in
+                    LineMark(x: .value(input.term.name, p.x), y: .value("Probability", p.probability))
+                        .foregroundStyle(by: .value("Outcome", p.category))
+                }
+                .chartForegroundStyleScale(domain: fit.design.categories)
+                .chartXScale(domain: input.range)
+                .chartYScale(domain: 0...1)
+                .chartXAxisLabel(LocalizedStringKey(input.term.name), alignment: .center)
+                .chartYAxisLabel("Probability")
+                .frame(height: 320)
+                PlotNote("Over the range in your data, with other numeric variables at their mean and categories at their reference.")
+            } else {
+                Text("This plot needs a numeric explanatory variable.").foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func points(_ input: PredictionForm.Input, _ inputs: [PredictionForm.Input]) -> [Point] {
+        var values = Dictionary(uniqueKeysWithValues: inputs.map { ($0.id, $0.start) })
+        let steps = 60, categories = fit.design.categories.count
+        return (0...steps).flatMap { i -> [Point] in
+            let x = input.range.lowerBound + (input.range.upperBound - input.range.lowerBound) * Double(i) / Double(steps)
+            values[input.id] = .number(x)
+            let result = (try? fit.predict(values).categories) ?? []
+            return result.enumerated().map {
+                Point(id: i * categories + $0, x: x, category: $1.category, probability: $1.value)
+            }
+        }
+    }
+}
+
+/// The estimated group effects from lowest to highest.
+struct GroupEffectPlot: View {
+    let effects: [GroupEffect]
+    private static let maximum = 60
+
+    var body: some View {
+        // With many groups, the lowest and highest are the ones worth seeing.
+        let sorted = effects.sorted { $0.value < $1.value }
+        let half = Self.maximum / 2
+        let shown = sorted.count > Self.maximum ? Array(sorted.prefix(half) + sorted.suffix(half)) : sorted
+        Card(title: "Group effects") {
+            Chart(shown) { effect in
+                BarMark(x: .value("Group", effect.name), y: .value("Effect", effect.value))
+                    .foregroundStyle(.tint)
+            }
+            .chartXScale(domain: shown.map(\.name))
+            .chartXAxis { AxisMarks { _ in AxisValueLabel(orientation: .vertical) } }
+            .chartYAxisLabel("Difference from the average group")
+            .frame(height: 260)
+            PlotNote(sorted.count > Self.maximum
+                     ? "The \(half) lowest and \(half) highest of \(sorted.count) groups. Estimates for small groups are pulled towards zero."
+                     : "How far each group lies from the average, given its explanatory variables. Estimates for small groups are pulled towards zero.")
+        }
     }
 }

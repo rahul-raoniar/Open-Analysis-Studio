@@ -2,24 +2,42 @@ import Charts
 import OASData
 import SwiftUI
 
-struct VariableList: View {
-    let variables: [Variable]
-    let setKind: @MainActor (ColumnKind, Variable.ID) -> Void
+struct DataTypesScreen: View {
+    let model: AppModel
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Variables").font(.headline)
-                    Text("Check each type. Change any that are wrong.")
-                        .font(.callout).foregroundStyle(.secondary)
+        if let file = model.file {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Check how each variable was read. Change any type that is wrong.")
+                        .foregroundStyle(.secondary)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 300, maximum: 460), spacing: 14, alignment: .top)],
+                              alignment: .leading, spacing: 14) {
+                        ForEach(file.variables) { variable in
+                            VariableCard(variable: variable) { model.setKind($0, of: variable.id) }
+                        }
+                    }
                 }
-                .padding(.bottom, 2)
-                ForEach(variables) { variable in
-                    VariableCard(variable: variable) { setKind($0, variable.id) }
-                }
+                .padding(24)
             }
-            .padding(14)
+            .navigationTitle("Data Types")
+        } else {
+            NoData(model: model).navigationTitle("Data Types")
+        }
+    }
+}
+
+/// Shown on every screen that needs data until a file is loaded.
+struct NoData: View {
+    let model: AppModel
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("No data yet", systemImage: "tablecells")
+        } description: {
+            Text("Load an Excel or CSV file first.")
+        } actions: {
+            Button("Go to Data") { model.step = .data }
         }
     }
 }

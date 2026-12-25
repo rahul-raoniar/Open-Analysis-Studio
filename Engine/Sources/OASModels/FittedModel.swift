@@ -4,7 +4,10 @@ import OASData
 
 public struct Estimate: Sendable, Identifiable {
     public let id: Int
+    /// The outcome category this belongs to, in models with several.
+    public let category: String?
     public let variable: String
+    public let isConstant: Bool
     /// Set for a category's coefficient, with the category it is compared to.
     public let level: String?
     public let reference: String?
@@ -26,6 +29,16 @@ public struct SignificanceTest: Sendable {
     /// Denominator degrees of freedom of an F test.
     public let residualDF: Int?
     public let pValue: Double
+
+    /// For a variance that cannot be negative, tested against zero. Half of the chi-squared
+    /// probability applies because zero is on the boundary (Self & Liang, 1987).
+    init(boundaryLikelihoodRatio statistic: Double) {
+        kind = .likelihoodRatio
+        self.statistic = max(0, statistic)
+        df = 1
+        residualDF = nil
+        pValue = statistic > 0 ? Distributions.chiSquaredUpperP(statistic, df: 1) / 2 : 1
+    }
 
     init(f: Double, df: Int, residualDF: Int) {
         kind = .f
@@ -57,13 +70,80 @@ public struct VariableDiagnostics: Sendable, Identifiable {
 }
 
 public struct Prediction: Sendable {
-    /// The expected outcome, or the event probability.
+    /// The expected outcome or count, or the event probability. For accelerated time models it is the median
+    /// duration. For Cox it is the hazard relative to a row with average numbers and
+    /// reference categories.
     public let value: Double
     /// 95% confidence limits for `value`.
     public let lower: Double
     public let upper: Double
     /// 95% limits for one new observation; linear regression only.
     public let observation: ClosedRange<Double>?
+    /// One probability per outcome category, for models with several.
+    public var categories: [CategoryProbability] = []
+
+    public struct CategoryProbability: Sendable, Identifiable {
+        public let category: String
+        public let value: Double
+        /// 95% confidence limits by the delta method. They can pass 0 or 1 slightly.
+        public let lower: Double
+        public let upper: Double
+        public var id: String { category }
+    }
+}
+
+/// An estimated quantity other than a coefficient, such as the overdispersion.
+public struct ExtraParameter: Sendable, Identifiable {
+    public enum Kind: Hashable, Sendable {
+        /// The boundary between two neighbouring categories of an ordered outcome.
+        case cutpoint(below: String, above: String)
+        /// α in Var(y) = μ + αμ².
+        case overdispersion
+        /// ν of the Conway–Maxwell–Poisson distribution: 1 is Poisson, and above 1 the
+        /// counts vary less than that.
+        case cmpDispersion
+        /// p in the Weibull hazard, which rises with time if p > 1 and falls if p < 1.
+        case weibullShape
+        /// σ in the log-normal and log-logistic models. The hazard of the log-logistic rises and
+        /// then falls if σ < 1.
+        case durationScale
+        /// Standard deviation of the group effects, and of the rows within a group.
+        case groupDeviation, residualDeviation
+    }
+    public let kind: Kind
+    public let value: Double
+    public let standardError: Double
+    /// 95% confidence limits. Those of positive quantities are set on the log scale.
+    public let lower: Double
+    public let upper: Double
+
+    public var id: Kind { kind }
+
+    init(_ kind: Kind, value: Double, standardError: Double) {
+        let margin = Distributions.normalQuantile(0.975) * standardError
+        self.kind = kind
+        self.value = value
+        self.standardError = standardError
+        lower = value - margin
+        upper = value + margin
+    }
+
+    /// A positive quantity exp(log), given the standard error of its logarithm.
+    init(_ kind: Kind, log value: Double, standardError: Double) {
+        let margin = Distributions.normalQuantile(0.975) * standardError
+        self.kind = kind
+        self.value = exp(value)
+        self.standardError = exp(value) * standardError
+        lower = exp(value - margin)
+        upper = exp(value + margin)
+    }
+}
+
+public struct GroupEffect: Sendable, Identifiable {
+    public let name: String
+    public let rows: Int
+    public let value: Double
+    public var id: String { name }
 }
 
 public struct FittedModel: Sendable {
@@ -71,6 +151,14 @@ public struct FittedModel: Sendable {
     public let outcomeName: String
     public let design: Design
     public let coefficients: [Estimate]
+    /// Coefficients of the second part, for models that have one: on the logit of the chance
+    /// of an extra zero, or on log ν in the heterogeneous CMP model.
+    public let secondCoefficients: [Estimate]
+    public let extraParameters: [ExtraParameter]
+    /// Every estimated parameter: the coefficients, then any others on the scale used
+    /// for estimation (a logarithm for positive quantities).
+    let parameters: [Double]
+    /// Covariance of `parameters`.
     public let covariance: Matrix
 
     public let logLikelihood: Double
@@ -82,18 +170,42 @@ public struct FittedModel: Sendable {
     /// Tests all explanatory variables together; nil without any.
     public let overallTest: SignificanceTest?
     public let diagnostics: [VariableDiagnostics]
-    /// Average marginal effects on the event probability; binary models only.
+    /// The same for the variables of the second part.
+    public let secondDiagnostics: [VariableDiagnostics]
+    /// Compares the model with the simpler one it extends, such as negative binomial with Poisson.
+    public let extraTest: SignificanceTest?
+    /// Average marginal effects on the event probability or the expected count.
     public let marginalEffects: [Estimate]
 
-    /// Linear regression only.
+    /// Linear regression, except that the mixed-effects model also has a residual error.
     public let rSquared: Double?
     public let adjustedRSquared: Double?
     public let residualStandardError: Double?
     /// Binary models only.
     public let areaUnderROC: Double?
+    /// Poisson only: Pearson χ² per residual degree of freedom. Well above 1 means the
+    /// counts vary more than the model allows.
+    public let pearsonDispersion: Double?
 
-    /// Fitted values, or event probabilities, in the order of `design.rows`.
+    /// Share of rows whose most likely category is the one observed; models with several
+    /// outcome categories only.
+    public let shareCorrect: Double?
+    /// Zero-inflated models: the average fitted chance of an extra zero.
+    public let extraZeroShare: Double?
+    /// Fitted probability of each category, one array per category.
+    public let categoryProbabilities: [[Double]]
+
+    /// Mixed-effects model: how far each group lies from the average, shrunk towards zero
+    /// (best linear unbiased predictions).
+    public let groupEffects: [GroupEffect]
+    /// Survival models: the share still ongoing over time, as observed and as fitted.
+    public let survival: SurvivalCurves?
+
+    /// Fitted values (including the group effects), event probabilities or expected counts, in the order of `design.rows`.
+    /// Empty for models with several outcome categories and for survival models.
     public let fitted: [Double]
+    /// Count models: the main index of each row with its exposure, and that of the second part.
+    let countIndex: (first: [Double], second: [Double])
     public let iterations: Int
 
     public var family: ModelFamily { specification.family }
@@ -102,34 +214,136 @@ public struct FittedModel: Sendable {
     public var aic: Double { -2 * logLikelihood + 2 * Double(parameterCount) }
     public var bic: Double { -2 * logLikelihood + Double(parameterCount) * log(Double(observations)) }
     /// McFadden's pseudo R².
-    public var pseudoRSquared: Double? { family.isBinary ? 1 - logLikelihood / nullLogLikelihood : nil }
+    public var pseudoRSquared: Double? { family.isLeastSquares || family == .mixed || family.hasSecondPart ? nil : 1 - logLikelihood / nullLogLikelihood }
+
+    /// Mixed-effects model: the share of the unexplained variance that lies between groups.
+    public var intraclassCorrelation: Double? {
+        guard family == .mixed else { return nil }
+        let between = extraParameters[0].value, within = extraParameters[1].value
+        return between * between / (between * between + within * within)
+    }
+
+    /// Count models: the average fitted probability of each count from 0 to `largest`.
+    public func countShares(upTo largest: Int) -> [Double] {
+        guard family.isCount else { return [] }
+        let first = countIndex.first, second = countIndex.second, n = Double(first.count)
+        if family.isCMP {
+            // Solving for λ is the slow part, so it is done once per row.
+            var shares = [Double](repeating: 0, count: largest + 1)
+            let rows = Parallel.map(first.count, cost: CMPRows.cost) { i in
+                let row = CMPDistribution(mean: exp(first[i]), nu: exp(second[i]))
+                return (0...largest).map { count in row.map { exp($0.logProbability(Double(count))) } ?? 0 }
+            }
+            for row in rows { for count in 0...largest { shares[count] += row[count] / n } }
+            return shares
+        }
+        let extra = parameters.last ?? 0
+        return (0...largest).map { count in
+            // Each row's likelihood if its count had been this one.
+            let y = [Double(count)]
+            func single<Rows: RowEvaluator>(_ rows: Rows) -> Double {
+                Parallel.map(first.count, cost: Rows.cost) { exp(rows.value(row: 0, index: first[$0])) }.reduce(0, +) / n
+            }
+            func double(_ rows: some TwoPartEvaluator) -> Double {
+                zip(first, second).reduce(0) { $0 + exp(rows.value(row: 0, $1.0, $1.1)) } / n
+            }
+            return switch family {
+            case .negativeBinomial: single(NegativeBinomialRows(y).evaluator([extra])!)
+            case .negativeBinomialLindley: single(NegativeBinomialLindleyRows(y).evaluator([extra])!)
+            case .poissonLindley: single(PoissonLindleyRows(y))
+            case .zeroInflatedPoisson: double(ZeroInflatedRows(y: y, counts: PoissonRows(y)).evaluator(nil)!)
+            case .zeroInflatedNegativeBinomial: double(ZeroInflatedRows(y: y, counts: NegativeBinomialRows(y)).evaluator(extra)!)
+            default: single(PoissonRows(y))
+            }
+        }
+    }
 
     public enum Value: Equatable, Sendable {
         case number(Double)
         case level(String)
     }
 
-    /// Predicts the outcome for one combination of values, keyed by column id.
+    /// Predicts the outcome for one combination of values, keyed by column id. The
+    /// exposure is 1 unless its column is given a value.
     public func predict(_ values: [DataColumn.ID: Value]) throws -> Prediction {
-        var x = [Double](repeating: 0, count: design.x.columns)
-        x[0] = 1
-        for term in design.terms {
-            switch values[term.id] {
-            case .number(let v) where term.isNumeric && v.isFinite: x[term.columns.lowerBound] = v
-            case .level(let l) where l == term.reference: break
-            case .level(let l):
-                guard let k = term.levels.firstIndex(of: l) else { throw ModelError.unknownValue(term.name) }
-                x[term.columns.lowerBound + k] = 1
-            default: throw ModelError.unknownValue(term.name)
+        func row(_ terms: [Design.Term], _ columns: Int) throws -> [Double] {
+            var x = [Double](repeating: 0, count: columns)
+            x[0] = 1
+            for term in terms {
+                switch values[term.id] {
+                case .number(let v) where term.isNumeric && v.isFinite: x[term.columns.lowerBound] = v
+                case .level(let l) where l == term.reference: break
+                case .level(let l):
+                    guard let k = term.levels.firstIndex(of: l) else { throw ModelError.unknownValue(term.name) }
+                    x[term.columns.lowerBound + k] = 1
+                default: throw ModelError.unknownValue(term.name)
+                }
             }
+            return x
         }
-        let index = zip(x, coefficients).reduce(0) { $0 + $1.0 * $1.1.value }
+        let x = try row(design.terms, design.x.columns)
+        var offset = 0.0
+        if let id = specification.exposure, let value = values[id] {
+            guard case .number(let v) = value, v > 0, v.isFinite else {
+                throw ModelError.unknownValue(design.exposureName ?? "")
+            }
+            offset = log(v)
+        }
+        if family.isCategorical {
+            let response = CategoryResponse(family, design)
+            let margin = Distributions.normalQuantile(0.975)
+            let (p, jacobian) = response.probabilities(x, parameters)
+            var result = Prediction(value: .nan, lower: .nan, upper: .nan, observation: nil)
+            result.categories = design.categories.indices.map { c in
+                let se = quadraticForm(jacobian[c], covariance).squareRoot()
+                return .init(category: design.categories[c], value: p[c], lower: p[c] - margin * se, upper: p[c] + margin * se)
+            }
+            return result
+        }
+        if family.isSurvival {
+            let z = Distributions.normalQuantile(0.975)
+            var weights = x, middle: Double
+            if let distribution = DurationDistribution(family) {
+                // log median = x′b + median of W/p, and the last parameter is log p.
+                var shift = distribution.median
+                if distribution.hasShape {
+                    shift /= exp(parameters.last!)
+                    weights.append(-shift)
+                }
+                middle = zip(x, parameters).reduce(shift) { $0 + $1.0 * $1.1 }
+            } else {
+                for term in design.terms where term.isNumeric {
+                    let j = term.columns.lowerBound
+                    weights[j] -= design.x.column(j).reduce(0, +) / Double(observations)
+                }
+                weights.removeFirst()
+                middle = zip(weights, parameters).reduce(0) { $0 + $1.0 * $1.1 }
+            }
+            let margin = z * quadraticForm(weights, covariance).squareRoot()
+            return Prediction(value: exp(middle), lower: exp(middle - margin), upper: exp(middle + margin), observation: nil)
+        }
+        let index = zip(x, parameters).reduce(offset) { $0 + $1.0 * $1.1 }
+        if family.isZeroInflated, let second = design.second {
+            // The mean is (1−π)·exp(index), and its limits are set on the log scale.
+            let z = try row(second.terms, second.x.columns)
+            let other = zip(z, parameters.dropFirst(x.count)).reduce(0) { $0 + $1.0 * $1.1 }
+            let share = BinaryLink.logit.probability(other)
+            let log = index + BinaryLink.logit.logLikelihood(other, y: 0)
+            let margin = Distributions.normalQuantile(0.975)
+                * quadraticForm(x + z.map { -share * $0 }, covariance).squareRoot()
+            return Prediction(value: exp(log), lower: exp(log - margin), upper: exp(log + margin), observation: nil)
+        }
         let variance = quadraticForm(x, covariance)
-        if let link = BinaryLink(family) {
-            // Limits are set on the index and then transformed, so they stay within 0 and 1.
+        if let response = SingleResponse(family) {
+            // Limits are set on the index and then transformed, so they stay in range.
             let margin = Distributions.normalQuantile(0.975) * variance.squareRoot()
-            return Prediction(value: link.probability(index), lower: link.probability(index - margin),
-                              upper: link.probability(index + margin), observation: nil)
+            return Prediction(value: response.mean(index), lower: response.mean(index - margin),
+                              upper: response.mean(index + margin), observation: nil)
+        }
+        if family == .mixed {
+            // For an average group. The variance parameters do not affect this variance.
+            let margin = Distributions.normalQuantile(0.975) * variance.squareRoot()
+            return Prediction(value: index, lower: index - margin, upper: index + margin, observation: nil)
         }
         let t = Distributions.studentTwoSidedQuantile(0.05, df: Double(residualDF))
         let margin = t * variance.squareRoot()
@@ -140,6 +354,7 @@ public struct FittedModel: Sendable {
     }
 }
 
+/// x′Vx over the first `x.count` parameters.
 func quadraticForm(_ x: [Double], _ v: Matrix) -> Double {
     var sum = 0.0
     for j in x.indices { for i in x.indices { sum += x[i] * v[i, j] * x[j] } }

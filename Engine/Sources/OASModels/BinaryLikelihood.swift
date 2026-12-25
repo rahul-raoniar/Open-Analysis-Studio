@@ -1,15 +1,15 @@
 import Foundation
 import OASCore
 
-/// How the index x′b becomes a probability.
+/// The logistic or normal distribution, which turns the index x′b into a probability.
 enum BinaryLink: Sendable {
     case logit, probit
 
     init?(_ family: ModelFamily) {
         switch family {
-        case .linear: return nil
-        case .logit: self = .logit
-        case .probit: self = .probit
+        case .logit, .orderedLogit: self = .logit
+        case .probit, .orderedProbit: self = .probit
+        default: return nil
         }
     }
 

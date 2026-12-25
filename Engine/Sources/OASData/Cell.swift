@@ -58,7 +58,7 @@ public enum ExcelError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .notAnExcelFile:
-            "This is not an Excel .xlsx file."
+            "This is neither an Excel .xlsx file nor a .csv file."
         case .oldOrProtected:
             "This file is password-protected or in the old .xls format. Open it in Excel, remove any password, and save it as .xlsx."
         case .damaged(let detail):

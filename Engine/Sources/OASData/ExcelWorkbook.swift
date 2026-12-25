@@ -17,6 +17,8 @@ public struct ExcelWorkbook: Sendable {
         public internal(set) var hasMergedCells = false
         /// Formulas saved without a result, by software that cannot calculate them.
         public internal(set) var uncalculatedFormulas = 0
+        /// Other points about how the file was read.
+        public internal(set) var notes: [String] = []
     }
 
     /// Worksheets in tab order. Chart sheets are left out.

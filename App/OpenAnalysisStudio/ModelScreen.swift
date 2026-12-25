@@ -10,13 +10,17 @@ struct ModelScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     Card(title: "Model") {
-                        FamilyChooser(family: model.draft.family) { model.draft.setFamily($0, file.variables) }
+                        FamilyChooser(draft: $model.draft, variables: file.variables)
                     }
-                    Card(title: "Outcome") {
-                        OutcomeChooser(draft: $model.draft, variables: file.variables)
-                    }
-                    Card(title: "Explanatory variables") {
-                        PredictorChooser(draft: $model.draft, variables: file.variables)
+                    if !model.draft.families.isEmpty {
+                        Card(title: "Outcome") {
+                            OutcomeChooser(draft: $model.draft, variables: file.variables)
+                        }
+                        RoleCard(draft: $model.draft, variables: file.variables)
+                        Card(title: "Explanatory variables") {
+                            PredictorChooser(draft: $model.draft, variables: file.variables)
+                        }
+                        SecondPartCard(draft: $model.draft, variables: file.variables)
                     }
                 }
                 .frame(maxWidth: 760)
@@ -24,27 +28,40 @@ struct ModelScreen: View {
                 .frame(maxWidth: .infinity)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                FitBar(isReady: model.draft.specification(file.variables) != nil,
-                       hint: hint, error: model.fitError, isFitting: model.isFitting, fit: model.fit)
+                let count = model.draft.families.count
+                FitBar(title: count > 1 ? "Compare \(count) Models" : "Fit Model",
+                       isReady: model.draft.specification(file.variables) != nil,
+                       hint: model.draft.missingChoice(file.variables)
+                           ?? "Rows with a missing value in any chosen variable are left out.",
+                       error: model.fitError, isFitting: model.isFitting, progress: model.progress,
+                       fit: count > 1 ? model.compare : model.fit, stop: model.stopFitting)
             }
             .navigationTitle("Model")
         } else {
-            ContentUnavailableView {
-                Label("No data yet", systemImage: "tablecells")
-            } description: {
-                Text("Load an Excel file first.")
-            } actions: {
-                Button("Go to Data") { model.step = .data }
-            }
-            .navigationTitle("Model")
+            NoData(model: model).navigationTitle("Model")
         }
     }
+}
 
-    private var hint: LocalizedStringKey {
-        if model.draft.outcome == nil { return "Choose an outcome." }
-        if model.draft.family.isBinary, model.draft.event == nil { return "Choose which outcome value to predict." }
-        if model.draft.predictors.isEmpty { return "Choose at least one explanatory variable." }
-        return "Rows with a missing value in any chosen variable are left out."
+/// Variables that explain the extra zeros, the dispersion, or both in a comparison.
+struct SecondPartCard: View {
+    @Binding var draft: ModelDraft
+    let variables: [Variable]
+
+    var body: some View {
+        let zeros = draft.families.contains(where: \.isZeroInflated), dispersion = draft.families.contains(.heterogeneousCMP)
+        if zeros || dispersion {
+            Card(title: !dispersion ? "Variables for the extra zeros (optional)"
+                 : !zeros ? "Variables for the dispersion" : "Variables for the extra zeros and the dispersion") {
+                Text(!dispersion
+                     ? "These explain why some rows are zero for a separate reason, such as sites where crashes cannot happen or go unrecorded. With none chosen, that chance is the same in every row."
+                     : !zeros
+                     ? "These explain how much counts vary around their expected value. They can be the same variables as above."
+                     : "The zero-inflated models use these for the extra zeros, and heterogeneous CMP for the dispersion. They can be the same variables as above.")
+                    .font(.caption).foregroundStyle(.secondary)
+                PredictorChooser(draft: $draft, variables: variables, isSecond: true)
+            }
+        }
     }
 }
 
@@ -64,42 +81,140 @@ struct Card<Content: View>: View {
     }
 }
 
+/// Every group of models. Groups open and close, and once a model is selected only its own
+/// group can be used, because models of different outcomes cannot be compared.
 struct FamilyChooser: View {
-    let family: ModelFamily
-    let choose: (ModelFamily) -> Void
+    @Binding var draft: ModelDraft
+    let variables: [Variable]
+    @State private var open: Set<OutcomeType>
+
+    init(draft: Binding<ModelDraft>, variables: [Variable]) {
+        _draft = draft
+        self.variables = variables
+        _open = State(initialValue: draft.wrappedValue.type.map { [$0] } ?? [])
+    }
 
     var body: some View {
-        HStack(spacing: 12) {
-            ForEach(ModelFamily.allCases, id: \.self) { option in
-                Button { choose(option) } label: {
-                    FamilyTile(family: option, isSelected: option == family)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(option == family ? .isSelected : [])
+        Text(draft.type == nil
+             ? "Open a group, then select one model to fit or several to compare."
+             : "Select more models to compare them. To use another group, clear the selection first.")
+            .foregroundStyle(.secondary)
+        VStack(spacing: 0) {
+            ForEach(OutcomeType.allCases, id: \.self) { type in
+                let isLocked = draft.type != nil && draft.type != type
+                if type != OutcomeType.allCases.first { Divider() }
+                FamilyGroup(
+                    type: type, selected: draft.families.intersection(type.families), isOpen: open.contains(type) && !isLocked,
+                    toggleOpen: { withAnimation(.snappy) { open.formSymmetricDifference([type]) } },
+                    toggle: { family in
+                        draft.toggle(family, variables)
+                        open = [type]
+                    },
+                    selectAll: { draft.selectAll(type, variables) },
+                    clear: { draft.clearModels() })
+                    .disabled(isLocked)
+                    .opacity(isLocked ? 0.75 : 1)
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+struct FamilyGroup: View {
+    let type: OutcomeType
+    let selected: Set<ModelFamily>
+    let isOpen: Bool
+    let toggleOpen: () -> Void
+    let toggle: (ModelFamily) -> Void
+    let selectAll: () -> Void
+    let clear: () -> Void
+
+    /// While closed: the selected models, or else all of them.
+    private var names: String {
+        type.families.filter { selected.isEmpty || selected.contains($0) }
+            .map { String(localized: $0.title) }.formatted(.list(type: .and))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                Button(action: toggleOpen) {
+                    HStack(spacing: 10) {
+                        Image(systemName: isOpen ? "minus.circle.fill" : "plus.circle.fill")
+                            .font(.title3).foregroundStyle(type.color)
+                            .contentTransition(.symbolEffect(.replace))
+                        Text(type.title).font(.body.weight(.semibold)).fixedSize()
+                        if !isOpen { Text(names).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(isOpen ? Text("Open") : Text("Closed"))
+                if !selected.isEmpty {
+                    Text("\(selected.count) selected").font(.caption.weight(.medium)).foregroundStyle(type.color)
+                }
+                if isOpen, type.families.count > 1, selected.count < type.families.count {
+                    Button("Select all", action: selectAll).buttonStyle(.link)
+                }
+                if !selected.isEmpty { Button("Clear", action: clear).buttonStyle(.link) }
+            }
+            .frame(minHeight: 24)
+            if isOpen {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                    ForEach(type.families, id: \.self) { family in
+                        let isSelected = selected.contains(family)
+                        Button { toggle(family) } label: {
+                            FamilyTile(family: family, color: type.color, isSelected: isSelected)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(family.title))
+                        .accessibilityHint(Text(family.explanation))
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                        .frame(height: 100)
+                    }
+                }
+                .padding(.bottom, 4)
+            }
+        }
+        .padding(.vertical, 9)
+        .clipped()
+    }
+}
+
+/// The name of a model group with its colour.
+struct OutcomeTypeLabel: View {
+    let type: OutcomeType
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Circle().fill(type.color).frame(width: 9, height: 9).accessibilityHidden(true)
+            Text(type.title)
+        }
     }
 }
 
 struct FamilyTile: View {
     let family: ModelFamily
+    let color: Color
     let isSelected: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: family.symbol).font(.title2).foregroundStyle(.tint)
+            HStack {
+                Image(systemName: family.symbol).font(.title2).foregroundStyle(color)
+                Spacer()
+                if isSelected { Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(color) }
+            }
+            .frame(height: 22)  // icons differ in height, and the titles should line up
             Text(family.title).font(.body.weight(.semibold))
             Text(family.explanation).font(.caption).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(14)
+        .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(isSelected ? AnyShapeStyle(.tint.opacity(0.12)) : AnyShapeStyle(.background),
-                    in: .rect(cornerRadius: 14))
+        .background(color.opacity(isSelected ? 0.20 : 0.07), in: .rect(cornerRadius: 14))
         .overlay {
             RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.separator), lineWidth: isSelected ? 2 : 1)
+                .strokeBorder(color.opacity(isSelected ? 1 : 0.25), lineWidth: isSelected ? 2 : 1)
         }
         .contentShape(.rect)
     }
@@ -112,9 +227,7 @@ struct OutcomeChooser: View {
     var body: some View {
         let suitable = variables.filter { ModelDraft.canBeOutcome($0, for: draft.family) }
         if suitable.isEmpty {
-            Text(draft.family.isBinary
-                 ? "This sheet has no binary variable. If one should be binary, change its type on the Data screen."
-                 : "This sheet has no numeric variable. If one should be numeric, change its type on the Data screen.")
+            Text(noneSuitable)
                 .foregroundStyle(.secondary)
         } else {
             Picker("Variable", selection: Binding(
@@ -132,21 +245,163 @@ struct OutcomeChooser: View {
                 .pickerStyle(.segmented)
                 .fixedSize()
             }
+            if draft.family.isOrdered, let id = draft.outcome {
+                OrderChooser(levels: variables[id].column.levels, order: $draft.order)
+            }
+            if draft.family == .multinomial, let id = draft.outcome {
+                Picker("Compare other outcomes with", selection: Binding(
+                    get: { draft.baseOutcome(variables) }, set: { draft.chosenBase = $0 })) {
+                    ForEach(variables[id].column.levels, id: \.self) { Text($0).tag(Optional($0)) }
+                }
+                .fixedSize()
+            }
         }
+    }
+
+    private var noneSuitable: LocalizedStringKey {
+        if draft.family.isBinary {
+            "This sheet has no binary variable. If one should be binary, change its type on the Data Types screen."
+        } else if draft.family.isCategorical {
+            "This sheet has no categorical variable. If one should be categorical, such as a severity code, change its type on the Data Types screen."
+        } else {
+            "This sheet has no numeric variable. If one should be numeric, change its type on the Data Types screen."
+        }
+    }
+}
+
+/// The user builds the order by clicking. Nothing is assumed about it.
+struct OrderChooser: View {
+    let levels: [String]
+    @Binding var order: [String]
+
+    var body: some View {
+        let remaining = levels.filter { !order.contains($0) }
+        VStack(alignment: .leading, spacing: 10) {
+            Text(remaining.isEmpty ? "Order, from lowest to highest:" : "Click the categories from lowest to highest.")
+                .foregroundStyle(remaining.isEmpty ? .secondary : .primary)
+            if !order.isEmpty {
+                FlowRow {
+                    ForEach(order, id: \.self) { level in
+                        Text("\((order.firstIndex(of: level) ?? 0) + 1). \(level)")
+                            .padding(.horizontal, 12).padding(.vertical, 6)
+                            .background(.tint.opacity(0.15), in: .capsule)
+                    }
+                    Button("Start again") { order = [] }.buttonStyle(.link).padding(.vertical, 6)
+                }
+            }
+            if !remaining.isEmpty {
+                FlowRow {
+                    ForEach(remaining, id: \.self) { level in
+                        Button(level) { order.append(level) }.buttonBorderShape(.capsule).controlSize(.large)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Lays views out in lines, like words in a paragraph.
+struct FlowRow: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(subviews, width: proposal.width ?? .infinity).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (view, point) in zip(subviews, arrange(subviews, width: bounds.width).points) {
+            view.place(at: CGPoint(x: bounds.minX + point.x, y: bounds.minY + point.y), proposal: .unspecified)
+        }
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> (points: [CGPoint], size: CGSize) {
+        var points: [CGPoint] = [], x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0, widest: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > width {
+                x = 0
+                y += line + spacing
+                line = 0
+            }
+            points.append(CGPoint(x: x, y: y))
+            x += size.width + spacing
+            line = max(line, size.height)
+            widest = max(widest, x - spacing)
+        }
+        return (points, CGSize(width: widest, height: y + line))
+    }
+}
+
+/// The extra variable some models need: exposure, status or group.
+struct RoleCard: View {
+    @Binding var draft: ModelDraft
+    let variables: [Variable]
+
+    var body: some View {
+        if draft.family.isCount {
+            Card(title: "Exposure (optional)") {
+                RolePicker(none: "None", variables: candidates([.numeric]), selection: draft.exposure) { draft.setExposure($0) }
+                note("Such as segment length or traffic volume. The expected count is proportional to it, so results are rates.")
+            }
+        } else if draft.family.isSurvival {
+            Card(title: "Did each duration end?") {
+                RolePicker(none: "All durations ended", variables: candidates([.binary]), selection: draft.status) { draft.setStatus($0) }
+                if let id = draft.status {
+                    Picker("Ended when the value is", selection: $draft.event) {
+                        ForEach(variables[id].column.levels, id: \.self) { Text($0).tag(Optional($0)) }
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                }
+                note("Durations still running when recording stopped are censored. They count as lasting at least that long.")
+            }
+        } else if draft.family == .mixed {
+            Card(title: "Groups") {
+                RolePicker(none: "Choose…", variables: candidates([.numeric, .binary, .categorical]), selection: draft.group) { draft.setGroup($0) }
+                note("Such as the site or driver each row was measured at. Each group gets its own random intercept.")
+            }
+        }
+    }
+
+    private func candidates(_ kinds: [ColumnKind]) -> [Variable] {
+        variables.filter { kinds.contains($0.column.kind) && $0.id != draft.outcome }
+    }
+
+    private func note(_ text: LocalizedStringKey) -> some View {
+        Text(text).font(.caption).foregroundStyle(.secondary)
+    }
+}
+
+struct RolePicker: View {
+    let none: LocalizedStringKey
+    let variables: [Variable]
+    let selection: Variable.ID?
+    let choose: @MainActor (Variable?) -> Void
+
+    var body: some View {
+        Picker("Variable", selection: Binding(
+            get: { selection }, set: { id in choose(variables.first { $0.id == id }) })) {
+            Text(none).tag(Variable.ID?.none)
+            ForEach(variables) { Text($0.column.name).tag(Optional($0.id)) }
+        }
+        .fixedSize()
     }
 }
 
 struct PredictorChooser: View {
     @Binding var draft: ModelDraft
     let variables: [Variable]
+    /// Chooses the variables of the model's second part.
+    var isSecond = false
 
     var body: some View {
-        let suitable = variables.filter { ModelDraft.canBePredictor($0) && $0.id != draft.outcome }
+        let suitable = variables.filter(draft.isAvailable)
+        let chosen = isSecond ? draft.secondPredictors : draft.predictors
         VStack(spacing: 0) {
             ForEach(suitable) { variable in
                 PredictorRow(
-                    variable: variable, isSelected: draft.predictors.contains(variable.id),
-                    reference: draft.reference(of: variable), toggle: { draft.toggle(variable) },
+                    variable: variable, isSelected: chosen.contains(variable.id),
+                    reference: draft.reference(of: variable), toggle: { isSecond ? draft.toggleSecond(variable) : draft.toggle(variable) },
                     setReference: { draft.references[variable.id] = $0 })
                 if variable.id != suitable.last?.id { Divider() }
             }
@@ -193,11 +448,14 @@ struct PredictorRow: View {
 }
 
 struct FitBar: View {
+    let title: LocalizedStringKey
     let isReady: Bool
-    let hint: LocalizedStringKey
+    let hint: LocalizedStringResource
     let error: String?
     let isFitting: Bool
+    let progress: FittingProgress?
     let fit: () -> Void
+    let stop: () -> Void
 
     var body: some View {
         HStack(spacing: 14) {
@@ -206,16 +464,34 @@ struct FitBar: View {
                     .foregroundStyle(.primary, .orange)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
+                    // Without a least width the message is also measured one word per line, and
+                    // that height pushes the whole window's content out of place.
+                    .frame(minWidth: 360, alignment: .leading)
             } else {
                 Text(hint).foregroundStyle(.secondary)
             }
             Spacer()
-            if isFitting { ProgressView().controlSize(.small) }
-            Button("Fit Model", action: fit)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .keyboardShortcut(.return, modifiers: .command)
-                .disabled(!isReady || isFitting)
+            if isFitting {
+                if let progress {
+                    Text("Fitting \(Text(progress.family.title)), \(progress.position) of \(progress.count)…")
+                        .foregroundStyle(.secondary).lineLimit(1)
+                    // Fills as each model finishes: how long one model takes is not known in advance.
+                    ProgressView(value: Double(progress.position - 1), total: Double(progress.count))
+                        .frame(width: 160)
+                        .animation(.easeOut, value: progress.position)
+                        .accessibilityLabel("Models finished")
+                }
+                ProgressView().controlSize(.small)
+                Button("Stop", systemImage: "stop.fill", action: stop)
+                    .controlSize(.large)
+                    .keyboardShortcut(.cancelAction)
+            } else {
+                Button(title, action: fit)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(!isReady)
+            }
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 14)

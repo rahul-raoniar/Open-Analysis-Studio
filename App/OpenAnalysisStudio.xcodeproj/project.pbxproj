@@ -5,78 +5,173 @@
 	};
 	objectVersion = 77;
 	objects = {
-		0A5000000000000000000102 /* OASModels */ = {isa = PBXBuildFile; productRef = 0A5000000000000000000101; };
-		0A500000000000000000000D /* OASCore */ = {isa = PBXBuildFile; productRef = 0A500000000000000000000B; };
-		0A500000000000000000000E /* OASData */ = {isa = PBXBuildFile; productRef = 0A500000000000000000000C; };
+
+/* Begin PBXBuildFile section */
+		0A500000000000000000000D /* OASCore in Frameworks */ = {isa = PBXBuildFile; productRef = 0A500000000000000000000B /* OASCore */; };
+		0A500000000000000000000E /* OASData in Frameworks */ = {isa = PBXBuildFile; productRef = 0A500000000000000000000C /* OASData */; };
+		0A5000000000000000000102 /* OASModels in Frameworks */ = {isa = PBXBuildFile; productRef = 0A5000000000000000000101 /* OASModels */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
 		0A5000000000000000000004 /* OpenAnalysisStudio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OpenAnalysisStudio.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		0A5000000000000000000005 /* OpenAnalysisStudio */ = {isa = PBXFileSystemSynchronizedRootGroup; path = OpenAnalysisStudio; sourceTree = "<group>"; };
-		0A5000000000000000000002 = {isa = PBXGroup; children = (0A5000000000000000000005, 0A5000000000000000000003, ); sourceTree = "<group>"; };
-		0A5000000000000000000003 /* Products */ = {isa = PBXGroup; children = (0A5000000000000000000004, ); name = Products; sourceTree = "<group>"; };
-		0A5000000000000000000007 = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = ();
-			runOnlyForDeploymentPostprocessing = 0;
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		0A5000000000000000000005 /* OpenAnalysisStudio */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = OpenAnalysisStudio;
+			sourceTree = "<group>";
 		};
-		0A5000000000000000000009 = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = ();
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		0A5000000000000000000008 = {
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		0A5000000000000000000008 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
-			files = (0A500000000000000000000D, 0A5000000000000000000102, 0A500000000000000000000E, );
+			files = (
+				0A500000000000000000000D /* OASCore in Frameworks */,
+				0A5000000000000000000102 /* OASModels in Frameworks */,
+				0A500000000000000000000E /* OASData in Frameworks */,
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0A5000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				0A5000000000000000000005 /* OpenAnalysisStudio */,
+				0A5000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		0A5000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				0A5000000000000000000004 /* OpenAnalysisStudio.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
 		0A5000000000000000000006 /* OpenAnalysisStudio */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 0A5000000000000000000014;
-			buildPhases = (0A5000000000000000000007, 0A5000000000000000000008, 0A5000000000000000000009, );
-			buildRules = ();
-			dependencies = ();
-			fileSystemSynchronizedGroups = (0A5000000000000000000005, );
+			buildConfigurationList = 0A5000000000000000000014 /* Build configuration list for PBXNativeTarget "OpenAnalysisStudio" */;
+			buildPhases = (
+				0A5000000000000000000007 /* Sources */,
+				0A5000000000000000000008 /* Frameworks */,
+				0A5000000000000000000009 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				0A5000000000000000000005 /* OpenAnalysisStudio */,
+			);
 			name = OpenAnalysisStudio;
-			packageProductDependencies = (0A500000000000000000000B, 0A5000000000000000000101, 0A500000000000000000000C, );
+			packageProductDependencies = (
+				0A500000000000000000000B /* OASCore */,
+				0A5000000000000000000101 /* OASModels */,
+				0A500000000000000000000C /* OASData */,
+			);
 			productName = OpenAnalysisStudio;
-			productReference = 0A5000000000000000000004;
+			productReference = 0A5000000000000000000004 /* OpenAnalysisStudio.app */;
 			productType = "com.apple.product-type.application";
 		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
 		0A5000000000000000000001 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastUpgradeCheck = 2700;
+				LastUpgradeCheck = 2720;
 			};
-			buildConfigurationList = 0A5000000000000000000013;
+			buildConfigurationList = 0A5000000000000000000013 /* Build configuration list for PBXProject "OpenAnalysisStudio" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
-			knownRegions = (en, Base, );
+			knownRegions = (
+				en,
+				Base,
+			);
 			mainGroup = 0A5000000000000000000002;
-			packageReferences = (0A500000000000000000000A, );
+			packageReferences = (
+				0A500000000000000000000A /* XCLocalSwiftPackageReference "../Engine" */,
+			);
 			preferredProjectObjectVersion = 77;
-			productRefGroup = 0A5000000000000000000003;
+			productRefGroup = 0A5000000000000000000003 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
-			targets = (0A5000000000000000000006, );
+			targets = (
+				0A5000000000000000000006 /* OpenAnalysisStudio */,
+			);
 		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		0A5000000000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0A5000000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
 		0A500000000000000000000F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				SDKROOT = macosx;
-				SWIFT_VERSION = 6.0;
-				ENABLE_TESTABILITY = YES;
-				GCC_OPTIMIZATION_LEVEL = 0;
 				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
@@ -84,32 +179,60 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				SDKROOT = macosx;
-				SWIFT_VERSION = 6.0;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
 		};
 		0A5000000000000000000011 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
 				CODE_SIGN_ENTITLEMENTS = OpenAnalysisStudio.entitlements;
 				CODE_SIGN_IDENTITY = "-";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Open Analysis Studio";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.openanalysisstudio.OpenAnalysisStudio;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -119,39 +242,72 @@
 		0A5000000000000000000012 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
 				CODE_SIGN_ENTITLEMENTS = OpenAnalysisStudio.entitlements;
 				CODE_SIGN_IDENTITY = "-";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Open Analysis Studio";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.openanalysisstudio.OpenAnalysisStudio;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Release;
 		};
-		0A5000000000000000000013 = {
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0A5000000000000000000013 /* Build configuration list for PBXProject "OpenAnalysisStudio" */ = {
 			isa = XCConfigurationList;
-			buildConfigurations = (0A500000000000000000000F, 0A5000000000000000000010, );
+			buildConfigurations = (
+				0A500000000000000000000F /* Debug */,
+				0A5000000000000000000010 /* Release */,
+			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		0A5000000000000000000014 = {
+		0A5000000000000000000014 /* Build configuration list for PBXNativeTarget "OpenAnalysisStudio" */ = {
 			isa = XCConfigurationList;
-			buildConfigurations = (0A5000000000000000000011, 0A5000000000000000000012, );
+			buildConfigurations = (
+				0A5000000000000000000011 /* Debug */,
+				0A5000000000000000000012 /* Release */,
+			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		0A500000000000000000000A /* Engine */ = {isa = XCLocalSwiftPackageReference; relativePath = ../Engine; };
-		0A5000000000000000000101 /* OASModels */ = {isa = XCSwiftPackageProductDependency; productName = OASModels; };
-		0A500000000000000000000B /* OASCore */ = {isa = XCSwiftPackageProductDependency; productName = OASCore; };
-		0A500000000000000000000C /* OASData */ = {isa = XCSwiftPackageProductDependency; productName = OASData; };
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		0A500000000000000000000A /* XCLocalSwiftPackageReference "../Engine" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Engine;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		0A500000000000000000000B /* OASCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = OASCore;
+		};
+		0A500000000000000000000C /* OASData */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = OASData;
+		};
+		0A5000000000000000000101 /* OASModels */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = OASModels;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 0A5000000000000000000001 /* Project object */;
 }

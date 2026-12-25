@@ -2,11 +2,21 @@ import OASModels
 import SwiftUI
 
 struct ResultsScreen: View {
-    let model: AppModel
+    @Bindable var model: AppModel
 
     var body: some View {
         if let result = model.result {
             ResultView(result: result).id(result.id).navigationTitle("Results")
+                .toolbar {
+                    if model.comparison != nil {
+                        ToolbarItem(placement: .navigation) {
+                            Button("Back to Comparison", systemImage: "chevron.left") { model.open(nil) }
+                                .labelStyle(.titleAndIcon)
+                        }
+                    }
+                }
+        } else if let comparison = model.comparison {
+            ComparisonView(comparison: comparison, open: model.open, criterion: $model.criterion).navigationTitle("Results")
         } else {
             ContentUnavailableView {
                 Label("No results yet", systemImage: "chart.bar.xaxis")
@@ -40,7 +50,7 @@ struct ResultView: View {
 
     var body: some View {
         let fit = result.fit
-        let sections = ResultSection.allCases.filter { $0 != .effects || fit.family.isBinary }
+        let sections = ResultSection.allCases.filter { $0 != .effects || !fit.marginalEffects.isEmpty }
         let shown = sections.contains(section) ? section : .coefficients
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -73,13 +83,20 @@ struct ResultHeader: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(fit.family.title).font(.title.weight(.semibold))
             Group {
-                if let event = fit.specification.event {
+                if fit.family.isBinary, let event = fit.specification.event {
                     Text("Probability that \(fit.outcomeName) = \(event)")
                 } else {
                     Text("Outcome: \(fit.outcomeName)")
                 }
             }
             .font(.title3).foregroundStyle(.secondary)
+            if let exposure = fit.design.exposureName {
+                Label("Counts per unit of \(exposure).", systemImage: "info.circle").foregroundStyle(.secondary)
+            }
+            if let events = fit.design.events {
+                Label("\(events.count { $0 == 1 }) durations ended and \(events.count { $0 == 0 }) were censored.",
+                      systemImage: "info.circle").foregroundStyle(.secondary)
+            }
             if fit.design.droppedRows > 0 {
                 Label("\(fit.design.droppedRows) rows with missing values were left out.", systemImage: "info.circle")
                     .foregroundStyle(.secondary)
@@ -107,11 +124,26 @@ struct FitStatistics: View {
             items += [Item(id: "R²", value: Format.number(r)), Item(id: "Adjusted R²", value: Format.number(adjusted)),
                       Item(id: "Residual SE", value: Format.number(sigma))]
         }
-        if let r = fit.pseudoRSquared, let area = fit.areaUnderROC {
-            items += [Item(id: "McFadden R²", value: Format.number(r)),
-                      Item(id: "ROC area", value: Format.number(area))]
+        if let r = fit.pseudoRSquared { items.append(Item(id: "McFadden R²", value: Format.number(r))) }
+        if let area = fit.areaUnderROC { items.append(Item(id: "ROC area", value: Format.number(area))) }
+        if let share = fit.shareCorrect {
+            items.append(Item(id: "Correct", value: Format.percent(share),
+                              help: String(localized: "Rows whose most likely category is the one observed.")))
         }
-        let note = fit.family.isBinary ? "" : String(localized: "Counts the error variance as a parameter, as R does. Stata and statsmodels do not, so their AIC is 2 lower.")
+        if let ratio = fit.pearsonDispersion {
+            items.append(Item(id: "Pearson χ²/df", value: Format.number(ratio),
+                              help: String(localized: "Well above 1 means the counts vary more than Poisson allows. Try negative binomial.")))
+        }
+        if let share = fit.extraZeroShare {
+            items.append(Item(id: "Extra zeros", value: Format.percent(share),
+                              help: String(localized: "The average fitted chance that a row is zero for the separate reason.")))
+        }
+        if let share = fit.intraclassCorrelation {
+            items += [Item(id: "Groups", value: fit.groupEffects.count.formatted()),
+                      Item(id: "Intraclass corr.", value: Format.number(share),
+                           help: String(localized: "The share of the unexplained variance that lies between groups."))]
+        }
+        let note = !fit.family.isLeastSquares ? "" : String(localized: "Counts the error variance as a parameter, as R does. Stata and statsmodels do not, so their AIC is 2 lower.")
         items += [Item(id: "Log-likelihood", value: Format.number(fit.logLikelihood)),
                   Item(id: "AIC", value: Format.number(fit.aic), help: note),
                   Item(id: "BIC", value: Format.number(fit.bic), help: note)]
@@ -189,18 +221,118 @@ struct CoefficientTable: View {
     let fit: FittedModel
 
     var body: some View {
-        let hasOdds = fit.family == .logit
-        Card(title: "Coefficients") {
+        let ratio = fit.family.ratioName
+        ForEach(EstimateGroup.split(fit.coefficients)) { group in
+            Card(title: group.category.map { "\($0), compared with \(fit.design.categories[0])" } ?? "Coefficients") {
+                NumberTable(
+                    headers: ["Coefficient", "Std. error", fit.family.isLeastSquares ? "t" : "z", "p-value", "95% low", "95% high"]
+                        + (ratio.map { ["\($0)"] } ?? []),
+                    rows: group.estimates.map { e in
+                        .init(e, values: [Format.number(e.value), Format.number(e.standardError),
+                                          Format.statistic(e.statistic), Format.p(e.pValue),
+                                          Format.number(e.lower), Format.number(e.upper)]
+                              + (ratio == nil ? [] : [e.isConstant ? "" : Format.ratio(exp(e.value))]))
+                    })
+                Text("Rows with p below 0.05 are in heavier type.").font(.caption).foregroundStyle(.secondary)
+                if let note = fit.family.coefficientNote {
+                    Text(note).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+        if !fit.secondCoefficients.isEmpty { SecondPartTable(fit: fit) }
+        if !fit.extraParameters.isEmpty { ExtraParameterTable(fit: fit) }
+    }
+}
+
+/// Estimates that belong to the same outcome category; one group in most models.
+struct EstimateGroup: Identifiable {
+    let category: String?
+    let estimates: [Estimate]
+    var id: String { category ?? "" }
+
+    static func split(_ estimates: [Estimate]) -> [EstimateGroup] {
+        var order: [String?] = []
+        for e in estimates where !order.contains(e.category) { order.append(e.category) }
+        return order.map { c in EstimateGroup(category: c, estimates: estimates.filter { $0.category == c }) }
+    }
+}
+
+extension ModelFamily {
+    var coefficientNote: LocalizedStringResource? {
+        switch self {
+        case .linear, .logit, .probit, .poisson, .negativeBinomial: nil
+        case .poissonLindley: "The variance lies between mean + mean²/2 and mean + mean², and is not estimated. Compare the AIC with negative binomial, which estimates it."
+        case .negativeBinomialLindley: "Fitted by maximum likelihood with the mean of the Lindley part held at 1 (θ = √2), so these describe the expected count. Published studies usually use Bayesian estimation, so their results can differ."
+        case .zeroInflatedPoisson, .zeroInflatedNegativeBinomial: "These describe the expected count of rows that are not extra zeros."
+        case .cmp, .heterogeneousCMP: "These describe the expected count, so they compare directly with Poisson. Some software models λ instead, and its coefficients differ."
+        case .mixed: "Estimated by maximum likelihood, as Stata's mixed does by default. R's lme4 uses REML unless told otherwise."
+        case .orderedLogit, .orderedProbit: "A positive coefficient makes higher categories more likely."
+        case .multinomial: "Each table compares one outcome category with the base."
+        case .exponential, .weibull, .logNormal, .logLogistic: "Accelerated failure time form: a positive coefficient, or a time ratio above 1, means longer durations. For exponential and Weibull, Stata's streg shows this form with the time option."
+        case .cox: "A hazard ratio above 1 means durations end sooner. Tied durations use Efron's method, as in R. Stata uses Breslow's unless told otherwise."
+        }
+    }
+}
+
+/// Coefficients of the chance of an extra zero, or of the dispersion.
+struct SecondPartTable: View {
+    let fit: FittedModel
+
+    var body: some View {
+        Card(title: fit.family.isZeroInflated ? "Chance of an extra zero" : "Dispersion (log ν)") {
             NumberTable(
-                headers: ["Coefficient", "Std. error", fit.family.isBinary ? "z" : "t", "p-value", "95% low", "95% high"]
-                    + (hasOdds ? ["Odds ratio"] : []),
-                rows: fit.coefficients.map { e in
+                headers: ["Coefficient", "Std. error", "z", "p-value", "95% low", "95% high",
+                          fit.family.isZeroInflated ? "Odds ratio" : "Ratio of ν"],
+                rows: fit.secondCoefficients.map { e in
                     .init(e, values: [Format.number(e.value), Format.number(e.standardError),
                                       Format.statistic(e.statistic), Format.p(e.pValue),
-                                      Format.number(e.lower), Format.number(e.upper)]
-                          + (hasOdds ? [e.id == 0 ? "" : Format.ratio(exp(e.value))] : []))
+                                      Format.number(e.lower), Format.number(e.upper),
+                                      e.isConstant ? "" : Format.ratio(exp(e.value))])
                 })
-            Text("Rows with p below 0.05 are in heavier type.").font(.caption).foregroundStyle(.secondary)
+            Text(fit.family.isZeroInflated
+                 ? "A positive coefficient makes an extra zero more likely, which lowers the expected count."
+                 : "A positive coefficient means counts vary less around their expected value. Software that reports 1/ν, such as R's glmmTMB, shows the opposite signs.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}
+
+struct ExtraParameterTable: View {
+    let fit: FittedModel
+
+    var body: some View {
+        Card(title: fit.family.isOrdered ? "Cut-points" : "Other parameters") {
+            NumberTable(
+                headers: ["Estimate", "Std. error", "95% low", "95% high"],
+                rows: fit.extraParameters.enumerated().map { i, e in
+                    .init(id: i, name: e.kind.title, values: [e.value, e.standardError, e.lower, e.upper].map(Format.number))
+                })
+            if let note { Text(note).font(.caption).foregroundStyle(.secondary) }
+        }
+    }
+
+    private var note: LocalizedStringKey? {
+        switch fit.family {
+        case .negativeBinomial, .zeroInflatedNegativeBinomial: "The variance is mean + α × mean². R's glm.nb reports theta, which is 1/α."
+        case .negativeBinomialLindley: "α belongs to the negative binomial part. The Lindley part adds variation of its own, so the variance is about mean + (1.83α + 0.83) × mean²."
+        case .cmp: "ν = 1 is Poisson. Above 1 the counts vary less than Poisson, and below 1 they vary more."
+        case .logNormal, .logLogistic: "The spread of the log durations. Larger means durations differ more."
+        case .weibull: "A shape above 1 means a duration becomes more likely to end the longer it has lasted."
+        default: nil
+        }
+    }
+}
+
+extension ExtraParameter.Kind {
+    var title: String {
+        switch self {
+        case .cutpoint(let below, let above): "\(below) | \(above)"
+        case .overdispersion: String(localized: "Overdispersion (α)")
+        case .cmpDispersion: String(localized: "Dispersion (ν)")
+        case .durationScale: String(localized: "Scale (σ)")
+        case .weibullShape: String(localized: "Shape (p)")
+        case .groupDeviation: String(localized: "Std. deviation between groups")
+        case .residualDeviation: String(localized: "Std. deviation within groups")
         }
     }
 }
@@ -209,14 +341,23 @@ struct TestTable: View {
     let fit: FittedModel
 
     var body: some View {
-        let isF = !fit.family.isBinary
+        let isF = fit.family.isLeastSquares
         if let test = fit.overallTest {
             Card(title: "Whole model") {
                 Text(isF
                      ? "F(\(test.df), \(test.residualDF ?? 0)) = \(Format.statistic(test.statistic)), p \(pText(test.pValue))"
                      : "Likelihood ratio χ²(\(test.df)) = \(Format.statistic(test.statistic)), p \(pText(test.pValue))")
                     .monospacedDigit().textSelection(.enabled)
-                Text("Compared with a model that has only a constant.").font(.caption).foregroundStyle(.secondary)
+                Text("Compared with the same model without explanatory variables.").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        if let test = fit.extraTest {
+            let words = extraWords
+            Card(title: words.title) {
+                Text("Likelihood ratio χ² = \(Format.statistic(test.statistic)), p \(pText(test.pValue))")
+                    .monospacedDigit().textSelection(.enabled)
+                Text(words.note)
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
         Card(title: "Each variable") {
@@ -228,8 +369,31 @@ struct TestTable: View {
                         d.vif.map(Format.number) ?? "–",
                     ], isSignificant: d.test.pValue < 0.05)
                 })
+            if !fit.secondDiagnostics.isEmpty {
+                Text(fit.family.isZeroInflated ? "For the extra zeros" : "For the dispersion").font(.headline).padding(.top, 8)
+                NumberTable(
+                    headers: ["LR χ²", "df", "p-value"],
+                    rows: fit.secondDiagnostics.map { d in
+                        .init(id: d.id, name: d.name, values: [
+                            Format.statistic(d.test.statistic), "\(d.test.df)", Format.p(d.test.pValue),
+                        ], isSignificant: d.test.pValue < 0.05)
+                    })
+            }
             Text("Each test compares the model with and without that variable, all its categories together. VIF shows overlap with the other variables: 1 means none, and above 5 to 10 is usually a concern. For variables with several categories it is GVIF^(1/df).")
                 .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private var extraWords: (title: LocalizedStringKey, note: LocalizedStringKey) {
+        switch fit.family {
+        case .mixed: ("Do the groups differ?", "Compared with linear regression. A small p-value favours the mixed-effects model.")
+        case .zeroInflatedPoisson: ("Are there extra zeros?", "Compared with Poisson. A small p-value favours the zero-inflated model.")
+        case .zeroInflatedNegativeBinomial:
+            ("Is there overdispersion?", "Compared with zero-inflated Poisson. A small p-value favours the zero-inflated negative binomial.")
+        case .cmp: ("Does the variation differ from Poisson?", "Compared with Poisson. A small p-value favours CMP.")
+        case .heterogeneousCMP:
+            ("Does the dispersion vary?", "Compared with CMP, which has the same dispersion in every row. A small p-value favours the heterogeneous model.")
+        default: ("Is there overdispersion?", "Compared with Poisson. A small p-value favours negative binomial.")
         }
     }
 
@@ -240,16 +404,20 @@ struct MarginalEffectTable: View {
     let fit: FittedModel
 
     var body: some View {
-        Card(title: "Average marginal effects") {
-            NumberTable(
-                headers: ["Effect", "Std. error", "z", "p-value", "95% low", "95% high"],
-                rows: fit.marginalEffects.map { e in
-                    .init(e, values: [Format.number(e.value), Format.number(e.standardError),
-                                      Format.statistic(e.statistic), Format.p(e.pValue),
-                                      Format.number(e.lower), Format.number(e.upper)])
-                })
-            Text("The average change in probability: per one-unit increase for a numeric variable, or from the reference category to the one shown. 0.05 means 5 percentage points.")
-                .font(.caption).foregroundStyle(.secondary)
+        ForEach(EstimateGroup.split(fit.marginalEffects)) { group in
+            Card(title: group.category.map { "Average marginal effects on the probability of \($0)" } ?? "Average marginal effects") {
+                NumberTable(
+                    headers: ["Effect", "Std. error", "z", "p-value", "95% low", "95% high"],
+                    rows: group.estimates.map { e in
+                        .init(e, values: [Format.number(e.value), Format.number(e.standardError),
+                                          Format.statistic(e.statistic), Format.p(e.pValue),
+                                          Format.number(e.lower), Format.number(e.upper)])
+                    })
+            }
         }
+        Text(fit.family.isCount
+             ? "The average change in the expected count, at each row's own exposure: per one-unit increase for a numeric variable, or from the reference category to the one shown."
+             : "The average change in probability: per one-unit increase for a numeric variable, or from the reference category to the one shown. 0.05 means 5 percentage points.")
+            .font(.caption).foregroundStyle(.secondary)
     }
 }
