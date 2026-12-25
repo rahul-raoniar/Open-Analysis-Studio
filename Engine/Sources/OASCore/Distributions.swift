@@ -1,0 +1,145 @@
+import Foundation
+
+/// Probabilities for test statistics, computed as tails so that very small
+/// p-values keep their accuracy.
+///
+/// Formulas are from the NIST Digital Library of Mathematical Functions (DLMF),
+/// chapters 7 and 8.
+public enum Distributions {
+    // MARK: Normal
+
+    public static func normalDensity(_ z: Double) -> Double {
+        exp(-z * z / 2) / (2 * Double.pi).squareRoot()
+    }
+
+    public static func normalCDF(_ z: Double) -> Double { 0.5 * erfc(-z / 2.0.squareRoot()) }
+
+    /// log Φ(z), accurate in both tails.
+    public static func logNormalCDF(_ z: Double) -> Double {
+        if z > 0 { return log1p(-0.5 * erfc(z / 2.0.squareRoot())) }
+        if z > -30 { return log(normalCDF(z)) }
+        return -z * z / 2 - log(-z) - 0.5 * log(2 * Double.pi) + log(lowerTailSeries(z))
+    }
+
+    /// φ(z)/Φ(z), accurate in both tails.
+    public static func inverseMillsRatio(_ z: Double) -> Double {
+        z > -30 ? normalDensity(z) / normalCDF(z) : -z / lowerTailSeries(z)
+    }
+
+    /// Φ(z)·|z|/φ(z) for very negative z (DLMF 7.12.1).
+    private static func lowerTailSeries(_ z: Double) -> Double {
+        let u = 1 / (z * z)
+        return 1 - u * (1 - 3 * u * (1 - 5 * u * (1 - 7 * u)))
+    }
+
+    public static func normalTwoSidedP(_ z: Double) -> Double { erfc(abs(z) / 2.0.squareRoot()) }
+
+    /// The z with Φ(z) = p.
+    public static func normalQuantile(_ p: Double) -> Double {
+        p < 0.5 ? -upperQuantile(p) { 0.5 * erfc($0 / 2.0.squareRoot()) }
+                : upperQuantile(1 - p) { 0.5 * erfc($0 / 2.0.squareRoot()) }
+    }
+
+    // MARK: Student t, F and chi-squared
+
+    public static func studentTwoSidedP(_ t: Double, df: Double) -> Double {
+        guard t.isFinite else { return t.isNaN ? .nan : 0 }
+        return regularizedBeta(df / (df + t * t), complement: t * t / (df + t * t), a: df / 2, b: 0.5)
+    }
+
+    /// The t with P(|T| > t) = p.
+    public static func studentTwoSidedQuantile(_ p: Double, df: Double) -> Double {
+        upperQuantile(p / 2) { studentTwoSidedP($0, df: df) / 2 }
+    }
+
+    /// P(F > f)
+    public static func fUpperP(_ f: Double, df1: Double, df2: Double) -> Double {
+        guard f > 0 else { return 1 }
+        guard f.isFinite else { return 0 }
+        let total = df2 + df1 * f
+        return regularizedBeta(df2 / total, complement: df1 * f / total, a: df2 / 2, b: df1 / 2)
+    }
+
+    /// P(χ² > x)
+    public static func chiSquaredUpperP(_ x: Double, df: Double) -> Double {
+        guard x > 0 else { return 1 }
+        return x.isFinite ? upperGamma(a: df / 2, x: x / 2) : 0
+    }
+
+    /// Finds x ≥ 0 where a decreasing upper tail equals p (0 < p ≤ 0.5), by bisection.
+    private static func upperQuantile(_ p: Double, tail: (Double) -> Double) -> Double {
+        guard p > 0 else { return .infinity }
+        var low = 0.0, high = 1.0
+        while tail(high) > p, high < 1e300 { low = high; high *= 2 }
+        while true {
+            let middle = (low + high) / 2
+            guard middle > low, middle < high else { return middle }
+            if tail(middle) > p { low = middle } else { high = middle }
+        }
+    }
+
+    // MARK: Special functions
+
+    /// Regularised incomplete beta Iₓ(a, b), by continued fraction (DLMF 8.17.22).
+    /// `complement` is 1 − x, passed separately because it is often tiny.
+    static func regularizedBeta(_ x: Double, complement: Double, a: Double, b: Double) -> Double {
+        guard x > 0 else { return 0 }
+        guard complement > 0 else { return 1 }
+        // The fraction converges fast on this side; use symmetry on the other.
+        if x > (a + 1) / (a + b + 2) { return 1 - regularizedBeta(complement, complement: x, a: b, b: a) }
+        func logOf(_ v: Double, _ rest: Double) -> Double { rest < 0.5 ? log1p(-rest) : log(v) }
+        let front = exp(a * logOf(x, complement) + b * logOf(complement, x) - logBeta(a, b)) / a
+        let fraction = continuedFraction { n in
+            if n == 0 { return (1, 1) }
+            let m = Double(n / 2)
+            let d = n % 2 == 0
+                ? m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m))
+                : -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1))
+            return (d, 1)
+        }
+        return front * fraction
+    }
+
+    /// log B(a, b). For a large argument, log Γ(large) − log Γ(large + small) is taken
+    /// from Stirling's series (DLMF 5.11.1) so that the huge leading terms cancel exactly.
+    static func logBeta(_ a: Double, _ b: Double) -> Double {
+        let large = max(a, b), small = min(a, b), sum = large + small
+        guard large > 100 else { return lgamma(a) + lgamma(b) - lgamma(a + b) }
+        func correction(_ v: Double) -> Double {
+            let u = 1 / (v * v)
+            return (1.0 / 12 - u * (1.0 / 360 - u * (1.0 / 1260 - u / 1680))) / v
+        }
+        return lgamma(small) - (large - 0.5) * log1p(small / large) - small * log(sum) + small
+            + correction(large) - correction(sum)
+    }
+
+    /// Regularised upper incomplete gamma Q(a, x) (DLMF 8.7.1 and 8.9.2).
+    static func upperGamma(a: Double, x: Double) -> Double {
+        let front = exp(a * log(x) - x - lgamma(a))
+        if x < a + 1 {
+            var term = 1 / a, sum = term, n = a
+            while term > sum * 1e-17 { n += 1; term *= x / n; sum += term }
+            return 1 - front * sum
+        }
+        return front * continuedFraction { n in
+            n == 0 ? (1, x + 1 - a) : (-Double(n) * (Double(n) - a), x + 1 - a + 2 * Double(n))
+        }
+    }
+
+    /// a₀/(b₀ + a₁/(b₁ + a₂/(b₂ + …))), by the Lentz–Thompson–Barnett recurrence.
+    private static func continuedFraction(_ term: (Int) -> (a: Double, b: Double)) -> Double {
+        let tiny = 1e-300
+        var value = tiny, c = tiny, d = 0.0
+        for n in 0..<100_000 {
+            let (a, b) = term(n)
+            d = b + a * d
+            if d == 0 { d = tiny }
+            d = 1 / d
+            c = b + a / c
+            if c == 0 { c = tiny }
+            value *= c * d
+            if abs(c * d - 1) < 1e-16 { break }
+        }
+        return value
+    }
+}

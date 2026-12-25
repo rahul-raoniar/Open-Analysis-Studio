@@ -1,0 +1,378 @@
+quantity                                                   R              Python          App engine  worst error
+data.rows                                                600                 600                 600      0.0e+00
+data.crash_id.missing                                      0                   0                   0      0.0e+00
+data.crash_id.mean                                     300.5               300.5               300.5      0.0e+00
+data.crash_id.sd                                 173.3493582         173.3493582         173.3493582      0.0e+00
+data.crash_date.missing                                    0                   0                   0      0.0e+00
+data.crash_date.sum                                 27164818            27164818            27164818      0.0e+00
+data.speed_limit.missing                                   0                   0                   0      0.0e+00
+data.speed_limit.mean                            59.36666667         59.36666667         59.36666667      0.0e+00
+data.speed_limit.sd                              23.15511076         23.15511076         23.15511076      9.2e-16
+data.aadt.missing                                          7                   7                   7      0.0e+00
+data.aadt.mean                                   14250.17032         14250.17032         14250.17032      0.0e+00
+data.aadt.sd                                      13811.9171          13811.9171          13811.9171      5.3e-16
+data.lane_width.missing                                   12                  12                  12      0.0e+00
+data.lane_width.mean                             3.386853741         3.386853741         3.386853741      3.9e-16
+data.lane_width.sd                              0.2645779624        0.2645779624        0.2645779624      2.8e-16
+data.lighting.missing                                      0                   0                   0      0.0e+00
+data.lighting.n[Dark - lit]                              147                 147                 147      0.0e+00
+data.lighting.n[Dark - unlit]                             77                  77                  77      0.0e+00
+data.lighting.n[Daylight]                                376                 376                 376      0.0e+00
+data.helmet.missing                                        5                   5                   5      0.0e+00
+data.helmet.n[No]                                        272                 272                 272      0.0e+00
+data.helmet.n[Yes]                                       323                 323                 323      0.0e+00
+data.vehicles.missing                                      0                   0                   0      0.0e+00
+data.vehicles.mean                                     1.795               1.795               1.795      0.0e+00
+data.vehicles.sd                                 0.862679175         0.862679175         0.862679175      1.8e-15
+data.road_rating.missing                                   0                   0                   0      0.0e+00
+data.road_rating.mean                            3.048333333         3.048333333         3.048333333      0.0e+00
+data.road_rating.sd                              1.423390538         1.423390538         1.423390538      7.8e-16
+data.injury.missing                                        0                   0                   0      0.0e+00
+data.injury.mean                                0.2783333333        0.2783333333        0.2783333333      0.0e+00
+data.injury.sd                                  0.4485523614        0.4485523614        0.4485523614      1.1e-16
+data.severity.missing                                      0                   0                   0      0.0e+00
+data.severity.n[Fatal]                                    24                  24                  24      0.0e+00
+data.severity.n[Minor]                                   132                 132                 132      0.0e+00
+data.severity.n[No injury]                               391                 391                 391      0.0e+00
+data.severity.n[Serious]                                  53                  53                  53      0.0e+00
+matrix.eigenvalue[1]                         1.082799484e-07     1.082799485e-07     1.082799484e-07      1.0e-10
+matrix.cholesky[1;1]                                       1                   1                   1      0.0e+00
+matrix.inverse[1;1]                                       36                  36                  36      2.0e-11
+matrix.eigenvalue[2]                         1.257075712e-05     1.257075712e-05     1.257075712e-05      3.6e-12
+matrix.cholesky[2;2]                            0.2886751346        0.2886751346        0.2886751346      0.0e+00
+matrix.inverse[2;2]                                    14700               14700               14700      4.5e-11
+matrix.eigenvalue[3]                         0.0006157483542     0.0006157483542     0.0006157483542      9.7e-14
+matrix.cholesky[3;3]                           0.07453559925       0.07453559925       0.07453559925      9.7e-17
+matrix.inverse[3;3]                                   564480              564480              564480      5.8e-11
+matrix.eigenvalue[4]                           0.01632152132       0.01632152132       0.01632152132      1.5e-16
+matrix.cholesky[4;4]                           0.01889822365       0.01889822365       0.01889822365      1.5e-15
+matrix.inverse[4;4]                                  3628800             3628800             3628800      6.3e-11
+matrix.eigenvalue[5]                            0.2423608706        0.2423608706        0.2423608706      5.6e-16
+matrix.cholesky[5;5]                          0.004761904762      0.004761904762      0.004761904762      1.2e-14
+matrix.inverse[5;5]                                  4410000             4410000             4410000      6.5e-11
+matrix.eigenvalue[6]                             1.618899859         1.618899859         1.618899859      1.2e-15
+matrix.cholesky[6;6]                           0.00119647359       0.00119647359       0.00119647359      8.2e-14
+matrix.inverse[6;6]                                   698544         698544.0001              698544      6.6e-11
+matrix.leastsquares.coef[0]                      1.706859577         1.706859577         1.706859577      9.6e-14
+matrix.leastsquares.xtxinv[0]                    4.939886481         4.939886481         4.939886481      3.3e-13
+matrix.leastsquares.coef[1]                     -6.970619726        -6.970619726        -6.970619726      2.2e-13
+matrix.leastsquares.xtxinv[1]                    380.1437519         380.1437519         380.1437519      3.6e-13
+matrix.leastsquares.coef[2]                      7.637795026         7.637795026         7.637795026      5.6e-13
+matrix.leastsquares.xtxinv[2]                    2931.985347         2931.985347         2931.985347      3.5e-13
+matrix.leastsquares.coef[3]                      3.727201106         3.727201106         3.727201106      1.4e-12
+matrix.leastsquares.xtxinv[3]                    4040.106187         4040.106187         4040.106187      3.2e-13
+matrix.leastsquares.coef[4]                     -7.027487431        -7.027487431        -7.027487431      3.7e-13
+matrix.leastsquares.xtxinv[4]                      1091.4137           1091.4137           1091.4137      2.9e-13
+matrix.leastsquares.coef[5]                      2.096133085         2.096133085         2.096133085      2.3e-13
+matrix.leastsquares.xtxinv[5]                    39.26055548         39.26055548         39.26055548      2.7e-13
+linear.speeds.n                                          244                 244                 244      0.0e+00
+linear.speeds.loglik                            -715.3863219        -715.3863219        -715.3863219      3.2e-16
+linear.speeds.loglik.null                       -1006.183983        -1006.183983        -1006.183983      2.3e-16
+linear.speeds.aic                                1446.772644         1446.772644         1446.772644      3.1e-16
+linear.speeds.bic                                 1474.74999          1474.74999          1474.74999      3.1e-16
+linear.speeds.overall.stat                       388.8274864         388.8274864         388.8274864      1.6e-15
+linear.speeds.overall.p                     1.274476292e-119    1.274476292e-119    1.274476292e-119      2.3e-13
+linear.speeds.r2                                0.9077808423        0.9077808423        0.9077808423      2.2e-16
+linear.speeds.adj.r2                            0.9054461801        0.9054461801        0.9054461801      2.2e-16
+linear.speeds.sigma                              4.606768634         4.606768634         4.606768634      5.8e-16
+linear.speeds.coef[Constant]                     23.42768582         23.42768582         23.42768582      5.0e-15
+linear.speeds.se[Constant]                       3.689530481         3.689530481         3.689530481      2.9e-15
+linear.speeds.stat[Constant]                     6.349774299         6.349774299         6.349774299      4.1e-15
+linear.speeds.p[Constant]                    1.089477157e-09     1.089477157e-09     1.089477157e-09      1.5e-13
+linear.speeds.lower[Constant]                    16.15922219         16.15922219         16.15922219      2.3e-13
+linear.speeds.upper[Constant]                    30.69614946         30.69614946         30.69614946      1.2e-13
+linear.speeds.coef[speed_limit]                 0.7205284626        0.7205284626        0.7205284626      1.5e-14
+linear.speeds.se[speed_limit]                  0.01538233254       0.01538233254       0.01538233254      4.9e-16
+linear.speeds.stat[speed_limit]                  46.84130062         46.84130062         46.84130062      5.2e-14
+linear.speeds.p[speed_limit]                8.434740249e-122    8.434740249e-122    8.434740249e-122      1.1e-11
+linear.speeds.lower[speed_limit]                0.6902248982        0.6902248982        0.6902248982      3.1e-14
+linear.speeds.upper[speed_limit]                0.7508320271        0.7508320271        0.7508320271      1.7e-15
+linear.speeds.coef[lane_width]                   2.850450259         2.850450259         2.850450259      5.8e-15
+linear.speeds.se[lane_width]                     1.008730623         1.008730623         1.008730623      2.4e-15
+linear.speeds.stat[lane_width]                   2.825779444         2.825779444         2.825779444      4.2e-15
+linear.speeds.p[lane_width]                   0.005118875855      0.005118875855      0.005118875855      2.1e-16
+linear.speeds.lower[lane_width]                 0.8632267113        0.8632267113        0.8632267113      9.8e-13
+linear.speeds.upper[lane_width]                  4.837673806         4.837673806         4.837673806      2.1e-13
+linear.speeds.coef[heavy_share]                -0.1310961193       -0.1310961193       -0.1310961193      6.6e-14
+linear.speeds.se[heavy_share]                   0.0287427859        0.0287427859        0.0287427859      9.9e-16
+linear.speeds.stat[heavy_share]                 -4.561009492        -4.561009492        -4.561009492      4.7e-13
+linear.speeds.p[heavy_share]                 8.167595078e-06     8.167595078e-06     8.167595078e-06      9.4e-12
+linear.speeds.lower[heavy_share]               -0.1877200977       -0.1877200977       -0.1877200977      4.0e-14
+linear.speeds.upper[heavy_share]              -0.07447214097      -0.07447214097      -0.07447214097      9.3e-14
+linear.speeds.coef[road_type=Suburban]          -2.957867534        -2.957867534        -2.957867534      1.7e-14
+linear.speeds.se[road_type=Suburban]            0.6745016864        0.6745016864        0.6745016864      3.4e-15
+linear.speeds.stat[road_type=Suburban]          -4.385263364        -4.385263364        -4.385263364      1.2e-14
+linear.speeds.p[road_type=Suburban]          1.742913041e-05     1.742913041e-05     1.742913041e-05      2.2e-13
+linear.speeds.lower[road_type=Suburban]         -4.286652052        -4.286652052        -4.286652052      1.6e-13
+linear.speeds.upper[road_type=Suburban]         -1.629083017        -1.629083017        -1.629083017      4.3e-13
+linear.speeds.coef[road_type=Urban]             -7.302447438        -7.302447438        -7.302447438      3.6e-15
+linear.speeds.se[road_type=Urban]               0.8010837376        0.8010837376        0.8010837376      1.8e-15
+linear.speeds.stat[road_type=Urban]               -9.1157105          -9.1157105          -9.1157105      3.5e-15
+linear.speeds.p[road_type=Urban]             3.418698735e-17     3.418698735e-17     3.418698735e-17      2.3e-13
+linear.speeds.lower[road_type=Urban]            -8.880601635        -8.880601635        -8.880601635      9.2e-14
+linear.speeds.upper[road_type=Urban]            -5.724293241        -5.724293241        -5.724293241      1.3e-13
+linear.speeds.coef[median=Yes]                   1.933091929         1.933091929         1.933091929      2.5e-14
+linear.speeds.se[median=Yes]                    0.6154144118        0.6154144118        0.6154144118      1.9e-15
+linear.speeds.stat[median=Yes]                   3.141122295         3.141122295         3.141122295      2.2e-14
+linear.speeds.p[median=Yes]                   0.001897134723      0.001897134723      0.001897134723      4.4e-16
+linear.speeds.lower[median=Yes]                 0.7207107619        0.7207107619        0.7207107619      6.5e-13
+linear.speeds.upper[median=Yes]                  3.145473097         3.145473097         3.145473097      2.0e-13
+linear.speeds.test.stat[speed_limit]             2194.107443         2194.107443         2194.107443      1.5e-15
+linear.speeds.test.p[speed_limit]           8.434740249e-122    8.434740249e-122    8.434740249e-122      9.7e-14
+linear.speeds.vif[speed_limit]                   1.010917227         1.010917227         1.010917227      1.1e-15
+linear.speeds.test.stat[lane_width]              7.985029464         7.985029464         7.985029464      2.2e-14
+linear.speeds.test.p[lane_width]              0.005118875855      0.005118875855      0.005118875855      5.1e-16
+linear.speeds.vif[lane_width]                    1.006258331         1.006258331         1.006258331      1.3e-15
+linear.speeds.test.stat[heavy_share]             20.80280759         20.80280759         20.80280759      1.8e-14
+linear.speeds.test.p[heavy_share]            8.167595078e-06     8.167595078e-06     8.167595078e-06      1.7e-13
+linear.speeds.vif[heavy_share]                   1.064400054         1.064400054         1.064400054      2.1e-16
+linear.speeds.test.stat[road_type]               41.59789734         41.59789734         41.59789734      4.8e-15
+linear.speeds.test.p[road_type]              3.280405897e-16     3.280405897e-16     3.280405897e-16      1.4e-13
+linear.speeds.vif[road_type]                     1.019335461         1.019335461         1.019335461      0.0e+00
+linear.speeds.test.stat[median]                  9.866649271         9.866649271         9.866649271      1.3e-14
+linear.speeds.test.p[median]                  0.001897134723      0.001897134723      0.001897134723      1.2e-16
+linear.speeds.vif[median]                        1.059354247         1.059354247         1.059354247      2.5e-15
+linear.speeds.predict                            84.36622204         84.36622204         84.36622204      6.1e-15
+linear.speeds.predict.lower                      82.87893747         82.87893747         82.87893747      1.5e-14
+linear.speeds.predict.upper                      85.85350661         85.85350661         85.85350661      3.3e-15
+linear.speeds.predict.new.lower                   75.1697165          75.1697165          75.1697165      6.8e-14
+linear.speeds.predict.new.upper                  93.56272757         93.56272757         93.56272757      4.4e-14
+linear.longley.n                                          16                  16                  16      0.0e+00
+linear.longley.loglik                           0.9066496552        0.9066496552        0.9066496552      1.9e-11
+linear.longley.loglik.null                      -42.28553501        -42.28553501        -42.28553501      0.0e+00
+linear.longley.aic                               14.18670069         14.18670069         14.18670069      2.7e-12
+linear.longley.bic                               20.36741047         20.36741047         20.36741047      1.9e-12
+linear.longley.overall.stat                      330.2853392         330.2853392         330.2853392      2.4e-12
+linear.longley.overall.p                     4.984030529e-10     4.984030529e-10     4.984030529e-10      1.1e-11
+linear.longley.r2                               0.9954790046        0.9954790046        0.9954790046      1.1e-14
+linear.longley.adj.r2                           0.9924650076        0.9924650076        0.9924650076      1.8e-14
+linear.longley.sigma                            0.3048540736        0.3048540736        0.3048540736      3.7e-13
+linear.longley.coef[Constant]                   -3482.258635        -3482.258635        -3482.258635      7.8e-13
+linear.longley.se[Constant]                      890.4203836         890.4203836         890.4203836      8.2e-13
+linear.longley.stat[Constant]                   -3.910802918        -3.910802918        -3.910802918      1.1e-12
+linear.longley.p[Constant]                    0.003560403664      0.003560403664      0.003560403664      2.2e-14
+linear.longley.lower[Constant]                  -5496.529483        -5496.529483        -5496.529483      9.6e-12
+linear.longley.upper[Constant]                  -1467.987786        -1467.987786        -1467.987786      3.5e-11
+linear.longley.coef[GNP.deflator]              0.01506187227       0.01506187227       0.01506187227      1.9e-13
+linear.longley.se[GNP.deflator]                0.08491492577       0.08491492577       0.08491492577      1.1e-13
+linear.longley.stat[GNP.deflator]               0.1773760282        0.1773760282        0.1773760282      2.3e-12
+linear.longley.p[GNP.deflator]                  0.8631408328        0.8631408328        0.8631408328      1.8e-12
+linear.longley.lower[GNP.deflator]             -0.1770290353       -0.1770290353       -0.1770290353      4.9e-12
+linear.longley.upper[GNP.deflator]              0.2071527798        0.2071527798        0.2071527798      5.1e-12
+linear.longley.coef[GNP]                      -0.03581917929      -0.03581917929      -0.03581917929      7.7e-14
+linear.longley.se[GNP]                         0.03349100777       0.03349100777       0.03349100777      2.7e-14
+linear.longley.stat[GNP]                        -1.069516317        -1.069516317        -1.069516317      2.5e-12
+linear.longley.p[GNP]                           0.3126810611        0.3126810611        0.3126810611      1.1e-12
+linear.longley.lower[GNP]                      -0.1115811024       -0.1115811024       -0.1115811024      2.0e-12
+linear.longley.upper[GNP]                      0.03994274383       0.03994274383       0.03994274383      1.9e-12
+linear.longley.coef[Unemployed]               -0.02020229804      -0.02020229804      -0.02020229804      1.1e-14
+linear.longley.se[Unemployed]                 0.004883996817      0.004883996817      0.004883996817      3.2e-15
+linear.longley.stat[Unemployed]                 -4.136427356        -4.136427356        -4.136427356      9.3e-13
+linear.longley.p[Unemployed]                  0.002535091734      0.002535091734      0.002535091734      1.4e-14
+linear.longley.lower[Unemployed]              -0.03125066642      -0.03125066642      -0.03125066642      2.8e-13
+linear.longley.upper[Unemployed]             -0.009153929657     -0.009153929656     -0.009153929657      2.9e-13
+linear.longley.coef[Armed.Forces]             -0.01033226867      -0.01033226867      -0.01033226867      3.1e-15
+linear.longley.se[Armed.Forces]               0.002142741632      0.002142741632      0.002142741632      1.9e-15
+linear.longley.stat[Armed.Forces]                -4.82198531         -4.82198531         -4.82198531      1.0e-12
+linear.longley.p[Armed.Forces]               0.0009443667642     0.0009443667642     0.0009443667642      6.8e-12
+linear.longley.lower[Armed.Forces]              -0.015179487        -0.015179487        -0.015179487      1.2e-13
+linear.longley.upper[Armed.Forces]           -0.005485050342     -0.005485050342     -0.005485050342      1.3e-13
+linear.longley.coef[Population]               -0.05110410565      -0.05110410565      -0.05110410565      3.7e-13
+linear.longley.se[Population]                   0.2260732001        0.2260732001        0.2260732001      2.0e-13
+linear.longley.stat[Population]                -0.2260511447       -0.2260511447       -0.2260511447      1.4e-12
+linear.longley.p[Population]                    0.8262117958        0.8262117958        0.8262117958      1.1e-12
+linear.longley.lower[Population]               -0.5625172145       -0.5625172145       -0.5625172145      1.3e-11
+linear.longley.upper[Population]                0.4603090032        0.4603090032        0.4603090032      1.3e-11
+linear.longley.coef[Year]                        1.829151465         1.829151465         1.829151465      7.7e-13
+linear.longley.se[Year]                         0.4554784991        0.4554784991        0.4554784991      3.8e-13
+linear.longley.stat[Year]                        4.015889813         4.015889813         4.015889813      1.0e-12
+linear.longley.p[Year]                        0.003036803342      0.003036803342      0.003036803342      1.9e-14
+linear.longley.lower[Year]                      0.7987875153        0.7987875153        0.7987875153      2.7e-11
+linear.longley.upper[Year]                       2.859515414         2.859515414         2.859515414      9.5e-12
+linear.longley.test.stat[GNP.deflator]         0.03146225539       0.03146225539        0.0314622554      1.0e-11
+linear.longley.test.p[GNP.deflator]             0.8631408328        0.8631408328        0.8631408328      2.2e-11
+linear.longley.vif[GNP.deflator]                 135.5324383         135.5324383         135.5324383      2.9e-13
+linear.longley.test.stat[GNP]                    1.143865153         1.143865153         1.143865153      2.0e-11
+linear.longley.test.p[GNP]                      0.3126810611        0.3126810611        0.3126810611      4.5e-12
+linear.longley.vif[GNP]                          1788.513483         1788.513483         1788.513483      9.8e-13
+linear.longley.test.stat[Unemployed]             17.11003127         17.11003127         17.11003127      3.8e-12
+linear.longley.test.p[Unemployed]             0.002535091734      0.002535091734      0.002535091734      3.0e-14
+linear.longley.vif[Unemployed]                    33.6188906          33.6188906          33.6188906      7.7e-13
+linear.longley.test.stat[Armed.Forces]           23.25154233         23.25154233         23.25154233      3.2e-12
+linear.longley.test.p[Armed.Forces]          0.0009443667642     0.0009443667642     0.0009443667642      1.1e-11
+linear.longley.vif[Armed.Forces]                 3.588930193         3.588930193         3.588930193      1.8e-13
+linear.longley.test.stat[Population]              0.05109912       0.05109912001       0.05109912001      7.6e-12
+linear.longley.test.p[Population]               0.8262117958        0.8262117958        0.8262117958      1.3e-11
+linear.longley.vif[Population]                   399.1510223         399.1510223         399.1510223      5.5e-13
+linear.longley.test.stat[Year]                   16.12737099         16.12737099         16.12737099      3.7e-12
+linear.longley.test.p[Year]                   0.003036803342      0.003036803342      0.003036803342      3.4e-14
+linear.longley.vif[Year]                         758.9805974         758.9805974         758.9805974      6.6e-13
+linear.longley.predict                           70.75775783         70.75775783         70.75775783      5.0e-13
+linear.longley.predict.lower                     70.18548531         70.18548531         70.18548531      2.5e-11
+linear.longley.predict.upper                     71.33003034         71.33003034         71.33003034      2.6e-11
+linear.longley.predict.new.lower                 69.86160919         69.86160919         69.86160919      1.6e-11
+linear.longley.predict.new.upper                 71.65390646         71.65390646         71.65390646      1.6e-11
+logit.injury.n                                           576                 576                 576      0.0e+00
+logit.injury.loglik                             -288.2585452        -288.2585452        -288.2585452      3.9e-16
+logit.injury.loglik.null                        -341.2763239        -341.2763239        -341.2763239      1.2e-13
+logit.injury.aic                                 590.5170904         590.5170904         590.5170904      3.9e-16
+logit.injury.bic                                  621.009844          621.009844          621.009844      3.7e-16
+logit.injury.overall.stat                        106.0355574         106.0355574         106.0355574      7.8e-13
+logit.injury.overall.p                       1.376776752e-20     1.376776752e-20     1.376776752e-20      4.0e-11
+logit.injury.pseudo.r2                          0.1553514703        0.1553514703        0.1553514703      1.0e-13
+logit.injury.auc                                0.7543515678        0.7543515678        0.7543515678      1.1e-16
+logit.injury.coef[Constant]                      -5.05965655         -5.05965655         -5.05965655      2.0e-12
+logit.injury.se[Constant]                        1.373671181         1.373671181         1.373671181      6.8e-13
+logit.injury.stat[Constant]                      -3.68330982         -3.68330982         -3.68330982      1.7e-12
+logit.injury.p[Constant]                     0.0002302250609     0.0002302250609     0.0002302250609      2.4e-11
+logit.injury.lower[Constant]                    -7.752002591        -7.752002591        -7.752002591      1.5e-12
+logit.injury.upper[Constant]                    -2.367310509        -2.367310509        -2.367310509      3.9e-12
+logit.injury.coef[speed_limit]                 0.03578906902       0.03578906902       0.03578906902      3.7e-14
+logit.injury.se[speed_limit]                  0.004574967582      0.004574967582      0.004574967582      2.0e-15
+logit.injury.stat[speed_limit]                   7.822802759         7.822802759         7.822802759      6.4e-13
+logit.injury.p[speed_limit]                  5.166001563e-15     5.166001563e-15     5.166001563e-15      4.0e-11
+logit.injury.lower[speed_limit]                0.02682229733       0.02682229733       0.02682229733      3.4e-14
+logit.injury.upper[speed_limit]                0.04475584071       0.04475584071       0.04475584071      4.1e-14
+logit.injury.coef[aadt]                      2.144591486e-05     2.144591486e-05     2.144591486e-05      1.5e-12
+logit.injury.se[aadt]                        7.423527672e-06     7.423527672e-06     7.423527672e-06      4.4e-13
+logit.injury.stat[aadt]                          2.888911553         2.888911553         2.888911553      1.0e-12
+logit.injury.p[aadt]                          0.003865777909      0.003865777909      0.003865777909      3.6e-14
+logit.injury.lower[aadt]                     6.896067983e-06     6.896067983e-06     6.896067983e-06      3.6e-12
+logit.injury.upper[aadt]                     3.599576173e-05     3.599576173e-05     3.599576173e-05      1.1e-12
+logit.injury.coef[lane_width]                    0.537100742         0.537100742         0.537100742      2.0e-12
+logit.injury.se[lane_width]                     0.3858546353        0.3858546353        0.3858546353      2.2e-13
+logit.injury.stat[lane_width]                    1.391976907         1.391976907         1.391976907      3.5e-12
+logit.injury.p[lane_width]                      0.1639293909        0.1639293909        0.1639293909      1.5e-12
+logit.injury.lower[lane_width]                 -0.2191604465       -0.2191604465       -0.2191604465      1.8e-12
+logit.injury.upper[lane_width]                   1.293361931         1.293361931         1.293361931      1.9e-12
+logit.injury.coef[lighting=Dark - lit]         0.09312760348       0.09312760348       0.09312760348      4.1e-13
+logit.injury.se[lighting=Dark - lit]            0.2477145698        0.2477145698        0.2477145698      6.3e-14
+logit.injury.stat[lighting=Dark - lit]          0.3759472184        0.3759472184        0.3759472184      1.6e-12
+logit.injury.p[lighting=Dark - lit]             0.7069561359        0.7069561359        0.7069561359      1.2e-12
+logit.injury.lower[lighting=Dark - lit]        -0.3923840318       -0.3923840318       -0.3923840318      2.9e-13
+logit.injury.upper[lighting=Dark - lit]         0.5786392388        0.5786392388        0.5786392388      5.3e-13
+logit.injury.coef[lighting=Dark - unlit]        0.7733797595        0.7733797595        0.7733797595      9.3e-13
+logit.injury.se[lighting=Dark - unlit]           0.292839406         0.292839406         0.292839406      6.6e-14
+logit.injury.stat[lighting=Dark - unlit]         2.640968885         2.640968885         2.640968885      9.8e-13
+logit.injury.p[lighting=Dark - unlit]         0.008266931131      0.008266931131      0.008266931131      6.3e-14
+logit.injury.lower[lighting=Dark - unlit]        0.1994250705        0.1994250705        0.1994250705      8.0e-13
+logit.injury.upper[lighting=Dark - unlit]         1.347334449         1.347334449         1.347334449      7.9e-13
+logit.injury.coef[helmet=Yes]                  -0.8356194351       -0.8356194351       -0.8356194351      1.1e-12
+logit.injury.se[helmet=Yes]                     0.2081238241        0.2081238241        0.2081238241      6.7e-14
+logit.injury.stat[helmet=Yes]                   -4.015010961        -4.015010961        -4.015010961      9.5e-13
+logit.injury.p[helmet=Yes]                   5.944303217e-05     5.944303217e-05     5.944303217e-05      1.6e-11
+logit.injury.lower[helmet=Yes]                  -1.243534635        -1.243534635        -1.243534635      9.6e-13
+logit.injury.upper[helmet=Yes]                 -0.4277042355       -0.4277042355       -0.4277042355      9.3e-13
+logit.injury.test.stat[speed_limit]              68.58181983         68.58181983         68.58181983      2.2e-14
+logit.injury.test.p[speed_limit]              1.21721099e-16      1.21721099e-16      1.21721099e-16      7.5e-13
+logit.injury.vif[speed_limit]                    1.014792989         1.014792989         1.014792989      6.6e-16
+logit.injury.test.stat[aadt]                     9.417153147         9.417153147         9.417153147      4.8e-14
+logit.injury.test.p[aadt]                     0.002149649972      0.002149649972      0.002149649972      5.3e-16
+logit.injury.vif[aadt]                           1.019466349         1.019466349         1.019466349      1.1e-15
+logit.injury.test.stat[lane_width]               1.950457967         1.950457967         1.950457967      4.1e-13
+logit.injury.test.p[lane_width]                  0.162537509         0.162537509         0.162537509      8.6e-14
+logit.injury.vif[lane_width]                     1.010727558         1.010727558         1.010727558      6.6e-16
+logit.injury.test.stat[lighting]                 6.850458212         6.850458212         6.850458212      1.7e-13
+logit.injury.test.p[lighting]                   0.0325418246        0.0325418246        0.0325418246      1.8e-14
+logit.injury.vif[lighting]                        1.00710312          1.00710312          1.00710312      2.2e-16
+logit.injury.test.stat[helmet]                   16.56100393         16.56100393         16.56100393      2.7e-14
+logit.injury.test.p[helmet]                  4.710982477e-05     4.710982477e-05     4.710982477e-05      2.4e-13
+logit.injury.vif[helmet]                         1.010202363         1.010202363         1.010202363      1.1e-15
+logit.injury.ame[speed_limit]                   0.0058812058        0.0058812058        0.0058812058      2.8e-15
+logit.injury.ame.se[speed_limit]             0.0006072307109     0.0006072307109     0.0006072307109      7.6e-13
+logit.injury.ame[aadt]                        3.52420005e-06      3.52420005e-06      3.52420005e-06      9.1e-13
+logit.injury.ame.se[aadt]                    1.188854451e-06     1.188854451e-06     1.188854451e-06      1.7e-13
+logit.injury.ame[lane_width]                   0.08826158616       0.08826158616       0.08826158616      2.8e-13
+logit.injury.ame.se[lane_width]                0.06307528711       0.06307528711       0.06307528711      2.2e-14
+logit.injury.ame[lighting=Dark - lit]          0.01496393561       0.01496393561       0.01496393561      5.8e-14
+logit.injury.ame.se[lighting=Dark - lit]       0.04008567857       0.04008567857       0.04008567857      1.3e-14
+logit.injury.ame[lighting=Dark - unlit]         0.1376547867        0.1376547867        0.1376547867      9.8e-14
+logit.injury.ame.se[lighting=Dark - unlit]       0.05473231681       0.05473231681       0.05473231681      1.3e-14
+logit.injury.ame[helmet=Yes]                   -0.1404340774       -0.1404340774       -0.1404340774      1.0e-13
+logit.injury.ame.se[helmet=Yes]                0.03449462508       0.03449462508       0.03449462508      9.8e-15
+logit.injury.predict                             0.512497444         0.512497444         0.512497444      1.3e-13
+logit.injury.predict.lower                      0.3681239525        0.3681239525        0.3681239525      9.1e-14
+logit.injury.predict.upper                      0.6548153778        0.6548153778        0.6548153778      1.5e-13
+probit.injury.n                                          576                 576                 576      0.0e+00
+probit.injury.loglik                            -288.9601742        -288.9601742        -288.9601742      1.2e-15
+probit.injury.loglik.null                       -341.2763239        -341.2763239        -341.2763239      6.3e-11
+probit.injury.aic                                591.9203483         591.9203483         591.9203483      1.2e-15
+probit.injury.bic                                 622.413102          622.413102          622.413102      1.1e-15
+probit.injury.overall.stat                       104.6322995         104.6322995         104.6322995      4.1e-10
+probit.injury.overall.p                      2.705360669e-20     2.705360613e-20     2.705360669e-20      2.1e-08
+probit.injury.pseudo.r2                         0.1532955733        0.1532955734        0.1532955733      5.3e-11
+probit.injury.auc                               0.7541570007        0.7541570007        0.7541570007      0.0e+00
+probit.injury.coef[Constant]                    -2.962097985        -2.962097986        -2.962097986      5.7e-10
+probit.injury.se[Constant]                      0.8015855303        0.8015855304        0.8015855304      9.8e-11
+probit.injury.stat[Constant]                    -3.695298721        -3.695298722        -3.695298722      4.5e-10
+probit.injury.p[Constant]                    0.0002196284131     0.0002196284117     0.0002196284117      6.5e-09
+probit.injury.lower[Constant]                   -4.533176755        -4.533176756        -4.533176756      4.1e-10
+probit.injury.upper[Constant]                   -1.391019215        -1.391019216        -1.391019216      1.1e-09
+probit.injury.coef[speed_limit]                0.02074871725       0.02074871728       0.02074871728      2.6e-11
+probit.injury.se[speed_limit]                 0.002613400732      0.002613400732      0.002613400732      4.4e-13
+probit.injury.stat[speed_limit]                  7.939355415         7.939355423         7.939355423      1.1e-09
+probit.injury.p[speed_limit]                 2.032346422e-15     2.032346283e-15     2.032346283e-15      6.9e-08
+probit.injury.lower[speed_limit]               0.01562654594       0.01562654596       0.01562654596      2.5e-11
+probit.injury.upper[speed_limit]               0.02587088856       0.02587088859       0.02587088859      2.7e-11
+probit.injury.coef[aadt]                     1.284103079e-05     1.284103077e-05     1.284103077e-05      1.4e-09
+probit.injury.se[aadt]                       4.414234365e-06     4.414234364e-06     4.414234364e-06      1.6e-10
+probit.injury.stat[aadt]                         2.909005216         2.909005212         2.909005212      1.3e-09
+probit.injury.p[aadt]                         0.003625808106      0.003625808148      0.003625808148      4.3e-11
+probit.injury.lower[aadt]                    4.189290417e-06       4.1892904e-06       4.1892904e-06      4.1e-09
+probit.injury.upper[aadt]                    2.149277117e-05     2.149277115e-05     2.149277115e-05      9.2e-10
+probit.injury.coef[lane_width]                  0.3143391655        0.3143391656        0.3143391656      3.2e-11
+probit.injury.se[lane_width]                    0.2268974712        0.2268974712        0.2268974712      2.4e-11
+probit.injury.stat[lane_width]                   1.385379766         1.385379766         1.385379766      7.7e-12
+probit.injury.p[lane_width]                     0.1659363748        0.1659363748        0.1659363748      3.2e-12
+probit.injury.lower[lane_width]                -0.1303717062       -0.1303717062       -0.1303717062      1.6e-11
+probit.injury.upper[lane_width]                 0.7590500373        0.7590500373        0.7590500373      7.9e-11
+probit.injury.coef[lighting=Dark - lit]        0.04616204977       0.04616205033       0.04616205033      5.5e-10
+probit.injury.se[lighting=Dark - lit]           0.1439569777        0.1439569777        0.1439569777      1.3e-11
+probit.injury.stat[lighting=Dark - lit]         0.3206655942         0.320665598         0.320665598      3.8e-09
+probit.injury.p[lighting=Dark - lit]            0.7484638233        0.7484638204        0.7484638204      2.9e-09
+probit.injury.lower[lighting=Dark - lit]       -0.2359884418       -0.2359884412       -0.2359884412      5.3e-10
+probit.injury.upper[lighting=Dark - lit]        0.3283125413        0.3283125419        0.3283125419      5.8e-10
+probit.injury.coef[lighting=Dark - unlit]         0.442516321        0.4425163219        0.4425163219      8.8e-10
+probit.injury.se[lighting=Dark - unlit]         0.1738735013        0.1738735013        0.1738735013      1.3e-11
+probit.injury.stat[lighting=Dark - unlit]         2.545047507         2.545047512         2.545047512      1.9e-09
+probit.injury.p[lighting=Dark - unlit]         0.01092628718       0.01092628703       0.01092628703      1.5e-10
+probit.injury.lower[lighting=Dark - unlit]        0.1017305207        0.1017305215        0.1017305215      8.5e-10
+probit.injury.upper[lighting=Dark - unlit]        0.7833021214        0.7833021223        0.7833021223      9.0e-10
+probit.injury.coef[helmet=Yes]                 -0.4733300703       -0.4733300709       -0.4733300709      5.4e-10
+probit.injury.se[helmet=Yes]                    0.1201060977        0.1201060977        0.1201060977      1.5e-11
+probit.injury.stat[helmet=Yes]                  -3.940932888        -3.940932892        -3.940932892      1.0e-09
+probit.injury.p[helmet=Yes]                  8.116533426e-05      8.11653329e-05      8.11653329e-05      1.7e-08
+probit.injury.lower[helmet=Yes]                -0.7087336961       -0.7087336967       -0.7087336967      5.7e-10
+probit.injury.upper[helmet=Yes]                -0.2379264446       -0.2379264451       -0.2379264451      5.1e-10
+probit.injury.test.stat[speed_limit]             66.88280115         66.88280115         66.88280115      6.8e-15
+probit.injury.test.p[speed_limit]            2.881377965e-16     2.881377965e-16     2.881377965e-16      2.3e-13
+probit.injury.vif[speed_limit]                   1.014792989         1.014792989         1.014792989      6.6e-16
+probit.injury.test.stat[aadt]                    9.270595321         9.270595321         9.270595321      7.4e-14
+probit.injury.test.p[aadt]                     0.00232862003       0.00232862003       0.00232862003      8.7e-16
+probit.injury.vif[aadt]                          1.019466349         1.019466349         1.019466349      1.1e-15
+probit.injury.test.stat[lane_width]              1.924064012         1.924064012         1.924064012      3.5e-13
+probit.injury.test.p[lane_width]                0.1654093375        0.1654093375        0.1654093375      7.5e-14
+probit.injury.vif[lane_width]                    1.010727558         1.010727558         1.010727558      6.6e-16
+probit.injury.test.stat[lighting]                6.476838772         6.476838772         6.476838772      1.8e-13
+probit.injury.test.p[lighting]                 0.03922584706       0.03922584706       0.03922584706      2.2e-14
+probit.injury.vif[lighting]                       1.00710312          1.00710312          1.00710312      2.2e-16
+probit.injury.test.stat[helmet]                  15.69623152         15.69623152         15.69623152      9.4e-14
+probit.injury.test.p[helmet]                 7.437220051e-05     7.437220051e-05     7.437220051e-05      7.8e-13
+probit.injury.vif[helmet]                        1.010202363         1.010202363         1.010202363      1.1e-15
+probit.injury.ame[speed_limit]                0.005882879903      0.005882879908      0.005882879908      5.1e-12
+probit.injury.ame.se[speed_limit]            0.0006287266096     0.0006287266092     0.0006287266092      5.6e-10
+probit.injury.ame[aadt]                      3.640815047e-06      3.64081504e-06      3.64081504e-06      1.8e-09
+probit.injury.ame.se[aadt]                   1.225095817e-06     1.225095816e-06     1.225095816e-06      4.8e-10
+probit.injury.ame[lane_width]                  0.08912452452        0.0891245245        0.0891245245      2.5e-11
+probit.injury.ame.se[lane_width]               0.06405746132        0.0640574613        0.0640574613      1.7e-11
+probit.injury.ame[lighting=Dark - lit]           0.012843685       0.01284368515       0.01284368515      1.5e-10
+probit.injury.ame.se[lighting=Dark - lit]       0.04027641218       0.04027641218       0.04027641218      7.6e-12
+probit.injury.ame[lighting=Dark - unlit]        0.1347619765        0.1347619767        0.1347619767      2.3e-10
+probit.injury.ame.se[lighting=Dark - unlit]       0.05545765824       0.05545765823       0.05545765823      9.1e-12
+probit.injury.ame[helmet=Yes]                  -0.1371196012       -0.1371196013       -0.1371196013      1.1e-10
+probit.injury.ame.se[helmet=Yes]               0.03471497952       0.03471497951       0.03471497951      8.2e-12
+probit.injury.predict                             0.50957104        0.5095710402        0.5095710402      1.8e-10
+probit.injury.predict.lower                     0.3714557632        0.3714557633        0.3714557633      1.6e-10
+probit.injury.predict.upper                     0.6465366687        0.6465366689        0.6465366689      1.8e-10
+
+375 quantities, 0 mismatches. Worst error is over all engine runs: newton-accelerate, newton-swift, bfgs-accelerate, bfgs-swift.

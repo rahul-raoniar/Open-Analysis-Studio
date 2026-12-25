@@ -1,0 +1,601 @@
+crash_id,crash_date,speed_limit,aadt,lane_width,lighting,helmet,vehicles,road_rating,injury,severity
+1,2024-06-28,40,15445.0,3.48,Dark - unlit,Yes,1,4,0,No injury
+2,2023-06-02,50,12124.0,2.99,Daylight,No,2,3,0,No injury
+3,2023-09-11,50,21009.0,3.2,Daylight,Yes,1,2,0,Minor
+4,2024-08-29,100,13055.0,3.35,Dark - lit,Yes,1,1,0,Minor
+5,2023-01-29,60,11882.0,3.29,Dark - lit,No,3,1,0,No injury
+6,2023-10-12,30,15383.0,3.65,Dark - unlit,Yes,1,1,0,No injury
+7,2024-01-24,40,7400.0,3.37,Daylight,Yes,1,5,0,No injury
+8,2024-02-11,80,11184.0,3.34,Daylight,Yes,1,2,0,Minor
+9,2023-02-12,60,45071.0,3.29,Dark - lit,Yes,2,4,0,Minor
+10,2023-05-07,50,4420.0,3.06,Daylight,No,3,5,0,No injury
+11,2024-10-03,60,5913.0,3.53,Dark - lit,Yes,3,2,0,Minor
+12,2024-03-13,40,6757.0,3.4,Daylight,Yes,3,2,1,No injury
+13,2024-12-14,50,7285.0,3.33,Dark - unlit,No,1,4,1,Minor
+14,2024-10-01,60,17047.0,NA,Dark - lit,Yes,1,2,0,No injury
+15,2024-03-09,80,4218.0,3.45,Dark - lit,Yes,1,2,0,No injury
+16,2024-06-09,40,10133.0,3.43,Daylight,No,2,2,0,No injury
+17,2023-02-05,60,2769.0,4.0,Dark - lit,Yes,1,3,0,No injury
+18,2024-11-11,100,8979.0,2.85,Dark - unlit,Yes,2,4,1,No injury
+19,2023-06-30,30,29447.0,3.34,Daylight,Yes,2,1,0,No injury
+20,2023-10-18,30,6415.0,3.27,Dark - unlit,Yes,1,1,0,No injury
+21,2024-06-25,50,14057.0,3.39,Daylight,Yes,2,1,0,No injury
+22,2023-07-11,60,25207.0,3.06,Daylight,Yes,2,4,0,No injury
+23,2024-03-06,30,4587.0,3.61,Daylight,Yes,4,2,0,No injury
+24,2023-05-25,100,35795.0,3.57,Daylight,No,2,3,1,Fatal
+25,2024-11-30,80,6834.0,3.2,Daylight,Yes,2,2,0,No injury
+26,2024-12-22,50,13276.0,3.67,Daylight,No,1,1,0,Minor
+27,2023-04-11,40,13733.0,3.25,Dark - lit,Yes,3,3,0,No injury
+28,2023-08-20,50,11779.0,3.45,Daylight,Yes,2,4,0,No injury
+29,2024-11-29,30,22087.0,3.08,Daylight,No,1,5,0,No injury
+30,2024-09-12,40,8069.0,3.79,Daylight,Yes,2,1,1,No injury
+31,2023-02-07,100,7018.0,3.18,Daylight,No,3,4,0,Serious
+32,2023-07-11,60,11518.0,3.22,Daylight,No,2,3,0,Serious
+33,2024-12-04,100,7176.0,3.75,Dark - lit,Yes,1,1,1,No injury
+34,2023-11-30,30,6618.0,3.12,Daylight,No,2,4,0,No injury
+35,2023-01-13,100,20679.0,3.58,Daylight,Yes,1,1,1,No injury
+36,2024-03-22,60,8466.0,3.27,Daylight,No,1,5,0,Minor
+37,2024-11-01,100,31115.0,3.53,Dark - unlit,No,1,5,1,Fatal
+38,2023-04-20,30,12214.0,3.18,Daylight,Yes,2,2,0,No injury
+39,2023-05-21,60,6067.0,3.49,Daylight,No,2,1,0,No injury
+40,2023-07-06,40,5696.0,3.41,Daylight,No,3,2,1,No injury
+41,2024-11-12,30,12542.0,3.06,Daylight,No,1,1,0,No injury
+42,2023-04-14,100,17796.0,3.45,Daylight,Yes,2,3,0,Minor
+43,2023-11-11,100,13727.0,3.38,Dark - lit,No,1,3,1,Minor
+44,2024-02-10,80,2986.0,3.75,Daylight,Yes,1,4,0,Serious
+45,2024-10-11,40,5931.0,2.7,Daylight,No,2,2,0,No injury
+46,2023-12-28,50,6769.0,3.51,Dark - unlit,No,1,1,0,No injury
+47,2023-02-07,60,16355.0,3.27,Daylight,No,2,4,0,No injury
+48,2024-08-09,40,3850.0,3.5,Daylight,Yes,2,2,0,No injury
+49,2024-06-21,80,18106.0,2.92,Daylight,No,1,1,0,No injury
+50,2024-10-12,50,8884.0,3.53,Dark - lit,No,1,4,0,No injury
+51,2023-09-03,80,9368.0,3.27,Daylight,Yes,1,5,0,No injury
+52,2023-08-24,40,13391.0,3.62,Daylight,No,2,4,1,No injury
+53,2024-10-11,30,20069.0,3.28,Dark - lit,Yes,1,5,0,No injury
+54,2024-01-09,60,4587.0,3.42,Daylight,No,1,4,1,No injury
+55,2024-05-27,60,12654.0,3.26,Daylight,Yes,1,1,1,Minor
+56,2024-09-08,60,12600.0,3.36,Daylight,Yes,1,2,0,Minor
+57,2024-10-03,40,9646.0,3.43,Daylight,Yes,2,5,0,No injury
+58,2024-10-22,100,6113.0,3.37,Dark - lit,No,2,5,1,Minor
+59,2024-12-27,60,13324.0,3.59,Daylight,Yes,3,2,0,No injury
+60,2023-10-22,50,5099.0,3.53,Daylight,Yes,1,2,0,No injury
+61,2023-12-15,50,10010.0,2.86,Daylight,Yes,2,5,0,No injury
+62,2023-06-02,40,15306.0,3.59,Dark - unlit,No,1,5,1,No injury
+63,2023-12-12,50,8013.0,3.22,Dark - unlit,No,1,5,0,No injury
+64,2023-01-10,100,1886.0,3.52,Daylight,Yes,2,4,0,Minor
+65,2023-04-02,30,39979.0,3.53,Daylight,No,1,1,0,No injury
+66,2023-10-31,40,8350.0,3.52,Daylight,Yes,2,4,0,No injury
+67,2023-01-13,50,11941.0,3.11,Daylight,Yes,2,2,0,No injury
+68,2024-07-15,100,9922.0,3.18,Daylight,No,2,4,1,Minor
+69,2023-11-11,50,9450.0,NA,Daylight,Yes,4,4,0,No injury
+70,2024-01-18,30,11932.0,3.05,Daylight,Yes,1,2,0,No injury
+71,2023-03-07,80,14424.0,3.5,Daylight,Yes,1,3,0,No injury
+72,2023-03-01,40,11876.0,3.56,Daylight,Yes,4,1,0,No injury
+73,2024-01-25,40,5385.0,3.13,Daylight,Yes,1,3,0,Minor
+74,2024-06-27,50,3536.0,3.05,Daylight,Yes,1,1,0,Minor
+75,2024-10-21,80,22758.0,3.24,Daylight,Yes,1,4,0,No injury
+76,2023-04-24,40,15240.0,3.57,Daylight,Yes,1,3,0,No injury
+77,2023-11-03,80,22538.0,3.24,Dark - unlit,Yes,3,5,0,Minor
+78,2023-04-07,40,40841.0,3.29,Daylight,Yes,3,5,0,No injury
+79,2023-08-30,50,22263.0,2.97,Daylight,Yes,3,4,0,No injury
+80,2024-05-04,50,24476.0,3.35,Daylight,Yes,2,3,0,No injury
+81,2024-04-28,100,21315.0,3.37,Daylight,Yes,1,4,0,Serious
+82,2024-04-20,30,5583.0,3.29,Daylight,No,1,2,0,No injury
+83,2023-03-13,30,8426.0,3.42,Daylight,Yes,3,3,0,Serious
+84,2023-04-27,60,4663.0,3.55,Dark - unlit,No,1,2,0,No injury
+85,2023-09-19,50,7286.0,2.97,Daylight,Yes,1,4,0,Minor
+86,2023-03-17,30,8762.0,3.76,Daylight,Yes,1,3,1,No injury
+87,2024-09-16,80,13810.0,3.27,Dark - unlit,No,2,1,1,Minor
+88,2023-01-05,50,12603.0,3.81,Dark - lit,Yes,1,2,0,No injury
+89,2023-10-16,80,2766.0,3.25,Daylight,No,1,5,0,No injury
+90,2023-01-17,50,11223.0,3.51,Dark - unlit,No,2,3,1,No injury
+91,2024-09-17,50,5240.0,3.2,Daylight,No,3,1,0,No injury
+92,2023-09-22,80,14067.0,3.76,Daylight,No,1,3,0,Minor
+93,2023-01-26,40,9421.0,3.99,Daylight,Yes,2,4,1,Minor
+94,2023-05-19,40,10042.0,3.26,Daylight,No,3,4,0,No injury
+95,2024-05-06,80,45081.0,3.51,Dark - unlit,Yes,2,3,1,No injury
+96,2024-10-17,40,4696.0,3.08,Dark - unlit,No,3,5,0,No injury
+97,2023-08-01,40,7594.0,3.13,Daylight,Yes,4,1,0,Minor
+98,2024-01-06,50,5949.0,3.31,Daylight,Yes,2,2,0,No injury
+99,2024-11-14,40,3453.0,3.29,Daylight,No,2,4,0,No injury
+100,2023-04-25,40,20008.0,3.57,Dark - lit,Yes,1,1,0,No injury
+101,2023-07-28,100,14114.0,3.3,Daylight,Yes,1,1,0,Serious
+102,2023-11-14,60,7478.0,3.69,Dark - lit,Yes,1,1,0,No injury
+103,2023-09-13,30,3555.0,3.62,Dark - unlit,Yes,1,5,0,No injury
+104,2023-11-21,50,9207.0,3.34,Daylight,No,3,2,0,No injury
+105,2024-06-20,30,9820.0,3.15,Daylight,No,2,5,1,No injury
+106,2023-04-09,50,15608.0,3.33,Daylight,No,2,1,1,No injury
+107,2024-02-03,30,22006.0,3.81,Daylight,Yes,1,4,0,No injury
+108,2024-04-08,80,67881.0,3.09,Daylight,No,2,5,1,Fatal
+109,2023-07-05,80,74259.0,3.73,Daylight,No,1,2,1,Fatal
+110,2023-09-27,80,7420.0,3.12,Daylight,Yes,1,3,0,No injury
+111,2023-02-26,50,3404.0,3.23,Daylight,No,2,1,0,No injury
+112,2024-07-02,60,20692.0,3.68,Daylight,Yes,2,2,0,No injury
+113,2024-10-28,50,8901.0,3.3,Dark - unlit,No,2,2,1,Minor
+114,2024-08-14,50,7075.0,3.39,Daylight,Yes,1,4,0,No injury
+115,2023-12-24,80,6087.0,3.19,Dark - lit,No,1,2,0,No injury
+116,2023-12-18,50,NA,3.48,Dark - lit,No,2,5,0,Minor
+117,2024-06-08,80,5438.0,3.78,Daylight,Yes,4,2,1,No injury
+118,2023-06-27,50,11289.0,3.77,Daylight,Yes,1,5,0,No injury
+119,2023-01-13,40,9193.0,3.7,Dark - unlit,No,4,1,0,No injury
+120,2024-10-08,80,30552.0,3.26,Dark - lit,No,2,5,0,Serious
+121,2023-02-22,100,24069.0,3.39,Dark - lit,Yes,1,1,1,Minor
+122,2023-08-31,50,16057.0,3.54,Dark - lit,Yes,3,4,0,No injury
+123,2023-12-07,80,135479.0,3.21,Daylight,Yes,1,1,1,Fatal
+124,2023-06-28,50,12026.0,3.65,Daylight,No,1,3,0,No injury
+125,2023-02-08,60,11635.0,3.31,Dark - lit,Yes,2,1,1,Minor
+126,2024-06-12,40,16874.0,3.76,Daylight,No,2,4,0,No injury
+127,2024-01-30,50,3432.0,3.69,Dark - lit,No,1,5,0,No injury
+128,2023-05-03,30,10808.0,3.72,Daylight,Yes,1,4,0,No injury
+129,2024-10-06,80,5794.0,3.18,Daylight,Yes,1,3,0,No injury
+130,2023-05-01,80,7585.0,3.57,Daylight,No,1,4,1,No injury
+131,2024-01-15,50,8683.0,3.38,Daylight,Yes,2,1,0,Minor
+132,2023-02-09,80,8260.0,3.58,Daylight,No,3,4,1,No injury
+133,2023-09-13,100,30618.0,3.61,Daylight,No,1,4,1,Serious
+134,2024-08-23,60,19710.0,3.18,Dark - lit,Yes,1,4,0,No injury
+135,2024-03-22,100,16165.0,3.11,Dark - lit,Yes,3,2,0,Minor
+136,2023-10-31,40,4418.0,3.44,Daylight,No,3,2,0,No injury
+137,2024-01-06,60,11557.0,3.67,Dark - unlit,Yes,2,5,0,No injury
+138,2024-04-23,80,8491.0,2.76,Daylight,No,2,4,1,No injury
+139,2023-12-18,80,2014.0,4.0,Daylight,No,1,3,0,Fatal
+140,2024-04-18,100,75148.0,3.62,Dark - unlit,Yes,1,5,1,Serious
+141,2023-05-30,60,4702.0,3.33,Dark - lit,No,1,4,0,No injury
+142,2023-11-12,40,14994.0,3.63,Dark - lit,NA,1,2,0,Minor
+143,2023-01-29,40,4787.0,3.68,Daylight,No,1,3,0,No injury
+144,2024-11-02,80,17504.0,3.37,Daylight,Yes,2,3,1,No injury
+145,2024-01-24,50,7354.0,3.5,Dark - unlit,Yes,1,3,0,No injury
+146,2024-09-23,50,6590.0,3.59,Daylight,No,1,1,0,Minor
+147,2023-09-08,40,27445.0,3.19,Daylight,No,2,2,0,Fatal
+148,2023-11-03,40,28334.0,3.04,Dark - unlit,No,4,5,1,Minor
+149,2024-03-07,100,16753.0,3.3,Daylight,Yes,1,4,0,Minor
+150,2023-09-05,60,5490.0,3.3,Daylight,No,2,4,1,No injury
+151,2023-10-07,60,7866.0,3.42,Dark - unlit,No,2,2,0,Minor
+152,2023-05-18,60,25192.0,3.25,Daylight,Yes,1,5,0,No injury
+153,2024-12-17,30,10341.0,2.95,Dark - lit,Yes,1,2,0,No injury
+154,2023-01-05,50,12691.0,3.51,Daylight,Yes,1,5,0,No injury
+155,2023-01-19,50,3033.0,3.47,Daylight,Yes,1,4,1,No injury
+156,2024-03-31,50,2844.0,3.35,Dark - unlit,No,1,2,0,Minor
+157,2023-06-26,30,6670.0,3.24,Dark - lit,Yes,2,4,0,No injury
+158,2024-02-13,30,10599.0,3.39,Dark - lit,Yes,1,5,0,No injury
+159,2024-03-10,50,6672.0,3.43,Dark - lit,Yes,2,1,0,Minor
+160,2024-06-13,100,8955.0,3.58,Dark - lit,Yes,1,2,0,No injury
+161,2024-04-07,60,9771.0,3.24,Dark - lit,Yes,2,4,0,No injury
+162,2024-12-11,80,7804.0,3.24,Daylight,Yes,2,1,0,Minor
+163,2024-10-20,50,9720.0,3.68,Dark - unlit,No,1,2,1,Minor
+164,2023-11-12,80,7191.0,3.76,Dark - lit,Yes,1,5,0,No injury
+165,2023-01-31,100,12478.0,3.58,Dark - lit,No,2,3,0,No injury
+166,2024-04-20,80,3041.0,3.28,Dark - lit,No,1,4,1,No injury
+167,2024-01-08,60,5281.0,3.18,Dark - lit,Yes,1,1,1,Minor
+168,2023-01-01,30,22430.0,3.83,Daylight,NA,1,3,0,No injury
+169,2023-05-11,50,22724.0,3.87,Dark - lit,No,4,3,1,Serious
+170,2024-07-14,60,14874.0,2.94,Dark - lit,Yes,1,5,0,No injury
+171,2023-01-03,50,9949.0,3.06,Daylight,No,3,1,0,No injury
+172,2024-12-22,30,5472.0,3.03,Dark - lit,No,2,1,0,No injury
+173,2024-01-05,60,21800.0,3.36,Daylight,Yes,3,1,0,No injury
+174,2024-06-09,100,4195.0,3.33,Dark - unlit,No,2,5,1,No injury
+175,2024-01-14,30,6178.0,3.75,Daylight,Yes,2,1,0,No injury
+176,2023-05-10,30,12217.0,3.21,Dark - lit,Yes,4,1,0,Minor
+177,2023-01-23,60,15702.0,3.6,Dark - lit,No,2,2,0,Minor
+178,2023-07-07,80,NA,3.19,Daylight,No,3,4,0,Minor
+179,2023-10-27,60,9811.0,3.85,Daylight,No,1,1,0,No injury
+180,2023-04-22,60,32796.0,3.06,Dark - unlit,No,3,3,0,Minor
+181,2023-07-12,80,19510.0,3.38,Daylight,Yes,1,3,1,No injury
+182,2024-12-03,100,8748.0,NA,Daylight,No,2,5,1,Minor
+183,2023-12-16,60,47509.0,3.93,Daylight,Yes,4,2,0,Minor
+184,2023-08-04,100,10893.0,3.17,Daylight,No,1,5,0,No injury
+185,2023-03-21,50,10728.0,3.7,Dark - lit,Yes,1,3,0,No injury
+186,2024-10-08,80,2534.0,3.63,Daylight,Yes,1,2,0,No injury
+187,2023-05-07,50,20156.0,3.37,Daylight,Yes,1,3,0,No injury
+188,2024-03-11,60,10687.0,3.32,Dark - unlit,No,1,4,1,Minor
+189,2024-09-07,100,6035.0,3.19,Daylight,Yes,1,2,0,Fatal
+190,2023-03-02,80,4638.0,3.94,Dark - lit,Yes,3,3,0,No injury
+191,2023-03-02,50,35291.0,3.19,Dark - lit,No,1,5,0,Minor
+192,2023-09-08,60,1184.0,3.67,Daylight,Yes,1,5,0,No injury
+193,2023-08-19,40,18543.0,3.57,Dark - unlit,Yes,2,2,0,No injury
+194,2024-02-04,80,19280.0,3.42,Daylight,No,5,5,1,Minor
+195,2024-04-30,50,28025.0,4.03,Daylight,Yes,1,5,1,No injury
+196,2024-03-08,80,14328.0,4.06,Dark - lit,No,1,3,0,No injury
+197,2023-04-07,40,11583.0,3.5,Daylight,Yes,4,4,1,No injury
+198,2023-09-10,50,19073.0,3.7,Daylight,No,1,3,0,No injury
+199,2023-09-14,60,40005.0,3.7,Daylight,Yes,2,4,0,Fatal
+200,2023-07-01,80,18546.0,NA,Daylight,No,4,5,0,No injury
+201,2024-10-29,80,20493.0,3.28,Daylight,Yes,2,2,0,No injury
+202,2023-05-21,100,13258.0,3.02,Dark - lit,Yes,1,4,0,No injury
+203,2024-05-22,30,5705.0,3.47,Dark - lit,Yes,1,5,0,No injury
+204,2024-05-06,30,14571.0,3.35,Dark - lit,Yes,4,4,0,No injury
+205,2023-05-22,60,9350.0,3.61,Dark - unlit,Yes,1,4,0,No injury
+206,2023-12-06,60,14578.0,3.3,Daylight,Yes,2,3,0,No injury
+207,2024-12-22,30,4495.0,3.41,Daylight,Yes,3,4,0,No injury
+208,2023-04-26,40,12206.0,3.66,Daylight,Yes,2,5,0,No injury
+209,2024-10-23,60,14803.0,3.32,Daylight,Yes,1,5,0,No injury
+210,2024-02-06,30,26525.0,3.55,Dark - lit,Yes,1,5,0,No injury
+211,2024-04-30,30,16093.0,3.31,Daylight,No,2,3,0,Serious
+212,2024-04-23,100,5109.0,3.45,Daylight,No,1,5,0,Serious
+213,2024-08-14,60,3029.0,3.31,Daylight,Yes,1,2,1,No injury
+214,2024-06-27,100,23346.0,3.66,Daylight,Yes,4,1,1,Fatal
+215,2023-12-13,100,13608.0,3.12,Daylight,No,1,4,1,Minor
+216,2024-05-07,80,11718.0,3.33,Dark - lit,Yes,2,2,1,No injury
+217,2023-05-10,100,4222.0,3.25,Daylight,No,4,2,0,Minor
+218,2023-10-13,40,6193.0,3.63,Daylight,Yes,1,2,0,No injury
+219,2023-01-03,40,5452.0,3.6,Dark - unlit,Yes,1,3,0,No injury
+220,2024-02-09,100,2864.0,3.49,Daylight,No,3,1,1,Minor
+221,2024-03-11,50,35513.0,3.62,Dark - unlit,No,1,5,0,Serious
+222,2024-03-20,60,5231.0,3.61,Daylight,No,1,5,1,No injury
+223,2023-05-31,50,24515.0,3.19,Dark - unlit,No,3,5,0,Minor
+224,2023-08-22,50,41882.0,3.53,Daylight,Yes,2,3,0,No injury
+225,2023-03-01,100,15978.0,3.5,Dark - lit,Yes,3,3,0,No injury
+226,2023-12-08,30,15568.0,3.55,Daylight,No,2,5,0,No injury
+227,2023-11-12,60,3180.0,3.45,Daylight,No,3,4,0,No injury
+228,2023-10-07,80,2589.0,3.46,Daylight,Yes,2,1,0,No injury
+229,2024-07-24,30,17928.0,3.29,Daylight,Yes,4,3,0,No injury
+230,2023-08-21,80,7012.0,3.19,Daylight,Yes,2,4,1,No injury
+231,2023-09-27,60,10123.0,3.31,Daylight,Yes,1,3,0,No injury
+232,2023-12-07,30,11599.0,3.44,Daylight,No,1,3,0,Fatal
+233,2023-07-09,40,NA,3.67,Daylight,No,2,3,1,No injury
+234,2023-12-12,80,9956.0,3.2,Daylight,Yes,1,2,0,Minor
+235,2024-03-23,40,30501.0,3.57,Daylight,Yes,3,2,0,No injury
+236,2023-08-16,40,2105.0,3.7,Dark - lit,No,2,2,0,Minor
+237,2023-03-24,50,8285.0,3.26,Dark - lit,Yes,2,4,0,Serious
+238,2023-10-18,80,64833.0,3.6,Daylight,Yes,2,2,0,Serious
+239,2023-03-26,60,7355.0,2.86,Daylight,No,1,3,0,No injury
+240,2023-07-16,50,21012.0,2.98,Dark - lit,No,1,5,0,No injury
+241,2024-07-20,40,26193.0,3.0,Daylight,Yes,2,5,0,No injury
+242,2023-01-16,60,NA,3.14,Daylight,Yes,2,5,0,No injury
+243,2024-09-10,40,10426.0,2.99,Dark - lit,No,3,3,0,No injury
+244,2024-01-08,60,5852.0,3.66,Daylight,Yes,2,2,0,No injury
+245,2024-11-09,60,14258.0,3.77,Dark - unlit,No,3,1,1,No injury
+246,2023-05-10,80,10443.0,3.23,Dark - lit,No,1,1,1,Minor
+247,2023-11-11,30,4696.0,3.47,Daylight,Yes,3,4,0,No injury
+248,2024-08-13,100,27084.0,4.08,Dark - lit,Yes,1,3,1,Serious
+249,2024-01-25,30,7376.0,3.19,Daylight,No,2,3,0,No injury
+250,2024-04-16,60,5961.0,3.47,Dark - lit,No,2,4,0,No injury
+251,2024-08-03,40,9255.0,3.75,Daylight,Yes,1,4,0,No injury
+252,2023-12-22,40,3509.0,3.38,Dark - unlit,Yes,1,3,0,No injury
+253,2024-02-28,50,15385.0,3.47,Daylight,Yes,1,5,0,No injury
+254,2023-09-10,100,11872.0,3.35,Daylight,No,3,3,1,No injury
+255,2023-02-02,80,13764.0,2.87,Dark - lit,Yes,2,1,0,Minor
+256,2023-05-29,100,24502.0,3.94,Daylight,No,2,4,1,Fatal
+257,2024-03-06,50,5166.0,3.16,Dark - unlit,Yes,1,5,0,Minor
+258,2024-06-10,60,10918.0,3.14,Daylight,Yes,2,2,0,No injury
+259,2023-07-10,50,16022.0,2.74,Daylight,No,2,3,0,No injury
+260,2023-06-14,60,8001.0,3.71,Daylight,Yes,1,1,0,No injury
+261,2023-05-19,60,7402.0,3.24,Daylight,Yes,1,3,0,No injury
+262,2023-12-11,50,25359.0,3.33,Dark - lit,Yes,1,3,0,No injury
+263,2023-05-03,60,23846.0,3.57,Daylight,No,1,1,0,No injury
+264,2023-05-08,40,26188.0,3.85,Daylight,Yes,1,3,1,No injury
+265,2023-07-20,80,17656.0,3.34,Dark - lit,No,1,2,0,No injury
+266,2023-09-26,100,15432.0,3.08,Dark - unlit,Yes,3,1,1,Serious
+267,2023-03-15,100,3290.0,2.96,Daylight,Yes,2,5,0,No injury
+268,2023-05-30,80,15120.0,3.5,Daylight,Yes,1,5,1,No injury
+269,2024-12-13,50,16332.0,3.69,Daylight,No,1,4,1,Minor
+270,2024-05-31,60,10972.0,3.43,Daylight,No,1,5,0,No injury
+271,2023-10-07,100,8164.0,2.65,Dark - lit,No,1,2,0,Minor
+272,2023-02-09,100,16358.0,2.86,Daylight,No,1,2,1,Serious
+273,2024-08-26,30,1410.0,3.68,Daylight,No,1,2,0,No injury
+274,2023-05-05,40,7485.0,3.33,Daylight,No,1,3,0,No injury
+275,2024-07-31,30,7755.0,3.87,Daylight,Yes,2,3,0,No injury
+276,2023-11-27,60,16318.0,3.4,Dark - lit,Yes,1,3,0,No injury
+277,2023-04-24,30,13529.0,3.52,Dark - unlit,Yes,1,5,1,No injury
+278,2023-03-18,60,10394.0,3.1,Daylight,Yes,1,3,0,No injury
+279,2024-01-14,60,14008.0,3.54,Dark - unlit,No,3,1,0,Minor
+280,2024-05-09,30,31553.0,3.5,Daylight,Yes,2,3,0,No injury
+281,2024-03-06,100,11022.0,3.14,Daylight,No,2,3,1,Minor
+282,2023-09-04,30,17633.0,3.14,Daylight,No,1,2,1,No injury
+283,2024-04-17,50,5912.0,3.77,Daylight,No,2,2,0,No injury
+284,2024-06-15,30,9881.0,3.39,Daylight,Yes,1,5,0,No injury
+285,2023-06-04,80,5749.0,3.55,Daylight,Yes,3,4,0,Serious
+286,2024-06-20,40,5025.0,3.04,Dark - lit,Yes,1,2,0,Serious
+287,2023-02-05,30,15187.0,3.5,Daylight,Yes,1,2,0,No injury
+288,2023-09-14,30,4082.0,3.61,Daylight,No,1,3,0,No injury
+289,2024-01-21,30,11147.0,3.23,Dark - lit,Yes,3,2,0,No injury
+290,2023-01-20,80,11807.0,3.46,Daylight,No,3,1,1,No injury
+291,2024-09-04,80,27745.0,3.54,Daylight,Yes,1,4,0,Minor
+292,2024-12-17,50,6790.0,3.36,Dark - lit,No,1,3,0,No injury
+293,2023-02-18,30,13998.0,3.41,Daylight,No,1,2,0,No injury
+294,2024-05-07,50,53593.0,NA,Daylight,Yes,1,5,1,No injury
+295,2024-10-10,40,17748.0,3.27,Daylight,Yes,2,1,0,Minor
+296,2024-09-16,80,7501.0,3.39,Daylight,No,2,5,1,Serious
+297,2024-10-15,30,26576.0,3.53,Dark - unlit,Yes,3,1,1,No injury
+298,2024-12-17,40,6368.0,3.32,Daylight,Yes,2,3,0,No injury
+299,2023-03-15,40,6575.0,3.55,Dark - unlit,No,2,1,0,No injury
+300,2024-05-08,60,29716.0,3.56,Daylight,Yes,2,1,0,Serious
+301,2024-07-03,50,20383.0,3.91,Dark - lit,No,1,3,0,No injury
+302,2023-05-08,60,3459.0,3.36,Daylight,No,3,2,0,Minor
+303,2023-08-19,50,20468.0,3.34,Dark - lit,Yes,2,3,1,No injury
+304,2023-04-27,100,64649.0,3.46,Dark - unlit,No,1,2,0,Fatal
+305,2023-10-02,40,10442.0,3.74,Dark - unlit,Yes,2,3,0,No injury
+306,2024-11-08,40,2996.0,3.3,Daylight,Yes,2,5,0,Minor
+307,2023-10-12,80,10179.0,3.61,Daylight,No,1,4,0,Minor
+308,2024-11-30,80,2474.0,NA,Daylight,Yes,4,1,0,No injury
+309,2023-03-09,40,6178.0,2.87,Dark - lit,Yes,1,2,0,No injury
+310,2023-01-04,100,11789.0,2.74,Daylight,No,2,5,1,Minor
+311,2023-12-17,50,3012.0,3.61,Daylight,No,2,1,1,No injury
+312,2023-11-05,60,4217.0,3.43,Daylight,No,2,2,1,No injury
+313,2023-04-08,40,15868.0,3.24,Daylight,No,1,1,0,No injury
+314,2024-11-25,100,7632.0,3.29,Dark - lit,No,1,4,0,Serious
+315,2023-11-17,80,7560.0,3.53,Dark - lit,No,3,2,1,No injury
+316,2024-11-19,80,8818.0,3.55,Daylight,Yes,1,4,0,Minor
+317,2024-01-14,40,11842.0,3.38,Dark - unlit,Yes,2,1,0,No injury
+318,2023-02-19,40,3433.0,3.2,Dark - lit,Yes,4,5,1,No injury
+319,2024-04-04,60,17589.0,2.93,Daylight,Yes,4,5,1,No injury
+320,2024-02-04,30,14670.0,3.58,Daylight,No,1,4,0,No injury
+321,2023-08-21,100,15014.0,3.84,Dark - lit,Yes,2,5,1,No injury
+322,2024-11-08,80,19484.0,3.4,Daylight,No,1,1,0,Minor
+323,2023-04-05,50,7973.0,3.04,Dark - unlit,No,3,1,0,Minor
+324,2023-12-16,100,4762.0,NA,Daylight,Yes,2,3,0,No injury
+325,2023-12-11,60,16267.0,3.16,Daylight,No,3,4,0,Minor
+326,2023-06-05,30,6549.0,3.59,Daylight,Yes,3,5,0,Minor
+327,2024-07-07,40,7314.0,3.35,Daylight,Yes,1,2,0,No injury
+328,2023-03-17,30,3874.0,3.35,Daylight,No,1,1,0,No injury
+329,2024-01-11,80,9735.0,3.46,Dark - unlit,Yes,2,5,1,No injury
+330,2024-06-10,30,25161.0,3.04,Daylight,No,5,5,0,Minor
+331,2023-01-30,30,8669.0,2.88,Dark - unlit,Yes,2,2,1,No injury
+332,2023-10-01,40,5859.0,3.32,Daylight,No,1,2,0,No injury
+333,2023-01-08,80,10493.0,3.72,Dark - unlit,Yes,1,4,1,No injury
+334,2024-03-09,40,9742.0,3.19,Daylight,No,1,3,0,No injury
+335,2024-03-22,40,10667.0,3.2,Dark - lit,Yes,3,5,0,No injury
+336,2023-12-13,30,5058.0,3.81,Daylight,Yes,1,4,0,No injury
+337,2024-01-24,50,25633.0,3.75,Dark - lit,Yes,2,3,1,No injury
+338,2024-02-23,30,14657.0,3.14,Dark - lit,Yes,3,4,0,No injury
+339,2024-08-11,80,2466.0,3.54,Daylight,Yes,4,4,0,No injury
+340,2024-01-11,100,8108.0,3.31,Daylight,Yes,1,5,1,Serious
+341,2024-09-05,40,1413.0,3.37,Daylight,Yes,2,2,0,No injury
+342,2024-05-01,80,14055.0,3.42,Daylight,No,1,4,0,Serious
+343,2023-10-10,60,124479.0,3.36,Daylight,No,4,1,1,Fatal
+344,2024-12-12,60,5240.0,3.17,Dark - lit,No,2,1,1,No injury
+345,2024-03-05,40,17588.0,3.33,Daylight,No,2,1,0,Serious
+346,2023-03-07,60,19708.0,3.68,Daylight,No,2,2,0,No injury
+347,2024-09-13,100,7828.0,3.13,Daylight,No,3,3,0,No injury
+348,2023-12-09,100,8324.0,3.64,Dark - unlit,No,2,2,1,Serious
+349,2024-06-20,30,8075.0,3.46,Dark - lit,Yes,3,1,0,No injury
+350,2024-07-07,60,19131.0,3.14,Dark - lit,Yes,1,3,0,No injury
+351,2024-03-10,100,8744.0,3.16,Daylight,No,2,2,1,No injury
+352,2024-08-14,50,4479.0,3.02,Daylight,Yes,2,5,0,No injury
+353,2024-03-16,40,5782.0,3.13,Daylight,Yes,2,2,0,No injury
+354,2024-06-12,30,5214.0,3.3,Dark - unlit,Yes,1,2,0,No injury
+355,2024-09-15,50,11669.0,2.84,Dark - unlit,No,1,4,0,No injury
+356,2023-09-16,100,8265.0,2.92,Daylight,Yes,1,3,1,Minor
+357,2023-08-11,80,11249.0,3.32,Daylight,No,2,4,1,Minor
+358,2023-06-23,60,16826.0,2.93,Dark - lit,No,4,2,0,Serious
+359,2023-12-29,50,8548.0,3.14,Daylight,No,2,5,0,No injury
+360,2023-06-23,30,22365.0,3.14,Dark - unlit,No,1,1,0,Minor
+361,2023-02-26,50,29735.0,3.26,Dark - unlit,Yes,2,5,1,No injury
+362,2023-07-08,30,19060.0,NA,Dark - unlit,Yes,1,5,0,No injury
+363,2024-11-26,60,50783.0,3.3,Daylight,No,1,5,0,Minor
+364,2024-02-27,80,26635.0,3.15,Daylight,No,1,5,1,Minor
+365,2024-06-18,60,2529.0,3.31,Daylight,No,3,2,0,No injury
+366,2024-09-17,40,15456.0,3.74,Daylight,Yes,2,2,0,No injury
+367,2024-06-02,40,8756.0,NA,Dark - lit,Yes,1,5,0,No injury
+368,2023-05-12,100,15637.0,3.03,Daylight,No,2,2,1,Serious
+369,2024-02-01,80,1168.0,3.32,Dark - lit,Yes,1,1,0,No injury
+370,2023-11-28,50,6419.0,3.95,Dark - lit,No,1,1,0,Minor
+371,2024-12-23,80,11447.0,3.42,Daylight,Yes,2,1,0,Minor
+372,2023-11-21,80,18256.0,3.38,Dark - lit,Yes,3,3,0,No injury
+373,2024-01-20,40,18383.0,3.66,Dark - lit,Yes,3,2,0,No injury
+374,2024-03-09,100,16724.0,3.63,Daylight,No,2,5,1,Minor
+375,2024-06-25,30,8432.0,3.3,Dark - lit,No,3,5,0,Minor
+376,2024-02-21,80,7191.0,3.36,Daylight,Yes,1,1,0,No injury
+377,2023-11-15,50,13621.0,3.39,Dark - lit,No,2,2,0,Minor
+378,2024-08-08,30,7053.0,3.67,Daylight,No,1,5,0,No injury
+379,2023-01-14,60,13993.0,3.66,Dark - lit,Yes,1,4,0,Minor
+380,2024-04-18,60,6578.0,3.43,Dark - lit,No,1,4,1,No injury
+381,2023-05-13,40,20489.0,3.58,Daylight,No,1,4,1,No injury
+382,2024-07-14,60,11333.0,3.35,Daylight,No,1,2,1,Minor
+383,2023-12-12,40,16121.0,3.63,Dark - lit,Yes,3,2,0,No injury
+384,2023-08-29,100,5534.0,3.12,Dark - unlit,Yes,1,3,1,No injury
+385,2024-03-19,80,5686.0,3.51,Dark - lit,Yes,2,3,1,No injury
+386,2023-01-20,40,6842.0,3.17,Daylight,No,1,3,0,No injury
+387,2024-07-28,40,15718.0,3.77,Dark - lit,Yes,2,2,0,No injury
+388,2024-09-20,100,52811.0,3.12,Daylight,Yes,3,1,1,Minor
+389,2023-04-26,40,6570.0,3.51,Daylight,No,1,2,0,No injury
+390,2023-01-18,100,23478.0,3.59,Dark - lit,Yes,1,1,0,No injury
+391,2023-01-12,100,17209.0,3.78,Daylight,Yes,2,1,0,Serious
+392,2024-02-16,50,3562.0,2.95,Dark - unlit,Yes,1,2,0,Minor
+393,2023-04-17,30,6039.0,3.28,Daylight,No,2,1,0,No injury
+394,2024-07-27,80,18782.0,3.55,Daylight,No,2,4,1,Minor
+395,2024-07-07,100,5014.0,3.3,Daylight,Yes,3,4,0,Fatal
+396,2023-01-04,30,13670.0,3.05,Daylight,No,1,1,0,No injury
+397,2024-05-30,80,11042.0,3.27,Daylight,No,2,2,0,No injury
+398,2023-05-11,40,54741.0,3.36,Daylight,No,2,3,0,No injury
+399,2023-06-03,60,18547.0,3.26,Dark - unlit,No,1,4,0,Minor
+400,2024-02-23,40,8471.0,3.1,Daylight,No,2,5,1,No injury
+401,2023-10-28,80,4870.0,2.93,Dark - lit,No,1,3,0,Minor
+402,2023-02-17,40,12298.0,3.42,Daylight,No,1,3,0,No injury
+403,2024-09-12,30,12121.0,3.08,Dark - lit,Yes,2,2,0,No injury
+404,2023-03-15,100,5325.0,3.58,Daylight,No,3,1,1,Minor
+405,2024-12-19,100,10440.0,3.7,Dark - lit,No,2,5,1,No injury
+406,2024-09-08,50,3049.0,3.31,Daylight,No,2,3,1,Minor
+407,2024-06-09,60,15244.0,3.1,Daylight,No,1,1,0,No injury
+408,2023-09-16,100,5475.0,3.41,Daylight,Yes,3,5,0,No injury
+409,2024-06-20,30,7054.0,3.0,Daylight,Yes,2,2,0,No injury
+410,2024-09-12,100,16648.0,3.15,Dark - lit,Yes,3,2,0,No injury
+411,2024-02-01,80,9518.0,3.92,Daylight,No,1,1,0,Serious
+412,2023-11-28,80,35949.0,2.81,Dark - lit,No,1,5,1,Minor
+413,2023-09-11,40,5412.0,3.31,Dark - lit,No,2,4,0,No injury
+414,2023-05-31,100,13359.0,3.03,Daylight,Yes,2,3,1,Minor
+415,2024-09-21,100,10364.0,3.45,Daylight,No,1,2,1,Fatal
+416,2023-11-04,80,2567.0,3.08,Dark - unlit,Yes,2,5,1,No injury
+417,2024-05-15,100,2165.0,3.44,Daylight,No,1,2,1,Minor
+418,2024-05-05,40,3375.0,2.72,Daylight,Yes,1,5,0,No injury
+419,2024-10-15,50,7800.0,3.37,Dark - lit,Yes,2,5,1,No injury
+420,2023-04-03,80,13135.0,3.84,Daylight,Yes,3,3,0,No injury
+421,2023-02-15,30,31764.0,3.28,Daylight,Yes,1,1,1,No injury
+422,2023-10-20,60,9609.0,3.14,Dark - lit,Yes,1,2,0,No injury
+423,2024-07-26,60,9409.0,3.37,Dark - lit,Yes,3,4,0,Minor
+424,2024-03-18,100,35285.0,3.74,Daylight,No,2,1,0,Minor
+425,2024-09-01,50,7510.0,3.03,Daylight,No,2,5,0,No injury
+426,2024-11-08,50,5007.0,3.07,Daylight,No,1,1,0,No injury
+427,2023-01-07,60,38170.0,3.21,Daylight,Yes,1,1,0,Minor
+428,2024-01-02,40,33948.0,2.92,Daylight,No,2,2,0,Minor
+429,2023-02-17,30,51481.0,3.57,Dark - lit,No,1,5,0,No injury
+430,2023-12-05,40,27034.0,3.46,Daylight,No,2,5,0,No injury
+431,2023-11-08,30,25695.0,3.71,Daylight,Yes,3,1,0,No injury
+432,2024-05-11,80,10006.0,3.23,Daylight,No,2,4,0,Serious
+433,2024-01-15,40,11797.0,3.52,Daylight,No,2,2,0,No injury
+434,2024-09-24,30,20005.0,3.31,Daylight,No,3,4,1,No injury
+435,2023-11-30,30,NA,3.16,Daylight,Yes,2,2,0,No injury
+436,2024-02-21,60,9080.0,3.26,Daylight,Yes,2,5,0,No injury
+437,2023-05-26,60,14714.0,3.82,Daylight,Yes,3,4,0,No injury
+438,2024-12-16,30,10033.0,3.3,Dark - lit,No,2,2,0,Minor
+439,2023-08-05,80,9041.0,3.48,Dark - lit,Yes,2,4,1,No injury
+440,2023-03-07,60,16224.0,3.58,Daylight,Yes,1,5,0,No injury
+441,2023-08-09,80,7509.0,3.34,Daylight,Yes,1,3,1,No injury
+442,2023-02-08,80,35915.0,2.43,Daylight,No,1,5,1,Serious
+443,2023-03-16,60,2296.0,3.32,Daylight,No,1,4,1,No injury
+444,2024-06-05,80,3012.0,3.51,Dark - lit,No,1,5,0,No injury
+445,2024-12-25,50,6559.0,3.52,Daylight,Yes,2,3,0,No injury
+446,2023-03-18,30,19422.0,3.64,Daylight,Yes,1,5,0,No injury
+447,2023-05-10,30,14531.0,3.12,Daylight,No,1,4,0,No injury
+448,2024-10-19,30,30728.0,3.63,Dark - lit,NA,2,1,1,No injury
+449,2023-03-31,80,4633.0,3.68,Dark - lit,Yes,1,1,0,Serious
+450,2023-10-27,50,2263.0,3.85,Dark - lit,Yes,3,1,0,No injury
+451,2024-12-27,30,15710.0,3.43,Daylight,Yes,2,5,0,No injury
+452,2023-11-16,40,10179.0,3.11,Daylight,Yes,3,4,0,No injury
+453,2024-06-09,80,9345.0,2.78,Dark - unlit,Yes,2,2,0,No injury
+454,2024-10-31,50,9275.0,3.42,Dark - lit,No,3,3,0,No injury
+455,2023-05-26,80,NA,3.43,Daylight,Yes,1,5,0,No injury
+456,2024-05-01,40,7741.0,3.33,Daylight,No,2,1,0,Minor
+457,2023-09-15,40,12566.0,3.66,Daylight,Yes,2,4,0,No injury
+458,2024-02-06,50,21464.0,3.89,Daylight,No,4,4,0,Serious
+459,2023-05-18,50,14940.0,NA,Daylight,Yes,3,3,0,No injury
+460,2023-04-22,100,18924.0,3.26,Dark - lit,No,1,2,0,Serious
+461,2024-09-25,80,9458.0,3.04,Dark - unlit,Yes,2,5,1,Serious
+462,2023-01-06,60,11570.0,3.91,Daylight,Yes,2,5,0,No injury
+463,2023-05-19,30,6036.0,3.59,Dark - lit,No,2,4,1,No injury
+464,2024-07-18,100,8313.0,3.46,Daylight,Yes,1,5,0,Fatal
+465,2023-02-23,30,11777.0,3.0,Daylight,Yes,1,5,0,No injury
+466,2024-05-02,30,3356.0,3.43,Dark - unlit,Yes,1,5,0,No injury
+467,2023-09-14,40,6237.0,3.62,Daylight,Yes,3,5,0,No injury
+468,2023-02-22,100,12248.0,3.74,Daylight,No,1,1,1,Minor
+469,2023-07-18,80,83156.0,3.82,Daylight,Yes,1,1,1,No injury
+470,2023-08-24,50,20871.0,3.38,Daylight,No,2,4,1,Minor
+471,2023-03-27,50,6504.0,3.7,Dark - lit,Yes,1,5,0,No injury
+472,2023-06-22,50,18551.0,3.59,Dark - unlit,No,2,3,1,No injury
+473,2023-03-17,30,15091.0,3.37,Daylight,Yes,3,2,0,No injury
+474,2023-07-10,100,33868.0,3.05,Daylight,Yes,2,4,0,No injury
+475,2024-04-05,100,60884.0,3.98,Daylight,Yes,1,3,1,Minor
+476,2023-07-01,40,12410.0,3.75,Daylight,No,1,4,0,Minor
+477,2024-04-20,40,9389.0,4.05,Dark - lit,Yes,2,5,0,No injury
+478,2023-12-16,30,6883.0,3.4,Dark - lit,Yes,2,2,0,Minor
+479,2023-11-15,80,41960.0,3.54,Daylight,Yes,2,4,0,Serious
+480,2024-03-04,40,6635.0,3.41,Daylight,Yes,3,5,0,No injury
+481,2023-06-20,80,24187.0,3.24,Dark - lit,Yes,2,5,1,Serious
+482,2024-12-26,30,6158.0,3.39,Dark - unlit,No,2,4,0,No injury
+483,2024-10-15,40,10682.0,3.2,Dark - lit,Yes,2,4,0,No injury
+484,2024-07-23,50,3617.0,3.54,Dark - lit,Yes,2,3,0,No injury
+485,2023-03-17,60,19535.0,3.11,Daylight,Yes,3,1,0,Minor
+486,2024-05-10,40,2326.0,3.46,Dark - lit,Yes,1,3,0,Minor
+487,2023-07-19,50,6404.0,3.54,Daylight,Yes,1,4,0,Minor
+488,2023-12-21,100,9192.0,3.2,Dark - unlit,Yes,1,5,1,Serious
+489,2024-09-15,80,10433.0,2.95,Daylight,No,1,5,0,No injury
+490,2023-08-16,40,2028.0,3.4,Dark - lit,Yes,1,4,0,No injury
+491,2024-01-19,60,20011.0,3.52,Dark - unlit,No,1,1,0,Minor
+492,2024-01-20,60,10321.0,3.19,Dark - lit,Yes,1,2,1,Minor
+493,2024-05-23,50,13176.0,3.89,Dark - lit,Yes,2,4,0,No injury
+494,2023-06-26,80,7501.0,3.56,Daylight,Yes,2,2,1,No injury
+495,2023-01-29,100,6109.0,3.15,Daylight,No,2,4,0,Serious
+496,2024-08-08,40,29143.0,3.59,Daylight,No,1,4,1,No injury
+497,2023-08-06,60,9270.0,3.18,Daylight,Yes,1,3,1,No injury
+498,2024-08-03,100,NA,3.33,Daylight,Yes,3,1,0,No injury
+499,2023-03-18,60,6419.0,3.32,Daylight,Yes,4,4,0,Minor
+500,2023-05-22,50,11887.0,3.18,Daylight,Yes,2,4,0,No injury
+501,2023-08-07,80,5489.0,3.42,Daylight,No,2,5,1,No injury
+502,2024-01-29,100,11481.0,3.48,Dark - lit,Yes,1,5,1,No injury
+503,2024-08-17,50,8372.0,3.53,Daylight,Yes,1,4,0,No injury
+504,2023-09-20,30,3097.0,3.33,Daylight,No,1,1,1,No injury
+505,2023-11-17,40,4822.0,3.27,Dark - lit,No,2,4,1,No injury
+506,2023-10-29,50,12107.0,3.29,Daylight,Yes,2,5,0,Minor
+507,2024-10-08,40,8981.0,3.62,Daylight,No,2,2,0,No injury
+508,2024-01-01,60,11861.0,3.33,Daylight,No,1,5,1,Minor
+509,2024-11-04,80,5899.0,3.32,Daylight,Yes,1,4,0,Serious
+510,2024-10-27,50,4928.0,NA,Daylight,No,3,2,0,No injury
+511,2024-02-15,80,19146.0,4.04,Dark - unlit,No,1,3,1,Minor
+512,2024-03-27,80,11374.0,3.36,Daylight,Yes,2,1,1,Fatal
+513,2023-12-04,60,12094.0,3.56,Daylight,No,1,3,0,No injury
+514,2023-12-08,80,49287.0,3.3,Dark - lit,No,2,4,1,No injury
+515,2023-04-29,50,11318.0,3.6,Dark - lit,No,1,5,1,Minor
+516,2024-10-23,100,2747.0,3.09,Dark - lit,Yes,1,1,0,Minor
+517,2024-03-08,50,2748.0,3.23,Dark - lit,No,1,4,0,No injury
+518,2024-03-15,30,12682.0,3.72,Daylight,Yes,1,4,0,No injury
+519,2024-01-11,60,6450.0,3.58,Daylight,No,2,2,0,No injury
+520,2024-02-18,50,14057.0,3.37,Daylight,Yes,2,5,1,No injury
+521,2024-05-30,100,2643.0,3.3,Daylight,No,1,5,1,Fatal
+522,2023-11-25,30,4630.0,3.0,Daylight,Yes,4,2,0,No injury
+523,2024-05-24,100,7838.0,3.02,Daylight,Yes,2,4,0,Minor
+524,2023-06-06,60,9090.0,3.5,Daylight,Yes,2,3,0,Fatal
+525,2024-07-06,100,6286.0,2.94,Daylight,Yes,2,2,0,No injury
+526,2023-11-02,30,15746.0,3.51,Daylight,Yes,2,1,0,Minor
+527,2024-04-26,80,3213.0,3.31,Daylight,Yes,2,2,0,No injury
+528,2023-08-26,80,4285.0,2.68,Dark - lit,No,2,1,1,Serious
+529,2023-10-02,80,11368.0,3.34,Daylight,Yes,2,2,0,Minor
+530,2023-05-27,80,4859.0,3.31,Dark - unlit,No,1,3,1,No injury
+531,2023-06-11,30,14556.0,2.8,Dark - unlit,No,2,1,0,Minor
+532,2024-09-25,80,5619.0,3.58,Dark - unlit,Yes,2,3,0,Minor
+533,2024-06-25,30,8618.0,2.81,Daylight,Yes,1,3,0,No injury
+534,2023-11-28,100,13163.0,3.57,Daylight,No,2,5,1,Serious
+535,2023-01-05,60,13878.0,3.02,Daylight,Yes,1,3,0,No injury
+536,2024-06-01,60,10360.0,3.37,Daylight,Yes,1,1,0,Minor
+537,2023-07-16,30,28723.0,3.37,Dark - unlit,No,1,1,0,No injury
+538,2024-12-16,100,8786.0,3.38,Daylight,No,1,4,1,Serious
+539,2024-06-12,80,9582.0,3.52,Daylight,NA,2,5,1,No injury
+540,2024-11-12,50,14603.0,3.39,Dark - lit,Yes,2,2,0,No injury
+541,2023-05-28,40,6567.0,3.52,Dark - lit,Yes,3,5,0,No injury
+542,2024-10-21,30,6346.0,3.47,Dark - lit,No,2,2,0,No injury
+543,2023-11-09,30,19211.0,3.22,Dark - lit,Yes,1,2,0,No injury
+544,2024-11-02,50,17889.0,3.53,Daylight,No,2,4,1,No injury
+545,2023-01-19,30,7886.0,3.61,Dark - lit,No,2,1,0,No injury
+546,2023-02-15,60,8897.0,3.41,Daylight,Yes,1,4,0,No injury
+547,2023-07-24,30,3357.0,2.96,Daylight,Yes,1,1,0,No injury
+548,2023-05-12,100,6555.0,2.85,Dark - lit,No,4,5,1,Serious
+549,2023-01-13,30,28019.0,3.49,Daylight,No,2,1,0,No injury
+550,2023-02-13,80,4479.0,3.37,Daylight,Yes,1,2,0,No injury
+551,2024-07-21,40,3651.0,3.39,Daylight,No,1,4,0,No injury
+552,2023-02-10,30,24695.0,3.43,Daylight,Yes,2,2,0,No injury
+553,2024-09-16,100,5960.0,3.65,Dark - lit,Yes,2,4,1,Minor
+554,2023-04-10,40,1709.0,3.54,Daylight,Yes,2,5,0,Minor
+555,2023-06-05,40,14677.0,3.5,Daylight,No,2,4,0,No injury
+556,2023-11-22,80,9740.0,3.58,Dark - lit,No,2,3,1,Fatal
+557,2024-07-29,30,4742.0,3.39,Daylight,No,2,1,0,No injury
+558,2024-10-09,80,8277.0,2.96,Dark - unlit,Yes,2,4,0,Minor
+559,2024-05-22,30,4413.0,3.1,Dark - lit,Yes,3,2,0,No injury
+560,2024-12-06,80,61765.0,3.0,Dark - unlit,No,2,4,1,Serious
+561,2023-09-26,80,10087.0,3.2,Daylight,No,2,1,0,No injury
+562,2024-03-27,50,9324.0,3.46,Dark - lit,No,2,4,0,No injury
+563,2024-07-24,100,3398.0,3.65,Dark - lit,No,1,2,1,Minor
+564,2023-11-18,80,12827.0,3.58,Daylight,Yes,3,4,0,Minor
+565,2023-06-17,100,86365.0,3.24,Daylight,No,2,3,1,Serious
+566,2023-02-17,50,11915.0,3.68,Daylight,No,2,2,0,No injury
+567,2024-08-11,40,2370.0,3.3,Daylight,No,1,2,0,Serious
+568,2024-03-13,80,15302.0,3.58,Dark - lit,No,2,3,1,Serious
+569,2024-01-29,100,7218.0,3.33,Daylight,Yes,2,4,0,Serious
+570,2024-01-03,50,15916.0,3.5,Daylight,Yes,1,2,0,No injury
+571,2023-12-14,60,6507.0,3.57,Daylight,No,2,3,0,No injury
+572,2024-02-20,50,13868.0,3.39,Daylight,No,1,3,0,Serious
+573,2023-03-08,80,5646.0,3.21,Daylight,Yes,1,5,0,No injury
+574,2023-11-30,60,18549.0,3.24,Daylight,Yes,3,2,0,No injury
+575,2023-03-29,40,69354.0,3.65,Dark - lit,No,2,3,1,No injury
+576,2024-05-01,40,1465.0,3.76,Daylight,Yes,2,2,0,Minor
+577,2023-03-01,50,32136.0,3.57,Dark - unlit,Yes,1,4,0,No injury
+578,2023-01-22,30,3447.0,3.32,Daylight,No,1,3,0,No injury
+579,2023-09-25,80,25179.0,3.11,Daylight,No,2,4,0,Minor
+580,2023-11-01,40,30902.0,3.69,Daylight,No,3,4,0,No injury
+581,2024-03-12,80,44111.0,3.61,Dark - unlit,NA,3,3,1,Fatal
+582,2023-08-19,80,4455.0,3.59,Daylight,Yes,2,1,1,No injury
+583,2023-07-04,50,14991.0,3.43,Daylight,No,1,5,0,Serious
+584,2023-05-01,60,11385.0,3.38,Daylight,Yes,2,3,0,No injury
+585,2024-01-23,100,26164.0,3.69,Daylight,No,2,2,1,No injury
+586,2024-01-12,30,16620.0,3.31,Daylight,Yes,2,5,1,No injury
+587,2024-06-18,30,4467.0,4.0,Dark - lit,Yes,3,5,0,No injury
+588,2023-07-12,30,3183.0,3.4,Dark - lit,No,3,1,0,No injury
+589,2024-09-28,30,31761.0,3.27,Daylight,Yes,2,1,1,No injury
+590,2023-12-31,50,16139.0,3.11,Daylight,No,1,5,0,Minor
+591,2024-04-11,50,19055.0,3.49,Dark - unlit,No,2,1,0,No injury
+592,2023-06-13,60,8599.0,3.03,Daylight,No,1,3,0,Fatal
+593,2024-11-03,60,18965.0,NA,Dark - lit,No,1,3,0,No injury
+594,2023-09-19,50,5807.0,3.69,Dark - unlit,No,2,1,0,No injury
+595,2024-03-14,60,23495.0,3.22,Dark - lit,No,1,3,1,No injury
+596,2024-10-06,50,6944.0,3.1,Daylight,Yes,1,5,0,No injury
+597,2024-07-11,80,4651.0,3.49,Daylight,No,2,4,1,Fatal
+598,2023-01-14,60,5410.0,3.06,Daylight,No,1,1,0,No injury
+599,2024-11-13,30,31735.0,3.61,Daylight,No,3,2,0,Minor
+600,2023-01-02,60,56512.0,3.36,Dark - unlit,Yes,2,5,0,No injury
