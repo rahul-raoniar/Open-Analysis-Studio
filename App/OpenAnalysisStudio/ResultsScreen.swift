@@ -143,7 +143,7 @@ struct FitStatistics: View {
                       Item(id: "Intraclass corr.", value: Format.number(share),
                            help: String(localized: "The share of the unexplained variance that lies between groups."))]
         }
-        let note = !fit.family.isLeastSquares ? "" : String(localized: "Counts the error variance as a parameter, as R does. Stata and statsmodels do not, so their AIC is 2 lower.")
+        let note = !fit.family.isLeastSquares ? "" : String(localized: "Counts the error variance as a parameter, as R does. Programs that leave it out show an AIC that is 2 lower.")
         items += [Item(id: "Log-likelihood", value: Format.number(fit.logLikelihood)),
                   Item(id: "AIC", value: Format.number(fit.aic), help: note),
                   Item(id: "BIC", value: Format.number(fit.bic), help: note)]
@@ -265,11 +265,11 @@ extension ModelFamily {
         case .negativeBinomialLindley: "Fitted by maximum likelihood with the mean of the Lindley part held at 1 (θ = √2), so these describe the expected count. Published studies usually use Bayesian estimation, so their results can differ."
         case .zeroInflatedPoisson, .zeroInflatedNegativeBinomial: "These describe the expected count of rows that are not extra zeros."
         case .cmp, .heterogeneousCMP: "These describe the expected count, so they compare directly with Poisson. Some software models λ instead, and its coefficients differ."
-        case .mixed: "Estimated by maximum likelihood, as Stata's mixed does by default. R's lme4 uses REML unless told otherwise."
+        case .mixed: "Estimated by maximum likelihood. R's lme4 uses REML unless told otherwise."
         case .orderedLogit, .orderedProbit: "A positive coefficient makes higher categories more likely."
         case .multinomial: "Each table compares one outcome category with the base."
-        case .exponential, .weibull, .logNormal, .logLogistic: "Accelerated failure time form: a positive coefficient, or a time ratio above 1, means longer durations. For exponential and Weibull, Stata's streg shows this form with the time option."
-        case .cox: "A hazard ratio above 1 means durations end sooner. Tied durations use Efron's method, as in R. Stata uses Breslow's unless told otherwise."
+        case .exponential, .weibull, .logNormal, .logLogistic: "Accelerated failure time form: a positive coefficient, or a time ratio above 1, means longer durations."
+        case .cox: "A hazard ratio above 1 means durations end sooner. Tied durations use Efron's method, as in R. Some programs use Breslow's by default."
         }
     }
 }

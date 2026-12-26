@@ -212,7 +212,7 @@ struct Estimator {
         let start = [Double](repeating: 0, count: k) + [0.5 * log(0.3 * total / n), 0.5 * log(0.7 * total / n)]
         let result = try maximize(likelihood, .mixed, from: start)
 
-        // As in Stata, R and other software, coefficients and variances are treated as
+        // As in R and other software, coefficients and variances are treated as
         // independent, which they are in large samples.
         let h = likelihood.hessian(at: result.parameters)
         var information = Matrix(rows: k, columns: k)

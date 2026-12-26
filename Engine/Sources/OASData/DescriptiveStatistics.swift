@@ -11,7 +11,7 @@ public struct NumericSummary: Sendable, Equatable {
     public let median: Double
     public let upperQuartile: Double
     public let maximum: Double
-    /// Third central moment over the 3/2 power of the second, as Stata reports it.
+    /// Third central moment over the 3/2 power of the second, as SciPy reports it.
     /// Nil if every value is the same.
     public let skewness: Double?
 

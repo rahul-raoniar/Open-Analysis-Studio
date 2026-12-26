@@ -2,7 +2,7 @@ import OASModels
 import SwiftUI
 
 enum HelpTopic: String, CaseIterable, Identifiable {
-    case start, data, models, results, stata
+    case start, data, models, results, otherSoftware
 
     var id: Self { self }
 
@@ -12,7 +12,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .data: "Preparing your data"
         case .models: "Choosing a model"
         case .results: "Reading the results"
-        case .stata: "Coming from Stata"
+        case .otherSoftware: "Other software"
         }
     }
 
@@ -22,7 +22,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .data: "tablecells"
         case .models: "function"
         case .results: "chart.bar.xaxis"
-        case .stata: "arrow.left.arrow.right"
+        case .otherSoftware: "arrow.left.arrow.right"
         }
     }
 }
@@ -167,7 +167,7 @@ private extension HelpTopic {
         case .data: HelpEntry.data
         case .models: HelpEntry.models
         case .results: HelpEntry.results
-        case .stata: HelpEntry.stata
+        case .otherSoftware: HelpEntry.otherSoftware
         }
     }
 
@@ -176,8 +176,6 @@ private extension HelpTopic {
         switch self {
         case .models:
             entries + OutcomeType.allCases.flatMap(\.families).map { HelpEntry($0.title, $0.advice) }
-        case .stata:
-            StataCommands.all.map { HelpEntry($0.family.title, "In Stata: \($0.command)") } + entries
         default: entries
         }
     }
@@ -187,7 +185,6 @@ private struct HelpPage: View {
     let topic: HelpTopic
 
     var body: some View {
-        if topic == .stata { StataCommands() }
         ForEach(topic.entries.indices, id: \.self) { HelpSection(entry: topic.entries[$0]) }
         if topic == .models { ModelAdvice() }
     }
@@ -211,7 +208,7 @@ private extension HelpEntry {
         HelpEntry("3. Look at the numbers", "The Descriptive Statistics screen summarises every variable. Look for impossible values, such as a speed of 999, before you fit a model."),
         HelpEntry("4. Fit a model", "On the Model screen, open a group with **+** and select a model. Then choose the outcome and the explanatory variables, and click **Fit Model**. Select several models of the group to compare them. If something is missing, the bar at the bottom says what. **Stop** ends a fit that takes too long."),
         HelpEntry("5. Read the results", "The Results screen has the coefficients, tests, marginal effects where they apply, plots, and a form for predictions. After a comparison it shows the ranking first. Click **Open** to see one model, and **Back to Comparison** to return."),
-        HelpEntry("Finding help", "Click the **?** icon at the top right of the main window to open the page for the screen you are on, or press ⌘?. To look something up, type in **Search Help** at the top of this window. Model names and Stata commands work too."),
+        HelpEntry("Finding help", "Click the **?** icon at the top right of the main window to open the page for the screen you are on, or press ⌘?. To look something up, type in **Search Help** at the top of this window. Model names work too."),
         HelpEntry("Your file is safe", "The app only reads your file. It never changes it, and your data stays on this Mac."),
     ]
 
@@ -221,7 +218,7 @@ private extension HelpEntry {
         HelpEntry("Binary", "Exactly two values, such as Yes and No, or 0 and 1."),
         HelpEntry("Categorical", "Several named groups. In a model, each category is compared with a reference category, which you can change on the Model screen."),
         HelpEntry("Ordered categories", "Some categories look ordered, such as injury severity. The app never decides the order for you. You set it yourself when you choose an ordered model."),
-        HelpEntry("Descriptive statistics", "They use every value that is present in a column, so they can cover more rows than a model does. Quartiles are interpolated as in R, Python and Excel. Stata uses another rule, so its quartiles can differ slightly. Skewness is 0 for a symmetric variable and positive for one with a long right tail."),
+        HelpEntry("Descriptive statistics", "They use every value that is present in a column, so they can cover more rows than a model does. Quartiles are interpolated as in R, Python and Excel. Skewness is 0 for a symmetric variable and positive for one with a long right tail."),
         HelpEntry("CSV files", "Values can be separated by commas, semicolons or tabs. Put text that contains the separator in quotation marks. Write numbers without thousands separators, as 12000 and not 12,000. Write dates as 2024-03-01: other forms, such as 03/01/2024, mean different days in different countries, so they are read as text."),
         HelpEntry("Missing values", "Leave the cell empty. Rows with a missing value in any variable the model uses are left out, and the Results screen shows how many rows were used."),
     ]
@@ -245,17 +242,17 @@ private extension HelpEntry {
         HelpEntry("Association, not cause", "In observational data such as crash records, an effect may come from something that was not measured."),
     ]
 
-    static let stata = [
-        HelpEntry("Describing and comparing", "The Descriptive Statistics screen does the work of **summarize, detail** for numeric variables and **tabulate** for categories. A comparison does the work of fitting each model, saving it with **estimates store** and listing them with **estimates stats**."),
-        HelpEntry("Where numbers can differ", "The app's results are checked against R and Python, not against Stata itself. These differences come from how Stata defines things:"),
-        HelpEntry("Cox", "Stata handles tied durations with Breslow's method by default. Add the **efron** option to match this app."),
-        HelpEntry("Durations", "For exponential and Weibull, Stata shows hazard ratios by default. Add the **time** option to see this app's form. For every **streg** model Stata's log-likelihood also differs by a constant, so its AIC and BIC differ too."),
-        HelpEntry("CMP", "Stata has no built-in command for CMP or heterogeneous CMP. These were checked against R's glmmTMB."),
-        HelpEntry("Lindley models", "Stata has no built-in command for Poisson–Lindley or NB–Lindley. They were checked against likelihoods written separately in R and Python, not against a published package."),
+    static let otherSoftware = [
+        HelpEntry("How the results were checked", "Every model is compared with R and Python on the same data, number by number. No package used for these checks has the two Lindley models, so they were compared with likelihoods written separately in R and Python."),
+        HelpEntry("Why numbers can differ", "Statistics programs define a few things differently. If a result here does not match another program, look for one of the reasons below."),
+        HelpEntry("Tied durations in Cox", "This app uses Efron's method, as R does. Some programs use Breslow's by default, so their results can differ slightly."),
+        HelpEntry("Exponential and Weibull", "This app shows effects on the duration, so a positive coefficient means a longer one. Some programs show effects on the hazard instead, where a positive coefficient means a shorter one. Log-likelihoods of duration models can also differ by a constant, and then AIC and BIC differ too."),
+        HelpEntry("AIC and BIC in linear regression", "This app counts the error variance as a parameter, as R does. Programs that leave it out show an AIC that is lower by 2."),
+        HelpEntry("Mixed effects", "This app uses maximum likelihood. Some programs use REML by default, which gives slightly different variances."),
+        HelpEntry("Dispersion in CMP", "Here ν above 1 means less variation than Poisson. Some programs report 1/ν instead."),
+        HelpEntry("Quartiles", "They follow the rule used by R, Python and Excel. Other rules give slightly different values."),
         HelpEntry("NB–Lindley and Bayesian studies", "The Lindley parameter θ and the constant both set the average count, and data can hardly tell them apart. Bayesian studies handle this with a prior that keeps the Lindley mean near 1. This app holds it at exactly 1, which makes θ = √2, and estimates everything else by maximum likelihood."),
-        HelpEntry("Quartiles", "Stata finds quartiles by another rule, so they can differ slightly from this app's, which follow R, Python and Excel."),
-        HelpEntry("Linear regression", "AIC and BIC count the error variance as a parameter, as R does. Stata does not, so its AIC is lower by 2."),
-        HelpEntry("Reference categories", "The app starts with the first category, like Stata's **i.** prefix. Change it on the Model screen, as **ib#.** does."),
+        HelpEntry("Reference categories", "The app starts with the first category. A program that starts with another one shows different coefficients for the same model. Change the reference on the Model screen."),
     ]
 }
 
@@ -298,32 +295,6 @@ private extension ModelFamily {
         case .logLogistic: "Similar to log-normal, but it allows for more very long durations."
         case .weibull: "For durations such as incident clearance time. It assumes the chance of ending rises or falls steadily over time, and it can predict a median duration."
         case .cox: "For durations, without assuming a shape over time. It assumes that hazard ratios stay constant over time. The app does not test that yet."
-        }
-    }
-}
-
-private struct StataCommands: View {
-    nonisolated static let all: [(command: String, family: ModelFamily)] = [
-        ("regress", .linear), ("mixed y x || group:", .mixed), ("logit", .logit), ("probit", .probit),
-        ("poisson, exposure()", .poisson), ("nbreg, exposure()", .negativeBinomial),
-        ("zip, inflate() exposure()", .zeroInflatedPoisson), ("zinb, inflate() exposure()", .zeroInflatedNegativeBinomial), ("ologit", .orderedLogit),
-        ("oprobit", .orderedProbit), ("mlogit, baseoutcome()", .multinomial),
-        ("streg, distribution(exponential) time", .exponential),
-        ("streg, distribution(weibull) time", .weibull), ("streg, distribution(lognormal)", .logNormal),
-        ("streg, distribution(loglogistic)", .logLogistic), ("stcox, efron", .cox),
-    ]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Matching commands").font(.headline)
-            Grid(alignment: .leading, horizontalSpacing: 28, verticalSpacing: 7) {
-                ForEach(Self.all, id: \.command) { item in
-                    GridRow {
-                        Text(verbatim: item.command).font(.body.monospaced())
-                        Text(item.family.title)
-                    }
-                }
-            }
         }
     }
 }

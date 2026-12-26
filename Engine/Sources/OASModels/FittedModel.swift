@@ -165,7 +165,7 @@ public struct FittedModel: Sendable {
     /// Log-likelihood of the model with only a constant.
     public let nullLogLikelihood: Double
     /// Parameters counted in AIC and BIC. Linear regression includes the error
-    /// variance, as R does; Stata and statsmodels leave it out.
+    /// variance, as R does; statsmodels leaves it out.
     public let parameterCount: Int
     /// Tests all explanatory variables together; nil without any.
     public let overallTest: SignificanceTest?
