@@ -5,7 +5,15 @@
 <p align="center">A free, open-source Mac app for the statistical models used in transportation engineering research.</p>
 
 <p align="center">
-  <a href="https://github.com/rahul-raoniar/OpenAnalysisStudio/releases/latest/download/OpenAnalysisStudio.dmg"><b>Download for Mac</b></a> ·
+  <a href="https://github.com/rahul-raoniar/OpenAnalysisStudio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.1.0 for Mac"></a>
+</p>
+
+<p align="center">
+  <b>Version 0.1.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
+  <sub>OpenAnalysisStudio.dmg, 3.6 MB, notarised by Apple</sub>
+</p>
+
+<p align="center">
   <a href="#models">Models</a> ·
   <a href="#how-the-results-were-checked">How the results were checked</a> ·
   <a href="#cite-this-software">Cite</a>
