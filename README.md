@@ -1,25 +1,117 @@
-# Open Analysis Studio
+<p align="center"><img src="Images/icon.png" width="128" alt="Open Analysis Studio icon"></p>
 
-A macOS app for the statistical models used in transportation engineering research.
-Load a plain Excel sheet or CSV file, check the variable types,
-look at the descriptive statistics, choose a model, read the results.
+<h1 align="center">Open Analysis Studio</h1>
 
-**Status.** These models work and match R and Python:
+<p align="center">A free, open-source Mac app for the statistical models used in transportation engineering research.</p>
+
+<p align="center">
+  <a href="https://github.com/rahul-raoniar/OpenAnalysisStudio/releases/latest/download/OpenAnalysisStudio.dmg"><b>Download for Mac</b></a> ·
+  <a href="#models">Models</a> ·
+  <a href="#how-the-results-were-checked">How the results were checked</a> ·
+  <a href="#cite-this-software">Cite</a>
+</p>
+
+Open an Excel or CSV file, check how each variable was read, look at the descriptive statistics, choose a
+model and read the results. No code is needed, and your data never leave your Mac.
+
+![Six count models of the same outcome ranked by AIC](Images/comparison.png)
+
+*Count models compared on the simulated test data in this repository.*
+
+## Install
+
+1. Download [OpenAnalysisStudio.dmg](https://github.com/rahul-raoniar/OpenAnalysisStudio/releases/latest/download/OpenAnalysisStudio.dmg).
+2. Open it and drag **Open Analysis Studio** into Applications.
+
+It needs macOS 15 or later and runs on Apple silicon and Intel Macs. The app is notarised by Apple.
+
+## Models
 
 | Outcome | Models |
 | --- | --- |
 | Continuous | Linear regression; mixed effects (random intercept for one grouping variable) |
 | Yes or no | Binary logit, binary probit |
-| Counts | Poisson, negative binomial (NB2), Poisson–Lindley, negative binomial–Lindley, zero-inflated Poisson and negative binomial, Conway–Maxwell–Poisson (CMP) with constant or varying dispersion, all with optional exposure |
+| Counts | Poisson, negative binomial (NB2), Poisson–Lindley, negative binomial–Lindley, zero-inflated Poisson and negative binomial, Conway–Maxwell–Poisson (CMP) with constant or varying dispersion; all with optional exposure |
 | Ordered categories | Ordered logit, ordered probit |
 | Unordered categories | Multinomial logit |
-| Durations | Exponential, Weibull, log-normal, log-logistic, Cox, all with censoring |
+| Durations | Exponential, Weibull, log-normal, log-logistic, Cox; all with censoring |
 
-Several models of one outcome type can be compared on the same rows and ranked by AIC, BIC and other
-criteria. A slow fit can be stopped.
+- **Compare models.** Fit several models of one group to the same rows and rank them by AIC, BIC or log-likelihood.
+- **Read the results.** Coefficients, likelihood ratio or F tests, VIF, plots and predictions, with average
+  marginal effects for probability and count models.
+- **No hidden choices.** You set the order of outcome categories and the reference category, and the app says
+  how many rows were left out and why. If a model has no valid estimate for your data, it explains the reason.
 
-Each has likelihood ratio or F tests, VIF, predictions and plots. Models of probabilities and
-counts also have average marginal effects. Random parameters models are planned.
+Random parameters models are planned.
+
+## How the results were checked
+
+The same data go through R, Python and the app's own engine, and a script compares every number.
+
+**Latest run: 2,701 quantities, 0 mismatches.** Two numbers count as equal only if they differ by no more than
+0.000001 (relative to their size for values above 1 or below 0.001).
+
+The quantities include coefficients, standard errors, confidence intervals, p-values, log-likelihoods, AIC, BIC,
+tests, VIF, marginal effects and predictions. A few of them:
+
+| Quantity | R | Open Analysis Studio |
+| --- | ---: | ---: |
+| Linear regression, `speed_limit` coefficient | 0.7205284626 | 0.7205284626 |
+| Binary logit, `speed_limit` coefficient | 0.03578906902 | 0.03578906902 |
+| Binary logit, area under the ROC curve | 0.7543515678 | 0.7543515678 |
+| Negative binomial, `curvature` standard error | 0.02544760774 | 0.02544760772 |
+| Zero-inflated negative binomial, log-likelihood | −571.939038 | −571.939038 |
+| Heterogeneous CMP, log-likelihood | −913.3147051 | −913.3147051 |
+| Cox, log-likelihood | −1677.415638 | −1677.415638 |
+
+The full table, with the Python column, is in
+[Validation/reference/comparison.txt](Validation/reference/comparison.txt).
+
+| Models | Checked in R with |
+| --- | --- |
+| Linear regression, logit, probit, Poisson | `lm`, `glm` |
+| Negative binomial, ordered logit and probit | `MASS` (`glm.nb`, `polr`) |
+| Multinomial logit | `nnet` (`multinom`) |
+| Zero-inflated models, CMP, heterogeneous CMP | `glmmTMB` |
+| Duration models, Cox | `survival` (`survreg`, `coxph`) |
+| Mixed effects | `nlme` (`lme`) |
+| Poisson–Lindley, negative binomial–Lindley | No package used here has them, so R and Python each use a separately written likelihood |
+
+Some R functions stop early or use another kind of standard error. For those models, `validate.R` starts from the
+R function's estimates, refines them with a separately written likelihood, and takes the standard errors from it.
+The Python side uses statsmodels, SciPy and scikit-learn. The test data are simulated, apart from the classic
+Longley data set, and are in [Validation/data](Validation/data).
+
+To run the check yourself:
+
+    ./Validation/run.sh
+
+It needs R with the `glmmTMB` package, and Python with NumPy, SciPy, statsmodels, scikit-learn and openpyxl. It
+prints the table and fails if any number differs. The engine's own tests repeat the comparison against the saved
+R and Python results, so they need neither installed:
+
+    cd Engine && swift test -c release -Xswiftc -enable-testing
+
+If you find a result that does not match, please [open an issue](https://github.com/rahul-raoniar/OpenAnalysisStudio/issues).
+
+## Cite this software
+
+If you use Open Analysis Studio in your work, please credit it with this citation:
+
+> Raoniar, R. (2026). *Open Analysis Studio* (version 0.1.0) [Computer software].
+> https://github.com/rahul-raoniar/OpenAnalysisStudio
+
+```bibtex
+@software{raoniar2026openanalysisstudio,
+  author  = {Raoniar, Rahul},
+  title   = {{Open Analysis Studio}},
+  year    = {2026},
+  version = {0.1.0},
+  url     = {https://github.com/rahul-raoniar/OpenAnalysisStudio}
+}
+```
+
+GitHub's **Cite this repository** button gives the same details.
 
 ## Layout
 
@@ -32,28 +124,12 @@ counts also have average marginal effects. Random parameters models are planned.
   - `OASValidation` – every quantity compared with R and Python, used by the tests and `oas-validate`.
 - `Validation/` – test data (simulated, not real crashes) and the R and Python scripts.
 
-## Testing
+## Build it yourself
 
-    cd Engine && swift test -c release -Xswiftc -enable-testing
-    ./Validation/run.sh
+Open `App/OpenAnalysisStudio.xcodeproj` in Xcode, or run `./make-release.sh` to put the app and a DMG in `dist/`.
 
-`run.sh` needs R with the `glmmTMB` package, and Python with NumPy, SciPy, statsmodels,
-scikit-learn and openpyxl. It runs the same
-data through R, Python and the engine, prints the comparison table, and fails if any number
-differs by more than 1e-6. `swift test` repeats the comparison against the saved R and Python
-results in `Validation/reference/`, so it needs neither installed. Plain `swift test` works too, but the
-unoptimised numerical code takes a minute or more.
-
-## Processor use
-
-Long fits run on several cores and leave two free (one on Macs with four or fewer). Results are the
-same to the last bit however many are used. `OAS_WORKERS=1` turns this off for comparison.
-
-## Building a release
-
-    ./make-release.sh
-
-This puts the app and a DMG in `dist/`.
+Long fits run on several cores and leave two free (one on Macs with four or fewer). Results are the same to the last
+bit however many are used. `OAS_WORKERS=1` turns this off for comparison.
 
 ## Conventions
 
@@ -86,3 +162,11 @@ This puts the app and a DMG in `dist/`.
 Write models from published equations and cite the source. Do not copy or translate code from
 R packages: many are GPL, and this project is MIT licensed. A model is finished only when it
 matches R and Python in `Validation/`.
+
+## Licence
+
+[MIT](LICENSE) © 2026 Rahul Raoniar. You may use, change and share this software, including in commercial work, as
+long as you keep the copyright and licence notice. In publications, please also give credit with the
+[citation above](#cite-this-software).
+
+Made by [Dr. Rahul Raoniar](https://www.rahulraoniar.com/software/open-analysis-studio/).
