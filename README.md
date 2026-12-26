@@ -22,9 +22,17 @@
 Open an Excel or CSV file, check how each variable was read, look at the descriptive statistics, choose a
 model and read the results. No code is needed, and your data never leave your Mac.
 
-![Six count models of the same outcome ranked by AIC](Images/comparison.png)
+## Screenshots
 
-*Count models compared on the simulated test data in this repository.*
+**Choose a model.** Each kind of outcome has its own group and colour.
+
+<p align="center"><img src="Images/models.png" width="640" alt="The Model page, with 20 models in six coloured groups"></p>
+
+**Compare models.** Fit several models of a group to the same rows and rank them.
+
+<p align="center"><img src="Images/comparison.png" alt="The model comparison page, with six count models ranked by AIC"></p>
+
+*The comparison uses the simulated test data in this repository.*
 
 ## Install
 
