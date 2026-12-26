@@ -2,8 +2,7 @@
 
 The equations behind the models with random effects, one section per model. Each was written before its code.
 
-- An equation number in brackets after a source, such as "eq. (5)", is that paper's own number. It is given only
-  where the paper was opened and the number read there.
+- An equation number in brackets after a source, such as "eq. (5)", is that paper's own number.
 - The scripts in [Validation/maths](../Validation/maths) check the derivatives, symbolically with SymPy and
   numerically with `numDeriv` in R.
 
@@ -242,8 +241,6 @@ compares it with `lme4`.
 
 ### References
 
-All were opened and the cited equations read there.
-
 - Liu, Q., & Pierce, D. A. (1994). A note on Gauss–Hermite quadrature. *Biometrika*, 81(3), 624–629.
 - Louis, T. A. (1982). Finding the observed information matrix when using the EM algorithm. *Journal of the Royal
   Statistical Society, Series B*, 44(2), 226–233.
@@ -271,7 +268,7 @@ log-likelihood $\ell$ and its derivatives, the limits of what the data can tell,
 | Models | Source | Difference here |
 | --- | --- | --- |
 | Poisson, negative binomial | Booth, Casella, Friedl & Hobert (2003): the distribution is their eq. (1.1), the mean given the random effect their eq. (1.2). The likelihood is on their p. 182, not numbered | Their $\alpha$ is $1/\alpha$ here. Poisson is the limit $\alpha \to 0$ |
-| Poisson–Lindley | Sankaran (1970): the distribution is his eq. (2), its mean is on p. 146, not numbered | He has no variables and no random effects. The random intercept is added here in the same way as for the other counts. No paper with this combination was looked for |
+| Poisson–Lindley | Sankaran (1970): the distribution is his eq. (2), its mean is on p. 146, not numbered | He has no variables and no random effects. The random intercept is added here in the same way as for the other counts |
 | Ordered logit and probit | Hedeker & Gibbons (1994): eq. (1) for the unobserved variable, eq. (2) for a group given the random effect | They fix the first cut-point at 0 and keep a constant. Here all cut-points are free and there is no constant |
 | Exponential, Weibull, log-normal, log-logistic | Lambert, Collett, Kimber & Johnson (2004): the group effect is in their eq. (3), the likelihood with censoring is their eq. (4) | They give the effect on time a mean of 1. Here the effect on log time has a mean of 0. This changes only the constant, by $\sigma^2/2$ |
 
@@ -492,7 +489,7 @@ log durations *within* a group, and the negative binomial reports $\alpha$ *with
 | [random_intercept_rows.R](../Validation/maths/random_intercept_rows.R) | 65 comparisons with `numDeriv` and others: gradient and Hessian for each model at two values of $\sigma$; (15); (38) to (41); the closed form of the log-normal; the cases without an estimate; and a published table |
 
 **A published table.** Booth et al. (2003, Table 2) print maximum likelihood estimates of a negative binomial with a random intercept for the
-epilepsy data of Thall & Vail (1990), which R ships as `MASS::epil`. The equations above, maximised in the R script, give every
+epilepsy data of Thall & Vail (1990, cited in Booth et al., 2003), which R ships as `MASS::epil`. The equations above, maximised in the R script, give every
 printed value to within 0.01. The row they label $\sqrt{\sigma_1^2}$ holds the variance $\sigma^2$: 0.22 (0.06) in print, 0.219 (0.059) here, while
 $\sigma$ is 0.468. The app gives the same.
 
@@ -501,11 +498,9 @@ and by `Validation/real_data.R`, which fits them to seven data sets that come wi
 the app's estimates, and the estimates are compared with `lme4` where it can fit the model: directly for the Poisson and the uncensored
 log-normal, and for the exponential, Weibull and log-logistic at the app's shape, as Poisson and binomial models with an offset. `glmmTMB`
 approximates the integral for the negative binomial, so it agrees less closely. For the ordered models and the Poisson–Lindley no package used
-here has the random intercept, and no published table was found.
+here has the random intercept, so the likelihood written in R is the check.
 
 ### References
-
-All were opened and the cited equations read there.
 
 - Booth, J. G., Casella, G., Friedl, H., & Hobert, J. P. (2003). Negative binomial loglinear mixed models. *Statistical
   Modelling*, 3(3), 179–191.
@@ -516,5 +511,3 @@ All were opened and the cited equations read there.
 - Pratt, J. W. (1981). Concavity of the log likelihood. *Journal of the American Statistical Association*, 76(373),
   103–106.
 - Sankaran, M. (1970). 275. Note: The discrete Poisson–Lindley distribution. *Biometrics*, 26(1), 145–149.
-
-Thall & Vail (1990) was not opened. It is named only as Booth et al. name it.
