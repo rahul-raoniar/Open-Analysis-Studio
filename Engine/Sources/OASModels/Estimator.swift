@@ -12,8 +12,11 @@ struct Estimator {
     }
 
     let family: ModelFamily
+    /// Adds a random intercept for each group to the family.
+    let hasRandomIntercept: Bool
     let design: Design
     let groupName: String
+    let outcomeName: String
     let backend: any LinearAlgebraBackend
     let method: Optimizer.Method
     let isCancelled: @Sendable () -> Bool
@@ -32,7 +35,80 @@ struct Estimator {
     /// end on the boundary, as when it finds no extra zeros.
     /// `near` holds parameters of the full model that also exist in this one, as a starting point.
     func fit(_ x: Matrix, second: Matrix? = nil, isReduced: Bool = false, near: [Double]? = nil) throws -> Result {
-        try fit(x, second: second, as: family, isReduced: isReduced, near: near)
+        if hasRandomIntercept { return try fitRandomIntercept(x, isReduced: isReduced, near: near) }
+        return try fit(x, second: second, as: family, isReduced: isReduced, near: near)
+    }
+
+    /// `x` includes the constant, which the ordered models leave out.
+    private func randomIntercept(_ x: Matrix) -> any GroupedObjective {
+        func model(_ rows: some RowLikelihood, _ x: Matrix) -> any GroupedObjective {
+            RandomInterceptLikelihood(x: x, offset: offset, rows: rows, groups: design.groups,
+                                      count: design.groupNames.count, backend: backend)
+        }
+        let y = design.y
+        switch family {
+        case .logit, .probit: return model(BinaryRows(y: y, link: BinaryLink(family)!), x)
+        case .poisson: return model(PoissonRows(y), x)
+        case .negativeBinomial: return model(NegativeBinomialRows(y), x)
+        case .poissonLindley: return model(PoissonLindleyRows(y), x)
+        case .orderedLogit, .orderedProbit:
+            let rows = OrderedRows(y: y, categoryCount: design.categories.count, link: BinaryLink(family)!, reachesTails: true)
+            return model(rows, Matrix(columns: (1..<x.columns).map(x.column), rows: x.rows))
+        case .exponential, .weibull, .logNormal, .logLogistic:
+            return model(DurationRows(DurationDistribution(family)!, y, events: design.events!), x)
+        default: preconditionFailure("\(family) has no random intercept")
+        }
+    }
+
+    /// Data for which the likelihood rises for ever, whatever the variables; Docs/Maths.md, section 2.
+    private func checkVariationWithinGroups() throws {
+        var rows = [[Int]](repeating: [], count: design.groupNames.count)
+        for (i, g) in design.groups.enumerated() { rows[g].append(i) }
+        if family.isBinary || family.isOrdered {
+            // σ grows if no group holds two different outcomes.
+            if rows.allSatisfy({ Set($0.map { design.y[$0] }).count == 1 }) {
+                throw ModelError.noVariationWithinGroups(group: groupName, outcome: outcomeName)
+            }
+        } else if DurationDistribution(family)?.hasShape == true {
+            // The spread within groups shrinks to zero if ended durations are equal in every group.
+            let ended = rows.map { $0.filter { design.events![$0] == 1 }.map { design.y[$0] } }
+            let isExact = zip(rows, ended).allSatisfy { rows, ended in
+                guard let first = ended.first else { return true }
+                return ended.allSatisfy { $0 == first } && rows.allSatisfy { design.y[$0] <= first }
+            }
+            if isExact, ended.contains(where: { $0.count > 1 }) {
+                throw ModelError.sameDurationsWithinGroups(group: groupName, outcome: outcomeName)
+            }
+        }
+    }
+
+    private func fitRandomIntercept(_ x: Matrix, isReduced: Bool, near: [Double]?) throws -> Result {
+        let ordinary = try fit(x, as: family, isReduced: isReduced)
+        try checkVariationWithinGroups()
+        let likelihood = randomIntercept(x)
+        // An empty result means that the ordinary model has no finite estimates, only a limit.
+        let b = ordinary.parameters.isEmpty ? near.map { Array($0.dropLast()) } ?? [Double](repeating: 0, count: likelihood.parameterCount - 1)
+            : ordinary.parameters
+        let differ = likelihood.slopeAtZero(b) > 0
+        // Durations can be spread much more or less than 1, so σ starts in units of 1/p.
+        let unit = DurationDistribution(family)?.hasShape == true ? -b.last! : 0
+        var starts = [log(0.5) + unit, log(2) + unit]
+        if let near { starts.insert(near.last!, at: 0) }
+        // If the groups differ, some σ above zero fits better, however small.
+        if differ { starts += [log(0.1) + unit, log(0.02) + unit] }
+        var failure: (any Error)?
+        for start in starts {
+            do {
+                let result = try maximize(likelihood, family, from: b + [start], isReduced: isReduced)
+                // Rising only towards σ = 0 ends at the ordinary model.
+                if result.value > ordinary.value + 1e-9 * max(1, abs(ordinary.value)) { return result }
+            } catch let error as ModelError { failure = failure ?? error }
+        }
+        if isReduced {
+            return Result(parameters: [], value: ordinary.value, covariance: Matrix(rows: 0, columns: 0), iterations: 0)
+        }
+        if differ, let failure { throw failure }
+        throw ModelError.noGroupVariation(groupName, useInstead: family)
     }
 
     private func fit(_ x: Matrix, second: Matrix? = nil, as family: ModelFamily, isReduced: Bool = false,
@@ -150,7 +226,10 @@ struct Estimator {
         // Without overdispersion the likelihood keeps rising as α falls to zero. The same
         // happens to the share of extra zeros, and to ν if the counts vary too much.
         var problem: ModelError?
-        if family == .negativeBinomial || family == .zeroInflatedNegativeBinomial, result.parameters.last! < -12 {
+        if hasRandomIntercept, family == .negativeBinomial, objective is any GroupedObjective {
+            // log α comes before log σ.
+            if result.parameters[result.parameters.count - 2] < -12 { problem = .noOverdispersionWithinGroups }
+        } else if family == .negativeBinomial || family == .zeroInflatedNegativeBinomial, result.parameters.last! < -12 {
             problem = .noOverdispersion(useInstead: family == .negativeBinomial ? .poisson : .zeroInflatedPoisson)
         }
         if family == .negativeBinomialLindley, result.parameters.last! < -12 { problem = .noVariationBeyondLindley }
@@ -188,6 +267,7 @@ struct Estimator {
             // Near-separation can stop the search in several ways.
             let levels = design.levelsWithoutVariation(family)
             guard result.status == .noFiniteMaximum || !levels.isEmpty else { throw ModelError.didNotConverge }
+            if hasRandomIntercept, family.isAcceleratedTime, levels.isEmpty { throw ModelError.perfectFit }
             throw family.isBinary ? ModelError.separation(levels) : ModelError.noFiniteEstimate(levels)
         }
         return Result(parameters: result.parameters, value: result.value, covariance: covariance,
@@ -206,7 +286,7 @@ struct Estimator {
         let likelihood = MixedLikelihood(x, residuals, groups: design.groups, count: design.groupNames.count)
         if !likelihood.groupsVary {
             // The maximum is at zero variance between groups, which is linear regression.
-            guard k < design.x.columns else { throw ModelError.noGroupVariation(groupName) }
+            guard k < design.x.columns else { throw ModelError.noGroupVariation(groupName, useInstead: .linear) }
             return Result(parameters: [], value: linearLogLikelihood(total), covariance: Matrix(rows: 0, columns: 0), iterations: 0)
         }
         let start = [Double](repeating: 0, count: k) + [0.5 * log(0.3 * total / n), 0.5 * log(0.7 * total / n)]
@@ -245,9 +325,20 @@ struct Estimator {
                 effects.indices.map { GroupEffect(name: design.groupNames[$0], rows: Int(counts[$0]), value: effects[$0]) })
     }
 
+    /// The expected random intercept of each group given its data.
+    func randomIntercepts(_ p: [Double]) -> [GroupEffect] {
+        zip(randomIntercept(design.x).groupEffects(at: p), zip(design.groupNames, design.groupSizes)).map {
+            GroupEffect(name: $1.0, rows: $1.1, value: $0)
+        }
+    }
+
     func extraParameters(_ result: Result) -> [ExtraParameter] {
-        let k = result.parameters.count - 1
-        return switch family {
+        let last = result.parameters.count - 1
+        let deviation = hasRandomIntercept
+            ? [ExtraParameter(.groupDeviation, log: result.parameters[last], standardError: result.covariance[last, last].squareRoot())] : []
+        // The family's own parameters come before log σ.
+        let k = last - deviation.count
+        let own: [ExtraParameter] = switch family {
         case .cmp:
             [ExtraParameter(.cmpDispersion, log: result.parameters[k], standardError: result.covariance[k, k].squareRoot())]
         case .negativeBinomial, .zeroInflatedNegativeBinomial, .negativeBinomialLindley:
@@ -268,6 +359,7 @@ struct Estimator {
             }
         default: []
         }
+        return own + deviation
     }
 
     func extraTest(_ result: Result) throws -> SignificanceTest? {
@@ -279,6 +371,7 @@ struct Estimator {
         func gain(over family: ModelFamily, second: Matrix? = nil) throws -> Double {
             2 * (result.value - (try fit(design.x, second: second, as: family, isReduced: true).value))
         }
+        if hasRandomIntercept { return SignificanceTest(boundaryLikelihoodRatio: try gain(over: family)) }
         switch family {
         case .negativeBinomial: return SignificanceTest(boundaryLikelihoodRatio: try gain(over: .poisson))
         case .zeroInflatedPoisson:

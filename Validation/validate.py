@@ -789,11 +789,304 @@ def check_lindley(name, exposed):
     out(f"{name}.predict.upper", np.exp(e + CRIT * s))
 
 
+crossings = load("crossings.xlsx")
+
+
+def check_random_intercept(link):
+    """A random intercept for each crossing. The integral over it uses adaptive Gauss-Hermite
+    quadrature, where the app uses the trapezoidal rule."""
+    name = f"{link}.crossings"
+    m = Prepared(crossings, ["yielded", "crossing"], ["approach_speed", "gap_s", "vehicle_type", "raised"],
+                 {"vehicle_type": "Car", "raised": "No"})
+    sign = np.where(m.data["yielded"] == "Yes", 1.0, -1.0)
+    names, group = np.unique(m.data["crossing"], return_inverse=True)
+    F, log_F = (scipy.special.expit, scipy.special.log_expit) if link == "logit" else (scipy.special.ndtr, scipy.special.log_ndtr)
+    quantile = scipy.special.logit if link == "logit" else scipy.special.ndtri
+    k = m.X.shape[1]
+    density = (lambda z: F(z) * F(-z)) if link == "logit" else st.norm.pdf
+
+    def totals(a):
+        return np.array([np.bincount(group, column, len(names)) for column in a.T]).T
+
+    def quadrature(p, X, count=40):
+        """The log-likelihood of each crossing and the mean of its v."""
+        index, sigma, v = X @ p[:-1], np.exp(p[-1]), np.zeros(len(names))
+        for _ in range(50):  # the peak of the integrand
+            z = sign * (index + sigma * v[group])
+            ratio = density(z) / F(z)
+            bend = density(z) if link == "logit" else ratio * (ratio + z)
+            curvature = 1 + sigma**2 * np.bincount(group, bend)
+            step = (sigma * np.bincount(group, sign * ratio) - v) / curvature
+            v = v + step
+            if np.abs(step).max() < 1e-12:
+                break
+        width = 1 / np.sqrt(curvature)
+        x, w = np.polynomial.hermite.hermgauss(count)
+        points = v[:, None] + np.sqrt(2) * width[:, None] * x
+        height = totals(log_F(sign[:, None] * (index[:, None] + sigma * points[group]))) + st.norm.logpdf(points)
+        terms = height + np.log(w) + x**2 + np.log(np.sqrt(2) * width)[:, None]
+        return scipy.special.logsumexp(terms, axis=1), np.sum(scipy.special.softmax(terms, axis=1) * points, axis=1)
+
+    def fit(X):
+        def loglike(p):
+            return quadrature(p, X)[0].sum()
+        model = sm.Logit if link == "logit" else sm.Probit
+        ordinary = model((sign + 1) / 2, X).fit(disp=0, method="newton", tol=1e-12)
+        scale = np.append(ordinary.bse, 0.2)
+        start = np.append(ordinary.params, -0.3)
+        best = scipy.optimize.minimize(lambda u: -loglike(start + u * scale), np.zeros(len(start)), method="BFGS", options={"gtol": 1e-4})
+        p, V = newton(loglike, start + best.x * scale, scale)
+        assert abs(quadrature(p, X, 60)[0].sum() - loglike(p)) < 1e-9, "quadrature has not converged"
+        return p, V, loglike(p)
+
+    p, V, value = ml_report(name, m, fit, pseudo=False)
+    sigma, se = np.exp(p[k]), np.sqrt(V[k, k])
+    extra(name, "groupDeviation", p[k], se)
+    ordinary = (sm.Logit if link == "logit" else sm.Probit)((sign + 1) / 2, m.X).fit(disp=0, method="newton", tol=1e-12)
+    gain = 2 * (value - ordinary.llf)
+    out(f"{name}.extra.stat", gain)
+    out(f"{name}.extra.p", st.chi2.sf(gain, 1) / 2)
+    within = np.pi**2 / 3 if link == "logit" else 1
+    for key, log_sigma in (("", p[k]), (".lower", p[k] - CRIT * se), (".upper", p[k] + CRIT * se)):
+        out(f"{name}.icc{key}", np.exp(2 * log_sigma) / (np.exp(2 * log_sigma) + within))
+    for g in range(5):
+        out(f"{name}.group[{names[g]}]", sigma * quadrature(p, m.X)[1][g])
+    out(f"{name}.auc", roc_auc_score(sign > 0, np.round(F(m.X @ p[:k]), 12)))
+    nodes, weights = np.polynomial.hermite_e.hermegauss(120)
+    weights = weights / weights.sum()
+
+    def mean(p, X):
+        return (F((X @ p[:k])[:, None] + np.exp(p[k]) * nodes) @ weights)[:, None]
+
+    def slope(p, X, j):
+        return p[j] * (density((X @ p[:k])[:, None] + np.exp(p[k]) * nodes) @ weights)[:, None]
+
+    ames(name, m, p, V, mean, slope)
+    x = m.row({"approach_speed": 50, "gap_s": 6, "vehicle_type": "Truck", "raised": "Yes"})[None, :]
+    middle = quantile(mean(p, x)[0, 0])
+    margin = CRIT * delta(lambda p: quantile(mean(p, x)[0]), p, V)[0]
+    out(f"{name}.predict", F(middle))
+    out(f"{name}.predict.lower", F(middle - margin))
+    out(f"{name}.predict.upper", F(middle + margin))
+
+
+corridors = load("corridors.xlsx")
+COMFORT = ["Low", "Medium", "High", "Very high"]
+
+
+def check_grouped(model):
+    """The other row-based models with a random intercept for each corridor, also by adaptive Gauss-Hermite quadrature."""
+    name = f"{model}.corridors"
+    is_count = model in ("poisson", "negativeBinomial", "poissonLindley")
+    is_ordered = model in ("orderedLogit", "orderedProbit")
+    m = Prepared(corridors, ["corridor", "crashes", "length_km", "comfort", "clearance_min", "cleared"],
+                 ["traffic_thousands", "curvature", "surface", "median"], {"surface": "Good", "median": "No"})
+    names, group = np.unique(m.data["corridor"], return_inverse=True)
+    q = {"negativeBinomial": 1, "orderedLogit": 3, "orderedProbit": 3, "weibull": 1, "logNormal": 1, "logLogistic": 1}.get(model, 0)
+    offset = np.log(m.data["length_km"]) if is_count else np.zeros(m.n)
+    y = m.data["crashes"].astype(float)
+    grade = np.array([COMFORT.index(c) for c in m.data["comfort"]])
+    log_t, ended = np.log(m.data["clearance_min"].astype(float)), m.data["cleared"] == "Yes"
+    log_F, F = {"orderedLogit": (scipy.special.log_expit, scipy.special.expit)}.get(model, (scipy.special.log_ndtr, scipy.special.ndtr))
+
+    def log_survival(z):
+        return {"logNormal": lambda: scipy.special.log_ndtr(-z), "logLogistic": lambda: scipy.special.log_expit(-z)}.get(model, lambda: -np.exp(z))()
+
+    def log_count(y, eta, r):
+        if model == "poisson":
+            return y * eta - np.exp(eta) - scipy.special.gammaln(y + 1)
+        if model == "poissonLindley":
+            return log_lindley(y, np.exp(eta))
+        a = np.exp(-r[0])
+        return (scipy.special.gammaln(y + a) - scipy.special.gammaln(a) - scipy.special.gammaln(y + 1)
+                + a * scipy.special.log_expit(-eta - r[0]) + y * scipy.special.log_expit(eta + r[0]))
+
+    def rows(eta, r):
+        """Log-likelihood of every row (first axis) for the values of the index in eta."""
+        def column(a):
+            return a.reshape((-1,) + (1,) * (eta.ndim - 1))
+        if is_count:
+            return log_count(column(y), eta, r)
+        if is_ordered:
+            cuts = np.concatenate(([-np.inf], r, [np.inf]))
+            low, high = column(cuts[grade]) - eta, column(cuts[grade + 1]) - eta
+            low, high = np.where(low > 0, -high, low), np.where(low > 0, -low, high)
+            top = log_F(high)
+            return top + np.log(-np.expm1(log_F(low) - top))
+        log_p = r[0] if q else 0.0
+        z = np.exp(log_p) * (column(log_t) - eta)
+        density = {"logNormal": lambda: st.norm.logpdf(z), "logLogistic": lambda: st.logistic.logpdf(z)}.get(model, lambda: z - np.exp(z))()
+        return np.where(column(ended), density + log_p - column(log_t), log_survival(z))
+
+    def used(X):
+        return X[:, 1:] if is_ordered else X
+
+    def split(p):
+        k = len(p) - q - 1
+        return p[:k], p[k:k + q], np.exp(p[-1])
+
+    def totals(a):
+        return np.array([np.bincount(group, column, len(names)) for column in a.T]).T
+
+    def quadrature(p, X, count=40):
+        """The log-likelihood of each corridor and the mean of its v."""
+        b, r, sigma = split(p)
+        index, v, h = used(X) @ b + offset, np.zeros(len(names)), 1e-3
+        for _ in range(100):  # the peak of the integrand, by numerical derivatives; it only has to be close
+            f = [np.bincount(group, rows(index + sigma * (v[group] + s), r), len(names)) - (v + s)**2 / 2 for s in (-h, 0, h)]
+            curvature = np.maximum((2 * f[1] - f[0] - f[2]) / h**2, 0.5)
+            step = np.clip((f[2] - f[0]) / (2 * h) / curvature, -1, 1)
+            v = v + step
+            if np.abs(step).max() < 1e-7:
+                break
+        width = 1 / np.sqrt(curvature)
+        x, w = np.polynomial.hermite.hermgauss(count)
+        points = v[:, None] + np.sqrt(2) * width[:, None] * x
+        terms = totals(rows(index[:, None] + sigma * points[group], r)) + st.norm.logpdf(points)
+        terms = terms + np.log(w) + x**2 + np.log(np.sqrt(2) * width)[:, None]
+        return scipy.special.logsumexp(terms, axis=1), np.sum(scipy.special.softmax(terms, axis=1) * points, axis=1)
+
+    def climb(f, start, scale):
+        best = scipy.optimize.minimize(lambda u: -f(start + u * scale), np.zeros(len(start)), method="BFGS", options={"gtol": 1e-4})
+        return newton(f, start + best.x * scale, np.minimum(scale, np.sqrt(np.diag(best.hess_inv)) * scale))
+
+    def begin(X):
+        """A starting point for the model without a random intercept, and rough standard errors."""
+        s = np.append([0.1], 0.1 / X[:, 1:].std(axis=0))
+        b = np.zeros(X.shape[1])
+        if is_count:
+            b[0] = np.log(y.sum() / np.exp(offset).sum())
+            return np.append(b, [-0.5] * q), np.append(s, [0.2] * q)
+        if is_ordered:
+            share = np.array([np.mean(grade <= c) for c in range(3)])
+            return np.append(b[1:], scipy.special.logit(share) if model == "orderedLogit" else scipy.special.ndtri(share)), np.append(s[1:], [0.1] * 3)
+        b[0] = log_t.mean() + 0.5
+        return np.append(b, [0.3] * q), np.append(s, [0.05] * q)
+
+    def ordinary(X):
+        start, scale = begin(X)
+
+        def loglike(p):
+            k = len(p) - q
+            return rows(used(X) @ p[:k] + offset, p[k:]).sum()
+        p, V = climb(loglike, start, scale)
+        return p, np.sqrt(np.diag(V)), loglike(p)
+
+    def fit(X):
+        def loglike(p):
+            return quadrature(p, X)[0].sum()
+        p0, s0, _ = ordinary(X)
+        p, V = climb(loglike, np.append(p0, -0.7), np.append(s0, 0.15))
+        assert abs(quadrature(p, X, 60)[0].sum() - loglike(p)) < 1e-9, "quadrature has not converged"
+        return p, V, loglike(p)
+
+    p, V, value = ml_report(name, m, fit, m.labels[1:] if is_ordered else None, pseudo=False)
+    b, r, sigma = split(p)
+    se = np.sqrt(np.diag(V))
+    if model == "negativeBinomial":
+        extra(name, "overdispersion", r[0], se[-2])
+    if model == "weibull":
+        extra(name, "weibullShape", r[0], se[-2])
+    if model in ("logNormal", "logLogistic"):
+        extra(name, "durationScale", -r[0], se[-2])
+    if is_ordered:
+        for c in range(3):
+            s = se[len(b) + c]
+            for key, number in (("extra", r[c]), ("extra.se", s), ("extra.lower", r[c] - CRIT * s), ("extra.upper", r[c] + CRIT * s)):
+                out(f"{name}.{key}[{COMFORT[c]}|{COMFORT[c + 1]}]", number)
+    extra(name, "groupDeviation", p[-1], se[-1])
+    gain = 2 * (value - ordinary(m.X)[2])
+    out(f"{name}.extra.stat", gain)
+    out(f"{name}.extra.p", st.chi2.sf(gain, 1) / 2)
+    if not is_count:
+        W = {"orderedLogit": st.logistic, "logLogistic": st.logistic, "exponential": st.gumbel_l, "weibull": st.gumbel_l}.get(model, st.norm)
+
+        def logit(p):
+            within = W.var() / (np.exp(2 * p[-2]) if q == 1 else 1)
+            return np.log(np.exp(2 * p[-1]) / within)
+        s = delta(lambda p: [logit(p)], p, V)[0]
+        for key, z in (("", 0), (".lower", -CRIT), (".upper", CRIT)):
+            out(f"{name}.icc{key}", scipy.special.expit(logit(p) + z * s))
+    effects = sigma * quadrature(p, m.X)[1]
+    for g in range(5):
+        out(f"{name}.group[{names[g]}]", effects[g])
+    nodes, weights = np.polynomial.hermite_e.hermegauss(120)
+    weights = weights / weights.sum()
+
+    def over(f, eta, sigma):
+        """The average of f(index) over the corridors."""
+        return f(np.asarray(eta)[..., None] + sigma * nodes) @ weights
+
+    x = m.row({"traffic_thousands": 12, "curvature": 3, "surface": "Poor", "median": "Yes"})[None, :]
+    if is_count:
+        for count in range(4):
+            out(f"{name}.count.share[{count}]", np.mean(over(lambda e: np.exp(log_count(float(count), e, r)), m.X @ b + offset, sigma)))
+
+        def mean(p, X):
+            b, _, sigma = split(p)
+            return over(np.exp, X @ b + offset, sigma)[:, None]
+
+        ames(name, m, p, V, mean, lambda p, X, j: p[j] * mean(p, X))
+
+        def middle(p):
+            return np.log(2 * over(np.exp, x @ split(p)[0], split(p)[2])[0])
+    elif is_ordered:
+        f = (lambda z: F(z) * F(-z)) if model == "orderedLogit" else st.norm.pdf
+
+        def prob(p, X):
+            b, cuts, sigma = split(p)
+            below = [over(F, c - used(X) @ b, sigma) for c in cuts]
+            return np.diff(np.column_stack([np.zeros(len(X)), *below, np.ones(len(X))]), axis=1)
+
+        def slope(p, X, j):
+            b, cuts, sigma = split(p)
+            at = [over(f, c - used(X) @ b, sigma) for c in cuts]
+            return -b[j - 1] * np.diff(np.column_stack([np.zeros(len(X)), *at, np.zeros(len(X))]), axis=1)
+
+        out(f"{name}.share.correct", np.mean(prob(p, m.X).argmax(axis=1) == grade))
+        ames(name, m, p, V, prob, slope, COMFORT)
+        s = delta(lambda p: prob(p, x)[0], p, V)
+        for c, v in enumerate(prob(p, x)[0]):
+            out(f"{name}.predict[{COMFORT[c]}]", v)
+            out(f"{name}.predict.lower[{COMFORT[c]}]", v - CRIT * s[c])
+            out(f"{name}.predict.upper[{COMFORT[c]}]", v + CRIT * s[c])
+        return
+    else:
+        def share(u, p, X):
+            """The share of durations beyond log time u, averaged over the corridors."""
+            b, r, sigma = split(p)
+            return over(lambda e: np.exp(log_survival((np.exp(r[0]) if q else 1) * (u - e))), X @ b, sigma)
+
+        def middle(p):
+            centre = (x @ split(p)[0])[0]
+            return scipy.optimize.brentq(lambda u: share(u, p, x)[0] - 0.5, centre - 5, centre + 5, xtol=1e-14, rtol=1e-15)
+
+        t = m.data["clearance_min"].astype(float)
+        drawn = np.unique(t[ended])  # the app draws its curve at no more than 200 of these
+        if len(drawn) > 200:
+            drawn = drawn[np.arange(200) * (len(drawn) - 1) // 199]
+        for limit in (10, 30, 60):
+            times = np.unique(t[ended & (t <= limit)])
+            km = np.prod([1 - np.sum(ended & (t == a)) / np.sum(t >= a) for a in times])
+            out(f"{name}.km[{limit}]", km)
+            out(f"{name}.survival[{limit}]", np.mean(share(np.log(drawn[drawn <= limit][-1]), p, m.X)))
+    s = delta(lambda p: [middle(p)], p, V)[0]
+    out(f"{name}.predict", np.exp(middle(p)))
+    out(f"{name}.predict.lower", np.exp(middle(p) - CRIT * s))
+    out(f"{name}.predict.upper", np.exp(middle(p) + CRIT * s))
+
+
 # Each model runs in its own process, and the results are printed in the usual order.
 sys.stdout.flush()
-jobs = []
+jobs, finished = [], {}
 for check, case in [(check_counts, c) for c in CASES] + [
-        (check_lindley, ("nblindley.exposure", True)), (check_lindley, ("nblindley.plain", False))]:
+        (check_lindley, ("nblindley.exposure", True)), (check_lindley, ("nblindley.plain", False)),
+        (check_random_intercept, ("logit",)), (check_random_intercept, ("probit",))] + [
+        (check_grouped, (model,)) for model in ("poisson", "negativeBinomial", "poissonLindley", "orderedLogit", "orderedProbit",
+                                                "exponential", "weibull", "logNormal", "logLogistic")]:
+    while sum(job not in finished for job, _ in jobs) >= max(2, os.cpu_count() - 2):  # leaves two cores free
+        done, status = os.waitpid(-1, 0)
+        finished[done] = status
     file = tempfile.TemporaryFile("w+")
     job = os.fork()
     if job == 0:
@@ -807,9 +1100,9 @@ for check, case in [(check_counts, c) for c in CASES] + [
             traceback.print_exc()
         os._exit(status)
     jobs.append((job, file))
-failed = [os.waitpid(job, 0)[1] for job, _ in jobs]
+failed = [finished[job] if job in finished else os.waitpid(job, 0)[1] for job, _ in jobs]
 if any(failed):
-    sys.exit("A count model check failed.")
+    sys.exit("A model check failed.")
 for _, file in jobs:
     file.seek(0)
     print(file.read(), end="")

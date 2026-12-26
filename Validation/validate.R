@@ -742,3 +742,253 @@ for (exposure in c(TRUE, FALSE)) {
   out(paste0(name, ".predict.lower"), exp(e - crit * s))
   out(paste0(name, ".predict.upper"), exp(e + crit * s))
 }
+
+# Binary outcomes with a random intercept for each crossing. The integral over it uses
+# Gauss-Legendre quadrature on short pieces, where the app uses the trapezoidal rule.
+crossings <- load("crossings.csv")
+legendre <- function(pieces, reach = 9, n = 10) {
+  i <- seq_len(n - 1); b <- i / sqrt(4 * i^2 - 1); J <- matrix(0, n, n)
+  J[cbind(i, i + 1)] <- J[cbind(i + 1, i)] <- b
+  e <- eigen(J, symmetric = TRUE); half <- reach / pieces
+  centres <- seq(-reach + half, reach - half, by = 2 * half)
+  list(v = as.vector(outer(e$values * half, centres, `+`)), w = rep(2 * e$vectors[1, ]^2 * half, pieces))
+}
+randomIntercept <- function(link) {
+  name <- paste0(link, ".crossings")
+  m <- prepare(crossings, c("yielded", "crossing"), c("approach_speed", "gap_s", "vehicle_type", "raised"),
+               list(vehicle_type = "Car", raised = "No"))
+  sign <- ifelse(m$data$yielded == "Yes", 1, -1)
+  group <- factor(m$data$crossing); k <- ncol(m$X)
+  F <- if (link == "logit") plogis else pnorm
+  quantile <- if (link == "logit") qlogis else qnorm
+  # log of each point's share of the crossing's likelihood
+  terms <- function(p, X, rule) {
+    q <- length(p)
+    height <- F(sign * outer(drop(X %*% p[-q]), exp(p[q]) * rule$v, `+`), log.p = TRUE)
+    sweep(rowsum(height, group), 2, dnorm(rule$v, log = TRUE) + log(rule$w), `+`)
+  }
+  rule <- legendre(14)
+  ll <- function(p, X, r = rule) {
+    t <- terms(p, X, r); top <- t[cbind(seq_len(nrow(t)), max.col(t))]
+    sum(top + log(rowSums(exp(t - top))))
+  }
+  run <- function(vars) {
+    X <- model.matrix(reformulate(if (length(vars)) vars else "1"), m$data)
+    start <- glm.fit(X, (sign + 1) / 2, family = binomial(link), control = tight)
+    b <- c(start$coefficients, -0.3)
+    s <- c(sqrt(diag(chol2inv(start$qr$qr[seq_len(ncol(X)), seq_len(ncol(X)), drop = FALSE]))), 0.2)
+    best <- optim(rep(0, length(b)), function(u) -ll(b + u * s, X), method = "BFGS", control = list(reltol = 1e-15))
+    p <- b + best$par * s
+    # One Newton step finishes the climb.
+    p <- p - drop(solve(hessian(function(p) ll(p, X), p, s), gradient(function(p) ll(p, X), p, s)))
+    list(par = p, value = ll(p, X))
+  }
+  est <- mlreport(name, m, run, ll, pseudo = FALSE)
+  stopifnot(abs(ll(est$par, m$X) - ll(est$par, m$X, legendre(28))) < 1e-9)
+  lambda <- est$par[k + 1]; se <- sqrt(est$V[k + 1, k + 1])
+  extra(name, "groupDeviation", lambda, se)
+  g <- 2 * (ll(est$par, m$X) - as.numeric(logLik(glm(sign > 0 ~ m$X - 1, family = binomial(link), control = tight))))
+  out(paste0(name, ".extra.stat"), g)
+  out(paste0(name, ".extra.p"), pchisq(g, 1, lower.tail = FALSE) / 2)
+  within <- if (link == "logit") pi^2 / 3 else 1
+  icc <- function(l) exp(2 * l) / (exp(2 * l) + within)
+  out(paste0(name, ".icc"), icc(lambda))
+  out(paste0(name, ".icc.lower"), icc(lambda - crit * se))
+  out(paste0(name, ".icc.upper"), icc(lambda + crit * se))
+  t <- terms(est$par, m$X, rule); w <- exp(t - apply(t, 1, max))
+  effect <- exp(lambda) * drop(w %*% rule$v) / rowSums(w)
+  for (j in 1:5) out(paste0(name, ".group[", levels(group)[j], "]"), effect[j])
+  index <- drop(m$X %*% est$par[1:k])
+  r <- rank(round(F(index), 12)); events <- sum(sign > 0)
+  out(paste0(name, ".auc"), (sum(r[sign > 0]) - events * (events + 1) / 2) / (events * sum(sign < 0)))
+  weights <- rule$w * dnorm(rule$v)
+  average <- function(p, X) F(outer(drop(X %*% p[1:k]), exp(p[k + 1]) * rule$v, `+`)) %*% weights
+  ames(name, m, est, average)
+  x <- row(m, list(approach_speed = 50, gap_s = 6, vehicle_type = "Truck", raised = "Yes"))
+  middle <- quantile(drop(average(est$par, x)))
+  margin <- crit * drop(delta(function(p) quantile(drop(average(p, x))), est))
+  out(paste0(name, ".predict"), F(middle))
+  out(paste0(name, ".predict.lower"), F(middle - margin))
+  out(paste0(name, ".predict.upper"), F(middle + margin))
+}
+
+# The other row-based models with a random intercept for each corridor, by the same quadrature.
+corridors <- load("corridors.csv")
+comfort <- c("Low", "Medium", "High", "Very high")
+grouped <- function(model) {
+  name <- paste0(model, ".corridors")
+  isCount <- model %in% c("poisson", "negativeBinomial", "poissonLindley")
+  isOrdered <- model %in% c("orderedLogit", "orderedProbit")
+  isDuration <- !isCount && !isOrdered
+  m <- prepare(corridors, c("corridor", "crashes", "length_km", "comfort", "clearance_min", "cleared"),
+               c("traffic_thousands", "curvature", "surface", "median"), list(surface = "Good", median = "No"))
+  if (isOrdered) m$data$comfort <- factor(m$data$comfort, comfort)
+  y <- if (isCount) m$data$crashes else if (isOrdered) as.integer(m$data$comfort) else m$data$clearance_min
+  off <- if (isCount) log(m$data$length_km) else 0
+  ended <- m$data$cleared == "Yes"
+  group <- factor(m$data$corridor)
+  q <- switch(model, negativeBinomial = 1, orderedLogit = 3, orderedProbit = 3, weibull = 1, logNormal = 1, logLogistic = 1, 0)
+  F <- if (model == "orderedLogit") plogis else pnorm
+  use <- function(X) if (isOrdered) X[, -1, drop = FALSE] else X
+  # Survival function of a duration at log time u, and the log density of the duration.
+  beyond <- function(u, eta, p, log = FALSE) switch(model,
+    exponential = pexp(exp(u), exp(-eta), lower.tail = FALSE, log.p = log),
+    weibull = pweibull(exp(u), p, exp(eta), lower.tail = FALSE, log.p = log),
+    logNormal = pnorm(u, eta, 1 / p, lower.tail = FALSE, log.p = log),
+    logLogistic = plogis(u, eta, 1 / p, lower.tail = FALSE, log.p = log))
+  row1 <- function(eta, r) {
+    if (isCount) return(switch(model, poisson = dpois(y, exp(eta), log = TRUE),
+      negativeBinomial = dnbinom(y, size = exp(-r), mu = exp(eta), log = TRUE), poissonLindley = log(plindley(y, exp(eta)))))
+    if (isOrdered) {
+      cuts <- c(-Inf, r, Inf); low <- cuts[y] - eta; high <- cuts[y + 1] - eta
+      # The same interval, or its mirror image, in the lower tail.
+      swap <- low > 0; hi <- ifelse(swap, -low, high); lo <- ifelse(swap, -high, low)
+      top <- F(hi, log.p = TRUE)
+      return(top + log(-expm1(F(lo, log.p = TRUE) - top)))
+    }
+    p <- if (q) exp(r) else 1; t <- log(y)
+    density <- switch(model, exponential = dexp(y, exp(-eta), log = TRUE), weibull = dweibull(y, p, exp(eta), log = TRUE),
+                      logNormal = dlnorm(y, eta, 1 / p, log = TRUE), logLogistic = dlogis(t, eta, 1 / p, log = TRUE) - t)
+    ifelse(rep_len(ended, length(eta)), density, beyond(t, eta, p, log = TRUE))
+  }
+  split <- function(p) { k <- length(p) - q - 1; list(b = p[seq_len(k)], r = p[k + seq_len(q)], s = exp(p[length(p)])) }
+  rule <- legendre(14)
+  narrow <- legendre(8, 11)
+  # The peak of each corridor's integrand and its width, by numerical derivatives. They only place the points,
+  # so they need not be exact, and each search starts from the last one.
+  peak <- list(v = rep(0, nlevels(group)), s = rep(1, nlevels(group)))
+  place <- function(eta, P) for (turn in 1:50) {
+    h <- 1e-3
+    f <- sapply(c(-h, 0, h), function(s) {
+      v <- peak$v + s
+      rowsum(row1(eta + P$s * v[group], P$r), group)[, 1] - v^2 / 2
+    })
+    curvature <- pmax((2 * f[, 2] - f[, 1] - f[, 3]) / h^2, 0.5)
+    step <- pmax(pmin((f[, 3] - f[, 1]) / (2 * h) / curvature, 1), -1)
+    peak <<- list(v = peak$v + step, s = 1 / sqrt(curvature))
+    if (max(abs(step) / peak$s) < 0.05) break
+  }
+  terms <- function(p, X, rule) {
+    P <- split(p); X <- use(X)
+    eta <- (if (ncol(X)) drop(X %*% P$b) else rep(0, nrow(X))) + off
+    place(eta, P)
+    v <- peak$v + outer(peak$s, rule$v)
+    height <- matrix(row1(as.vector(eta + P$s * v[as.integer(group), ]), P$r), length(eta))
+    t <- rowsum(height, group) + dnorm(v, log = TRUE) + outer(log(peak$s), log(rule$w), `+`)
+    attr(t, "v") <- v
+    t
+  }
+  ll <- function(p, X, r = narrow) {
+    t <- terms(p, X, r); top <- t[cbind(seq_len(nrow(t)), max.col(t))]
+    sum(top + log(rowSums(exp(t - top))))
+  }
+  # The model without a random intercept, from the packages where they have it.
+  ordinary <- function(X) {
+    if (model == "poissonLindley") {
+      start <- glm.fit(X, y, offset = off, family = poisson(), control = tight)$coefficients
+      f <- function(p) sum(row1(drop(X %*% p) + off, NULL))
+      s <- scales(f, start); u <- optim(rep(0, length(start)), function(u) -f(start + u * s), method = "BFGS", control = list(reltol = 1e-15))
+      best <- polish(f, start + u$par * s)
+      return(list(par = best$par, value = f(best$par)))
+    }
+    if (model == "poisson") { f <- glm(y ~ X - 1 + offset(off), poisson, control = tight); return(list(par = coef(f), value = as.numeric(logLik(f)))) }
+    if (model == "negativeBinomial") {
+      f <- MASS::glm.nb(y ~ X - 1 + offset(off), control = tight)
+      return(list(par = c(coef(f), -log(f$theta)), value = as.numeric(logLik(f))))
+    }
+    if (isOrdered) {
+      if (ncol(X) == 1) {
+        share <- table(y) / length(y)
+        return(list(par = (if (model == "orderedLogit") qlogis else qnorm)(cumsum(share)[1:3]), value = sum(log(share[y]))))
+      }
+      f <- MASS::polr(factor(y) ~ X[, -1], method = if (model == "orderedLogit") "logistic" else "probit", control = list(reltol = 1e-16, maxit = 1000))
+      return(list(par = c(coef(f), f$zeta), value = as.numeric(logLik(f))))
+    }
+    f <- survreg(Surv(y, ended) ~ X - 1, dist = tolower(model), control = survreg.control(rel.tolerance = 1e-14, maxiter = 200))
+    list(par = c(coef(f), if (q) -log(f$scale)), value = f$loglik[2])
+  }
+  run <- function(vars) {
+    X <- model.matrix(reformulate(if (length(vars)) vars else "1"), m$data)
+    start <- c(ordinary(X)$par, -0.7)
+    s <- scales(function(p) ll(p, X), start)
+    best <- optim(rep(0, length(start)), function(u) -ll(start + u * s, X), method = "BFGS", control = list(reltol = 1e-15, maxit = 500))
+    p <- start + best$par * s
+    p <- p - drop(solve(hessian(function(p) ll(p, X), p, s), gradient(function(p) ll(p, X), p, s)))
+    list(par = p, value = ll(p, X))
+  }
+  est <- mlreport(name, m, run, ll, if (isOrdered) m$labels[-1] else m$labels, pseudo = FALSE)
+  stopifnot(abs(ll(est$par, m$X) - ll(est$par, m$X, legendre(16, 14))) < 1e-9)
+  P <- split(est$par); last <- length(est$par); se <- sqrt(diag(est$V))
+  if (model == "negativeBinomial") extra(name, "overdispersion", P$r, se[last - 1])
+  if (model == "weibull") extra(name, "weibullShape", P$r, se[last - 1])
+  if (model %in% c("logNormal", "logLogistic")) extra(name, "durationScale", -P$r, se[last - 1])
+  if (isOrdered) for (c in 1:3) {
+    s <- se[last - 4 + c]
+    put <- function(key, v) out(paste0(name, ".", key, "[", comfort[c], "|", comfort[c + 1], "]"), v)
+    put("extra", P$r[c]); put("extra.se", s); put("extra.lower", P$r[c] - crit * s); put("extra.upper", P$r[c] + crit * s)
+  }
+  extra(name, "groupDeviation", est$par[last], se[last])
+  g <- 2 * (ll(est$par, m$X) - ordinary(m$X)$value)
+  out(paste0(name, ".extra.stat"), g)
+  out(paste0(name, ".extra.p"), pchisq(g, 1, lower.tail = FALSE) / 2)
+  if (!isCount) {
+    within <- switch(model, orderedProbit = 1, logNormal = 1, exponential = pi^2 / 6, weibull = pi^2 / 6, pi^2 / 3)
+    logit <- function(p) 2 * p[last] + (if (isDuration && q) 2 * p[last - 1] else 0) - log(within)
+    middle <- logit(est$par); s <- delta(logit, est)
+    out(paste0(name, ".icc"), plogis(middle))
+    out(paste0(name, ".icc.lower"), plogis(middle - crit * s))
+    out(paste0(name, ".icc.upper"), plogis(middle + crit * s))
+  }
+  t <- terms(est$par, m$X, narrow); w <- exp(t - apply(t, 1, max))
+  effect <- P$s * rowSums(w * attr(t, "v")) / rowSums(w)
+  for (j in 1:5) out(paste0(name, ".group[", levels(group)[j], "]"), effect[j])
+  weights <- rule$w * dnorm(rule$v)
+  # Averages over the corridors of f(index), one row for each value of eta.
+  over <- function(f, eta, s) drop(matrix(f(outer(eta, s * rule$v, `+`)), length(eta)) %*% weights)
+  x <- row(m, list(traffic_thousands = 12, curvature = 3, surface = "Poor", median = "Yes"))
+  index <- function(p, X) { X <- use(X); drop(X %*% split(p)$b) }
+  if (isCount) {
+    for (count in 0:3) out(paste0(name, ".count.share[", count, "]"), mean(over(function(e) switch(model, poisson = dpois(count, exp(e)),
+      negativeBinomial = dnbinom(count, size = exp(-P$r), mu = exp(e)), poissonLindley = plindley(count, exp(e))), index(est$par, m$X) + off, P$s)))
+    average <- function(p, X, off) cbind(over(exp, index(p, X) + off, split(p)$s))
+    ames(name, m, est, function(p, X) average(p, X, off))
+    middle <- function(p) log(average(p, x, log(2)))[1]
+  } else if (isOrdered) {
+    prob <- function(p, X) {
+      P <- split(p); e <- index(p, X)
+      cum <- cbind(0, matrix(sapply(P$r, function(z) over(F, z - e, P$s)), ncol = 3), 1)
+      cum[, -1, drop = FALSE] - cum[, -5, drop = FALSE]
+    }
+    out(paste0(name, ".share.correct"), mean(max.col(prob(est$par, m$X), "first") == y))
+    ames(name, m, est, prob, comfort)
+    value <- drop(prob(est$par, x)); s <- delta(function(p) drop(prob(p, x)), est)
+    for (c in 1:4) {
+      out(paste0(name, ".predict[", comfort[c], "]"), value[c])
+      out(paste0(name, ".predict.lower[", comfort[c], "]"), value[c] - crit * s[c])
+      out(paste0(name, ".predict.upper[", comfort[c], "]"), value[c] + crit * s[c])
+    }
+    return(invisible())
+  } else {
+    shape <- function(p) if (q) exp(split(p)$r) else 1
+    share <- function(u, p, X) over(function(e) beyond(u, e, shape(p)), index(p, X), split(p)$s)
+    middle <- function(p) uniroot(function(u) share(u, p, x) - 0.5, index(p, x) + c(-5, 5), tol = 1e-14)$root
+    km <- survfit(Surv(y, ended) ~ 1)
+    drawn <- sort(unique(y[ended]))  # the app draws its curve at no more than 200 of these
+    if (length(drawn) > 200) drawn <- drawn[(0:199 * (length(drawn) - 1)) %/% 199 + 1]
+    for (t in c(10, 30, 60)) {
+      out(paste0(name, ".km[", t, "]"), summary(km, times = t)$surv)
+      out(paste0(name, ".survival[", t, "]"), mean(share(log(max(drawn[drawn <= t])), est$par, m$X)))
+    }
+  }
+  e <- middle(est$par); s <- delta(middle, est)
+  out(paste0(name, ".predict"), exp(e))
+  out(paste0(name, ".predict.lower"), exp(e - crit * s))
+  out(paste0(name, ".predict.upper"), exp(e + crit * s))
+}
+# Side by side, printed in the usual order.
+groupedModels <- c("negativeBinomial", "poissonLindley", "poisson", "orderedLogit", "orderedProbit", "exponential", "weibull", "logNormal", "logLogistic")
+printed <- parallel::mclapply(c("logit", "probit", groupedModels), function(model) capture.output(
+  if (model %in% c("logit", "probit")) randomIntercept(model) else grouped(model)),
+  mc.cores = max(2, parallel::detectCores() - 4), mc.preschedule = FALSE)
+for (part in printed) if (!is.character(part) || inherits(part, "try-error")) stop(part)
+cat(unlist(printed), sep = "\n")

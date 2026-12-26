@@ -195,8 +195,8 @@ public struct FittedModel: Sendable {
     /// Fitted probability of each category, one array per category.
     public let categoryProbabilities: [[Double]]
 
-    /// Mixed-effects model: how far each group lies from the average, shrunk towards zero
-    /// (best linear unbiased predictions).
+    /// Models with a random intercept: how far each group lies from the average, shrunk towards zero:
+    /// the expected effect given the data. In a linear model it is the best linear unbiased prediction.
     public let groupEffects: [GroupEffect]
     /// Survival models: the share still ongoing over time, as observed and as fitted.
     public let survival: SurvivalCurves?
@@ -214,13 +214,39 @@ public struct FittedModel: Sendable {
     public var aic: Double { -2 * logLikelihood + 2 * Double(parameterCount) }
     public var bic: Double { -2 * logLikelihood + Double(parameterCount) * log(Double(observations)) }
     /// McFadden's pseudo R².
-    public var pseudoRSquared: Double? { family.isLeastSquares || family == .mixed || family.hasSecondPart ? nil : 1 - logLikelihood / nullLogLikelihood }
+    public var pseudoRSquared: Double? { family.isLeastSquares || specification.usesGroups || family.hasSecondPart ? nil : 1 - logLikelihood / nullLogLikelihood }
 
-    /// Mixed-effects model: the share of the unexplained variance that lies between groups.
+    /// Models with a random intercept: the share of the unexplained variance that lies between groups.
+    /// For binary and ordered outcomes it refers to the unobserved variable behind the outcome, and for
+    /// durations to their logarithm. Counts have no single value, because their variance depends on the mean.
     public var intraclassCorrelation: Double? {
+        if specification.effects == .mixed { return latentCorrelation?.value }
         guard family == .mixed else { return nil }
         let between = extraParameters[0].value, within = extraParameters[1].value
         return between * between / (between * between + within * within)
+    }
+
+    /// 95% confidence limits of the above; not for linear models.
+    public var intraclassLimits: (lower: Double, upper: Double)? {
+        guard specification.effects == .mixed, let r = latentCorrelation else { return nil }
+        return (r.lower, r.upper)
+    }
+
+    /// The limits are set on the logit scale, 2 log σ + 2 log p − log Var(W); Docs/Maths.md, (16) and (42).
+    private var latentCorrelation: (value: Double, lower: Double, upper: Double)? {
+        let duration = DurationDistribution(family)
+        let within: Double
+        if let link = BinaryLink(family) { within = link == .logit ? Double.pi * .pi / 3 : 1 }
+        else if let duration { within = duration.variance }
+        else { return nil }
+        // log p, where the model has it, comes just before log σ.
+        let used = duration?.hasShape == true ? 2 : 1, last = parameters.count
+        let middle = 2 * parameters.suffix(used).reduce(0, +) - log(within)
+        var variance = 0.0
+        for i in (last - used)..<last { for j in (last - used)..<last { variance += 4 * covariance[i, j] } }
+        let margin = Distributions.normalQuantile(0.975) * variance.squareRoot()
+        func share(_ logit: Double) -> Double { 1 / (1 + exp(-logit)) }
+        return (share(middle), share(middle - margin), share(middle + margin))
     }
 
     /// Count models: the average fitted probability of each count from 0 to `largest`.
@@ -236,6 +262,23 @@ public struct FittedModel: Sendable {
             }
             for row in rows { for count in 0...largest { shares[count] += row[count] / n } }
             return shares
+        }
+        if specification.effects == .mixed {
+            // Averaged over the groups too, for all counts together.
+            let sigma = exp(parameters.last!), y = (0...largest).map(Double.init)
+            let logAlpha = parameters[parameters.count - 2]
+            func shares<Rows: RowEvaluator>(_ rows: Rows) -> [Double] {
+                averageOverGroups(step: 1 / (sigma * Double(largest + 1).squareRoot())) { v in
+                    Parallel.map(y.count, cost: first.count) { count in
+                        first.reduce(0) { $0 + exp(rows.value(row: count, index: $1 + sigma * v)) } / n
+                    }
+                }
+            }
+            return switch family {
+            case .negativeBinomial: shares(NegativeBinomialRows(y).evaluator([logAlpha])!)
+            case .poissonLindley: shares(PoissonLindleyRows(y))
+            default: shares(PoissonRows(y))
+            }
         }
         let extra = parameters.last ?? 0
         return (0...largest).map { count in
@@ -290,7 +333,7 @@ public struct FittedModel: Sendable {
             offset = log(v)
         }
         if family.isCategorical {
-            let response = CategoryResponse(family, design)
+            let response = CategoryResponse(family, design, sigma: specification.effects == .mixed ? exp(parameters.last!) : nil)
             let margin = Distributions.normalQuantile(0.975)
             let (p, jacobian) = response.probabilities(x, parameters)
             var result = Prediction(value: .nan, lower: .nan, upper: .nan, observation: nil)
@@ -306,7 +349,13 @@ public struct FittedModel: Sendable {
             if let distribution = DurationDistribution(family) {
                 // log median = x′b + median of W/p, and the last parameter is log p.
                 var shift = distribution.median
-                if distribution.hasShape {
+                if specification.effects == .mixed {
+                    // The median over all groups.
+                    let shape = distribution.hasShape ? exp(parameters[x.count]) : 1
+                    let median = distribution.groupMedian(shape: shape, sigma: exp(parameters.last!))
+                    shift = median.shift
+                    weights += (distribution.hasShape ? [median.byShape] : []) + [median.bySigma]
+                } else if distribution.hasShape {
                     shift /= exp(parameters.last!)
                     weights.append(-shift)
                 }
@@ -332,6 +381,30 @@ public struct FittedModel: Sendable {
             let margin = Distributions.normalQuantile(0.975)
                 * quadraticForm(x + z.map { -share * $0 }, covariance).squareRoot()
             return Prediction(value: exp(log), lower: exp(log - margin), upper: exp(log + margin), observation: nil)
+        }
+        if specification.effects == .mixed, let link = BinaryLink(family) {
+            // Averaged over the groups, with limits on the scale of the link; Docs/Maths.md, (21).
+            let sigma = exp(parameters.last!), at = SingleResponse.averaged(link, sigma: sigma).derivatives(index)
+            let middle: Double, slope: Double, bySigma: Double
+            switch link {
+            case .logit:
+                let density = at.mean * (1 - at.mean)
+                (middle, slope, bySigma) = (log(at.mean / (1 - at.mean)), at.slope / density, sigma * sigma * at.bend / density)
+            case .probit:
+                let a = 1 / (1 + sigma * sigma).squareRoot()
+                (middle, slope, bySigma) = (a * index, a, -sigma * sigma * a * a * a * index)
+            }
+            let margin = Distributions.normalQuantile(0.975)
+                * quadraticForm(x.map { slope * $0 } + [bySigma], covariance).squareRoot()
+            return Prediction(value: at.mean, lower: link.probability(middle - margin),
+                              upper: link.probability(middle + margin), observation: nil)
+        }
+        if specification.effects == .mixed, family.isCount {
+            // The average over the groups is exp(index + σ²/2), with limits on the log scale; Docs/Maths.md, (37).
+            let sigma = exp(parameters.last!), middle = index + sigma * sigma / 2
+            let others = [Double](repeating: 0, count: parameters.count - x.count - 1)
+            let margin = Distributions.normalQuantile(0.975) * quadraticForm(x + others + [sigma * sigma], covariance).squareRoot()
+            return Prediction(value: exp(middle), lower: exp(middle - margin), upper: exp(middle + margin), observation: nil)
         }
         let variance = quadraticForm(x, covariance)
         if let response = SingleResponse(family) {

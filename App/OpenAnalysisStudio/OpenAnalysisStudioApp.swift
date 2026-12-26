@@ -19,6 +19,7 @@ struct OpenAnalysisStudioApp: App {
                 Button("Remove Data", action: model.askToRemoveData)
                     .disabled(model.file == nil)
             }
+            CommandGroup(replacing: .appInfo) { AboutCommand() }
             CommandGroup(replacing: .help) { HelpCommands(state: $help) }
         }
         Window("Help", id: HelpWindow.id) {
@@ -27,5 +28,9 @@ struct OpenAnalysisStudioApp: App {
         .defaultSize(width: 860, height: 640)
         .commandsRemoved()
         .defaultLaunchBehavior(.suppressed)
+        Window("About Open Analysis Studio", id: AboutWindow.id) { AboutWindow() }
+            .windowResizability(.contentSize)
+            .commandsRemoved()
+            .defaultLaunchBehavior(.suppressed)
     }
 }

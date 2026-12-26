@@ -23,9 +23,17 @@ public struct Design: Sendable {
     /// Outcome categories that occur in the rows used: in order for ordered models, and
     /// with the base first for the multinomial model. Empty for other models.
     public let categories: [String]
-    /// Mixed-effects model: the names of the groups, and the position of each row's group.
+    /// Models with a random intercept: the names of the groups, and the position of each row's group.
     public let groupNames: [String]
+    /// The variable that forms the groups.
+    public let groupVariable: String?
     let groups: [Int]
+    /// The number of rows in each group.
+    public var groupSizes: [Int] {
+        var sizes = groupNames.map { _ in 0 }
+        for g in groups { sizes[g] += 1 }
+        return sizes
+    }
     /// Survival models: 1 where the duration ended, 0 where it was censored.
     public let events: [Double]?
     /// Exposure of each row in a count model.
@@ -43,6 +51,7 @@ public struct Design: Sendable {
     init(_ spec: ModelSpecification, columns: [DataColumn]) throws {
         func column(_ id: Int) -> DataColumn { columns.first { $0.id == id }! }
         let outcome = column(spec.outcome)
+        guard spec.family.supports(spec.effects) else { throw ModelError.unsupportedEffects }
 
         let response: [Double?]
         var categories: [String] = []
@@ -76,7 +85,7 @@ public struct Design: Sendable {
 
         // Other columns the model needs; rows must be complete in these too.
         var groupColumn: DataColumn?
-        if spec.family == .mixed {
+        if spec.usesGroups {
             guard let id = spec.group else { throw ModelError.needsGroup }
             let c = column(id)
             guard id != spec.outcome, !spec.predictors.contains(where: { $0.column == id }) else {
@@ -152,6 +161,7 @@ public struct Design: Sendable {
         }
         let groupPosition = Dictionary(uniqueKeysWithValues: usedGroups.enumerated().map { ($1, $0) })
         groups = rowGroups.map { groupPosition[$0]! }
+        groupVariable = groupColumn?.name
         groupNames = usedGroups.map { groupColumn!.levels[$0] }
         var events: [Double]?
         if spec.family.isSurvival {

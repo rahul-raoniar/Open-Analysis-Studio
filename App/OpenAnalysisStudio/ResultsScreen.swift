@@ -90,6 +90,7 @@ struct ResultHeader: View {
                 }
             }
             .font(.title3).foregroundStyle(.secondary)
+            RandomInterceptNote(fit: fit)
             if let exposure = fit.design.exposureName {
                 Label("Counts per unit of \(exposure).", systemImage: "info.circle").foregroundStyle(.secondary)
             }
@@ -138,10 +139,17 @@ struct FitStatistics: View {
             items.append(Item(id: "Extra zeros", value: Format.percent(share),
                               help: String(localized: "The average fitted chance that a row is zero for the separate reason.")))
         }
+        if !fit.groupEffects.isEmpty { items.append(Item(id: "Groups", value: fit.groupEffects.count.formatted())) }
         if let share = fit.intraclassCorrelation {
-            items += [Item(id: "Groups", value: fit.groupEffects.count.formatted()),
-                      Item(id: "Intraclass corr.", value: Format.number(share),
-                           help: String(localized: "The share of the unexplained variance that lies between groups."))]
+            let meaning = if fit.specification.effects != .mixed {
+                String(localized: "The share of the unexplained variance that lies between groups.")
+            } else if fit.family.isSurvival {
+                String(localized: "The share of the unexplained variance of the log durations that lies between groups.")
+            } else {
+                String(localized: "The share of the unexplained variance that lies between groups, for the unobserved variable behind the outcome.")
+            }
+            let limits = fit.intraclassLimits.map { String(localized: " 95% interval: \(Format.number($0.lower)) to \(Format.number($0.upper)).") }
+            items.append(Item(id: "Intraclass corr.", value: Format.number(share), help: meaning + (limits ?? "")))
         }
         let note = !fit.family.isLeastSquares ? "" : String(localized: "Counts the error variance as a parameter, as R does. Programs that leave it out show an AIC that is 2 lower.")
         items += [Item(id: "Log-likelihood", value: Format.number(fit.logLikelihood)),
@@ -221,12 +229,14 @@ struct CoefficientTable: View {
     let fit: FittedModel
 
     var body: some View {
-        let ratio = fit.family.ratioName
+        let ratio = fit.family.ratioName, hasIntercepts = fit.specification.effects == .mixed
+        // Counts and durations have the same ratio within a group and over all groups.
+        let isOnlyWithin = hasIntercepts && (fit.family.isBinary || fit.family.isOrdered)
         ForEach(EstimateGroup.split(fit.coefficients)) { group in
             Card(title: group.category.map { "\($0), compared with \(fit.design.categories[0])" } ?? "Coefficients") {
                 NumberTable(
                     headers: ["Coefficient", "Std. error", fit.family.isLeastSquares ? "t" : "z", "p-value", "95% low", "95% high"]
-                        + (ratio.map { ["\($0)"] } ?? []),
+                        + (ratio.map { [isOnlyWithin ? "Odds ratio within group" : "\($0)"] } ?? []),
                     rows: group.estimates.map { e in
                         .init(e, values: [Format.number(e.value), Format.number(e.standardError),
                                           Format.statistic(e.statistic), Format.p(e.pValue),
@@ -234,6 +244,12 @@ struct CoefficientTable: View {
                               + (ratio == nil ? [] : [e.isConstant ? "" : Format.ratio(exp(e.value))]))
                     })
                 Text("Rows with p below 0.05 are in heavier type.").font(.caption).foregroundStyle(.secondary)
+                if hasIntercepts {
+                    Text(isOnlyWithin
+                         ? "These compare rows of the same group. Over all groups together the effects are smaller; the marginal effects show those."
+                         : "The ratios hold for rows of the same group and for all groups together.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 if let note = fit.family.coefficientNote {
                     Text(note).font(.caption).foregroundStyle(.secondary)
                 }
@@ -301,22 +317,33 @@ struct ExtraParameterTable: View {
     let fit: FittedModel
 
     var body: some View {
-        Card(title: fit.family.isOrdered ? "Cut-points" : "Other parameters") {
+        Card(title: fit.family.isOrdered && fit.specification.effects == .none ? "Cut-points" : "Other parameters") {
             NumberTable(
                 headers: ["Estimate", "Std. error", "95% low", "95% high"],
                 rows: fit.extraParameters.enumerated().map { i, e in
                     .init(id: i, name: e.kind.title, values: [e.value, e.standardError, e.lower, e.upper].map(Format.number))
                 })
             if let note { Text(note).font(.caption).foregroundStyle(.secondary) }
+            if fit.specification.effects == .mixed { Text(groupNote).font(.caption).foregroundStyle(.secondary) }
         }
     }
 
+    private var groupNote: LocalizedStringKey {
+        if fit.family.isSurvival {
+            return "The standard deviation between groups is on the log-time scale: every duration of a group is longer or shorter by the same factor, known as a shared frailty. The interval never includes 0. The Tests section shows whether the groups differ at all."
+        }
+        return "The standard deviation between groups shows how much their intercepts differ, on the scale of the coefficients. The interval never includes 0. The Tests section shows whether the groups differ at all."
+    }
+
     private var note: LocalizedStringKey? {
+        // With a random intercept, these describe the rows of one group.
         switch fit.family {
         case .negativeBinomial, .zeroInflatedNegativeBinomial: "The variance is mean + α × mean². R's glm.nb reports theta, which is 1/α."
         case .negativeBinomialLindley: "α belongs to the negative binomial part. The Lindley part adds variation of its own, so the variance is about mean + (1.83α + 0.83) × mean²."
         case .cmp: "ν = 1 is Poisson. Above 1 the counts vary less than Poisson, and below 1 they vary more."
-        case .logNormal, .logLogistic: "The spread of the log durations. Larger means durations differ more."
+        case .logNormal, .logLogistic:
+            fit.specification.effects == .mixed ? "The scale σ is the spread of the log durations within a group. Larger means they differ more."
+                : "The spread of the log durations. Larger means durations differ more."
         case .weibull: "A shape above 1 means a duration becomes more likely to end the longer it has lasted."
         default: nil
         }
@@ -385,7 +412,10 @@ struct TestTable: View {
     }
 
     private var extraWords: (title: LocalizedStringKey, note: LocalizedStringKey) {
-        switch fit.family {
+        if fit.specification.effects == .mixed {
+            return ("Do the groups differ?", "Compared with the same model without a random intercept. A small p-value favours the random intercept.")
+        }
+        return switch fit.family {
         case .mixed: ("Do the groups differ?", "Compared with linear regression. A small p-value favours the mixed-effects model.")
         case .zeroInflatedPoisson: ("Are there extra zeros?", "Compared with Poisson. A small p-value favours the zero-inflated model.")
         case .zeroInflatedNegativeBinomial:
@@ -415,9 +445,30 @@ struct MarginalEffectTable: View {
                     })
             }
         }
+        if fit.specification.effects == .mixed {
+            Text("Averaged over the random intercept, so they describe all groups together.").font(.caption).foregroundStyle(.secondary)
+        }
         Text(fit.family.isCount
              ? "The average change in the expected count, at each row's own exposure: per one-unit increase for a numeric variable, or from the reference category to the one shown."
              : "The average change in probability: per one-unit increase for a numeric variable, or from the reference category to the one shown. 0.05 means 5 percentage points.")
             .font(.caption).foregroundStyle(.secondary)
+    }
+}
+
+/// Says how the rows are grouped, and warns when there are few groups.
+struct RandomInterceptNote: View {
+    let fit: FittedModel
+
+    var body: some View {
+        if fit.specification.effects == .mixed, let name = fit.design.groupVariable {
+            let sizes = fit.design.groupSizes
+            Label("Random intercept for each of the \(sizes.count) groups of \(name), which have \(sizes.min() ?? 0) to \(sizes.max() ?? 0) rows.",
+                  systemImage: "square.stack.3d.up").foregroundStyle(.secondary)
+            // The simulation study in Validation covers 8 groups.
+            if sizes.count < 20 {
+                Label("With this few groups, the difference between them tends to be underestimated, and the standard errors of variables that are constant within a group are too small.",
+                      systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+            }
+        }
     }
 }

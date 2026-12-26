@@ -15,10 +15,13 @@ protocol RowEvaluator {
     static var cost: Int { get }
     func value(row: Int, index: Double) -> Double
     func derivatives(row: Int, index: Double) -> RowDerivatives
+    /// The size of the largest terms inside `value`, where these can be so large that rounding matters.
+    func scale(row: Int, index: Double) -> Double
 }
 
 extension RowEvaluator {
     static var cost: Int { 1 }
+    func scale(row: Int, index: Double) -> Double { 0 }
 }
 
 protocol RowLikelihood {

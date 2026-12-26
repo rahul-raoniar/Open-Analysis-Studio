@@ -7,6 +7,9 @@ struct OrderedRows: RowLikelihood {
     let y: [Double]
     let categoryCount: Int
     let link: BinaryLink
+    /// Keeps the likelihood and its derivatives in range where the probability is too small for a
+    /// Double. Only a random intercept takes the index that far.
+    var reachesTails = false
 
     var extraCount: Int { categoryCount - 1 }
 
@@ -20,24 +23,32 @@ struct OrderedRows: RowLikelihood {
 
     func evaluator(_ extra: [Double]) -> Evaluator? {
         zip(extra, extra.dropFirst()).allSatisfy { $0 < $1 }
-            ? Evaluator(y: y, cuts: [-.infinity] + extra + [.infinity], link: link) : nil
+            ? Evaluator(y: y, cuts: [-.infinity] + extra + [.infinity], link: link, reachesTails: reachesTails) : nil
     }
 
     struct Evaluator: RowEvaluator {
         let y: [Double], cuts: [Double]
         let link: BinaryLink
+        let reachesTails: Bool
 
         func value(row i: Int, index: Double) -> Double {
-            let c = Int(y[i])
-            return log(link.probability(from: cuts[c] - index, to: cuts[c + 1] - index))
+            let c = Int(y[i]), p = link.probability(from: cuts[c] - index, to: cuts[c + 1] - index)
+            return reachesTails && p < 1e-250 ? link.logProbability(from: cuts[c] - index, to: cuts[c + 1] - index) : log(p)
         }
 
         func derivatives(row i: Int, index: Double) -> RowDerivatives {
             let c = Int(y[i]), low = cuts[c] - index, high = cuts[c + 1] - index
             let p = link.probability(from: low, to: high)
             // Derivatives of log P in the upper (u) and lower (l) limits.
-            let u = link.finiteDensity(high) / p, l = -link.finiteDensity(low) / p
-            let uu = link.finiteSlope(high) / p - u * u, ll = -link.finiteSlope(low) / p - l * l
+            var u = link.finiteDensity(high) / p, l = -link.finiteDensity(low) / p
+            var uu = link.finiteSlope(high) / p - u * u, ll = -link.finiteSlope(low) / p - l * l
+            if reachesTails, p < 1e-250 {
+                let logP = link.logProbability(from: low, to: high)
+                u = high.isFinite ? exp(link.logDensity(high) - logP) : 0
+                l = low.isFinite ? -exp(link.logDensity(low) - logP) : 0
+                uu = high.isFinite ? u * (link.logDensitySlope(high) - u) : 0
+                ll = low.isFinite ? l * (link.logDensitySlope(low) - l) : 0
+            }
             let ul = -u * l
             var d = RowDerivatives(index: -(u + l), indexIndex: uu + ll + 2 * ul)
             let isTop = c + 2 == cuts.count
@@ -69,6 +80,21 @@ extension BinaryLink {
     func probability(from low: Double, to high: Double) -> Double {
         low > 0 ? probability(-low) - probability(-high) : probability(high) - probability(low)
     }
+    /// The logarithm of the above, also where the difference is too small for a Double.
+    func logProbability(from low: Double, to high: Double) -> Double {
+        let (a, b) = low > 0 ? (-high, -low) : (low, high)
+        let larger = logLikelihood(b, y: 1)
+        return a.isFinite ? larger + log(-expm1(logLikelihood(a, y: 1) - larger)) : larger
+    }
+    func logDensity(_ z: Double) -> Double {
+        switch self {
+        case .logit: logLikelihood(z, y: 1) + logLikelihood(z, y: 0)
+        case .probit: -z * z / 2 - 0.5 * log(2 * Double.pi)
+        }
+    }
+    /// Derivative of the log density.
+    func logDensitySlope(_ z: Double) -> Double { self == .logit ? -tanh(z / 2) : -z }
+
     /// Density and its slope, both zero at the infinite outer limits.
     func finiteDensity(_ z: Double) -> Double { z.isFinite ? density(z) : 0 }
     func finiteSlope(_ z: Double) -> Double { z.isFinite ? densitySlope(z) : 0 }
@@ -139,9 +165,13 @@ struct CategoryResponse {
     let count: Int
     /// Columns of the design matrix, including the constant.
     let columns: Int
+    /// Ordered models: averages the probabilities over a random intercept with this standard
+    /// deviation, whose logarithm is then the last parameter. Docs/Maths.md, (38) and (39).
+    let sigma: Double?
 
-    init(_ family: ModelFamily, _ design: Design) {
+    init(_ family: ModelFamily, _ design: Design, sigma: Double? = nil) {
         self.family = family
+        self.sigma = sigma
         count = design.categories.count
         columns = design.x.columns
     }
@@ -158,6 +188,17 @@ struct CategoryResponse {
         }
         let link = BinaryLink(family)!, limits = limits(x, b)
         var jacobian = [[Double]](repeating: [Double](repeating: 0, count: b.count), count: count)
+        if let sigma {
+            let at = averages(link, sigma, limits)
+            for c in 0..<count {
+                let high = at[c + 1], low = at[c]
+                for k in 1..<columns { jacobian[c][k - 1] = (low.slope - high.slope) * x[k] }
+                if c < count - 1 { jacobian[c][columns - 1 + c] = high.slope }
+                if c > 0 { jacobian[c][columns - 2 + c] = -low.slope }
+                jacobian[c][b.count - 1] = sigma * sigma * (high.bend - low.bend)
+            }
+            return ((0..<count).map { at[$0 + 1].mean - at[$0].mean }, jacobian)
+        }
         for c in 0..<count {
             let high = link.finiteDensity(limits[c + 1]), low = link.finiteDensity(limits[c])
             for k in 1..<columns { jacobian[c][k - 1] = (low - high) * x[k] }
@@ -192,7 +233,13 @@ struct CategoryResponse {
     private func limits(_ x: [Double], _ b: [Double]) -> [Double] {
         var index = 0.0
         for k in 1..<columns { index += x[k] * b[k - 1] }
-        return [-.infinity] + b.suffix(count - 1).map { $0 - index } + [.infinity]
+        return [-.infinity] + b[(columns - 1)..<(columns + count - 2)].map { $0 - index } + [.infinity]
+    }
+
+    /// P(y below the limit), averaged over the groups, and its derivatives.
+    private func averages(_ link: BinaryLink, _ sigma: Double,
+                          _ limits: [Double]) -> [(mean: Double, slope: Double, bend: Double, third: Double)] {
+        limits.map { $0.isFinite ? SingleResponse.averaged(link, sigma: sigma).derivatives($0) : ($0 > 0 ? 1 : 0, 0, 0, 0) }
     }
 
     /// Slope of each category's probability in design column `j`, and its derivative in
@@ -215,6 +262,19 @@ struct CategoryResponse {
         }
         let link = BinaryLink(family)!, limits = limits(x, b), slope = b[j - 1]
         var value = [Double](repeating: 0, count: count)
+        if let sigma {
+            let at = averages(link, sigma, limits)
+            for c in 0..<count {
+                let high = at[c + 1], low = at[c]
+                value[c] = (low.slope - high.slope) * slope
+                for k in 1..<columns { jacobian[c][k - 1] = (high.bend - low.bend) * x[k] * slope }
+                jacobian[c][j - 1] += low.slope - high.slope
+                if c < count - 1 { jacobian[c][columns - 1 + c] = -high.bend * slope }
+                if c > 0 { jacobian[c][columns - 2 + c] = low.bend * slope }
+                jacobian[c][b.count - 1] = sigma * sigma * (low.third - high.third) * slope
+            }
+            return (value, jacobian)
+        }
         for c in 0..<count {
             let change = link.finiteDensity(limits[c]) - link.finiteDensity(limits[c + 1])
             let high = link.finiteSlope(limits[c + 1]), low = link.finiteSlope(limits[c])

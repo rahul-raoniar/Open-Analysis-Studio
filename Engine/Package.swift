@@ -24,6 +24,8 @@ let package = Package(
         // The quantities compared with R and Python, shared by the tests and oas-validate.
         .target(name: "OASValidation", dependencies: ["OASCore", "OASData", "OASModels"]),
         .executableTarget(name: "oas-validate", dependencies: ["OASCore", "OASValidation"]),
+        // Simulation studies, and single fits for comparison with other programs' packages.
+        .executableTarget(name: "oas-study", dependencies: ["OASCore", "OASData", "OASModels"]),
         .testTarget(name: "OASCoreTests", dependencies: ["OASCore"]),
         .testTarget(name: "OASDataTests", dependencies: ["OASData"]),
         .testTarget(name: "OASModelsTests", dependencies: ["OASModels", "OASValidation"]),

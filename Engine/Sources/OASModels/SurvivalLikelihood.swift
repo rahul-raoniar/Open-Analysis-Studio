@@ -28,6 +28,41 @@ enum DurationDistribution: Sendable {
         }
     }
 
+    /// The variance of W.
+    var variance: Double {
+        switch self {
+        case .exponential, .weibull: Double.pi * .pi / 6
+        case .logNormal: 1
+        case .logLogistic: Double.pi * .pi / 3
+        }
+    }
+
+    /// How far the median log duration over all groups lies above the index, with a random intercept
+    /// of standard deviation `sigma`, and its derivatives in log p and log σ. Docs/Maths.md, (40) and (41).
+    func groupMedian(shape p: Double, sigma: Double) -> (shift: Double, byShape: Double, bySigma: Double) {
+        guard self == .exponential || self == .weibull else { return (0, 0, 0) }
+        let step = min(0.5, 0.5 / (p * sigma))
+        /// The averages of P(W > z), g(z), v g(z) and z g(z) for this shift.
+        func averages(_ shift: Double) -> [Double] {
+            averageOverGroups(step: step) { v in
+                let z = p * (shift - sigma * v), density = exp(logDensity(z))
+                return [exp(logSurvival(z)), density, v * density, density == 0 ? 0 : z * density]
+            }
+        }
+        // The survival function falls with the shift, whose slope is −p times the average density.
+        var shift = median / p, low = -Double.infinity, high = Double.infinity, at = averages(shift)
+        for _ in 0..<100 {
+            if at[0] > 0.5 { low = shift } else { high = shift }
+            var next = shift + (at[0] - 0.5) / (p * at[1])
+            if !(next > low && next < high) { next = low.isFinite && high.isFinite ? (low + high) / 2 : shift + (at[0] > 0.5 ? 1 : -1) * (sigma + 1 / p) }
+            let moved = abs(next - shift)
+            shift = next
+            at = averages(shift)
+            if moved * p < 1e-10 { break }
+        }
+        return (shift, -at[3] / (p * at[1]), sigma * at[2] / at[1])
+    }
+
     /// log P(W > z)
     func logSurvival(_ z: Double) -> Double {
         switch self {
@@ -203,7 +238,8 @@ public struct SurvivalCurves: Sendable {
     /// it uses the baseline hazard that goes with Efron's method.
     public let fitted: [Point]
 
-    init(_ design: Design, _ family: ModelFamily, _ b: [Double], events: [Double]) {
+    /// `sigma` is the standard deviation of a random intercept, over which the fitted share is averaged.
+    init(_ design: Design, _ family: ModelFamily, _ b: [Double], events: [Double], sigma: Double? = nil) {
         let times = design.y, n = times.count, offset = family == .cox ? 1 : 0
         let index = (0..<n).map { i in
             (offset..<design.x.columns).reduce(0.0) { $0 + design.x[i, $1] * b[$1 - offset] }
@@ -229,11 +265,22 @@ public struct SurvivalCurves: Sendable {
         }
         observed = steps.map { Point(time: $0.time, share: $0.share) }
         let distribution = DurationDistribution(family)
-        let shape = distribution?.hasShape == true ? exp(b.last!) : 1
+        let shape = distribution?.hasShape == true ? exp(b[design.x.columns]) : 1
         // Enough points for a smooth line without a cost that grows with rows squared.
         let limit = 200
         let chosen = steps.count <= limit ? steps
             : (0..<limit).map { steps[$0 * (steps.count - 1) / (limit - 1)] }
+        if let sigma, let distribution {
+            // The average over the groups is taken at all times together, one value of v after another.
+            let shares = averageOverGroups(step: 1 / (shape * sigma)) { v in
+                Parallel.map(chosen.count, cost: 4 * n) { k in
+                    let time = log(chosen[k].time) - sigma * v
+                    return index.reduce(0.0) { $0 + exp(distribution.logSurvival(shape * (time - $1))) } / Double(n)
+                }
+            }
+            fitted = zip(chosen, shares).map { Point(time: $0.time, share: $1) }
+            return
+        }
         fitted = chosen.map { step in
             let total = index.reduce(0.0) { sum, eta in
                 guard let distribution else { return sum + exp(-step.hazard * exp(eta)) }

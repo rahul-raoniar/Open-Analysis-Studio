@@ -71,6 +71,7 @@ struct ComparisonView: View {
                     Text("Model comparison").font(.title.weight(.semibold))
                     Text("Outcome: \(comparison.outcomeName)").font(.title3).foregroundStyle(.secondary)
                     if let fit = fits.first {
+                        RandomInterceptNote(fit: fit)
                         Label("Every model uses the same \(fit.observations) rows.", systemImage: "info.circle")
                             .foregroundStyle(.secondary)
                         if fit.design.droppedRows > 0 {

@@ -5,12 +5,12 @@
 <p align="center">A free, open-source Mac app for the statistical models used in transportation engineering research.</p>
 
 <p align="center">
-  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.1.0 for Mac"></a>
+  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.2.0 for Mac"></a>
 </p>
 
 <p align="center">
-  <b>Version 0.1.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
-  <sub>OpenAnalysisStudio.dmg, 3.6 MB, notarised by Apple</sub>
+  <b>Version 0.2.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
+  <sub>OpenAnalysisStudio.dmg, 3.7 MB, notarised by Apple</sub>
 </p>
 
 <p align="center">
@@ -21,6 +21,12 @@
 
 Open an Excel or CSV file, check how each variable was read, look at the descriptive statistics, choose a
 model and read the results. No code is needed, and your data never leave your Mac.
+
+## Why I built it
+
+The models of transportation research are spread over many packages, and each wants the data in its own format. I was
+curious whether all of them could work in one free, open-source app, where one Excel or CSV file is enough and the
+results are as accurate as possible. The fast development of AI tools made it possible for me to build it.
 
 ## Screenshots
 
@@ -52,19 +58,28 @@ It needs macOS 15 or later and runs on Apple silicon and Intel Macs. The app is 
 | Unordered categories | Multinomial logit |
 | Durations | Exponential, Weibull, log-normal, log-logistic, Cox; all with censoring |
 
+**Random intercepts.** When several rows come from the same site, driver or other group, these models can give each group
+its own intercept: binary logit and probit, Poisson, negative binomial, Poisson–Lindley, ordered logit and probit,
+exponential, Weibull, log-normal and log-logistic. For durations this is a shared frailty on the log-time scale.
+
 - **Compare models.** Fit several models of one group to the same rows and rank them by AIC, BIC or log-likelihood.
 - **Read the results.** Coefficients, likelihood ratio or F tests, VIF, plots and predictions, with average
   marginal effects for probability and count models.
 - **No hidden choices.** You set the order of outcome categories and the reference category, and the app says
   how many rows were left out and why. If a model has no valid estimate for your data, it explains the reason.
 
-Random parameters models are planned.
+## Future plans
+
+- Random slopes, so that the effect of a variable can also differ between groups
+- Random parameters (mixed logit and its relatives), estimated by simulation, for panel data too
+- Multinomial logit with random parameters and with random intercepts
+- A Windows app, in the near future
 
 ## How the results were checked
 
 The same data go through R, Python and the app's own engine, and a script compares every number.
 
-**Latest run: 2,701 quantities, 0 mismatches.** Two numbers count as equal only if they differ by no more than
+**Latest run: 3,700 quantities, 0 mismatches.** Two numbers count as equal only if they differ by no more than
 0.000001 (relative to their size for values above 1 or below 0.001).
 
 The quantities include coefficients, standard errors, confidence intervals, p-values, log-likelihoods, AIC, BIC,
@@ -91,12 +106,18 @@ The full table, with the Python column, is in
 | Zero-inflated models, CMP, heterogeneous CMP | `glmmTMB` |
 | Duration models, Cox | `survival` (`survreg`, `coxph`) |
 | Mixed effects | `nlme` (`lme`) |
+| Models with a random intercept | `lme4` and `glmmTMB` where they have the model; for all of them, separately written likelihoods in R and Python |
 | Poisson–Lindley, negative binomial–Lindley | No package used here has them, so R and Python each use a separately written likelihood |
 
 Some R functions stop early or use another kind of standard error. For those models, `validate.R` starts from the
 R function's estimates, refines them with a separately written likelihood, and takes the standard errors from it.
 The Python side uses statsmodels, SciPy and scikit-learn. The test data are simulated, apart from the classic
 Longley data set, and are in [Validation/data](Validation/data).
+
+The random intercept models were also fitted to real data sets that come with R packages, on epilepsy, grouse ticks, owls,
+questionnaires, kidney infections, eye disease and sleep ([Validation/real_data.R](Validation/real_data.R)). The negative
+binomial agrees with the estimates printed by Booth et al. (2003). The equations and their sources are in
+[Docs/Maths.md](Docs/Maths.md).
 
 To run the check yourself:
 
@@ -114,7 +135,7 @@ If you find a result that does not match, please [open an issue](https://github.
 
 If you use Open Analysis Studio in your work, please credit it with this citation:
 
-> Raoniar, R. (2026). *Open Analysis Studio* (version 0.1.0) [Computer software].
+> Raoniar, R. (2026). *Open Analysis Studio* (version 0.2.0) [Computer software].
 > https://github.com/rahul-raoniar/Open-Analysis-Studio
 
 ```bibtex
@@ -122,7 +143,7 @@ If you use Open Analysis Studio in your work, please credit it with this citatio
   author  = {Raoniar, Rahul},
   title   = {{Open Analysis Studio}},
   year    = {2026},
-  version = {0.1.0},
+  version = {0.2.0},
   url     = {https://github.com/rahul-raoniar/Open-Analysis-Studio}
 }
 ```
@@ -136,9 +157,11 @@ GitHub's **Cite this repository** button gives the same details.
   - `OASCore` – matrices, the swappable linear algebra backend, the optimiser.
   - `OASData` – the `.xlsx` and `.csv` readers, variable type detection and descriptive statistics.
   - `oas-validate` – prints engine results for comparison with R and Python.
+  - `oas-study` – runs the simulation study, and fits a model to a CSV file from the command line.
   - `OASModels` – the statistical models.
   - `OASValidation` – every quantity compared with R and Python, used by the tests and `oas-validate`.
 - `Validation/` – test data (simulated, not real crashes) and the R and Python scripts.
+- `Docs/` – the equations of the random intercept models, with their sources.
 
 ## Build it yourself
 
@@ -171,6 +194,9 @@ bit however many are used. `OAS_WORKERS=1` turns this off for comparison.
   here, in opposite orders.
 - Cox uses Efron's method for tied durations, as R does. Some programs use Breslow's by default.
 - Mixed effects models are estimated by maximum likelihood. `lme4` uses REML by default.
+- Models with a random intercept integrate over the groups numerically and to full accuracy. Programs that use the
+  Laplace approximation or few quadrature points give slightly different results. Predictions and marginal effects are
+  averages over the groups.
 - Rows with a missing value in any chosen variable are left out, and the app says how many.
 
 ## Contributing models

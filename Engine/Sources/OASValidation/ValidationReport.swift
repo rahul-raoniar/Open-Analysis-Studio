@@ -77,16 +77,17 @@ public func validationReport(
 
     // Models
     func report(_ name: String, _ table: DataTable, _ family: ModelFamily, outcome: String, event: String? = nil,
-                order: [String] = [], base: String? = nil, status: String? = nil, group: String? = nil, exposure: String? = nil,
+                order: [String] = [], base: String? = nil, status: String? = nil, group: String? = nil, effects: RandomEffects = .none, exposure: String? = nil,
                 second: [(name: String, reference: String?, at: FittedModel.Value)] = [],
                 _ predictors: [(name: String, reference: String?, at: FittedModel.Value)]) throws {
         func put(_ key: String, _ value: Double) { out("\(name).\(key)", value) }
-        let spec = ModelSpecification(
+        var spec = ModelSpecification(
             family: family, outcome: table[outcome]!.id, event: event,
             order: order, baseOutcome: base, status: status.map { table[$0]!.id },
             group: group.map { table[$0]!.id }, exposure: exposure.map { table[$0]!.id },
             predictors: predictors.map { .init(column: table[$0.name]!.id, reference: $0.reference) },
             secondPredictors: second.map { .init(column: table[$0.name]!.id, reference: $0.reference) })
+        spec.effects = effects
         let fit = try FittedModel(spec, columns: table.columns, backend: backend, method: method)
         put("n", Double(fit.observations))
         put("loglik", fit.logLikelihood)
@@ -107,8 +108,12 @@ public func validationReport(
         for (count, share) in fit.countShares(upTo: 3).enumerated() { put("count.share[\(count)]", share) }
         if let share = fit.intraclassCorrelation {
             put("icc", share)
-            for g in fit.groupEffects.prefix(5) { put("group[\(g.name)]", g.value) }
+            if let limits = fit.intraclassLimits {
+                put("icc.lower", limits.lower)
+                put("icc.upper", limits.upper)
+            }
         }
+        for g in fit.groupEffects.prefix(5) { put("group[\(g.name)]", g.value) }
         if let curves = fit.survival {
             for time in [10.0, 30, 60] {
                 put("km[\(Int(time))]", curves.observed.last { $0.time <= time }!.share)
@@ -221,6 +226,24 @@ public func validationReport(
         ("headway_s", nil, .number(4)), ("vehicle_type", "Car", .level("Truck")),
         ("speed_limit", nil, .number(80)), ("camera", "No", .level("Yes")),
     ])
+    for family in [ModelFamily.logit, .probit] {
+        try report("\(family.rawValue).crossings", load("crossings.xlsx"), family, outcome: "yielded", event: "Yes",
+                   group: "crossing", effects: .mixed, [
+            ("approach_speed", nil, .number(50)), ("gap_s", nil, .number(6)),
+            ("vehicle_type", "Car", .level("Truck")), ("raised", "No", .level("Yes")),
+        ])
+    }
+    let corridors = try load("corridors.xlsx")
+    for family in [ModelFamily.poisson, .negativeBinomial, .poissonLindley, .orderedLogit, .orderedProbit, .exponential, .weibull,
+                   .logNormal, .logLogistic] {
+        try report("\(family.rawValue).corridors", corridors, family,
+                   outcome: family.isCount ? "crashes" : family.isOrdered ? "comfort" : "clearance_min", event: "Yes",
+                   order: ["Low", "Medium", "High", "Very high"], status: "cleared", group: "corridor", effects: .mixed,
+                   exposure: family.isCount ? "length_km" : nil, [
+            ("traffic_thousands", nil, .number(12)), ("curvature", nil, .number(3)),
+            ("surface", "Good", .level("Poor")), ("median", "No", .level("Yes")),
+        ])
+    }
     let intersections = try load("intersections.xlsx")
     typealias Choice = (name: String, reference: String?, at: FittedModel.Value)
     let vehicles: Choice = ("vehicles_thousands", nil, .number(20)), signal: Choice = ("signal", "No", .level("Yes"))

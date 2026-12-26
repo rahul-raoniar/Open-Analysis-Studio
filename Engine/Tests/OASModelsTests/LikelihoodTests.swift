@@ -299,7 +299,7 @@ import Testing
         // Groups that each hold the same mix of values have no variation between them.
         let same = number(0, "y") { Double($0 / 6 % 5) + Double($0 % 6) * 1e-3 }
         let group = label(2, "g") { "g\($0 % 6)" }
-        #expect(throws: ModelError.noGroupVariation("g")) { try fit(.mixed, [same, x, group]) { $0.group = 2 } }
+        #expect(throws: ModelError.noGroupVariation("g", useInstead: .linear)) { try fit(.mixed, [same, x, group]) { $0.group = 2 } }
         #expect(throws: ModelError.needsGroup) { try fit(.mixed, [y, x, group]) }
         #expect(throws: ModelError.unsuitableGroup("id")) {
             try fit(.mixed, [y, x, label(2, "id") { "r\($0)" }]) { $0.group = 2 }

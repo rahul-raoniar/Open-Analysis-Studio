@@ -38,14 +38,17 @@ extension FittedModel {
         let slopes = (design.x.columns - 1) * equations
 
         if !spec.family.isLeastSquares {
-            let estimator = Estimator(family: spec.family, design: design,
-                                      groupName: columns.first { $0.id == spec.group }?.name ?? "", backend: backend, method: method,
+            let estimator = Estimator(family: spec.family, hasRandomIntercept: spec.effects == .mixed, design: design,
+                                      groupName: columns.first { $0.id == spec.group }?.name ?? "", outcomeName: outcomeName,
+                                      backend: backend, method: method,
                                       isCancelled: isCancelled)
             let result = try estimator.fit(design.x)
             let v = result.covariance, p = result.parameters
-            /// The estimates without those at `dropped`, for a model that lacks these columns.
+            // Cut-points, or the baseline hazard in Cox, take the place of the constant.
+            let first = spec.family.isOrdered || spec.family == .cox ? 1 : 0
+            /// The estimates without those of the columns `dropped`, for a model that lacks them.
             func remaining(_ dropped: some Sequence<Int>) -> [Double] {
-                let dropped = Set(dropped)
+                let dropped = Set(dropped.map { $0 - first })
                 return p.indices.filter { !dropped.contains($0) }.map { p[$0] }
             }
             let null = slopes == 0 ? result
@@ -62,7 +65,7 @@ extension FittedModel {
             overallTest = slopes == 0 ? nil
                 : SignificanceTest(likelihoodRatio: 2 * (result.value - null.value), df: slopes)
             // Models whose rows are not computed in parallel have their tests done side by side.
-            let cost = spec.family.computesRowsInParallel ? 0 : design.x.rows * design.x.columns
+            let cost = spec.family.computesRowsInParallel || spec.effects == .mixed ? 0 : design.x.rows * design.x.columns
             let reduced = Parallel.map(design.terms.count, cost: cost) { k in
                 Swift.Result { try estimator.fit(design.matrix(without: design.terms[k]), isReduced: true, near: remaining(design.terms[k].columns)).value }
             }
@@ -93,6 +96,14 @@ extension FittedModel {
             extraZeroShare = spec.family.isZeroInflated
                 ? secondIndex.reduce(0) { $0 + BinaryLink.logit.probability($1) } / n : nil
             var effects: [GroupEffect] = []
+            var ranking: [Double]?
+            // The random intercept's standard deviation. Results are then averages over the groups.
+            let sigma = spec.effects == .mixed ? exp(p.last!) : nil
+            if sigma != nil {
+                effects = estimator.randomIntercepts(p)
+                // The average rises with the index, so it ranks the rows in the same way.
+                if spec.family.isBinary { ranking = estimator.index(p).map(BinaryLink(spec.family)!.probability) }
+            }
             if spec.family == .mixed {
                 (fitted, effects) = estimator.groupFit(p)
                 marginalEffects = []
@@ -103,7 +114,7 @@ extension FittedModel {
                 marginalEffects = Self.inflatedMarginalEffects(design, p, v, (index, secondIndex))
                 categoryProbabilities = []
                 shareCorrect = nil
-            } else if let response = SingleResponse(spec.family) {
+            } else if let response = SingleResponse(spec.family, sigma: sigma) {
                 let index = estimator.index(p)
                 fitted = index.map(response.mean)
                 marginalEffects = Self.marginalEffects(design, response, p, v, index)
@@ -115,7 +126,7 @@ extension FittedModel {
                 categoryProbabilities = []
                 shareCorrect = nil
             } else {
-                let response = CategoryResponse(spec.family, design)
+                let response = CategoryResponse(spec.family, design, sigma: sigma)
                 let probabilities = response.probabilities(design.x, p)
                 fitted = []
                 marginalEffects = Self.marginalEffects(design, response, p, v)
@@ -126,12 +137,12 @@ extension FittedModel {
                 }) / n
             }
             groupEffects = effects
-            survival = design.events.map { SurvivalCurves(design, spec.family, p, events: $0) }
+            survival = design.events.map { SurvivalCurves(design, spec.family, p, events: $0, sigma: sigma) }
             rSquared = nil
             adjustedRSquared = nil
             residualStandardError = spec.family == .mixed ? extraParameters[1].value : nil
-            areaUnderROC = spec.family.isBinary ? Self.areaUnderROC(fitted, design.y) : nil
-            pearsonDispersion = spec.family == .poisson
+            areaUnderROC = spec.family.isBinary ? Self.areaUnderROC(ranking ?? fitted, design.y) : nil
+            pearsonDispersion = spec.family == .poisson && sigma == nil
                 ? zip(design.y, fitted).reduce(0) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) / $1.1 }
                     / Double(design.y.count - design.x.columns) : nil
             return

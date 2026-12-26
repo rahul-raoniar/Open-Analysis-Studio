@@ -16,6 +16,8 @@ struct ModelDraft: Equatable {
     var order: [String] = []
     var chosenBase: String?
     private(set) var status: Variable.ID?
+    /// Random effects added to the selected models.
+    private(set) var effects = RandomEffects.none
     private(set) var group: Variable.ID?
     private(set) var exposure: Variable.ID?
     private(set) var predictors: Set<Variable.ID> = []
@@ -37,6 +39,12 @@ struct ModelDraft: Equatable {
     func isAvailable(_ variable: Variable) -> Bool {
         Self.canBePredictor(variable) && !special.contains(variable.id)
     }
+
+    /// Whether every selected model can have these effects.
+    func supports(_ effects: RandomEffects) -> Bool { families.allSatisfy { $0.supports(effects) } }
+
+    /// The models need a variable that says which group each row belongs to.
+    var usesGroups: Bool { family == .mixed || effects == .mixed }
 
     /// The group of the selected models.
     var type: OutcomeType? { OutcomeType.allCases.first { !families.isDisjoint(with: $0.families) } }
@@ -64,7 +72,8 @@ struct ModelDraft: Equatable {
         guard let new = (demanding + (type?.families ?? [])).first(where: families.contains) else { return }
         family = new
         if !new.isSurvival { status = nil }
-        if new != .mixed { group = nil }
+        if !supports(effects) { effects = .none }
+        if !usesGroups { group = nil }
         if !new.isCount { exposure = nil }
         if !new.isBinary, status == nil { event = nil }
         removeUnsuitable(variables)
@@ -95,6 +104,11 @@ struct ModelDraft: Equatable {
         status = variable?.id
         event = variable.flatMap(Self.obviousEvent)
         removeSpecial()
+    }
+
+    mutating func setEffects(_ new: RandomEffects) {
+        effects = new
+        if !usesGroups { group = nil }
     }
 
     mutating func setGroup(_ variable: Variable?) {
@@ -153,7 +167,7 @@ struct ModelDraft: Equatable {
             return "Put the outcome categories in order."
         }
         if family.isSurvival, status != nil, event == nil { return "Choose the value that means the duration ended." }
-        if family == .mixed, group == nil { return "Choose the variable that groups the rows." }
+        if usesGroups, group == nil { return "Choose the variable that groups the rows." }
         if predictors.isEmpty { return "Choose at least one explanatory variable." }
         if family == .heterogeneousCMP, secondPredictors.isEmpty { return "Choose at least one variable for the dispersion." }
         return nil
@@ -165,10 +179,12 @@ struct ModelDraft: Equatable {
         func chosen(_ ids: Set<Variable.ID>) -> [ModelSpecification.Predictor] {
             variables.filter { ids.contains($0.id) }.map { .init(column: $0.id, reference: reference(of: $0)) }
         }
-        return ModelSpecification(
+        var specification = ModelSpecification(
             family: family, outcome: outcome, event: event, order: order, baseOutcome: baseOutcome(variables),
             status: status, group: group, exposure: exposure,
             predictors: chosen(predictors), secondPredictors: family.hasSecondPart ? chosen(secondPredictors) : [])
+        specification.effects = effects
+        return specification
     }
 }
 

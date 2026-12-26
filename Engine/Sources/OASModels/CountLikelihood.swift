@@ -18,6 +18,7 @@ struct PoissonRows: RowLikelihood, RowEvaluator {
         let mean = exp(index)
         return RowDerivatives(index: y[i] - mean, indexIndex: -mean)
     }
+    func scale(row i: Int, index: Double) -> Double { y[i] * abs(index) }
 }
 
 /// Negative binomial with variance μ + αμ² ("NB2"; Cameron & Trivedi, section 3.3).
@@ -68,6 +69,8 @@ struct NegativeBinomialRows: RowLikelihood {
                 indexA: -residual * alpha * m / d,
                 dAA: alpha * squares[Int(y)] + m / d - l - alpha * m * residual / d)
         }
+
+        func scale(row i: Int, index: Double) -> Double { y[i] * abs(index) }
     }
 }
 
@@ -89,12 +92,20 @@ struct PoissonLindleyRows: RowLikelihood, RowEvaluator {
         return b > 0 ? 4 / (b + root) : (root - b) / (2 * mean)
     }
 
+    // Beyond these limits, which only a random intercept reaches, θ is so large or small that its
+    // powers leave the range of a Double. θ is then 1/μ or 2/μ to the last digit.
+    private static let lowest = -115.0, highest = 115.0
+
     func value(row i: Int, index: Double) -> Double {
+        if index < Self.lowest { return y[i] * index }
+        if index > Self.highest { return 2 * (log(2) - index) + log(y[i] + 2) }
         let t = Self.theta(exp(index))
         return 2 * log(t) + log(y[i] + t + 2) - (y[i] + 3) * log1p(t)
     }
 
     func derivatives(row i: Int, index: Double) -> RowDerivatives {
+        if index < Self.lowest { return RowDerivatives(index: y[i]) }
+        if index > Self.highest { return RowDerivatives(index: -2) }
         let t = Self.theta(exp(index)), s = y[i] + t + 2
         // Of the index by θ, and from those the derivatives of θ by the index.
         let slope = 1 / (t + 2) - 1 / t - 1 / (t + 1)

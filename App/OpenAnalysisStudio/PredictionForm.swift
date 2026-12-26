@@ -39,7 +39,7 @@ struct PredictionForm: View {
             }
             Card(title: "Prediction") {
                 if let prediction = try? fit.predict(values) {
-                    PredictionSummary(prediction: prediction, family: fit.family)
+                    PredictionSummary(prediction: prediction, family: fit.family, isAveraged: fit.specification.effects == .mixed)
                 } else {
                     Text("Enter a number for every variable.").foregroundStyle(.secondary)
                 }
@@ -112,6 +112,8 @@ struct NumberField: View {
 struct PredictionSummary: View {
     let prediction: Prediction
     let family: ModelFamily
+    /// Averaged over the random intercept.
+    let isAveraged: Bool
 
     var body: some View {
         let format = family.isBinary ? Format.percent : Format.number
@@ -123,6 +125,7 @@ struct PredictionSummary: View {
                 if let meaning { Text(meaning).foregroundStyle(.secondary) }
                 Text("95% confidence interval: \(format(prediction.lower)) to \(format(prediction.upper))")
             } else {
+                if isAveraged { Text("Average over all groups, as for a row from a new group").foregroundStyle(.secondary) }
                 ForEach(prediction.categories) { c in
                     VStack(alignment: .leading, spacing: 3) {
                         HStack {
@@ -146,7 +149,11 @@ struct PredictionSummary: View {
     }
 
     private var meaning: LocalizedStringKey? {
-        switch family {
+        if isAveraged {
+            if family.isAcceleratedTime { return "Median duration over all groups, as for a row from a new group" }
+            return family.isCount ? "Expected count, averaged over all groups" : "Average over all groups, as for a row from a new group"
+        }
+        return switch family {
         case _ where family.isCount: "Expected count"
         case .mixed: "Expected value for an average group"
         case _ where family.isAcceleratedTime: "Median duration"

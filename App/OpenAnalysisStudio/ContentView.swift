@@ -52,6 +52,23 @@ struct AppHeader: View {
     }
 }
 
+/// Opens the About window from the bottom of the sidebar.
+struct AboutButton: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button { openWindow(id: AboutWindow.id) } label: {
+            Label("About", systemImage: "info.circle").contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.secondary)
+        .help("Version, developer, license and citation")
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+    }
+}
+
 struct ContentView: View {
     @Bindable var model: AppModel
     @Binding var help: HelpState
@@ -63,6 +80,7 @@ struct ContentView: View {
                 Label { Text(step.title) } icon: { Image(systemName: step.symbol) }
             }
             .safeAreaInset(edge: .top, spacing: 0) { AppHeader() }
+            .safeAreaInset(edge: .bottom, spacing: 0) { AboutButton() }
             .navigationSplitViewColumnWidth(min: 200, ideal: 210, max: 260)
         } detail: {
             switch model.step ?? .data {

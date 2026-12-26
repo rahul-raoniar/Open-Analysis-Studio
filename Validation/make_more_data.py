@@ -97,3 +97,48 @@ for i in range(n):
 for i in rng.choice(np.arange(1, n + 1), 4, replace=False):
     rows[i][3] = None
 save("intersections", rows)
+
+# Whether drivers gave way to a pedestrian, observed at 45 crossings, with a different number of drivers at each.
+rng = np.random.default_rng(31)
+sizes = rng.integers(4, 40, 45)
+crossing = np.repeat(np.arange(45), sizes)
+n = len(crossing)
+raised = rng.choice(["Yes", "No"], 45, p=[0.4, 0.6])[crossing]
+effect = rng.normal(0, 0.9, 45)[crossing]
+speed = np.round(rng.normal(42, 8, n), 1)
+gap = np.round(rng.gamma(4, 1.2, n), 1)
+vehicle = rng.choice(["Car", "Bus", "Truck"], n, p=[0.7, 0.12, 0.18])
+index = 2.6 - 0.09 * speed + 0.16 * gap - 0.6 * (vehicle == "Bus") - 0.4 * (vehicle == "Truck") + 0.7 * (raised == "Yes") + effect
+yielded = rng.uniform(size=n) < 1 / (1 + np.exp(-index))
+rows = [["yielded", "crossing", "approach_speed", "gap_s", "vehicle_type", "raised"]]
+for i in range(n):
+    rows.append(["Yes" if yielded[i] else "No", f"C{crossing[i] + 1:02d}", float(speed[i]), float(gap[i]), str(vehicle[i]), str(raised[i])])
+for i in rng.choice(np.arange(1, n + 1), 6, replace=False):
+    rows[i][2] = None
+save("crossings", rows)
+
+# Road sections in 40 corridors, with a count, an ordered rating and a duration for each, so that every row-based
+# model can be tried with a random intercept for the corridor.
+rng = np.random.default_rng(47)
+sizes = rng.integers(4, 26, 40)
+corridor = np.repeat(np.arange(40), sizes)
+n = len(corridor)
+median = rng.choice(["Yes", "No"], 40, p=[0.45, 0.55])[corridor]
+traffic = np.round(rng.gamma(6, 1.5, n), 2)
+curvature = np.round(rng.gamma(2, 1.2, n), 2)
+surface = rng.choice(["Good", "Fair", "Poor"], n, p=[0.5, 0.3, 0.2])
+length = np.round(rng.uniform(0.4, 3, n), 2)
+effect = rng.normal(size=(3, 40))[:, corridor]
+bad = 0.06 * traffic + 0.1 * curvature + 0.25 * (surface == "Fair") + 0.5 * (surface == "Poor") - 0.4 * (median == "Yes")
+crashes = rng.poisson(length * np.exp(-0.7 + bad + 0.5 * effect[0]) * rng.gamma(2, 0.5, n))
+score = -1.2 * bad + 0.8 * effect[1] + rng.logistic(size=n)
+comfort = np.array(["Low", "Medium", "High", "Very high"])[np.searchsorted([-2.2, -0.7, 0.9], score)]
+minutes = np.exp(3.1 + 0.8 * bad + 0.45 * effect[2] + np.log(rng.exponential(size=n)) / 1.5)
+limit = rng.uniform(15, 260, n)
+rows = [["corridor", "crashes", "length_km", "comfort", "clearance_min", "cleared", "traffic_thousands", "curvature", "surface", "median"]]
+for i in range(n):
+    rows.append([f"R{corridor[i] + 1:02d}", int(crashes[i]), float(length[i]), str(comfort[i]), float(np.round(min(minutes[i], limit[i]), 1)),
+                 "Yes" if minutes[i] <= limit[i] else "No", float(traffic[i]), float(curvature[i]), str(surface[i]), str(median[i])])
+for i in rng.choice(np.arange(1, n + 1), 5, replace=False):
+    rows[i][7] = None
+save("corridors", rows)

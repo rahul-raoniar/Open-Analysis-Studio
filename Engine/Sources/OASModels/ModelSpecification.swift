@@ -30,6 +30,26 @@ public enum ModelFamily: String, CaseIterable, Sendable {
     public var isLeastSquares: Bool { self == .linear }
 }
 
+/// Effects that vary between groups, added to a model that has none of its own.
+public enum RandomEffects: String, CaseIterable, Sendable {
+    case none
+    /// A random intercept for each group.
+    case mixed
+    /// Coefficients that vary between rows or between the members of a panel.
+    case randomParameters
+}
+
+extension ModelFamily {
+    /// Only combinations that have passed validation.
+    public func supports(_ effects: RandomEffects) -> Bool {
+        switch effects {
+        case .none: true
+        case .mixed: isBinary || self == .poisson || self == .negativeBinomial || self == .poissonLindley || isOrdered || isAcceleratedTime
+        case .randomParameters: false
+        }
+    }
+}
+
 /// Everything the user chose, by column id.
 public struct ModelSpecification: Equatable, Sendable {
     public struct Predictor: Equatable, Sendable {
@@ -56,7 +76,9 @@ public struct ModelSpecification: Equatable, Sendable {
     /// For survival models, the binary column telling ended durations from censored ones.
     /// Without it every duration counts as ended.
     public var status: DataColumn.ID?
-    /// For the mixed-effects model, the column that says which group each row belongs to.
+    /// The linear mixed-effects model always has a random intercept; this adds one to other families.
+    public var effects: RandomEffects = .none
+    /// For models with a random intercept, the column that says which group each row belongs to.
     public var group: DataColumn.ID?
     /// For count models, an optional measure of exposure such as length or traffic.
     /// The expected count is proportional to it.
@@ -83,6 +105,9 @@ public struct ModelSpecification: Equatable, Sendable {
         self.predictors = predictors
         self.secondPredictors = secondPredictors
     }
+
+    /// The model has an effect for each group of rows.
+    public var usesGroups: Bool { family == .mixed || effects == .mixed }
 }
 
 public enum ModelError: LocalizedError, Equatable {
@@ -103,7 +128,14 @@ public enum ModelError: LocalizedError, Equatable {
     case notCounts(String)
     case needsGroup
     case unsuitableGroup(String)
-    case noGroupVariation(String)
+    case noGroupVariation(String, useInstead: ModelFamily)
+    /// All rows of each group have the same outcome.
+    case noVariationWithinGroups(group: String, outcome: String)
+    /// The ended durations of each group are all equal, so there is no spread within groups to estimate.
+    case sameDurationsWithinGroups(group: String, outcome: String)
+    /// The random intercept explains all the overdispersion.
+    case noOverdispersionWithinGroups
+    case unsupportedEffects
     case notDurations(String)
     case unsuitableStatus(String)
     case noEvents
@@ -159,8 +191,18 @@ public enum ModelError: LocalizedError, Equatable {
             "Choose the variable that says which group each row belongs to."
         case .unsuitableGroup(let name):
             "“\(name)” does not form usable groups. There must be at least two groups, and some must have several rows."
-        case .noGroupVariation(let name):
+        case .noGroupVariation(let name, .linear):
             "The groups of “\(name)” differ no more than chance would produce, so a mixed-effects model has nothing to add. Use linear regression."
+        case .noVariationWithinGroups(let group, let outcome):
+            "“\(outcome)” is the same in all rows of each group of “\(group)”, so the difference between groups has no finite estimate. Choose larger groups, or use the model without random effects."
+        case .unsupportedEffects:
+            "Random effects are not available for this model yet."
+        case .sameDurationsWithinGroups(let group, let outcome):
+            "Each group of “\(group)” has a single value of “\(outcome)”, so the spread within groups cannot be estimated. Choose larger groups, or use the model without random effects."
+        case .noOverdispersionWithinGroups:
+            "Within the groups the counts vary no more than a Poisson model expects, so the negative binomial has nothing to add. Use Poisson with the same random intercept."
+        case .noGroupVariation(let name, _):
+            "The groups of “\(name)” differ no more than chance would produce, so a random intercept has nothing to add. Use the same model without random effects."
         case .notDurations(let name):
             "“\(name)” must hold durations above zero."
         case .unsuitableStatus(let name):

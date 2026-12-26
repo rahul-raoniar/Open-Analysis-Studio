@@ -58,6 +58,23 @@ enum BinaryLink: Sendable {
     }
 }
 
+/// Binary outcomes as a row model, for models that add random effects.
+struct BinaryRows: RowLikelihood, RowEvaluator {
+    let y: [Double]
+    let link: BinaryLink
+
+    static var cost: Int { 4 }
+    var extraCount: Int { 0 }
+    func evaluator(_ extra: [Double]) -> BinaryRows? { self }
+
+    func value(row: Int, index: Double) -> Double { link.logLikelihood(index, y: y[row]) }
+    func derivatives(row: Int, index: Double) -> RowDerivatives {
+        // `curvature` is minus the second derivative.
+        let d = link.derivatives(index, y: y[row])
+        return RowDerivatives(index: d.score, indexIndex: -d.curvature)
+    }
+}
+
 /// Bernoulli log-likelihood (Greene, "Econometric Analysis", ch. 17). The Hessian is
 /// the observed one, which for probit differs slightly from the expected information
 /// that R's glm() uses.

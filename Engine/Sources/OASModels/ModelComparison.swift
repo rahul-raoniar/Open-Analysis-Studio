@@ -26,10 +26,12 @@ public enum ModelComparison {
         if families.contains(where: \.hasSecondPart) { needed += base.secondPredictors.map(\.column) }
         if families.contains(where: \.isCount), let id = base.exposure { needed.append(id) }
         if families.contains(where: \.isSurvival), let id = base.status { needed.append(id) }
-        if families.contains(.mixed), let id = base.group { needed.append(id) }
+        let hasGroups = families.contains(.mixed) || base.effects == .mixed && families.contains { $0.supports(.mixed) }
+        if hasGroups, let id = base.group { needed.append(id) }
         return families.map {
             var specification = base
             specification.family = $0
+            if !$0.supports(base.effects) { specification.effects = .none }
             if !$0.hasSecondPart { specification.secondPredictors = [] }
             specification.alsoComplete = Set(needed)
             return specification

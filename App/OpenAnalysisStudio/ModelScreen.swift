@@ -17,6 +17,7 @@ struct ModelScreen: View {
                             OutcomeChooser(draft: $model.draft, variables: file.variables)
                         }
                         RoleCard(draft: $model.draft, variables: file.variables)
+                        RandomEffectsCard(draft: $model.draft, variables: file.variables)
                         Card(title: "Explanatory variables") {
                             PredictorChooser(draft: $model.draft, variables: file.variables)
                         }
@@ -372,14 +373,91 @@ struct RoleCard: View {
     }
 }
 
+/// Random effects as an option of an ordinary model. Those that have not been validated for the
+/// selected models are shown but cannot be chosen.
+struct RandomEffectsCard: View {
+    @Binding var draft: ModelDraft
+    let variables: [Variable]
+
+    var body: some View {
+        // These two are the models without and with a random intercept already.
+        if draft.type != .continuous {
+            Card(title: "Random effects (optional)") {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(RandomEffects.allCases, id: \.self) { effects in
+                        RandomEffectsRow(effects: effects, isSelected: draft.effects == effects,
+                                         isAvailable: draft.supports(effects), hasSeveralModels: draft.isComparison) {
+                            draft.setEffects(effects)
+                        }
+                    }
+                }
+                if draft.effects == .mixed, draft.type == .duration {
+                    Text("For durations this is a shared frailty on the log-time scale: all durations of a group are longer or shorter by the same factor.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if draft.effects == .mixed {
+                    RolePicker(title: "Groups", none: "Choose…", variables: variables.filter {
+                        [.numeric, .binary, .categorical].contains($0.column.kind) && $0.id != draft.outcome
+                    }, selection: draft.group) { draft.setGroup($0) }
+                }
+            }
+        }
+    }
+}
+
+private struct RandomEffectsRow: View {
+    let effects: RandomEffects
+    let isSelected: Bool
+    let isAvailable: Bool
+    let hasSeveralModels: Bool
+    let choose: () -> Void
+
+    var body: some View {
+        Button(action: choose) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+                    .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(effects.title)
+                    Text(isAvailable ? effects.explanation : hasSeveralModels ? "Not every selected model has this yet." : "Not available for this model yet.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(!isAvailable)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+private extension RandomEffects {
+    var title: LocalizedStringResource {
+        switch self {
+        case .none: "None"
+        case .mixed: "Random intercept"
+        case .randomParameters: "Random parameters"
+        }
+    }
+
+    var explanation: LocalizedStringResource {
+        switch self {
+        case .none: "Every row is independent of the others."
+        case .mixed: "For several rows from the same site, driver or other group. Each group gets its own intercept."
+        case .randomParameters: "The effects of variables differ from one observation or person to the next."
+        }
+    }
+}
+
 struct RolePicker: View {
+    var title: LocalizedStringKey = "Variable"
     let none: LocalizedStringKey
     let variables: [Variable]
     let selection: Variable.ID?
     let choose: @MainActor (Variable?) -> Void
 
     var body: some View {
-        Picker("Variable", selection: Binding(
+        Picker(title, selection: Binding(
             get: { selection }, set: { id in choose(variables.first { $0.id == id }) })) {
             Text(none).tag(Variable.ID?.none)
             ForEach(variables) { Text($0.column.name).tag(Optional($0.id)) }
