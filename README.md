@@ -5,7 +5,7 @@
 <p align="center">A free, open-source Mac app for the statistical models used in transportation engineering research.</p>
 
 <p align="center">
-  <a href="https://github.com/rahul-raoniar/OpenAnalysisStudio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.1.0 for Mac"></a>
+  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.1.0 for Mac"></a>
 </p>
 
 <p align="center">
@@ -36,7 +36,7 @@ model and read the results. No code is needed, and your data never leave your Ma
 
 ## Install
 
-1. Download [OpenAnalysisStudio.dmg](https://github.com/rahul-raoniar/OpenAnalysisStudio/releases/latest/download/OpenAnalysisStudio.dmg).
+1. Download [OpenAnalysisStudio.dmg](https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg).
 2. Open it and drag **Open Analysis Studio** into Applications.
 
 It needs macOS 15 or later and runs on Apple silicon and Intel Macs. The app is notarised by Apple.
@@ -108,14 +108,14 @@ R and Python results, so they need neither installed:
 
     cd Engine && swift test -c release -Xswiftc -enable-testing
 
-If you find a result that does not match, please [open an issue](https://github.com/rahul-raoniar/OpenAnalysisStudio/issues).
+If you find a result that does not match, please [open an issue](https://github.com/rahul-raoniar/Open-Analysis-Studio/issues).
 
 ## Cite this software
 
 If you use Open Analysis Studio in your work, please credit it with this citation:
 
 > Raoniar, R. (2026). *Open Analysis Studio* (version 0.1.0) [Computer software].
-> https://github.com/rahul-raoniar/OpenAnalysisStudio
+> https://github.com/rahul-raoniar/Open-Analysis-Studio
 
 ```bibtex
 @software{raoniar2026openanalysisstudio,
@@ -123,7 +123,7 @@ If you use Open Analysis Studio in your work, please credit it with this citatio
   title   = {{Open Analysis Studio}},
   year    = {2026},
   version = {0.1.0},
-  url     = {https://github.com/rahul-raoniar/OpenAnalysisStudio}
+  url     = {https://github.com/rahul-raoniar/Open-Analysis-Studio}
 }
 ```
 
