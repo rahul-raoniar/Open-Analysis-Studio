@@ -32,7 +32,7 @@ results are as accurate as possible. The fast development of AI tools made it po
 
 **Choose a model.** Each kind of outcome has its own group and colour.
 
-<p align="center"><img src="Images/models.png" width="640" alt="The Model page, with 20 models in six coloured groups"></p>
+<p align="center"><img src="Images/models.png" width="760" alt="The Model page, with 20 models in six coloured groups"></p>
 
 **Compare models.** Fit several models of a group to the same rows and rank them.
 
