@@ -42,8 +42,14 @@ extension FittedModel {
                                       groupName: columns.first { $0.id == spec.group }?.name ?? "", backend: backend, method: method,
                                       isCancelled: isCancelled)
             let result = try estimator.fit(design.x)
-            let null = slopes == 0 ? result : try estimator.fit(Matrix(columns: [design.x.column(0)]), isReduced: true)
             let v = result.covariance, p = result.parameters
+            /// The estimates without those at `dropped`, for a model that lacks these columns.
+            func remaining(_ dropped: some Sequence<Int>) -> [Double] {
+                let dropped = Set(dropped)
+                return p.indices.filter { !dropped.contains($0) }.map { p[$0] }
+            }
+            let null = slopes == 0 ? result
+                : try estimator.fit(Matrix(columns: [design.x.column(0)]), isReduced: true, near: remaining(1..<(slopes + 1)))
 
             parameters = p
             covariance = v
@@ -58,7 +64,7 @@ extension FittedModel {
             // Models whose rows are not computed in parallel have their tests done side by side.
             let cost = spec.family.computesRowsInParallel ? 0 : design.x.rows * design.x.columns
             let reduced = Parallel.map(design.terms.count, cost: cost) { k in
-                Swift.Result { try estimator.fit(design.matrix(without: design.terms[k]), isReduced: true).value }
+                Swift.Result { try estimator.fit(design.matrix(without: design.terms[k]), isReduced: true, near: remaining(design.terms[k].columns)).value }
             }
             self.diagnostics = try diagnostics { term in
                 let value = try reduced[design.terms.firstIndex { $0.id == term.id }!].get()
@@ -74,7 +80,8 @@ extension FittedModel {
                 }
             } ?? []
             secondDiagnostics = try design.second?.terms.map { term in
-                let reduced = try estimator.fit(design.x, second: Design.matrix(design.second!.x, without: term), isReduced: true)
+                let reduced = try estimator.fit(design.x, second: Design.matrix(design.second!.x, without: term), isReduced: true,
+                                                near: remaining(term.columns.map { $0 + design.x.columns }))
                 return VariableDiagnostics(id: term.id, name: term.name, test: SignificanceTest(
                     likelihoodRatio: 2 * (result.value - reduced.value), df: term.columns.count), vif: nil)
             } ?? []
@@ -239,6 +246,12 @@ extension FittedModel {
         return result
     }
 
+    /// Whether two fitted probabilities are the same. Rows with the same values can differ in
+    /// the last digit, because fast matrix routines round by position.
+    public static func areTied(_ a: Double, _ b: Double) -> Bool {
+        abs(a - b) <= 1e-11 * max(abs(a), abs(b))
+    }
+
     /// The chance that a random event row has a higher fitted probability than a random
     /// non-event row, counting ties as half (the Mann–Whitney form).
     private static func areaUnderROC(_ p: [Double], _ y: [Double]) -> Double {
@@ -246,7 +259,7 @@ extension FittedModel {
         var rankSum = 0.0, i = 0
         while i < order.count {
             var j = i
-            while j < order.count, p[order[j]] == p[order[i]] { j += 1 }
+            while j < order.count, areTied(p[order[i]], p[order[j]]) { j += 1 }
             let rank = Double(i + j + 1) / 2
             for k in i..<j where y[order[k]] == 1 { rankSum += rank }
             i = j

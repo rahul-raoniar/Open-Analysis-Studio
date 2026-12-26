@@ -229,7 +229,7 @@ private extension HelpEntry {
     static let models = [
         HelpEntry("Start from the outcome", "The kind of outcome you want to explain decides which models fit."),
         HelpEntry("Compare models", "Select two or more models in a group, choose the outcome and variables once, and click **Compare**. Each model is fitted and ranked, and a progress bar shows how many are done. Only one group can be used at a time, because models of different kinds of outcome cannot be compared. Click **Clear** to use another group. Zero-inflated models and heterogeneous CMP have a second list of variables: for the extra zeros, and for the dispersion. A row with a missing value in any chosen variable is left out of every model, so that the ranking is fair."),
-        HelpEntry("Models that are not ranked", "A model that does not suit the data is listed below the ranking with the reason. Cox is always listed there, because its likelihood is on a different scale."),
+        HelpEntry("Models that are not ranked", "A model that does not suit the data is listed below the ranking with the reason. Cox is always listed there, because its likelihood is on a different scale. CMP and heterogeneous CMP often are for crash data: they cannot describe counts that vary much more than Poisson, and then they have no estimate at all. Negative binomial can."),
     ]
 
     static let results = [

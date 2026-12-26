@@ -188,6 +188,11 @@ public func validationReport(
             ("speed_limit", nil, .number(80)), ("aadt", nil, .number(20000)), ("lane_width", nil, .number(3.5)),
             ("lighting", "Daylight", .level("Dark - unlit")), ("helmet", "No", .level("Yes")),
         ])
+        // Few distinct values, so that many rows share a probability.
+        try report("\(family.rawValue).ties", table, family, outcome: "injury", event: "1", [
+            ("speed_limit", nil, .number(80)), ("helmet", "No", .level("Yes")),
+            ("severity", "Fatal", .level("Serious")),
+        ])
     }
     let segments = try load("segments.xlsx")
     for (name, family) in [("poisson", ModelFamily.poisson), ("nb", .negativeBinomial), ("lindley", .poissonLindley)] {

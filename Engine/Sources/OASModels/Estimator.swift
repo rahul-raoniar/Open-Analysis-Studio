@@ -30,11 +30,13 @@ struct Estimator {
     /// `x` includes the constant as its first column. `second` replaces the matrix of the
     /// second part. A reduced model is fitted only for its likelihood, so it may
     /// end on the boundary, as when it finds no extra zeros.
-    func fit(_ x: Matrix, second: Matrix? = nil, isReduced: Bool = false) throws -> Result {
-        try fit(x, second: second, as: family, isReduced: isReduced)
+    /// `near` holds parameters of the full model that also exist in this one, as a starting point.
+    func fit(_ x: Matrix, second: Matrix? = nil, isReduced: Bool = false, near: [Double]? = nil) throws -> Result {
+        try fit(x, second: second, as: family, isReduced: isReduced, near: near)
     }
 
-    private func fit(_ x: Matrix, second: Matrix? = nil, as family: ModelFamily, isReduced: Bool = false) throws -> Result {
+    private func fit(_ x: Matrix, second: Matrix? = nil, as family: ModelFamily, isReduced: Bool = false,
+                     near: [Double]? = nil) throws -> Result {
         let y = design.y
         var start = [Double](repeating: 0, count: x.columns)
         switch family {
@@ -63,30 +65,57 @@ struct Estimator {
             let part = [log(0.25 * zeros + 0.01) - log(0.99 - 0.25 * zeros)] + [Double](repeating: 0, count: z.columns - 1)
             let rows = ZeroInflatedRows(y: y, counts: PoissonRows(y))
             return try maximize(TwoPartLikelihood(x: x, offset: offset, z: z, rows: rows, backend: backend),
-                                family, from: poisson.parameters + part, isReduced: isReduced, boundary: z.columns == 1 ? x.columns : nil)
+                                family, from: poisson.parameters + part, isReduced: isReduced, boundary: z.columns == 1 ? x.columns : nil, second: z)
         case .zeroInflatedNegativeBinomial:
             let z = second ?? design.second!.x
             let rows = ZeroInflatedRows(y: y, counts: NegativeBinomialRows(y))
             let likelihood = TwoPartLikelihood(x: x, offset: offset, z: z, rows: rows, backend: backend)
-            // The likelihood can have two peaks, one with many extra zeros and one with a wide
-            // distribution instead, so it is climbed from both sides.
+            // The likelihood can have several peaks, such as one with many extra zeros and one with a
+            // wide distribution instead, so it is climbed from several sides.
             let poisson = try fit(x, as: .poisson).parameters
             let zeros = [Double](repeating: 0, count: z.columns - 1)
             var starts = [poisson + [-3] + zeros + [0]]
             if let inflated = try? fit(x, second: z, as: .zeroInflatedPoisson), !inflated.parameters.isEmpty {
                 starts.append(inflated.parameters + [-1])
             }
-            let results = starts.map { start in
-                Swift.Result { try maximize(likelihood, family, from: start, isReduced: isReduced, boundary: z.columns == 1 ? x.columns : nil) }
+            // The extra zeros may also belong mostly to the low or the high values of one variable.
+            for j in 1..<max(1, z.columns) {
+                let column = z.column(j), mean = column.reduce(0, +) / Double(z.rows)
+                let spread = (column.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Double(z.rows)).squareRoot()
+                guard spread > 0 else { continue }
+                // Gradually along the variable, or only at one end of it.
+                for (slope, center): (Double, Double) in [(-2, mean), (2, mean), (-8, column.min()!), (8, column.max()!)] {
+                    var part = [(abs(slope) == 8 ? 0.0 : -1.0) - slope / spread * center] + zeros
+                    part[j] = slope / spread
+                    starts.append(poisson + part + [-1])
+                }
             }
+            if let near { starts.append(near) }
+            // With variables for the extra zeros there are more peaks, and the two methods can
+            // climb different ones from the same start.
+            let methods = z.columns > 1 ? [Optimizer.Method.newtonRaphson, .bfgs] : [method]
+            let results = starts.flatMap { start in
+                methods.map { method in
+                    Swift.Result {
+                        try maximize(likelihood, family, from: start, isReduced: isReduced,
+                                     boundary: z.columns == 1 ? x.columns : nil, second: z, method: method)
+                    }
+                }
+            }
+            if isCancelled() { throw CancellationError() }
             let fits = results.compactMap { try? $0.get() }
-            guard let best = fits.max(by: { $0.value < $1.value }) else { return try results[0].get() }
+            guard let best = fits.max(by: { $0.value < $1.value }) else {
+                // A start that ended at a limit says more than one that got lost.
+                for case .failure(let error as ModelError) in results where error != .didNotConverge { throw error }
+                return try results[0].get()
+            }
             return best
         case .cmp, .heterogeneousCMP:
             let z = family == .cmp ? Matrix(columns: [x.column(0)]) : second ?? design.second!.x
             let start = try fit(x, as: .poisson).parameters + [Double](repeating: 0, count: z.columns)
             return try maximize(TwoPartLikelihood(x: x, offset: offset, z: z, rows: CMPRows(y), backend: backend),
-                                family, from: start, isReduced: isReduced, boundary: z.columns == 1 ? x.columns : nil)
+                                family, from: start, isReduced: isReduced, boundary: z.columns == 1 ? x.columns : nil,
+                                second: z)
         case .orderedLogit, .orderedProbit:
             let link = BinaryLink(family)!, slopes = Matrix(columns: (1..<x.columns).map(x.column), rows: x.rows)
             let rows = OrderedRows(y: y, categoryCount: design.categories.count, link: link)
@@ -111,10 +140,12 @@ struct Estimator {
     }
 
     /// `boundary` is the position of the constant of the second part if it stands alone.
+    /// `second` is the matrix of the second part.
     private func maximize(_ objective: some Objective, _ family: ModelFamily, from start: [Double],
-                          isReduced: Bool = false, boundary: Int? = nil) throws -> Result {
+                          isReduced: Bool = false, boundary: Int? = nil, second: Matrix? = nil,
+                          method: Optimizer.Method? = nil) throws -> Result {
         if isCancelled() { throw CancellationError() }
-        let result = Optimizer(method: method, backend: backend, isCancelled: isCancelled).maximize(DirectObjective(objective), from: start)
+        let result = Optimizer(method: method ?? self.method, backend: backend, isCancelled: isCancelled).maximize(DirectObjective(objective), from: start)
         if isCancelled() { throw CancellationError() }
         // Without overdispersion the likelihood keeps rising as α falls to zero. The same
         // happens to the share of extra zeros, and to ν if the counts vary too much.
@@ -135,6 +166,25 @@ struct Estimator {
             return Result(parameters: [], value: result.value, covariance: Matrix(rows: 0, columns: 0), iterations: result.iterations)
         }
         guard result.converged, let covariance = try? result.covariance(backend: backend) else {
+            // Some parameters are heading to infinity and the likelihood has reached its limit,
+            // which is all that is needed of a reduced model.
+            let isLevel = zip(result.gradient, result.parameters).allSatisfy { abs($0 * max(1, abs($1))) < 1e-7 }
+            if isReduced, result.value.isFinite, isLevel {
+                return Result(parameters: [], value: result.value, covariance: Matrix(rows: 0, columns: 0), iterations: result.iterations)
+            }
+            // One method can get stuck where the other does not.
+            if isReduced, method == nil {
+                return try maximize(objective, family, from: start, isReduced: true, boundary: boundary, second: second,
+                                    method: self.method == .bfgs ? .newtonRaphson : .bfgs)
+            }
+            // ν or the share of extra zeros has fallen towards zero in some of the rows.
+            if let z = second, z.columns > 1, !isReduced {
+                // α comes last in the zero-inflated negative binomial model.
+                let p = result.parameters.dropLast(family == .zeroInflatedNegativeBinomial ? 1 : 0).suffix(z.columns)
+                let lowest = (0..<z.rows).map { i in zip(0..<z.columns, p).reduce(0) { $0 + z[i, $1.0] * $1.1 } }.min()!
+                if family.isCMP, lowest < -8 { throw ModelError.tooDispersedInPart }
+                if family.isZeroInflated, lowest < -8 { throw ModelError.noExcessZerosInPart }
+            }
             // Near-separation can stop the search in several ways.
             let levels = design.levelsWithoutVariation(family)
             guard result.status == .noFiniteMaximum || !levels.isEmpty else { throw ModelError.didNotConverge }

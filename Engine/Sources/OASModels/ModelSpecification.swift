@@ -114,6 +114,8 @@ public enum ModelError: LocalizedError, Equatable {
     case noOverdispersion(useInstead: ModelFamily)
     case noExcessZeros(useInstead: ModelFamily)
     case tooDispersed
+    case tooDispersedInPart
+    case noExcessZerosInPart
     case noVariationBeyondLindley
     case needsDispersionPredictors
     case perfectFit
@@ -183,7 +185,11 @@ public enum ModelError: LocalizedError, Equatable {
         case .noVariationBeyondLindley:
             "The Lindley part alone already describes more variation than these counts have, so the negative binomial part has nothing to add. Use negative binomial or Poisson–Lindley."
         case .tooDispersed:
-            "The counts vary more than a CMP model can describe. Use negative binomial."
+            "The counts vary more than a CMP model can describe: its dispersion ν falls to zero, the lowest it can go, so it has no estimate. This comes from the data. Use negative binomial."
+        case .tooDispersedInPart:
+            "In some of the rows the counts vary more than a CMP model can describe: the dispersion ν falls to zero there, the lowest it can go, so it has no estimate. This comes from the data. Try other variables for the dispersion, or use negative binomial."
+        case .noExcessZerosInPart:
+            "In some of the rows there are no extra zeros, so the effects of the variables chosen for them have no finite estimate. This comes from the data. Choose other variables for the extra zeros, or none."
         case .needsDispersionPredictors:
             "Choose at least one variable for the dispersion, or use CMP, which has the same dispersion in every row."
         case .perfectFit:

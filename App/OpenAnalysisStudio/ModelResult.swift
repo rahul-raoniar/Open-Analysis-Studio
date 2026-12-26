@@ -64,7 +64,7 @@ struct ModelResult: Identifiable, Sendable {
             for (k, i) in order.enumerated() {
                 hits += y[i]
                 // Tied probabilities form one step.
-                if k + 1 < n, p[order[k + 1]] == p[i] { continue }
+                if k + 1 < n, FittedModel.areTied(p[order[k + 1]], p[i]) { continue }
                 curve.append(Point(id: k + 1, x: (Double(k + 1) - hits) / others, y: hits / events))
             }
             roc = thinned(curve)

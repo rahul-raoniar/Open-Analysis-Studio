@@ -234,6 +234,49 @@ import Testing
         #expect(model.marginalEffects.map(\.variable) == ["x", "z"])
     }
 
+    /// R's glmmTMB finds the same estimate with the exposure, and none in the other two cases.
+    @Test func cmpSaysWhenCountsVaryTooMuch() throws {
+        let table = try TextTable.read(contentsOf: dataFolder.appending(path: "segments.csv"))
+        func id(_ name: String) -> Int { table[name]!.id }
+        var spec = ModelSpecification(family: .cmp, outcome: id("crashes"), predictors: ["aadt_thousands", "curvature", "surface", "shoulder"].map {
+            .init(column: id($0), reference: table[$0]!.kind == .numeric ? nil : table[$0]!.levels[0])
+        })
+        #expect(throws: ModelError.tooDispersed) { try FittedModel(spec, columns: table.columns) }
+        spec.exposure = id("length_km")
+        #expect(abs(try FittedModel(spec, columns: table.columns).logLikelihood + 881.1629) < 1e-4)
+        spec.family = .heterogeneousCMP
+        spec.secondPredictors = [.init(column: id("curvature")), .init(column: id("shoulder"), reference: "No")]
+        #expect(throws: ModelError.tooDispersedInPart) { try FittedModel(spec, columns: table.columns) }
+    }
+
+    /// R gives 0.731969045; many rows here share a fitted probability.
+    @Test func rocAreaCountsTiesAsHalf() throws {
+        let table = try TextTable.read(contentsOf: dataFolder.appending(path: "crashes.csv"))
+        func id(_ name: String) -> Int { table[name]!.id }
+        var spec = ModelSpecification(family: .logit, outcome: id("injury"), predictors: [
+            .init(column: id("speed_limit")), .init(column: id("helmet"), reference: "No"),
+            .init(column: id("severity"), reference: "Fatal")])
+        spec.event = "1"
+        #expect(abs(try FittedModel(spec, columns: table.columns).areaUnderROC! - 0.731969045) < 1e-8)
+    }
+
+    /// This likelihood has several peaks. The highest were found by climbing from 300 random
+    /// starts in Python, and R's glmmTMB agrees on the full model when started near it.
+    @Test(arguments: [Optimizer.Method.newtonRaphson, .bfgs]) func zeroInflationFindsTheHighestPeak(method: Optimizer.Method) throws {
+        let table = try TextTable.read(contentsOf: dataFolder.appending(path: "segments.csv"))
+        func id(_ name: String) -> Int { table[name]!.id }
+        var spec = ModelSpecification(family: .zeroInflatedNegativeBinomial, outcome: id("crashes"), predictors: ["aadt_thousands", "curvature", "surface", "shoulder"].map {
+            .init(column: id($0), reference: table[$0]!.kind == .numeric ? nil : table[$0]!.levels[0])
+        })
+        spec.exposure = id("length_km")
+        spec.secondPredictors = [.init(column: id("curvature")), .init(column: id("shoulder"), reference: "No")]
+        let model = try FittedModel(spec, columns: table.columns, method: method)
+        #expect(abs(model.logLikelihood + 878.8919) < 1e-3)
+        #expect(abs(model.nullLogLikelihood + 930.1395) < 1e-3)
+        #expect(abs(model.diagnostics[1].test.statistic - 13.918) < 2e-3)
+        #expect(abs(model.diagnostics[2].test.statistic - 19.931) < 2e-3)
+    }
+
     @Test func cmpCopesWithLessVariationThanPoisson() throws {
         let model = try fit(.cmp, [number(0, "y") { Double(2 + $0 % 3) }, x])
         #expect(model.extraParameters[0].lower > 1)

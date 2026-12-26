@@ -130,7 +130,7 @@ def report(name, data, outcome, variables, refs, at, model=None):
         put("overall.stat", fit.llr)
         put("overall.p", fit.llr_pvalue)
         put("pseudo.r2", fit.prsquared)
-        put("auc", roc_auc_score(y, fit.predict()))
+        put("auc", roc_auc_score(y, np.round(fit.predict(), 12)))
     ci = fit.conf_int(0.05)
     for j, label in enumerate(labels):
         put(f"coef[{label}]", fit.params[j])
@@ -201,6 +201,10 @@ for name, model in (("logit", sm.Logit), ("probit", sm.Probit)):
     report(f"{name}.injury", d, "injury", ["speed_limit", "aadt", "lane_width", "lighting", "helmet"],
            {"lighting": "Daylight", "helmet": "No"},
            {"speed_limit": 80, "aadt": 20000, "lane_width": 3.5, "lighting": "Dark - unlit", "helmet": "Yes"}, model)
+    # Few distinct values, so that many rows share a probability.
+    report(f"{name}.ties", d, "injury", ["speed_limit", "helmet", "severity"],
+           {"helmet": "No", "severity": "Fatal"},
+           {"speed_limit": 80, "helmet": "Yes", "severity": "Serious"}, model)
 
 
 # ---- Maximum likelihood models beyond OLS, logit and probit ----

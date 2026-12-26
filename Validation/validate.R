@@ -189,6 +189,10 @@ for (link in c("logit", "probit")) {
   report(paste0(link, ".injury"), d, "injury", c("speed_limit", "aadt", "lane_width", "lighting", "helmet"),
          list(lighting = "Daylight", helmet = "No"),
          list(speed_limit = 80, aadt = 20000, lane_width = 3.5, lighting = "Dark - unlit", helmet = "Yes"), link)
+  # Few distinct values, so that many rows share a probability.
+  report(paste0(link, ".ties"), d, "injury", c("speed_limit", "helmet", "severity"),
+         list(helmet = "No", severity = "Fatal"),
+         list(speed_limit = 80, helmet = "Yes", severity = "Serious"), link)
 }
 
 # ---- Maximum likelihood models beyond glm() ----

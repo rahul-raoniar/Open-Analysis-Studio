@@ -552,6 +552,73 @@ logit.injury.ame.se[helmet=Yes],0.034494625075145682
 logit.injury.predict,0.51249744401209985
 logit.injury.predict.lower,0.36812395249498103
 logit.injury.predict.upper,0.65481537777249499
+logit.ties.n,595
+logit.ties.loglik,-306.4227882267291
+logit.ties.loglik.null,-350.32335530589512
+logit.ties.aic,624.84557645345819
+logit.ties.bic,651.17694488673192
+logit.ties.overall.stat,87.801134158332047
+logit.ties.overall.p,1.9455737595629962e-17
+logit.ties.pseudo.r2,0.12531441713565727
+logit.ties.auc,0.73196904532850438
+logit.ties.coef[Constant],-2.1998569620621815
+logit.ties.se[Constant],0.58956651760728496
+logit.ties.stat[Constant],-3.7313125768914919
+logit.ties.p[Constant],0.00019048469937091769
+logit.ties.lower[Constant],-3.35538610306316
+logit.ties.upper[Constant],-1.0443278210612033
+logit.ties.coef[speed_limit],0.034129118983677452
+logit.ties.se[speed_limit],0.0047803841286931338
+logit.ties.stat[speed_limit],7.1394093162567049
+logit.ties.p[speed_limit],9.3732831828625848e-13
+logit.ties.lower[speed_limit],0.024759738259172021
+logit.ties.upper[speed_limit],0.043498499708182883
+logit.ties.coef[helmet=Yes],-0.83554380302424291
+logit.ties.se[helmet=Yes],0.20382949381526452
+logit.ties.stat[helmet=Yes],-4.0992291517022359
+logit.ties.p[helmet=Yes],4.1452845897323381e-05
+logit.ties.lower[helmet=Yes],-1.235042269889191
+logit.ties.upper[helmet=Yes],-0.43604533615929475
+logit.ties.coef[severity=Minor],-0.52548162502431162
+logit.ties.se[severity=Minor],0.49398617338361894
+logit.ties.stat[severity=Minor],-1.0637577595035923
+logit.ties.p[severity=Minor],0.28743845124261547
+logit.ties.lower[severity=Minor],-1.4936767337169634
+logit.ties.upper[severity=Minor],0.44271348366834018
+logit.ties.coef[severity=No injury],-0.50114786353733842
+logit.ties.se[severity=No injury],0.48041519079706829
+logit.ties.stat[severity=No injury],-1.0431557393217981
+logit.ties.p[severity=No injury],0.29687616878412881
+logit.ties.lower[severity=No injury],-1.4427443351255307
+logit.ties.upper[severity=No injury],0.44044860805085384
+logit.ties.coef[severity=Serious],-0.68601788462780244
+logit.ties.se[severity=Serious],0.53969450981477785
+logit.ties.stat[severity=Serious],-1.2711225927853935
+logit.ties.p[severity=Serious],0.20368503897882795
+logit.ties.lower[severity=Serious],-1.7437996865187657
+logit.ties.upper[severity=Serious],0.37176391726316083
+logit.ties.test.stat[speed_limit],55.633055762141339
+logit.ties.test.p[speed_limit],8.734252956583809e-14
+logit.ties.vif[speed_limit],1.2133090570514966
+logit.ties.test.stat[helmet],17.235396124254748
+logit.ties.test.p[helmet],3.3022610499270518e-05
+logit.ties.vif[helmet],1.0321775265823854
+logit.ties.test.stat[severity],1.6610130250027169
+logit.ties.test.p[severity],0.64563598663488353
+logit.ties.vif[severity],1.076871216412197
+logit.ties.ame[speed_limit],0.0057997351948660498
+logit.ties.ame.se[speed_limit],0.00068989856715624426
+logit.ties.ame[helmet=Yes],-0.14546892212241375
+logit.ties.ame.se[helmet=Yes],0.035030110647427809
+logit.ties.ame[severity=Minor],-0.096464343516633563
+logit.ties.ame.se[severity=Minor],0.095389096091695824
+logit.ties.ame[severity=No injury],-0.092327024504942762
+logit.ties.ame.se[severity=No injury],0.094114078297902776
+logit.ties.ame[severity=Serious],-0.12285915734375599
+logit.ties.ame.se[severity=Serious],0.10032887341891798
+logit.ties.predict,0.27069700756423015
+logit.ties.predict.lower,0.16351126743586644
+logit.ties.predict.upper,0.41341949617929219
 probit.injury.n,576
 probit.injury.loglik,-288.96017416916709
 probit.injury.loglik.null,-341.27632392409555
@@ -633,6 +700,73 @@ probit.injury.ame.se[helmet=Yes],0.034714979507370722
 probit.injury.predict,0.50957104015651222
 probit.injury.predict.lower,0.37145576332921282
 probit.injury.predict.upper,0.64653666887874006
+probit.ties.n,595
+probit.ties.loglik,-306.99615979180669
+probit.ties.loglik.null,-350.32335530293119
+probit.ties.aic,625.99231958361338
+probit.ties.bic,652.32368801688722
+probit.ties.overall.stat,86.654391022249001
+probit.ties.overall.p,3.3860201060800369e-17
+probit.ties.pseudo.r2,0.12367772475134764
+probit.ties.auc,0.73198319280176571
+probit.ties.coef[Constant],-1.2869715719863035
+probit.ties.se[Constant],0.3560103148489146
+probit.ties.stat[Constant],-3.6149839437446492
+probit.ties.p[Constant],0.00030036623688690331
+probit.ties.lower[Constant],-1.9847389672149414
+probit.ties.upper[Constant],-0.58920417675766568
+probit.ties.coef[speed_limit],0.019998074144132693
+probit.ties.se[speed_limit],0.0027708645407030323
+probit.ties.stat[speed_limit],7.2172687803275721
+probit.ties.p[speed_limit],5.304207518639257e-13
+probit.ties.lower[speed_limit],0.014567279438315631
+probit.ties.upper[speed_limit],0.025428868849949757
+probit.ties.coef[helmet=Yes],-0.47916085503254474
+probit.ties.se[helmet=Yes],0.11828898833944912
+probit.ties.stat[helmet=Yes],-4.050764671835017
+probit.ties.p[helmet=Yes],5.1050529589260629e-05
+probit.ties.lower[helmet=Yes],-0.71100301194554349
+probit.ties.upper[helmet=Yes],-0.24731869811954604
+probit.ties.coef[severity=Minor],-0.329846331228967
+probit.ties.se[severity=Minor],0.30237310108786275
+probit.ties.stat[severity=Minor],-1.0908587107856567
+probit.ties.p[severity=Minor],0.27533505766379507
+probit.ties.lower[severity=Minor],-0.92248671925486703
+probit.ties.upper[severity=Minor],0.26279405679693302
+probit.ties.coef[severity=No injury],-0.30664173408087164
+probit.ties.se[severity=No injury],0.2945546760668406
+probit.ties.stat[severity=No injury],-1.0410350233628212
+probit.ties.p[severity=No injury],0.2978592938086041
+probit.ties.lower[severity=No injury],-0.88395829064974141
+probit.ties.upper[severity=No injury],0.27067482248799818
+probit.ties.coef[severity=Serious],-0.42501025959738992
+probit.ties.se[severity=Serious],0.33052487889581472
+probit.ties.stat[severity=Serious],-1.2858646556871081
+probit.ties.p[severity=Serious],0.19849030067186368
+probit.ties.lower[severity=Serious],-1.0728271182276496
+probit.ties.upper[severity=Serious],0.22280659903286992
+probit.ties.test.stat[speed_limit],54.710318521425279
+probit.ties.test.p[speed_limit],1.3967103381325333e-13
+probit.ties.vif[speed_limit],1.2133090570514966
+probit.ties.test.stat[helmet],16.583863818127611
+probit.ties.test.p[helmet],4.6545361974540357e-05
+probit.ties.vif[helmet],1.0321775265823854
+probit.ties.test.stat[severity],1.7037373702399918
+probit.ties.test.p[severity],0.63610321255281699
+probit.ties.vif[severity],1.076871216412197
+probit.ties.ame[speed_limit],0.0058330729999906379
+probit.ties.ame.se[speed_limit],0.00071017185699144298
+probit.ties.ame[helmet=Yes],-0.14298929697303922
+probit.ties.ame.se[helmet=Yes],0.0352010051756073
+probit.ties.ame[severity=Minor],-0.1030670770014761
+probit.ties.ame.se[severity=Minor],0.099027594329073779
+probit.ties.ame[severity=No injury],-0.096306559022373714
+probit.ties.ame.se[severity=No injury],0.097732812160610305
+probit.ties.ame[severity=Serious],-0.12989533767045033
+probit.ties.ame.se[severity=Serious],0.10444829216760722
+probit.ties.predict,0.27716080169890611
+probit.ties.predict.lower,0.16379253077050071
+probit.ties.predict.upper,0.41933156344728634
 poisson.exposure.n,495
 poisson.exposure.loglik,-1050.1247663722856
 poisson.exposure.loglik.null,-1220.9460939202443
