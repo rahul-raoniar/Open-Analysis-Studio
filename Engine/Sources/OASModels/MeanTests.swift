@@ -375,7 +375,8 @@ enum Tests {
     /// Bartlett (1951): are the variables uncorrelated?
     static func sphericity(_ rows: [[Double]]) throws -> TestResult {
         let k = rows.first?.count ?? 0, n = Double(rows.count), p = Double(k), m = Small.products(rows).matrix
-        let r1 = (0..<k).map { i in (0..<k).map { j in m[i][j] / (m[i][i] * m[j][j]).squareRoot() } }
+        var r1 = m
+        for i in 0..<k { for j in 0..<k { r1[i][j] = m[i][j] / (m[i][i] * m[j][j]).squareRoot() } }
         guard rows.count > k, let value = Small.logDeterminant(r1) else { throw TestProblem("The test needs more complete rows than variables, and no variable may be a combination of the others.") }
         let x = -(n - 1 - (2 * p + 5) / 6) * value, df = p * (p - 1) / 2
         var r = TestResult()
