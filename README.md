@@ -77,7 +77,8 @@ Poisson–Lindley, ordered logit and probit, exponential, Weibull, log-normal an
 
 ## Future plans
 
-- Multinomial logit with random parameters and with random intercepts
+- Multinomial logit with random parameters and with random intercepts and slopes
+- Multinomial probit, with random parameters and with random intercepts and slopes
 - A Windows app, in the near future
 
 ## How the results were checked
