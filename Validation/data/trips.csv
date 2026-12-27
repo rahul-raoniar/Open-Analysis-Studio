@@ -1,0 +1,1501 @@
+braked,warnings,hours,comfort,minutes,arrived,curvature,grade,visibility,weather,driver,stops,alerts
+No,1,1.29,Very high,4.1,Yes,0.48,-2.5,1.3,Fog,D001,5,1
+No,0,1.13,Medium,13.2,Yes,1.94,0.0,0.66,Clear,D002,5,4
+No,1,0.34,High,14.0,Yes,0.79,-1.2,3.8,Fog,D003,0,0
+Yes,6,1.38,Medium,4.9,Yes,2.36,3.1,0.35,Fog,D004,7,0
+No,0,0.6,High,3.8,Yes,0.44,0.3,3.08,Clear,D005,0,0
+No,0,1.29,High,17.5,Yes,3.29,-4.4,0.74,Rain,D006,1,1
+Yes,0,0.83,Low,41.4,Yes,3.71,-2.0,3.43,Rain,D007,2,1
+No,0,1.36,Low,30.4,Yes,3.42,-4.5,0.57,Rain,D008,0,3
+Yes,0,2.29,Very high,5.8,Yes,5.18,1.2,1.81,Clear,D009,4,11
+No,5,2.0,High,3.7,Yes,0.82,1.7,0.98,Fog,D010,2,3
+No,1,0.31,Very high,14.5,Yes,2.38,-2.9,0.23,Clear,D011,0,0
+No,73,1.25,Medium,2.8,Yes,2.89,3.2,3.97,Fog,D012,0,0
+No,0,1.34,Very high,36.9,No,2.33,3.0,3.84,Clear,D013,0,1
+Yes,0,1.19,Medium,64.5,Yes,4.14,0.2,1.09,Rain,D014,1,0
+No,2,1.93,Medium,1.9,Yes,3.34,-1.6,3.55,Clear,D015,0,0
+Yes,5,1.41,Very high,10.2,Yes,2.45,1.9,2.54,Rain,D016,1,0
+No,5,2.27,Very high,15.2,Yes,1.52,-1.4,0.84,Fog,D017,2,1
+No,1,1.44,Very high,0.2,Yes,1.21,0.2,3.64,Rain,D018,1,2
+No,3,0.68,High,9.7,Yes,2.54,-2.3,2.87,Clear,D019,0,0
+No,4,1.47,Very high,11.5,Yes,2.35,-1.6,2.14,Clear,D020,3,0
+Yes,3,2.22,High,25.0,No,0.52,-0.8,0.63,Rain,D021,1,4
+No,0,0.51,Low,0.9,Yes,0.28,-4.7,1.47,Clear,D022,1,0
+No,1,0.68,Medium,20.2,Yes,3.9,0.3,1.49,Rain,D023,1,2
+No,0,0.47,High,3.8,Yes,3.19,-3.0,2.02,Clear,D024,1,0
+Yes,0,1.97,Low,51.6,Yes,5.44,1.4,2.07,Fog,D025,10,0
+Yes,1,0.33,Very high,36.1,Yes,3.65,0.6,1.3,Fog,D026,0,1
+Yes,0,1.38,High,22.4,Yes,3.72,0.8,2.81,Rain,D027,1,1
+No,2,1.91,Very high,8.9,Yes,0.81,1.7,3.59,Fog,D028,4,1
+No,40,1.13,Medium,69.6,Yes,4.57,2.8,1.15,Clear,D029,0,3
+Yes,1,1.39,Medium,11.9,Yes,3.19,-0.2,2.69,Clear,D030,2,0
+No,46,1.85,High,113.4,Yes,6.84,0.6,0.45,Rain,D031,7,0
+No,2,1.4,Low,16.5,Yes,1.5,1.6,0.57,Rain,D032,8,1
+Yes,1,1.14,Very high,33.2,Yes,3.19,4.3,1.37,Fog,D033,6,3
+No,0,1.76,Very high,1.5,Yes,2.72,-1.7,3.29,Clear,D034,0,2
+Yes,0,1.67,Low,13.3,Yes,5.15,0.5,0.58,Clear,D035,0,7
+No,0,0.81,Low,4.1,Yes,0.36,-4.7,3.64,Fog,D036,0,1
+Yes,1,2.3,Low,17.7,Yes,2.0,3.1,3.08,Fog,D037,3,4
+Yes,22,1.65,Very high,47.4,No,4.64,-1.1,0.28,Fog,D038,3,0
+No,0,1.34,High,9.7,Yes,1.03,0.9,2.46,Clear,D039,0,0
+Yes,3,2.12,Low,32.4,No,2.41,5.4,1.02,Rain,D040,16,5
+No,2,2.25,Very high,7.8,Yes,1.89,0.5,3.71,Rain,D041,4,1
+Yes,1,0.86,Medium,159.0,No,3.9,3.6,1.93,Clear,D042,1,1
+Yes,1,1.32,Very high,12.6,Yes,0.47,2.7,3.44,Fog,D043,4,1
+Yes,7,0.81,Medium,3.5,Yes,3.8,1.1,0.9,Clear,D044,3,0
+Yes,18,1.75,High,21.3,Yes,3.66,2.9,3.42,Fog,D045,8,4
+No,22,2.41,Very high,15.9,Yes,3.66,0.3,2.6,Clear,D046,4,3
+Yes,6,1.05,High,5.8,Yes,1.43,0.8,2.48,Clear,D047,0,0
+Yes,9,1.91,High,29.2,Yes,2.92,-0.3,0.84,Rain,D048,1,3
+Yes,3,1.6,Very high,6.8,Yes,0.8,1.1,3.67,Clear,D049,3,3
+Yes,8,2.11,Low,2.1,Yes,5.8,3.0,0.79,Rain,D050,25,7
+Yes,1,1.88,High,15.2,Yes,2.05,-0.8,2.32,Rain,D051,4,1
+Yes,1,1.75,Very high,15.8,Yes,1.35,-4.3,3.48,Rain,D052,1,3
+No,0,1.4,High,2.8,Yes,0.62,2.5,0.85,Clear,D053,4,1
+No,1,1.81,Very high,17.5,Yes,1.14,-1.3,1.11,Clear,D054,2,2
+Yes,5,0.79,High,31.3,Yes,2.01,-2.0,0.3,Rain,D055,1,0
+No,0,1.63,Very high,33.3,Yes,3.81,2.3,2.54,Fog,D056,7,7
+No,8,1.79,High,7.4,Yes,0.15,2.3,1.48,Clear,D057,0,1
+No,0,1.35,High,57.9,Yes,3.3,-0.9,0.82,Clear,D058,5,0
+Yes,2,1.21,Medium,44.5,Yes,1.75,0.1,0.77,Fog,D059,2,0
+Yes,12,2.5,Low,36.0,Yes,3.39,0.0,0.88,Clear,D060,4,3
+No,5,0.76,Medium,4.2,Yes,2.67,-0.5,1.22,Clear,D061,1,6
+Yes,5,0.85,Medium,8.5,Yes,1.05,-2.5,3.03,Fog,D062,2,0
+Yes,0,1.09,Very high,9.8,Yes,2.65,0.0,2.38,Rain,D063,3,0
+Yes,0,1.17,Low,44.9,Yes,7.47,0.1,3.78,Rain,D064,3,0
+No,1,0.75,High,6.7,Yes,1.33,-1.4,1.04,Rain,D065,1,0
+Yes,1,0.65,Medium,196.8,Yes,6.01,-3.3,0.88,Rain,D066,6,0
+No,9,1.6,Medium,17.7,Yes,4.11,2.6,3.31,Clear,D067,1,5
+No,1,1.09,Very high,15.5,Yes,0.62,-2.3,2.27,Clear,D068,0,1
+No,0,0.38,Medium,15.7,Yes,0.37,-0.1,3.12,Rain,D069,0,0
+No,1,1.73,High,4.9,Yes,1.28,1.8,3.39,Rain,D070,4,1
+Yes,3,2.05,Very high,13.4,Yes,0.52,4.4,1.4,Clear,D071,4,0
+Yes,1,2.47,Low,79.0,Yes,2.95,0.7,0.48,Clear,D072,5,6
+No,15,1.96,Very high,6.9,Yes,2.81,-1.6,3.0,Rain,D073,1,1
+Yes,4,0.78,Low,2.6,Yes,3.78,0.3,0.91,Rain,D074,0,2
+Yes,3,1.73,Low,128.7,Yes,NA,5.7,2.19,Rain,D075,10,5
+No,4,1.03,Low,35.3,Yes,3.06,1.9,3.59,Clear,D076,0,4
+Yes,0,2.39,High,15.4,Yes,4.4,-0.6,2.53,Rain,D077,5,1
+Yes,0,2.21,Low,12.9,Yes,2.88,0.8,3.55,Clear,D078,5,0
+No,6,1.37,Very high,15.3,Yes,1.52,-0.7,3.49,Clear,D079,1,1
+Yes,9,1.46,Medium,23.7,Yes,2.07,-0.1,0.54,Rain,D080,5,1
+No,0,0.33,Low,10.6,Yes,1.59,-0.0,0.66,Clear,D081,0,0
+No,0,0.61,Very high,26.3,Yes,1.29,2.6,1.05,Fog,D082,2,2
+Yes,6,1.41,Low,160.7,Yes,2.95,2.9,0.47,Rain,D083,8,0
+Yes,26,0.49,High,31.1,Yes,2.6,2.8,0.57,Clear,D084,0,0
+No,1,1.2,Low,36.9,Yes,2.59,-0.6,2.52,Clear,D085,1,2
+No,17,1.22,Medium,11.0,Yes,3.69,-5.7,2.27,Rain,D086,1,1
+No,2,0.51,Low,2.9,Yes,2.11,-1.9,0.55,Rain,D087,0,0
+Yes,13,2.46,High,0.6,Yes,6.85,-3.0,2.43,Rain,D088,17,7
+Yes,1,1.73,High,24.9,Yes,0.36,0.7,1.44,Clear,D089,3,2
+Yes,11,0.97,Medium,96.3,Yes,2.79,1.7,0.31,Clear,D090,1,0
+No,1,0.51,Medium,23.0,Yes,1.82,1.3,2.37,Rain,D091,1,1
+Yes,0,1.91,Medium,239.7,No,3.3,3.4,1.05,Clear,D092,6,3
+Yes,10,0.97,Very high,23.6,Yes,3.27,3.4,0.8,Clear,D093,2,6
+Yes,46,2.1,Medium,71.8,Yes,3.88,-0.9,2.17,Clear,D094,2,8
+Yes,1,1.34,Low,7.0,Yes,2.27,-2.1,0.33,Rain,D095,6,1
+Yes,2,1.62,Very high,47.5,No,3.22,1.1,0.16,Fog,D096,4,8
+No,0,0.79,Medium,21.5,Yes,1.68,-1.5,0.28,Clear,D097,0,2
+Yes,0,1.58,Low,5.9,Yes,2.64,-1.8,0.32,Clear,D098,7,1
+Yes,10,2.22,Medium,29.9,Yes,3.11,-2.0,0.58,Rain,D099,12,3
+No,0,1.05,Very high,129.8,No,1.27,4.2,3.12,Rain,D100,2,0
+No,23,2.38,Low,35.0,Yes,2.9,-1.8,1.68,Fog,D101,0,1
+Yes,4,1.87,Medium,7.1,Yes,0.53,1.0,1.32,Rain,D102,1,5
+No,2,1.39,High,3.6,Yes,6.5,2.1,3.56,Clear,D103,10,1
+Yes,1,0.69,Very high,2.0,Yes,0.63,-1.7,1.08,Clear,D104,1,1
+No,2,0.62,Very high,4.0,Yes,0.89,-1.6,1.09,Clear,D105,0,1
+No,0,1.2,Medium,3.7,Yes,0.68,-0.8,2.88,Clear,D106,0,0
+No,3,2.2,Medium,6.3,Yes,0.7,-0.7,3.48,Clear,D107,1,2
+Yes,0,2.22,Medium,4.0,Yes,0.46,0.5,3.2,Clear,D108,2,2
+Yes,7,2.05,Low,6.9,Yes,1.92,-1.9,1.35,Rain,D109,6,1
+No,3,0.7,Low,59.9,Yes,2.18,0.5,1.13,Clear,D110,0,0
+Yes,5,2.29,Medium,28.9,Yes,5.1,0.6,0.13,Clear,D111,7,8
+Yes,0,1.96,Medium,21.7,Yes,2.28,0.9,3.02,Rain,D112,4,2
+No,13,1.84,Low,57.1,Yes,2.92,-0.4,2.83,Rain,D113,5,2
+No,0,2.31,Low,8.5,Yes,1.08,3.5,2.65,Rain,D114,1,2
+Yes,50,2.42,Low,81.3,No,5.52,-0.2,0.62,Clear,D115,2,8
+No,3,2.37,Very high,1.8,Yes,0.21,3.4,2.52,Rain,D116,0,2
+No,3,2.05,Very high,65.2,Yes,1.7,1.9,0.68,Clear,D117,1,1
+Yes,2,1.2,High,10.4,Yes,2.6,1.7,2.13,Clear,D118,3,2
+No,12,2.23,Medium,8.6,Yes,1.45,3.2,0.82,Fog,D119,2,6
+No,0,1.48,High,7.3,Yes,8.26,2.6,3.89,Clear,D120,9,1
+No,1,0.41,Very high,19.2,Yes,3.89,-0.1,2.84,Clear,D121,2,0
+No,0,0.69,Very high,26.4,Yes,2.48,1.2,0.73,Clear,D122,3,0
+No,3,2.34,Very high,5.9,Yes,2.08,0.4,1.43,Clear,D123,4,0
+No,4,1.13,Very high,18.8,Yes,1.66,2.6,2.77,Clear,D124,0,2
+Yes,0,2.06,Low,27.7,Yes,3.79,-0.7,0.17,Clear,D125,7,1
+Yes,0,0.39,High,14.4,Yes,2.28,0.1,1.09,Rain,D126,0,1
+Yes,0,2.31,Low,9.9,Yes,6.46,-0.5,3.32,Fog,D127,4,9
+No,16,2.02,Low,14.9,Yes,3.58,-1.2,3.5,Clear,D128,0,1
+Yes,11,1.69,Low,20.5,Yes,2.92,0.8,1.15,Rain,D129,2,1
+Yes,2,2.09,High,5.1,Yes,1.57,-2.0,2.73,Fog,D130,1,0
+Yes,1,0.74,Very high,10.4,Yes,2.42,-3.4,0.81,Clear,D131,3,3
+No,0,0.36,High,32.3,Yes,1.03,1.1,2.62,Rain,D132,0,0
+No,12,2.5,High,41.2,Yes,0.84,1.7,0.59,Clear,D133,0,4
+No,0,0.63,Very high,57.3,Yes,2.47,4.9,1.88,Clear,D134,2,0
+No,6,2.1,High,6.2,Yes,2.3,-1.9,1.68,Rain,D135,2,0
+No,7,2.06,Medium,19.3,Yes,3.19,-0.6,2.65,Fog,D136,4,1
+Yes,3,0.45,High,7.5,Yes,1.72,5.2,1.41,Fog,D137,2,1
+No,2,0.43,Low,17.0,Yes,0.37,-5.0,0.33,Fog,D138,0,1
+No,1,1.2,Very high,18.8,Yes,2.08,-0.4,1.35,Fog,D139,6,2
+No,3,2.27,Low,1.4,Yes,3.16,-1.2,2.43,Fog,D140,3,4
+No,0,0.58,Very high,7.0,Yes,0.01,-1.9,3.92,Rain,D141,0,0
+No,3,2.14,Medium,19.0,Yes,0.96,0.5,0.89,Rain,D142,4,2
+Yes,0,0.49,Very high,8.6,Yes,0.74,-0.9,2.14,Clear,D143,1,0
+No,11,1.97,Very high,38.1,Yes,1.89,-1.6,0.26,Clear,D144,4,4
+No,0,0.31,Low,21.8,Yes,2.09,1.5,2.63,Rain,D145,0,0
+No,1,0.37,Very high,14.9,Yes,5.25,-4.4,2.49,Fog,D146,0,1
+Yes,2,0.64,Low,9.3,Yes,2.55,-2.5,1.09,Clear,D147,2,1
+Yes,1,1.49,Very high,124.1,No,2.66,-4.9,0.39,Fog,D148,6,3
+Yes,0,0.52,Medium,39.1,Yes,3.82,-0.4,3.06,Clear,D149,0,1
+Yes,0,0.64,Very high,8.4,Yes,1.19,4.4,0.8,Clear,D150,1,0
+No,0,0.89,Medium,6.0,Yes,2.09,0.8,1.92,Rain,D151,2,1
+Yes,1,2.09,Medium,11.3,Yes,0.76,-0.0,1.11,Clear,D152,2,3
+Yes,2,1.92,Very high,3.3,Yes,0.72,-2.6,2.75,Clear,D153,4,0
+No,1,0.95,Very high,51.3,No,3.99,1.6,1.08,Fog,D154,7,4
+Yes,6,1.55,Medium,0.9,Yes,2.95,-2.0,3.2,Rain,D155,0,0
+No,0,0.69,Very high,3.6,Yes,0.83,-2.5,3.51,Clear,D156,0,1
+Yes,0,2.15,Medium,71.2,Yes,1.27,-3.4,0.55,Clear,D157,6,1
+Yes,0,0.89,Low,79.0,Yes,3.21,1.4,2.25,Rain,D158,0,1
+Yes,3,1.98,Low,3.8,Yes,3.51,-0.7,3.39,Clear,D159,4,1
+No,1,0.91,High,49.7,Yes,2.77,0.8,2.08,Rain,D160,0,0
+No,6,1.74,Very high,8.6,Yes,1.44,-2.1,3.77,Rain,D161,3,3
+No,0,2.47,Very high,7.1,Yes,0.81,-3.4,3.92,Rain,D162,1,3
+Yes,23,1.31,Low,0.4,Yes,4.79,1.1,1.85,Fog,D163,6,2
+No,0,1.21,Very high,13.8,Yes,0.8,1.0,2.75,Clear,D164,1,1
+Yes,5,2.38,Low,12.8,Yes,2.1,2.1,1.64,Clear,D165,2,3
+Yes,2,0.79,Low,10.2,Yes,2.5,-1.1,0.46,Rain,D166,3,0
+Yes,15,1.26,Medium,55.5,No,7.91,-1.4,3.26,Clear,D167,27,2
+No,4,1.34,Low,123.4,Yes,3.11,-2.2,3.74,Rain,D168,0,1
+Yes,3,1.06,Low,19.9,Yes,2.05,2.6,0.78,Clear,D169,1,1
+No,0,2.46,Low,71.5,Yes,4.76,-2.9,1.54,Clear,D170,2,3
+No,1,1.21,Low,17.5,Yes,2.35,-4.8,2.63,Fog,D171,0,3
+Yes,0,0.32,Low,1.1,Yes,5.7,-1.7,0.68,Fog,D172,0,0
+No,0,0.75,Very high,10.3,Yes,3.18,2.4,2.15,Clear,D173,0,1
+No,0,2.22,Low,34.2,Yes,2.02,-1.5,3.49,Rain,D174,4,2
+No,2,2.15,Very high,8.9,Yes,0.37,-1.2,1.06,Clear,D175,1,0
+No,0,0.64,Very high,8.4,Yes,1.36,-3.5,2.28,Fog,D176,1,1
+No,0,2.19,Very high,13.6,Yes,2.63,0.4,3.89,Rain,D177,4,2
+No,5,1.59,High,17.8,Yes,0.84,1.4,3.34,Clear,D178,1,0
+Yes,12,1.97,High,40.5,Yes,2.96,-3.6,3.0,Rain,D179,3,1
+No,3,2.3,Low,11.3,Yes,3.64,-0.0,1.71,Fog,D180,2,5
+No,2,0.95,Medium,64.4,Yes,0.92,2.9,1.63,Rain,D181,3,1
+No,1,2.07,Very high,1.8,Yes,0.7,-1.6,3.23,Clear,D182,3,1
+Yes,5,1.22,Medium,25.0,Yes,2.5,-0.7,2.1,Clear,D183,4,1
+No,1,1.73,Medium,4.9,Yes,1.7,3.3,0.87,Rain,D184,1,2
+No,0,1.25,Very high,30.1,Yes,0.29,2.8,2.77,Rain,D185,2,1
+Yes,2,1.58,High,4.4,Yes,0.96,-2.7,3.64,Fog,D186,2,1
+No,1,1.5,High,114.8,Yes,4.56,0.6,3.59,Fog,D187,1,4
+No,2,0.72,High,33.8,Yes,3.34,2.6,0.9,Clear,D188,1,0
+No,9,1.67,Low,16.4,No,0.47,4.2,0.13,Clear,D189,11,2
+No,0,0.48,Medium,35.6,Yes,1.66,-3.7,1.07,Clear,D190,1,1
+No,1,1.09,High,3.1,Yes,1.62,0.3,1.52,Clear,D191,5,0
+No,7,1.49,Very high,97.0,No,3.68,2.0,2.35,Clear,D192,3,1
+Yes,1,1.13,Very high,23.2,Yes,1.33,-2.0,3.94,Clear,D193,0,0
+Yes,1,0.75,Medium,33.8,Yes,1.26,0.4,0.18,Clear,D194,2,0
+Yes,0,0.7,Low,6.8,Yes,5.43,0.3,0.22,Clear,D195,9,1
+No,1,1.8,High,58.1,Yes,0.85,-1.3,3.05,Fog,D196,0,0
+No,2,1.56,High,20.0,No,1.64,-1.6,0.8,Fog,D197,1,6
+Yes,0,2.44,High,11.0,Yes,0.99,-0.4,2.07,Rain,D198,3,3
+No,1,1.83,High,61.2,Yes,0.43,2.0,0.49,Clear,D199,4,2
+Yes,0,0.73,Very high,62.8,Yes,4.54,-3.0,2.69,Clear,D200,0,2
+Yes,4,1.7,Low,26.1,Yes,0.66,-0.6,0.44,Rain,D201,1,1
+Yes,17,1.15,Low,46.0,Yes,4.36,0.7,1.72,Rain,D202,3,0
+No,3,0.33,Medium,83.0,No,2.71,1.5,0.64,Fog,D203,1,0
+No,0,0.62,Very high,12.1,Yes,0.66,0.2,3.96,Clear,D204,1,0
+No,0,0.87,Very high,25.8,Yes,0.67,-3.4,3.55,Rain,D205,0,1
+Yes,1,2.06,Medium,8.2,Yes,2.7,-3.3,3.17,Fog,D206,9,0
+Yes,14,1.17,Very high,53.4,Yes,3.61,3.6,2.57,Rain,D207,1,0
+No,3,0.69,High,11.4,Yes,3.79,-2.9,0.38,Rain,D208,6,0
+Yes,2,1.57,Low,31.3,No,2.83,-0.8,1.54,Rain,D209,2,1
+Yes,2,1.62,Medium,45.0,Yes,3.49,1.4,0.96,Clear,D210,4,3
+Yes,0,1.41,Very high,144.4,Yes,2.07,3.0,0.38,Clear,D211,8,1
+Yes,1,2.0,Medium,0.8,Yes,1.9,0.1,2.51,Rain,D212,0,2
+No,2,1.65,Low,33.7,No,6.78,-0.7,3.5,Fog,D213,3,2
+No,2,1.39,High,7.2,Yes,1.41,4.8,2.67,Clear,D214,3,2
+No,2,1.82,Medium,3.8,Yes,1.77,1.6,3.71,Clear,D215,3,2
+Yes,3,2.0,Low,25.6,Yes,2.21,0.8,0.11,Clear,D216,3,1
+Yes,2,2.03,High,28.0,Yes,2.12,-0.0,1.95,Fog,D217,3,1
+No,0,0.68,High,16.1,Yes,0.51,0.7,1.91,Rain,D218,1,3
+No,1,2.42,Very high,16.2,Yes,0.74,0.0,3.1,Clear,D219,5,1
+No,3,0.71,Low,75.7,Yes,1.62,-1.1,0.13,Fog,D220,1,0
+Yes,2,2.1,Very high,12.9,Yes,1.13,-5.6,0.93,Rain,D221,5,0
+Yes,1,1.16,Very high,18.3,Yes,1.11,-4.4,3.18,Fog,D222,0,0
+Yes,0,2.42,Very high,15.7,Yes,3.05,-1.0,2.26,Rain,D223,1,5
+No,4,1.09,High,43.0,Yes,2.32,-2.4,1.57,Fog,D224,3,1
+No,0,0.82,Very high,5.4,Yes,3.52,-1.0,2.51,Clear,D225,1,1
+No,3,0.94,Low,156.9,Yes,3.09,1.9,3.88,Fog,D226,2,0
+No,21,0.73,Low,29.1,No,4.11,0.8,2.13,Fog,D227,2,0
+Yes,28,1.91,Medium,47.7,Yes,3.25,-3.4,0.94,Fog,D228,7,0
+Yes,4,2.08,Low,11.4,Yes,0.64,1.0,0.46,Clear,D229,4,1
+No,3,1.53,Very high,6.0,Yes,0.87,-1.4,2.68,Clear,D230,1,4
+Yes,3,1.78,High,17.5,Yes,1.23,0.9,1.51,Rain,D231,3,4
+Yes,1,2.24,Low,3.1,Yes,5.42,0.6,0.82,Rain,D232,3,3
+No,0,0.34,High,113.0,No,1.28,-5.1,3.26,Clear,D233,1,0
+Yes,0,0.34,Low,4.5,Yes,3.69,1.5,1.98,Clear,D234,0,0
+Yes,9,1.81,High,12.8,Yes,0.96,-3.8,0.48,Clear,D235,4,1
+Yes,7,2.45,Very high,26.4,Yes,3.98,0.1,3.98,Clear,D236,10,1
+No,6,2.16,High,1.3,Yes,2.44,0.6,3.71,Rain,D237,6,1
+No,0,1.32,Very high,1.4,Yes,0.59,-2.4,3.79,Clear,D238,0,0
+Yes,0,0.55,Medium,25.9,Yes,1.99,-1.7,1.64,Rain,D239,1,0
+No,2,2.31,High,4.1,Yes,1.74,-0.5,3.85,Clear,D240,3,1
+Yes,25,2.37,Very high,21.6,Yes,4.52,0.3,1.63,Rain,D241,13,1
+Yes,0,1.25,Medium,35.6,Yes,1.64,-0.1,0.21,Clear,D242,0,0
+Yes,1,1.78,High,46.9,Yes,1.64,3.3,0.67,Clear,D243,4,6
+Yes,0,1.51,Medium,5.8,Yes,2.96,-0.7,1.38,Clear,D244,0,4
+No,1,1.0,Low,2.0,Yes,4.64,-1.8,3.76,Rain,D245,4,2
+Yes,0,1.42,Very high,9.9,Yes,3.55,-1.8,2.05,Fog,D246,4,2
+Yes,24,0.34,Low,50.0,No,4.98,-2.6,0.65,Rain,D247,0,0
+No,2,1.07,Very high,105.4,Yes,1.06,-5.1,0.96,Rain,D248,4,0
+No,0,1.95,High,8.0,Yes,0.95,1.5,3.81,Fog,D249,0,1
+Yes,2,2.37,Very high,89.1,Yes,4.9,0.3,2.9,Clear,D250,2,8
+Yes,1,0.7,High,5.3,Yes,5.12,-0.3,3.61,Clear,D251,0,0
+No,0,0.68,Medium,19.3,Yes,0.56,1.2,1.54,Clear,D252,1,0
+Yes,2,0.99,Low,37.1,Yes,3.92,3.6,3.93,Rain,D253,1,0
+Yes,0,1.15,Very high,14.3,Yes,3.36,-0.8,1.27,Clear,D254,1,3
+Yes,0,2.43,Low,6.4,Yes,2.5,-2.0,3.26,Clear,D255,1,2
+Yes,3,1.2,High,21.2,No,3.58,0.7,1.63,Clear,D256,1,0
+Yes,2,0.75,Very high,12.6,Yes,3.31,4.5,3.3,Rain,D257,0,3
+Yes,0,2.05,Medium,1.1,Yes,0.5,0.2,3.19,Fog,D258,1,1
+No,16,1.82,Low,65.6,Yes,5.11,3.0,0.54,Rain,D259,2,0
+No,3,1.48,Medium,14.9,Yes,3.4,0.8,1.58,Clear,D260,6,1
+Yes,7,2.1,Very high,4.9,Yes,5.34,0.2,2.36,Clear,D261,5,2
+Yes,10,2.18,Medium,5.4,Yes,4.19,3.1,1.62,Rain,D262,4,5
+Yes,1,2.01,Very high,3.1,Yes,1.0,1.4,3.5,Rain,D263,1,3
+No,8,1.92,Medium,23.3,Yes,2.99,4.1,2.99,Fog,D264,0,3
+Yes,318,2.31,Medium,213.2,No,5.55,2.2,3.03,Rain,D265,3,1
+No,0,0.64,Very high,24.7,Yes,2.72,0.3,0.59,Clear,D266,2,1
+No,2,0.88,Medium,24.4,Yes,1.01,-0.5,0.65,Fog,D267,1,2
+No,0,0.69,Very high,17.7,Yes,0.46,-2.1,2.11,Clear,D268,1,0
+Yes,4,1.81,High,0.2,Yes,2.09,2.9,1.57,Clear,D269,3,2
+No,6,2.04,Very high,24.5,Yes,3.2,0.2,2.57,Clear,D270,2,0
+No,0,0.42,Low,0.8,Yes,1.17,6.1,1.33,Rain,D271,1,0
+No,17,1.41,Low,15.7,Yes,3.13,-0.1,3.76,Rain,D272,5,2
+No,11,1.88,Very high,241.0,No,1.69,5.7,0.79,Rain,D273,4,1
+No,0,1.15,Low,15.0,Yes,1.4,1.1,3.22,Rain,D274,1,1
+Yes,0,2.15,Low,8.9,Yes,10.02,6.4,1.04,Clear,D275,100,62
+No,0,0.35,Very high,24.4,Yes,3.18,-2.4,2.94,Clear,D276,0,1
+No,3,2.03,Very high,23.6,Yes,0.79,1.8,2.01,Rain,D277,0,1
+Yes,5,1.13,Medium,8.8,Yes,2.55,1.0,2.35,Fog,D278,1,2
+No,0,0.59,Very high,27.6,Yes,4.72,0.7,3.45,Rain,D279,2,0
+No,1,1.36,Very high,65.2,Yes,1.08,-3.0,2.08,Clear,D280,1,0
+Yes,1,2.28,Very high,28.1,Yes,3.77,1.4,1.24,Clear,D281,7,1
+Yes,64,1.09,High,172.8,Yes,4.26,2.8,3.03,Rain,D282,1,0
+Yes,12,1.73,Medium,130.5,Yes,6.37,3.5,1.47,Rain,D283,51,2
+Yes,18,1.82,Very high,6.8,Yes,2.28,-1.6,2.52,Rain,D284,1,2
+Yes,0,1.7,Very high,31.1,Yes,2.02,2.1,2.58,Rain,D285,4,2
+Yes,1,1.97,Very high,27.1,Yes,0.7,0.3,0.26,Fog,D286,1,3
+No,0,0.99,Medium,11.0,Yes,1.28,-0.0,1.25,Clear,D287,1,0
+No,1,0.97,High,7.5,Yes,2.62,-0.6,3.28,Clear,D288,0,1
+No,1,1.24,Medium,1.8,Yes,0.82,2.5,3.53,Clear,D289,2,0
+No,0,0.38,Very high,23.6,Yes,1.24,-1.8,2.64,Rain,D290,0,0
+Yes,3,0.96,Medium,2.1,Yes,3.71,1.6,3.41,Clear,D291,0,2
+No,0,1.35,Medium,8.3,Yes,0.18,4.2,3.07,Rain,D292,6,2
+No,0,1.25,High,9.4,Yes,2.07,-2.1,3.56,Clear,D293,3,1
+No,1,0.55,Medium,13.2,Yes,0.99,3.9,0.2,Clear,D294,0,0
+No,2,0.54,Very high,3.1,Yes,0.25,-0.9,3.93,Fog,D295,0,2
+Yes,0,0.31,Low,3.7,Yes,2.95,0.3,0.82,Clear,D296,1,0
+No,4,1.49,High,241.2,No,3.07,-2.1,0.26,Rain,D297,1,2
+No,0,1.68,High,0.7,Yes,2.25,-2.1,2.91,Clear,D298,1,1
+No,0,1.32,Very high,12.4,Yes,0.6,0.1,3.61,Clear,D299,1,2
+No,1,0.56,High,5.2,Yes,0.92,-1.0,2.2,Fog,D300,1,1
+No,0,1.47,Medium,1.8,Yes,1.25,-0.4,2.51,Rain,D001,2,2
+Yes,1,1.5,High,23.3,Yes,3.37,-1.3,1.76,Fog,D002,0,2
+No,1,0.79,Medium,17.2,Yes,1.95,-0.5,0.12,Clear,D003,1,0
+Yes,1,0.84,High,3.3,Yes,1.45,-0.2,2.9,Rain,D004,0,0
+No,1,2.24,Medium,16.3,Yes,2.45,2.7,3.37,Rain,D005,2,0
+Yes,3,0.32,Medium,27.8,No,1.86,4.3,0.78,Fog,D006,2,0
+No,3,1.81,High,39.6,Yes,0.73,1.7,3.78,Clear,D007,1,3
+No,3,2.49,Low,51.2,Yes,1.17,5.1,3.9,Clear,D008,2,1
+No,1,0.93,High,84.1,Yes,2.1,4.5,1.99,Clear,D009,0,2
+Yes,0,1.02,Low,5.7,Yes,6.09,-0.2,2.83,Fog,D010,4,5
+Yes,4,1.68,Very high,18.9,Yes,2.65,2.5,0.97,Clear,D011,0,3
+No,3,0.95,Medium,39.7,Yes,1.55,2.6,1.14,Fog,D012,2,3
+Yes,0,2.36,Very high,19.3,Yes,3.21,0.6,3.28,Clear,D013,5,3
+No,1,1.77,High,34.4,Yes,2.21,-0.3,1.92,Rain,D014,6,1
+No,9,1.2,Low,0.1,Yes,2.97,1.0,2.24,Rain,D015,0,0
+No,0,1.55,Medium,8.7,Yes,2.33,-1.2,0.22,Fog,D016,4,5
+No,77,1.3,Low,165.5,Yes,2.99,-4.4,2.44,Fog,D017,1,2
+No,4,2.18,Medium,3.3,Yes,2.79,0.2,2.6,Clear,D018,2,3
+No,4,2.01,High,23.2,Yes,1.02,-1.0,0.66,Rain,D019,1,0
+Yes,14,1.09,Medium,18.8,Yes,1.6,-2.0,0.17,Fog,D020,2,2
+No,0,1.35,Very high,140.2,No,2.68,-4.5,2.58,Clear,D021,4,0
+No,2,0.6,High,33.5,Yes,0.5,-0.5,2.13,Rain,D022,0,0
+Yes,0,1.69,High,25.5,Yes,2.09,-1.6,2.17,Rain,D023,1,0
+No,0,1.27,Medium,8.6,Yes,2.45,0.4,3.04,Rain,D024,3,2
+No,0,1.71,High,8.0,Yes,0.72,0.4,0.94,Clear,D025,4,3
+Yes,0,0.59,Medium,7.7,Yes,0.76,0.0,2.22,Fog,D026,1,0
+Yes,11,0.65,Low,110.2,Yes,5.11,1.7,0.1,Rain,D027,0,1
+Yes,77,1.33,Medium,49.2,Yes,5.41,0.9,0.76,Clear,D028,3,3
+Yes,1,0.62,High,14.4,Yes,3.04,0.8,3.99,Rain,D029,2,1
+Yes,3,0.49,Low,17.1,Yes,1.36,2.6,0.7,Rain,D030,1,1
+Yes,0,1.66,Very high,9.7,Yes,0.66,0.8,3.41,Clear,D031,1,0
+No,1,1.45,Very high,6.1,Yes,2.64,-3.4,2.82,Rain,D032,2,0
+No,2,1.77,Medium,46.3,No,1.94,4.5,3.39,Clear,D033,8,1
+Yes,5,1.49,Low,0.1,Yes,8.63,-0.1,0.45,Fog,D034,0,1
+No,1,1.37,Very high,1.3,Yes,0.81,3.8,3.28,Clear,D035,3,0
+Yes,16,0.46,Low,3.4,Yes,5.61,-1.3,3.92,Clear,D036,0,1
+No,2,2.07,High,16.5,Yes,0.23,-1.5,0.65,Clear,D037,0,0
+No,2,1.53,Medium,7.3,Yes,2.32,3.1,3.75,Clear,D038,3,2
+Yes,1,1.0,Very high,12.3,Yes,0.28,2.5,1.31,Rain,D039,1,0
+Yes,0,0.88,Very high,1.9,Yes,1.06,-0.7,3.1,Clear,D040,2,1
+No,0,1.33,Very high,10.2,Yes,0.79,-0.0,3.5,Clear,D041,0,0
+Yes,16,0.48,Low,2.4,Yes,1.92,6.1,3.21,Rain,D042,0,1
+No,2,1.67,Very high,8.5,Yes,1.39,0.7,3.98,Fog,D043,0,3
+No,2,1.85,High,74.6,Yes,0.89,1.0,0.9,Rain,D044,2,2
+No,1,0.94,Very high,12.8,Yes,6.31,-4.4,2.28,Fog,D045,0,1
+No,0,2.24,Medium,1.8,Yes,1.37,5.7,3.78,Clear,D046,1,3
+Yes,0,2.03,Very high,4.1,Yes,2.45,-1.9,0.3,Clear,D047,5,2
+Yes,4,2.44,High,20.7,Yes,3.56,-3.3,1.59,Fog,D048,2,11
+Yes,3,1.41,High,5.2,Yes,2.43,2.7,1.25,Clear,D049,2,1
+Yes,1,0.73,Low,18.2,Yes,5.51,-0.3,3.4,Clear,D050,0,1
+Yes,3,2.37,High,120.7,No,3.8,2.4,3.67,Rain,D051,5,3
+Yes,5,0.69,Very high,14.4,Yes,1.13,1.9,3.1,Clear,D052,0,0
+No,0,1.19,Very high,12.7,Yes,0.7,-4.0,2.3,Rain,D053,1,1
+No,1,1.3,Very high,0.9,Yes,1.28,1.0,3.67,Clear,D054,1,0
+No,0,2.42,Medium,15.0,Yes,1.61,-3.0,1.62,Clear,D055,7,1
+No,3,2.4,Very high,5.5,Yes,2.71,-2.4,3.59,Clear,D056,1,1
+No,0,0.34,Low,7.8,Yes,2.05,-6.3,0.39,Clear,D057,1,0
+Yes,1,0.85,High,7.1,Yes,3.17,0.3,1.98,Rain,D058,2,0
+No,0,0.83,Very high,7.2,Yes,0.52,-1.2,2.99,Clear,D059,0,0
+Yes,1,0.42,Medium,73.1,Yes,2.34,3.5,0.34,Fog,D060,3,1
+No,1,1.07,Low,36.2,Yes,1.12,0.5,0.43,Clear,D061,0,3
+No,2,1.27,Low,8.7,Yes,3.62,-2.1,3.04,Fog,D062,5,2
+No,0,1.09,Low,43.3,Yes,0.55,-1.2,1.56,Fog,D063,1,1
+Yes,2,0.51,Very high,25.5,Yes,1.83,-0.6,3.08,Clear,D064,3,0
+Yes,8,1.85,High,5.9,Yes,3.84,-4.2,3.54,Fog,D065,0,0
+Yes,5,0.99,Very high,53.4,Yes,2.42,-3.7,0.12,Rain,D066,3,3
+Yes,0,1.62,Very high,3.1,Yes,1.44,2.9,3.44,Clear,D067,0,3
+No,0,0.76,Medium,5.7,Yes,0.5,-1.9,2.72,Rain,D068,1,0
+Yes,7,2.37,High,11.7,Yes,1.5,-3.9,0.21,Rain,D069,4,1
+No,3,2.32,Very high,1.6,Yes,1.28,-1.3,3.13,Rain,D070,1,2
+No,1,1.74,Very high,6.7,Yes,0.84,-0.9,3.87,Rain,D071,1,0
+Yes,1,1.33,Very high,13.2,Yes,1.04,-4.4,3.63,Rain,D072,1,0
+No,1,2.07,Very high,13.5,Yes,1.38,-0.3,3.65,Rain,D073,3,0
+Yes,1,1.39,Medium,1.5,Yes,3.0,5.1,2.35,Clear,D074,4,5
+No,0,0.64,Very high,26.1,Yes,1.84,-1.1,0.88,Clear,D075,1,1
+Yes,4,2.1,Medium,14.1,Yes,0.18,0.0,0.65,Rain,D076,3,2
+No,0,2.0,Very high,7.5,Yes,0.9,0.0,3.33,Clear,D077,3,3
+Yes,3,1.61,Very high,10.0,Yes,1.81,0.9,2.4,Clear,D078,4,0
+Yes,1,0.83,Very high,5.3,Yes,1.42,0.7,0.23,Clear,D079,0,1
+No,0,0.32,High,14.0,Yes,0.73,0.0,2.01,Fog,D080,0,0
+No,1,0.72,Very high,21.1,Yes,0.77,0.7,3.37,Fog,D081,0,1
+No,5,0.94,Medium,19.4,Yes,0.99,2.1,1.58,Clear,D082,1,1
+Yes,0,0.71,Very high,1.0,Yes,1.2,-0.8,3.74,Clear,D083,1,1
+No,3,1.53,High,5.5,Yes,1.77,-3.5,2.87,Clear,D084,0,0
+No,8,2.23,Very high,57.6,Yes,1.59,1.2,0.99,Clear,D085,3,2
+No,10,1.97,Very high,97.9,Yes,0.64,3.7,1.29,Fog,D086,7,2
+No,0,1.48,Very high,16.0,Yes,3.41,2.7,3.11,Clear,D087,0,0
+Yes,32,1.06,Medium,9.8,Yes,2.6,3.3,0.45,Fog,D088,1,2
+Yes,26,1.9,Very high,9.7,Yes,2.57,0.4,1.8,Clear,D089,10,2
+No,0,1.39,Medium,5.5,Yes,4.58,-2.3,1.93,Clear,D090,0,1
+Yes,17,1.95,Very high,6.1,Yes,2.79,-0.5,2.13,Fog,D091,0,1
+No,2,2.12,Very high,2.5,Yes,0.92,-1.0,3.51,Clear,D092,5,0
+No,0,2.02,Medium,2.4,Yes,3.97,-3.1,3.59,Clear,D093,0,6
+No,0,1.21,Low,56.1,Yes,1.74,-3.1,0.5,Clear,D094,2,4
+Yes,0,0.32,Very high,45.9,No,4.12,-3.2,3.02,Fog,D095,0,1
+No,0,0.32,Very high,11.3,Yes,0.38,-0.6,2.13,Clear,D096,0,0
+Yes,6,1.83,Medium,23.6,Yes,2.69,-2.0,0.5,Rain,D097,0,2
+Yes,0,1.16,Very high,2.9,Yes,5.5,-3.0,3.07,Clear,D098,0,0
+Yes,3,2.07,Medium,44.4,Yes,0.78,1.9,0.75,Rain,D099,3,2
+Yes,4,1.56,Low,4.2,Yes,2.65,3.5,2.49,Rain,D100,0,2
+No,0,1.09,Very high,29.9,Yes,1.86,-1.3,3.74,Fog,D101,1,0
+Yes,4,2.0,Very high,19.1,Yes,1.4,0.6,1.92,Fog,D102,2,1
+No,1,1.95,High,19.7,Yes,1.38,-2.7,3.75,Clear,D103,2,1
+Yes,2,1.3,Very high,30.6,Yes,1.33,4.8,3.3,Fog,D104,1,5
+Yes,5,1.99,Very high,3.5,Yes,2.69,-2.4,1.22,Clear,D105,6,0
+No,3,0.52,High,23.1,No,1.19,0.1,1.41,Fog,D106,1,0
+No,1,0.6,High,2.7,Yes,1.2,0.5,3.4,Clear,D107,0,0
+No,0,1.67,Very high,26.3,Yes,1.78,-3.6,2.0,Clear,D108,2,1
+Yes,9,1.51,Very high,55.5,Yes,5.2,-0.7,0.12,Fog,D109,12,2
+No,1,1.48,Low,4.7,Yes,1.29,-4.0,2.5,Clear,D110,6,0
+No,3,1.53,High,31.7,Yes,2.07,0.3,2.65,Rain,D111,1,3
+No,0,0.67,Very high,0.2,Yes,1.86,0.5,3.73,Clear,D112,1,0
+No,101,2.18,Low,47.7,Yes,4.9,-1.1,0.82,Clear,D113,2,4
+No,0,1.09,High,26.3,Yes,1.96,-2.5,2.5,Clear,D114,2,1
+No,0,2.02,Medium,33.4,Yes,2.27,0.5,3.61,Clear,D115,2,0
+Yes,5,2.17,Medium,4.1,Yes,4.7,-1.8,0.76,Clear,D116,2,1
+Yes,0,0.43,Very high,8.3,Yes,0.57,-2.5,3.1,Fog,D117,0,0
+Yes,3,1.62,Medium,9.1,Yes,1.41,0.7,1.46,Clear,D118,2,2
+No,4,1.81,High,7.3,Yes,1.35,1.6,2.44,Clear,D119,4,3
+Yes,1,1.35,Medium,35.7,Yes,2.46,0.3,0.48,Rain,D120,2,1
+No,8,2.32,Medium,163.4,Yes,2.31,0.5,0.19,Clear,D121,2,11
+No,18,2.03,Very high,25.8,Yes,3.9,-2.4,1.15,Clear,D122,2,4
+No,4,2.44,Low,66.7,Yes,0.94,0.4,0.49,Fog,D123,3,2
+No,65,1.42,Very high,46.6,No,11.45,-1.1,1.32,Rain,D124,35,2
+No,1,2.13,Very high,9.7,Yes,1.2,-3.5,2.02,Rain,D125,1,1
+Yes,2,1.48,Very high,19.3,Yes,2.32,0.9,0.92,Clear,D126,2,1
+Yes,9,2.46,Very high,63.9,Yes,0.57,-4.0,0.91,Clear,D127,5,2
+No,6,1.19,High,6.8,Yes,0.76,4.8,2.91,Clear,D128,0,0
+Yes,0,1.58,High,18.8,Yes,2.77,0.8,0.29,Clear,D129,4,1
+Yes,5,2.31,Very high,18.6,Yes,3.18,3.8,3.4,Clear,D130,7,1
+No,0,1.29,Medium,5.9,Yes,1.48,-3.3,0.99,Clear,D131,3,1
+No,0,0.43,Low,2.0,Yes,3.91,-5.9,2.76,Fog,D132,1,0
+Yes,0,1.21,Very high,15.0,Yes,3.51,2.7,1.15,Clear,D133,6,4
+No,0,1.57,Low,40.9,Yes,4.58,-2.6,1.58,Clear,D134,1,8
+No,3,1.95,High,22.5,Yes,1.19,-1.0,0.76,Clear,D135,6,2
+No,0,0.35,Very high,1.9,Yes,0.46,2.2,3.88,Clear,D136,0,0
+Yes,0,0.51,Very high,2.2,Yes,1.54,0.5,1.63,Rain,D137,1,1
+No,1,1.3,Medium,0.8,Yes,1.09,7.2,3.63,Rain,D138,2,0
+Yes,0,2.16,Very high,30.4,No,5.4,0.4,1.53,Clear,D139,14,2
+No,1,0.78,Very high,143.8,Yes,3.67,0.9,3.99,Clear,D140,0,2
+No,0,2.25,Very high,0.4,Yes,0.74,-4.6,3.57,Clear,D141,3,0
+No,0,1.06,High,8.6,Yes,0.46,-2.2,3.23,Fog,D142,1,2
+No,3,1.5,Very high,5.4,Yes,2.24,0.6,3.21,Rain,D143,4,1
+No,0,0.77,Very high,5.1,Yes,2.28,-0.9,2.82,Clear,D144,0,0
+Yes,0,1.82,High,10.9,Yes,4.56,0.8,3.84,Fog,D145,4,5
+No,0,0.33,High,81.6,Yes,4.11,-1.3,2.43,Clear,D146,2,0
+Yes,1,1.19,Medium,41.6,Yes,3.26,-1.2,0.5,Fog,D147,2,7
+No,1,1.86,Low,6.9,Yes,1.59,-2.9,3.64,Clear,D148,2,1
+No,2,1.88,High,38.0,Yes,2.18,0.7,3.26,Clear,D149,2,0
+No,6,1.78,Very high,48.1,Yes,0.66,-3.7,0.93,Rain,D150,1,1
+No,4,1.18,High,22.0,Yes,0.34,3.2,3.95,Rain,D151,1,0
+No,1,1.31,Very high,4.8,Yes,0.76,-3.0,3.29,Clear,D152,1,0
+No,4,0.86,Low,2.8,Yes,5.37,-5.0,3.28,Rain,D153,3,1
+Yes,1,1.77,High,33.5,Yes,0.71,2.2,0.51,Clear,D154,2,1
+Yes,21,1.7,Medium,113.0,No,2.76,1.4,0.13,Fog,D155,3,4
+Yes,19,0.68,Low,39.1,Yes,3.48,-0.7,1.85,Fog,D156,0,0
+Yes,0,1.17,Low,6.6,Yes,3.94,-2.0,3.66,Clear,D157,0,1
+Yes,2,0.86,High,25.6,Yes,3.35,0.6,1.75,Clear,D158,7,1
+Yes,1,1.67,Medium,8.5,Yes,1.4,-3.6,1.2,Clear,D159,0,5
+No,0,2.1,Very high,31.9,Yes,1.09,1.5,0.92,Clear,D160,5,2
+Yes,0,1.44,Low,110.8,Yes,1.55,-2.1,2.81,Clear,D161,2,0
+No,2,1.82,Low,64.2,Yes,4.1,0.1,0.93,Clear,D162,3,6
+No,0,2.18,Very high,6.6,Yes,1.23,-0.8,3.65,Rain,D163,6,0
+No,3,0.92,Low,39.5,Yes,1.31,0.2,0.26,Fog,D164,1,0
+No,3,1.26,High,3.3,Yes,4.74,1.9,2.3,Rain,D165,1,1
+Yes,0,0.61,High,8.1,Yes,2.47,2.5,1.99,Rain,D166,3,1
+Yes,1,0.58,Low,23.8,Yes,1.91,-0.9,1.11,Rain,D167,2,0
+Yes,3,2.14,Low,37.4,Yes,4.74,1.9,0.48,Clear,D168,5,1
+No,8,2.25,High,17.8,Yes,4.15,-2.7,1.31,Fog,D169,8,3
+Yes,2,1.84,Medium,71.9,No,3.16,0.8,0.82,Clear,D170,6,0
+Yes,0,0.99,Very high,24.4,Yes,0.6,5.7,2.4,Clear,D171,1,3
+No,3,2.08,Very high,24.7,Yes,4.85,0.8,3.88,Rain,D172,0,1
+Yes,0,2.0,Very high,96.8,Yes,0.46,2.8,0.75,Rain,D173,5,7
+No,5,0.61,Very high,2.6,Yes,1.85,0.5,1.14,Clear,D174,0,1
+No,5,2.22,Very high,31.2,Yes,2.92,1.1,2.96,Rain,D175,10,2
+Yes,1,1.51,Very high,8.9,Yes,1.23,-1.4,3.07,Clear,D176,3,1
+No,9,2.4,Very high,17.9,Yes,0.71,-1.7,2.57,Rain,D177,2,1
+No,6,2.22,High,4.2,Yes,1.77,1.8,2.92,Clear,D178,3,1
+Yes,97,1.57,Low,163.2,No,7.52,2.3,2.17,Clear,D179,1,1
+Yes,1,1.61,Very high,99.3,No,4.07,1.1,3.85,Clear,D180,2,2
+Yes,0,2.41,Low,48.4,Yes,2.39,3.8,1.87,Clear,D181,5,1
+No,2,1.26,Very high,7.6,Yes,0.95,-4.1,1.08,Rain,D182,1,1
+No,0,0.58,Very high,0.1,Yes,1.48,-0.3,3.27,Clear,D183,1,0
+Yes,0,1.32,Very high,1.5,Yes,0.51,-3.9,0.95,Clear,D184,3,1
+Yes,2,0.45,Medium,41.6,Yes,2.9,2.2,0.78,Clear,D185,1,2
+No,1,0.91,Very high,59.4,No,0.92,-2.1,0.24,Fog,D186,0,2
+No,0,1.49,High,61.1,Yes,2.16,0.0,2.68,Clear,D187,3,2
+No,2,2.01,Medium,12.4,Yes,3.96,2.9,1.65,Rain,D188,4,2
+Yes,0,1.82,Low,4.4,Yes,5.04,-3.7,0.96,Rain,D189,14,4
+No,0,1.04,Very high,2.6,Yes,2.3,-4.0,2.66,Clear,D190,4,0
+No,0,2.19,High,21.0,Yes,2.65,-0.9,3.06,Clear,D191,2,1
+No,0,1.72,Medium,43.1,Yes,2.75,0.9,3.44,Rain,D192,1,0
+Yes,0,1.31,Very high,7.1,Yes,1.24,0.9,3.92,Clear,D193,1,0
+Yes,39,0.65,Very high,116.9,No,6.05,-3.6,2.81,Rain,D194,9,0
+No,0,0.96,High,16.6,Yes,1.71,-3.9,0.21,Clear,D195,1,2
+Yes,1,1.24,High,18.4,Yes,3.57,2.2,2.84,Clear,D196,0,2
+No,0,0.89,Low,152.3,No,4.69,-2.4,2.94,Rain,D197,0,3
+Yes,1,0.54,High,9.1,Yes,3.93,1.9,0.37,Clear,D198,1,0
+Yes,5,2.04,Low,3.0,Yes,2.87,-1.9,1.73,Rain,D199,3,0
+Yes,3,1.6,Low,34.2,Yes,1.52,5.8,0.41,Rain,D200,9,7
+Yes,13,1.98,Medium,23.7,Yes,1.54,3.3,3.57,Rain,D201,1,4
+No,0,0.96,Low,29.3,Yes,0.77,-2.2,1.15,Clear,D202,1,1
+Yes,122,2.46,Very high,38.2,Yes,3.78,3.6,3.04,Clear,D203,9,7
+Yes,0,0.98,Low,21.5,Yes,4.04,1.3,3.24,Clear,D204,0,0
+No,2,0.57,High,5.9,Yes,1.9,1.5,2.26,Clear,D205,2,1
+Yes,5,1.56,Medium,68.0,Yes,2.19,-0.4,1.65,Fog,D206,4,0
+No,0,0.51,Very high,2.2,Yes,1.98,-2.1,3.77,Clear,D207,1,1
+Yes,135,2.49,Low,44.5,Yes,4.4,3.7,0.54,Clear,D208,19,3
+Yes,1,1.45,Low,11.2,Yes,1.26,1.3,1.46,Rain,D209,1,1
+No,0,1.41,Low,159.3,No,3.77,3.4,0.75,Rain,D210,4,5
+Yes,2,2.44,Very high,15.4,Yes,1.37,-2.9,2.99,Clear,D211,0,2
+Yes,1,2.41,Very high,29.7,Yes,5.44,2.4,3.82,Rain,D212,3,2
+Yes,1,0.61,Medium,7.2,Yes,1.48,2.4,1.65,Fog,D213,6,0
+Yes,6,1.8,High,65.5,No,2.81,-1.2,0.96,Rain,D214,3,0
+Yes,2,1.93,Low,8.2,Yes,2.47,0.2,1.62,Fog,D215,2,2
+No,0,0.5,High,30.4,Yes,1.31,-2.2,3.27,Clear,D216,0,0
+Yes,5,1.06,Very high,25.4,No,4.04,1.3,0.55,Clear,D217,1,4
+No,1,1.01,Low,7.8,Yes,1.29,1.4,1.37,Rain,D218,2,2
+Yes,0,1.16,Low,7.8,Yes,2.74,1.1,0.1,Clear,D219,0,2
+Yes,17,1.76,Low,14.6,Yes,3.65,4.0,0.19,Rain,D220,8,4
+No,0,1.81,Low,0.7,Yes,1.76,-1.0,3.9,Clear,D221,1,2
+No,0,1.94,Very high,9.2,Yes,0.66,-1.2,2.82,Fog,D222,2,4
+No,0,2.44,Low,51.6,No,8.36,-5.7,0.26,Fog,D223,1,11
+No,0,0.81,Very high,97.0,Yes,3.69,-1.0,1.93,Clear,D224,2,0
+Yes,5,0.91,Very high,0.6,Yes,4.0,-1.0,2.03,Clear,D225,1,1
+Yes,0,2.1,High,18.5,Yes,3.05,-0.8,1.64,Clear,D226,4,0
+Yes,7,1.92,Medium,46.3,Yes,4.34,0.5,1.01,Clear,D227,10,2
+No,3,1.81,Medium,16.4,Yes,0.62,2.2,1.16,Clear,D228,4,0
+No,1,2.37,Very high,27.9,Yes,1.43,0.1,2.35,Rain,D229,2,4
+Yes,1,0.85,Very high,2.3,Yes,0.24,1.8,0.65,Clear,D230,0,1
+Yes,2,1.25,Very high,4.4,Yes,0.75,-1.3,1.75,Clear,D231,0,0
+No,0,1.84,Very high,14.2,Yes,0.72,-0.9,2.04,Rain,D232,2,0
+Yes,1,0.58,High,30.0,Yes,2.34,-1.1,1.26,Fog,D233,1,2
+Yes,9,2.32,Medium,20.5,Yes,1.85,3.1,0.86,Rain,D234,4,1
+No,2,1.21,High,7.0,Yes,0.94,-2.9,1.65,Clear,D235,0,0
+Yes,0,0.43,Medium,8.1,Yes,2.8,-0.1,1.99,Clear,D236,0,0
+No,0,1.52,Low,71.3,No,4.43,-3.4,3.39,Clear,D237,0,0
+Yes,2,2.3,Medium,13.8,Yes,0.5,-1.3,0.1,Rain,D238,0,2
+No,0,1.32,High,8.5,Yes,0.19,3.8,1.63,Fog,D239,1,3
+Yes,10,1.99,Low,18.3,Yes,3.3,-3.1,0.78,Clear,D240,6,1
+Yes,2,1.24,Low,3.2,Yes,0.8,-2.9,1.02,Fog,D241,0,1
+No,0,0.89,Very high,5.4,Yes,0.06,0.0,3.44,Rain,D242,2,3
+No,2,2.28,High,62.9,Yes,4.73,0.9,3.52,Clear,D243,3,11
+No,1,1.92,Medium,69.9,Yes,2.44,-0.9,2.62,Rain,D244,3,1
+Yes,0,2.18,Low,1.7,Yes,3.32,0.4,3.02,Clear,D245,5,3
+Yes,0,1.22,Low,78.3,No,11.74,7.9,3.03,Clear,D246,2,8
+Yes,0,1.59,Low,4.9,Yes,4.6,1.8,1.99,Clear,D247,0,5
+Yes,0,0.83,Very high,21.1,Yes,2.42,1.4,1.86,Clear,D248,2,0
+No,1,1.41,High,6.9,Yes,0.35,-0.0,2.71,Fog,D249,3,2
+No,60,2.18,Low,73.5,Yes,4.62,0.3,2.72,Clear,D250,2,3
+Yes,3,1.32,High,36.9,Yes,1.05,1.9,0.52,Rain,D251,3,2
+No,1,1.0,High,12.7,Yes,4.61,-1.0,3.32,Clear,D252,6,1
+Yes,7,2.29,High,4.5,Yes,0.57,1.0,0.57,Clear,D253,3,0
+Yes,1,0.72,Low,10.9,Yes,4.34,0.5,1.34,Fog,D254,4,2
+No,3,1.33,Very high,1.9,Yes,0.76,0.7,3.63,Fog,D255,0,1
+No,0,0.96,Very high,17.6,Yes,1.97,-0.5,1.85,Clear,D256,0,1
+No,2,1.21,Low,14.3,Yes,1.92,-0.8,1.38,Rain,D257,1,1
+Yes,0,0.7,Very high,2.9,Yes,1.14,-0.5,3.43,Clear,D258,0,0
+No,1,1.16,High,8.5,Yes,0.57,-2.7,3.45,Clear,D259,2,0
+Yes,2,1.98,Very high,0.1,Yes,1.02,-2.0,3.93,Clear,D260,8,0
+No,2,1.49,High,16.0,Yes,2.44,-0.7,3.15,Clear,D261,2,0
+Yes,1,0.71,Very high,3.0,Yes,3.35,1.2,3.43,Fog,D262,2,1
+Yes,0,1.41,Medium,12.1,Yes,1.46,1.0,0.85,Clear,D263,0,3
+No,2,1.02,Very high,6.4,Yes,2.76,-0.9,2.9,Rain,D264,2,1
+Yes,5,0.74,Low,9.2,Yes,3.58,0.1,0.89,Fog,D265,1,0
+No,5,2.22,Medium,10.8,Yes,1.06,0.8,2.71,Clear,D266,2,1
+Yes,1,0.62,Very high,17.4,Yes,1.81,1.0,2.73,Rain,D267,0,2
+No,0,0.46,Very high,3.8,Yes,1.17,-5.7,3.2,Rain,D268,0,0
+No,1,1.28,Low,2.6,Yes,1.61,1.6,2.39,Clear,D269,1,3
+Yes,3,1.58,Very high,12.6,Yes,2.05,2.5,1.45,Clear,D270,2,0
+Yes,1,0.36,Very high,47.3,No,3.07,-1.3,0.35,Clear,D271,1,1
+Yes,1,0.52,High,29.1,Yes,1.45,1.5,2.26,Clear,D272,1,1
+No,3,1.06,Very high,3.5,Yes,1.92,-3.4,2.99,Clear,D273,2,0
+Yes,3,0.4,Medium,12.1,Yes,2.26,-4.8,3.5,Fog,D274,0,1
+Yes,1,0.85,High,29.3,Yes,0.74,1.4,0.23,Clear,D275,2,2
+No,1,2.41,High,16.1,Yes,0.54,-3.1,1.11,Rain,D276,1,4
+No,0,2.08,Very high,7.8,Yes,0.84,0.3,3.15,Clear,D277,1,1
+No,4,1.64,Low,2.0,Yes,4.59,-0.4,2.95,Clear,D278,1,5
+Yes,306,2.32,Low,6.6,Yes,5.63,2.7,2.76,Rain,D279,8,2
+No,2,1.39,High,0.9,Yes,2.14,-1.8,1.92,Fog,D280,1,1
+Yes,2,1.84,Medium,11.5,Yes,1.09,4.5,3.99,Clear,D281,0,1
+No,0,1.71,Very high,0.6,Yes,1.07,-2.6,2.75,Clear,D282,3,1
+No,0,0.56,Very high,105.2,No,0.12,4.7,0.97,Rain,D283,2,0
+No,2,0.62,High,5.2,Yes,1.94,-1.3,2.24,Clear,D284,0,0
+Yes,0,0.38,Medium,45.3,Yes,0.31,4.6,2.81,Fog,D285,0,1
+Yes,2,2.48,Very high,7.6,Yes,0.94,-0.2,2.11,Clear,D286,2,1
+No,0,2.22,High,13.4,Yes,1.28,2.7,2.22,Rain,D287,2,3
+No,0,1.07,Low,19.5,Yes,3.03,4.4,3.65,Clear,D288,2,2
+No,0,1.98,Low,5.6,Yes,2.36,-3.6,0.44,Rain,D289,4,3
+Yes,2,2.25,Very high,11.9,Yes,1.01,4.9,1.89,Clear,D290,1,2
+Yes,0,0.45,Medium,11.7,Yes,3.08,3.4,3.45,Rain,D291,1,1
+No,10,2.11,High,22.8,Yes,1.72,3.1,2.28,Clear,D292,4,4
+No,7,1.41,Very high,18.1,Yes,2.96,-2.2,3.36,Fog,D293,1,0
+No,2,2.38,High,5.0,Yes,1.86,3.5,3.64,Clear,D294,1,4
+Yes,0,1.87,Very high,89.1,Yes,1.92,0.1,0.77,Rain,D295,3,2
+No,0,1.99,Very high,4.8,Yes,0.82,-1.2,3.28,Clear,D296,3,0
+Yes,3,0.7,Low,9.6,Yes,0.81,-1.4,1.19,Fog,D297,0,0
+Yes,0,2.45,Low,0.2,Yes,6.61,1.4,2.27,Clear,D298,3,2
+Yes,0,2.3,Very high,89.3,Yes,4.88,0.8,3.87,Clear,D299,2,6
+Yes,9,0.91,Low,5.6,Yes,1.57,4.1,0.97,Fog,D300,2,1
+No,0,1.75,Very high,45.6,Yes,0.06,2.2,2.37,Fog,D001,0,0
+Yes,1,0.88,High,2.2,Yes,2.98,-2.5,1.79,Fog,D002,0,2
+Yes,40,2.18,High,39.4,No,6.44,1.5,0.82,Clear,D003,9,3
+No,1,0.68,Low,28.8,Yes,4.62,3.3,2.64,Rain,D004,6,0
+No,11,2.32,Low,0.5,Yes,5.78,1.5,2.55,Clear,D005,4,1
+No,7,1.05,Low,14.1,Yes,3.57,2.9,3.21,Rain,D006,1,1
+No,0,1.75,Medium,15.3,Yes,0.94,0.8,2.99,Fog,D007,3,4
+Yes,3,1.37,High,50.2,Yes,2.89,-2.1,3.28,Fog,D008,1,2
+Yes,13,2.38,Low,28.9,Yes,2.22,1.0,1.41,Clear,D009,5,5
+No,4,1.93,Low,19.4,Yes,1.7,2.9,2.26,Clear,D010,0,2
+No,1,1.6,Very high,19.8,Yes,1.37,0.1,2.66,Clear,D011,1,1
+No,0,1.64,Medium,1.7,Yes,3.17,-2.5,2.71,Rain,D012,0,1
+Yes,0,0.74,Low,31.2,Yes,6.53,0.5,0.32,Clear,D013,0,0
+Yes,0,2.45,Low,5.1,Yes,4.55,-1.2,2.94,Rain,D014,4,0
+Yes,0,0.86,Very high,23.3,Yes,5.16,-2.4,2.73,Rain,D015,8,1
+No,2,0.8,Medium,13.5,Yes,2.74,3.2,2.37,Fog,D016,4,1
+No,0,1.43,Low,73.0,Yes,3.61,-4.2,0.96,Clear,D017,2,2
+No,3,1.2,Medium,16.7,No,1.35,-2.4,0.52,Clear,D018,0,2
+No,10,0.93,Low,20.9,Yes,3.93,-0.8,0.61,Rain,D019,3,1
+No,0,0.77,Medium,16.6,Yes,1.31,-2.6,2.63,Clear,D020,1,1
+Yes,3,0.56,Low,34.7,Yes,2.95,2.9,0.65,Clear,D021,0,1
+Yes,3,0.84,Medium,16.1,Yes,1.16,-0.0,0.29,Clear,D022,3,1
+No,2,1.22,Medium,14.3,Yes,2.63,1.7,3.81,Fog,D023,0,0
+Yes,30,1.02,Low,11.0,Yes,3.5,4.3,3.33,Fog,D024,11,4
+Yes,3,2.0,High,73.4,Yes,3.22,-2.6,3.44,Rain,D025,1,0
+No,0,1.79,Low,8.4,Yes,2.75,3.6,2.53,Rain,D026,0,2
+Yes,0,0.33,High,33.5,Yes,2.54,-0.7,1.46,Clear,D027,0,1
+No,1,0.46,Low,1.3,Yes,4.25,-0.7,1.65,Clear,D028,0,2
+Yes,2,0.5,Very high,1.1,Yes,1.16,-0.5,2.53,Clear,D029,1,0
+No,1,0.89,Medium,13.7,Yes,1.96,-2.0,0.36,Rain,D030,2,3
+No,4,2.29,Very high,6.8,Yes,2.17,0.4,4.0,Rain,D031,3,1
+Yes,1,2.33,Medium,3.4,Yes,2.02,-3.8,0.33,Rain,D032,2,2
+No,0,0.41,Medium,1.6,Yes,0.88,1.8,2.72,Rain,D033,0,0
+No,0,0.34,Very high,0.1,Yes,2.06,1.1,3.99,Fog,D034,0,1
+Yes,2,1.25,Very high,21.6,Yes,1.52,1.3,3.36,Clear,D035,5,1
+Yes,2,0.38,Low,8.7,Yes,6.07,1.1,0.2,Clear,D036,3,5
+No,0,1.24,High,7.4,Yes,1.77,0.9,3.72,Clear,D037,0,0
+Yes,3,1.93,Medium,22.1,Yes,2.25,-0.8,2.28,Clear,D038,1,0
+Yes,90,1.18,Medium,9.3,Yes,3.46,2.3,1.05,Fog,D039,6,3
+Yes,1,0.44,High,9.6,Yes,1.45,-2.2,0.46,Clear,D040,0,0
+No,2,2.31,Very high,34.8,No,5.71,-3.3,2.76,Rain,D041,6,0
+Yes,1,1.79,High,8.5,Yes,0.89,0.3,0.49,Rain,D042,0,0
+Yes,0,2.09,Very high,1.0,Yes,1.12,-3.7,3.5,Clear,D043,3,1
+Yes,196,2.26,Low,1.6,Yes,6.2,-2.6,0.78,Rain,D044,2,1
+Yes,1,1.34,Very high,6.8,Yes,1.75,-1.9,3.66,Clear,D045,0,0
+No,0,1.46,Medium,52.8,No,1.66,2.8,1.7,Rain,D046,3,1
+No,3,0.36,Medium,13.2,Yes,1.99,1.1,3.08,Clear,D047,1,1
+Yes,0,0.71,Very high,19.6,No,2.06,2.8,2.62,Rain,D048,1,2
+No,2,1.02,Low,15.6,Yes,1.96,2.3,1.26,Rain,D049,3,0
+No,0,1.33,Low,100.2,No,3.67,-1.2,3.24,Rain,D050,3,1
+Yes,0,1.37,Very high,26.6,Yes,1.85,-0.6,0.93,Clear,D051,1,1
+No,2,2.28,Medium,12.7,Yes,1.6,-0.2,3.22,Rain,D052,4,1
+No,5,1.44,Very high,0.6,Yes,0.87,-2.6,3.07,Clear,D053,1,1
+Yes,2,2.14,Medium,4.2,Yes,2.81,-1.0,1.36,Clear,D054,4,1
+No,2,0.3,High,6.2,Yes,3.01,1.2,2.96,Rain,D055,0,0
+Yes,0,0.69,Medium,7.5,Yes,2.25,0.1,0.86,Rain,D056,2,1
+Yes,32,2.18,Low,15.9,Yes,4.99,1.1,1.38,Fog,D057,2,5
+Yes,9,2.37,Medium,5.8,Yes,4.83,1.4,3.13,Rain,D058,1,2
+No,3,1.09,Very high,8.1,Yes,2.87,5.0,2.78,Rain,D059,0,1
+No,0,0.82,High,34.2,Yes,0.77,-1.5,3.69,Clear,D060,0,2
+Yes,13,1.06,Medium,42.1,Yes,2.58,0.9,2.69,Clear,D061,0,1
+Yes,2,2.33,Very high,4.2,Yes,1.27,-0.4,3.18,Rain,D062,3,0
+Yes,3,0.43,Medium,22.2,Yes,3.82,-1.5,1.84,Clear,D063,0,0
+Yes,14,1.03,Very high,13.2,Yes,5.21,-4.3,1.39,Rain,D064,2,0
+Yes,4,0.5,Very high,35.7,Yes,2.15,4.5,2.62,Clear,D065,1,0
+Yes,0,2.24,Very high,9.4,Yes,0.85,-2.1,1.06,Clear,D066,0,3
+No,3,0.71,Low,4.2,Yes,3.39,0.1,2.55,Rain,D067,0,2
+Yes,1,1.17,Very high,77.5,Yes,2.28,2.4,1.93,Clear,D068,0,2
+No,5,1.64,High,10.1,Yes,1.43,-1.2,1.0,Rain,D069,3,0
+No,3,1.09,Very high,3.4,Yes,1.84,1.2,3.52,Clear,D070,0,1
+No,0,1.57,Very high,2.9,Yes,0.42,-3.5,1.09,Clear,D071,3,0
+No,0,0.33,High,0.8,Yes,0.33,-4.1,2.49,Rain,D072,0,0
+No,0,1.45,Very high,5.9,Yes,1.12,1.3,2.35,Clear,D073,1,0
+Yes,1,1.11,Medium,16.6,No,1.34,1.9,1.46,Clear,D074,0,2
+Yes,2,1.15,Very high,1.9,Yes,2.14,2.2,3.09,Clear,D075,1,0
+Yes,8,1.46,Low,24.5,No,0.92,-0.9,2.08,Rain,D076,2,1
+No,1,2.28,High,9.1,Yes,0.37,3.8,2.12,Clear,D077,8,1
+Yes,0,0.63,Very high,2.9,Yes,0.91,1.7,2.22,Clear,D078,3,0
+Yes,3,1.96,Very high,19.2,Yes,1.2,2.5,2.83,Clear,D079,3,3
+Yes,3,1.13,Low,12.8,Yes,3.28,3.3,1.45,Clear,D080,2,5
+No,0,0.79,Medium,8.2,Yes,1.03,2.8,3.41,Rain,D081,0,1
+No,0,2.47,Medium,41.3,Yes,0.33,1.8,1.89,Rain,D082,0,1
+No,1,2.42,Very high,1.8,Yes,1.27,-3.7,3.56,Clear,D083,3,1
+No,4,2.29,Very high,31.4,No,3.89,-1.9,2.79,Rain,D084,7,4
+Yes,7,1.39,Very high,37.4,Yes,5.64,-2.3,3.66,Clear,D085,2,2
+No,37,1.59,Very high,76.5,No,3.6,-0.9,1.25,Rain,D086,2,1
+Yes,6,0.51,Low,24.1,No,5.35,-1.7,1.02,Rain,D087,0,0
+Yes,2,1.96,Very high,4.1,Yes,2.35,-0.5,3.31,Clear,D088,5,4
+Yes,0,0.44,Low,5.8,Yes,0.9,0.0,1.82,Rain,D089,0,0
+Yes,26,1.44,Very high,10.5,Yes,2.57,2.1,3.01,Rain,D090,0,0
+Yes,4,0.6,Low,97.2,No,1.86,4.7,1.5,Rain,D091,0,0
+Yes,0,0.67,Low,20.0,Yes,2.18,-6.0,3.47,Clear,D092,1,0
+Yes,1,2.31,Very high,24.7,Yes,1.47,-0.1,2.58,Fog,D093,2,3
+Yes,0,1.01,Very high,1.1,Yes,0.93,2.3,3.02,Fog,D094,0,3
+No,0,2.15,Low,1.5,Yes,3.99,-3.3,1.1,Clear,D095,4,2
+Yes,0,1.62,Low,3.5,Yes,4.42,0.0,2.93,Clear,D096,0,2
+Yes,3,2.49,Very high,3.6,Yes,2.09,-0.3,1.1,Fog,D097,3,2
+No,3,1.84,Very high,5.4,Yes,0.83,-5.6,3.42,Rain,D098,4,1
+Yes,1,1.82,Low,6.4,Yes,2.05,3.6,1.53,Clear,D099,3,0
+Yes,172,2.11,Very high,86.1,Yes,3.95,3.8,2.49,Fog,D100,8,3
+Yes,0,0.84,Low,4.1,Yes,2.96,2.6,3.91,Clear,D101,1,0
+No,1,0.65,Very high,23.2,Yes,1.04,0.5,2.77,Clear,D102,1,1
+No,0,0.37,Very high,28.5,Yes,1.81,0.0,2.81,Clear,D103,0,0
+No,7,1.33,Very high,26.4,Yes,4.71,5.9,2.89,Clear,D104,4,5
+No,0,2.31,Very high,23.6,Yes,1.91,-2.7,3.08,Fog,D105,0,3
+Yes,2,1.66,Medium,7.6,Yes,1.4,-1.5,0.9,Clear,D106,5,3
+No,0,2.12,Medium,25.3,Yes,2.37,-3.4,3.45,Rain,D107,1,4
+Yes,1,1.94,Low,17.8,Yes,5.51,1.7,1.05,Clear,D108,1,1
+No,2,2.22,High,14.4,Yes,1.9,0.6,2.99,Clear,D109,2,2
+Yes,0,1.12,Low,64.3,No,4.56,2.7,2.83,Fog,D110,2,7
+Yes,1,2.11,Very high,30.0,Yes,2.14,-1.0,1.88,Rain,D111,2,3
+No,27,2.37,Low,35.8,No,2.31,3.6,0.81,Fog,D112,3,6
+No,13,2.39,Very high,17.3,Yes,2.98,-0.5,1.76,Clear,D113,3,6
+Yes,1,0.7,Low,6.3,Yes,3.0,-0.8,2.92,Clear,D114,3,1
+No,0,0.81,High,7.5,Yes,0.49,-0.8,2.89,Clear,D115,0,0
+Yes,2,1.3,Very high,13.2,Yes,0.75,-2.4,1.41,Fog,D116,2,0
+No,1,1.85,Very high,8.2,Yes,1.02,0.9,3.4,Fog,D117,4,1
+No,18,1.41,Low,49.5,No,2.06,-3.4,2.49,Rain,D118,2,0
+No,1,2.15,Medium,29.3,No,1.25,-5.2,2.02,Clear,D119,3,5
+No,4,1.38,Low,5.8,Yes,4.69,-1.5,2.19,Clear,D120,3,2
+No,0,0.79,Low,119.1,Yes,0.41,-4.5,1.37,Clear,D121,3,2
+Yes,2,0.98,Very high,24.6,Yes,2.37,1.1,3.69,Rain,D122,0,0
+Yes,2,1.28,Medium,76.0,Yes,2.97,2.1,1.59,Rain,D123,1,2
+Yes,6,1.1,Very high,21.9,Yes,1.72,2.1,2.28,Clear,D124,1,1
+No,2,1.19,Very high,12.2,Yes,2.89,-0.2,3.48,Clear,D125,1,0
+Yes,25,0.49,Low,5.0,Yes,4.12,2.8,1.66,Rain,D126,0,4
+Yes,3,0.95,Low,0.2,Yes,3.55,1.1,3.42,Clear,D127,2,2
+Yes,1,1.51,Very high,193.0,Yes,3.82,-2.3,1.49,Fog,D128,0,0
+No,0,1.22,Very high,27.6,Yes,1.28,-2.6,2.04,Rain,D129,2,1
+Yes,0,1.27,Low,51.7,No,7.54,3.4,2.08,Clear,D130,0,1
+Yes,4,1.78,Medium,4.3,Yes,1.59,1.2,1.57,Clear,D131,3,2
+Yes,0,1.51,Low,31.5,Yes,3.16,-2.5,0.92,Rain,D132,2,2
+Yes,5,1.33,High,60.7,Yes,2.52,2.2,0.3,Fog,D133,4,0
+Yes,0,1.79,Low,118.0,Yes,2.54,3.0,0.35,Clear,D134,4,2
+No,0,2.36,Medium,47.7,Yes,1.08,4.5,3.4,Clear,D135,0,1
+No,0,1.61,Very high,28.1,Yes,1.49,3.9,2.04,Clear,D136,1,1
+Yes,1,1.06,High,12.6,Yes,1.66,-0.4,2.29,Fog,D137,0,2
+Yes,0,0.91,Low,2.1,Yes,1.02,3.0,3.56,Fog,D138,2,1
+Yes,0,0.79,High,18.0,Yes,1.18,-1.7,2.32,Rain,D139,0,0
+No,2,2.28,Very high,6.3,Yes,0.28,-2.8,3.94,Fog,D140,1,0
+Yes,0,2.04,Very high,7.5,Yes,2.03,0.8,2.18,Fog,D141,0,5
+No,1,0.83,High,2.1,Yes,1.2,0.6,3.81,Fog,D142,1,0
+Yes,0,0.41,Very high,8.1,Yes,0.3,2.5,3.2,Clear,D143,1,0
+Yes,13,1.3,Medium,48.3,Yes,3.66,-1.3,1.75,Rain,D144,2,0
+Yes,24,2.43,Very high,257.9,No,7.05,1.6,1.6,Clear,D145,3,4
+Yes,2,0.45,Very high,93.2,Yes,3.04,1.7,2.19,Clear,D146,2,0
+Yes,2,1.69,High,30.6,Yes,0.8,3.0,0.15,Clear,D147,6,3
+Yes,4,1.08,Medium,37.2,Yes,4.38,2.5,1.18,Fog,D148,5,6
+Yes,0,0.42,Very high,28.5,No,2.69,-2.0,0.66,Clear,D149,1,0
+No,0,1.32,Low,7.8,Yes,1.33,-2.9,0.24,Clear,D150,2,2
+Yes,0,0.45,Medium,26.0,Yes,2.51,1.0,1.53,Clear,D151,0,1
+No,2,1.2,High,31.8,Yes,3.0,3.9,2.7,Fog,D152,7,3
+No,11,1.88,Medium,29.4,Yes,2.24,-0.3,0.89,Rain,D153,5,4
+Yes,0,1.75,High,18.6,Yes,0.88,1.0,3.12,Clear,D154,1,0
+Yes,0,1.54,Very high,7.4,Yes,1.39,-5.3,2.72,Rain,D155,5,0
+No,2,1.14,Medium,16.4,Yes,1.2,-1.2,0.77,Clear,D156,0,0
+No,1,0.73,High,6.0,Yes,3.63,0.7,1.33,Fog,D157,1,1
+Yes,12,1.66,Low,51.2,Yes,3.02,1.1,0.46,Rain,D158,5,3
+No,2,2.24,Low,36.3,Yes,1.86,-2.6,2.21,Rain,D159,0,1
+Yes,13,1.09,Low,26.6,Yes,4.32,1.7,0.78,Clear,D160,2,0
+Yes,0,0.46,High,10.2,Yes,2.56,0.5,0.14,Clear,D161,3,1
+Yes,1,2.44,Very high,8.9,Yes,0.66,0.4,1.32,Clear,D162,2,0
+No,2,1.5,Low,13.9,Yes,1.65,1.8,0.36,Clear,D163,1,0
+No,3,2.12,Low,58.3,Yes,2.2,-3.0,0.14,Rain,D164,5,2
+No,1,1.48,Very high,6.6,Yes,1.35,-3.3,2.54,Clear,D165,0,2
+Yes,2,1.76,Very high,14.0,Yes,2.4,-1.1,3.51,Rain,D166,2,3
+Yes,4,0.69,High,4.8,Yes,1.39,1.1,1.0,Clear,D167,1,0
+Yes,17,1.58,Very high,13.9,Yes,3.5,2.0,0.94,Clear,D168,10,1
+No,1,1.49,Medium,7.1,Yes,4.73,2.1,2.44,Clear,D169,6,1
+No,3,0.68,Medium,32.7,Yes,0.96,-0.4,1.42,Rain,D170,0,1
+No,2,1.41,Very high,23.9,Yes,0.81,-2.9,0.32,Clear,D171,5,1
+Yes,0,0.43,Low,95.7,No,1.15,6.3,3.29,Rain,D172,0,0
+No,3,2.12,Very high,40.5,Yes,2.29,1.3,0.98,Rain,D173,4,7
+Yes,1,0.71,Medium,19.2,Yes,1.31,-1.6,0.3,Clear,D174,2,1
+No,6,1.71,Low,13.3,Yes,1.67,1.7,3.23,Fog,D175,1,0
+No,12,2.05,Medium,70.0,Yes,1.68,-3.4,0.27,Clear,D176,1,2
+No,0,1.0,Very high,10.2,Yes,2.15,-2.9,2.6,Rain,D177,0,0
+Yes,2,0.5,High,12.5,Yes,4.45,0.4,0.56,Fog,D178,0,4
+No,1,2.49,Very high,32.9,Yes,1.25,-0.8,2.36,Fog,D179,6,3
+No,91,1.81,Very high,121.1,Yes,6.36,-1.7,3.91,Clear,D180,7,1
+No,2,0.47,High,78.6,Yes,2.69,-2.5,3.07,Clear,D181,0,0
+Yes,1,0.52,Low,28.7,Yes,6.02,-1.1,3.59,Fog,D182,5,1
+No,1,1.64,High,139.0,Yes,3.78,2.4,2.2,Clear,D183,3,10
+Yes,0,0.61,Low,31.1,Yes,0.84,-2.2,0.48,Fog,D184,3,0
+No,0,1.47,High,12.3,Yes,2.84,-1.5,2.95,Clear,D185,0,1
+Yes,2,0.89,Low,11.4,Yes,2.22,3.2,1.98,Rain,D186,1,1
+No,0,0.59,Medium,22.5,Yes,1.14,1.7,0.98,Rain,D187,1,1
+Yes,17,1.29,Low,15.3,Yes,3.46,-3.0,1.04,Fog,D188,5,3
+No,0,1.48,High,11.1,Yes,1.89,1.9,2.24,Rain,D189,3,1
+No,1,1.97,Medium,54.6,Yes,2.95,-1.9,3.57,Clear,D190,0,1
+Yes,244,1.99,Low,16.1,Yes,5.5,2.8,1.6,Fog,D191,2,0
+Yes,7,1.31,Very high,81.8,Yes,4.54,0.0,3.07,Clear,D192,2,0
+No,2,1.27,Medium,12.8,Yes,0.6,-0.9,2.97,Fog,D193,1,1
+Yes,5,2.17,High,15.6,Yes,2.88,-1.8,0.1,Fog,D194,8,4
+No,1,1.6,Low,3.4,Yes,1.15,-5.5,1.92,Fog,D195,4,1
+Yes,9,2.41,Low,17.3,Yes,7.29,-5.2,1.14,Rain,D196,10,2
+Yes,458,0.98,Low,25.7,No,4.78,1.2,2.34,Clear,D197,3,3
+Yes,0,1.14,High,6.2,Yes,2.57,-2.2,2.81,Fog,D198,0,3
+No,3,1.15,High,10.7,Yes,0.86,-1.6,2.95,Clear,D199,2,0
+Yes,11,1.98,Medium,9.9,Yes,1.34,2.4,2.7,Fog,D200,3,8
+No,0,1.54,Very high,4.5,Yes,1.68,-1.2,3.36,Clear,D201,0,1
+No,2,1.67,Low,39.4,No,5.61,-3.3,3.84,Clear,D202,1,1
+Yes,1,1.11,Low,85.7,Yes,2.32,-3.0,0.38,Fog,D203,8,3
+No,0,0.82,Low,62.9,Yes,2.57,-0.3,0.31,Fog,D204,1,0
+Yes,3,1.69,Very high,2.3,Yes,1.69,3.8,0.57,Clear,D205,2,5
+No,9,1.57,Very high,81.2,Yes,3.69,1.1,2.51,Fog,D206,5,2
+No,0,2.39,Low,16.0,Yes,2.59,-2.4,2.67,Clear,D207,0,3
+Yes,0,1.53,Low,23.1,Yes,5.74,1.4,2.48,Rain,D208,0,3
+Yes,53,2.07,Low,95.5,Yes,5.22,-1.5,0.41,Fog,D209,9,5
+No,9,2.34,Low,0.1,Yes,5.07,0.3,1.46,Rain,D210,3,3
+Yes,68,2.14,Medium,151.4,Yes,5.18,0.2,0.34,Clear,D211,8,4
+No,3,1.74,Medium,7.3,Yes,4.1,5.2,3.13,Fog,D212,2,0
+Yes,1,0.73,Very high,12.0,Yes,1.81,2.1,1.99,Rain,D213,2,1
+No,3,1.71,Very high,21.8,Yes,1.03,-0.6,3.97,Rain,D214,2,2
+No,2,1.48,Very high,1.4,Yes,1.86,6.0,2.97,Rain,D215,3,1
+Yes,1,1.78,Medium,136.1,Yes,4.22,-2.6,0.52,Rain,D216,2,0
+No,3,1.97,Very high,20.9,Yes,1.35,-0.4,0.82,Rain,D217,1,5
+Yes,0,1.85,Medium,18.0,Yes,0.97,1.0,1.87,Rain,D218,5,3
+Yes,7,1.52,Low,9.0,Yes,4.69,4.0,1.12,Rain,D219,9,2
+Yes,1,2.28,Medium,21.1,Yes,0.42,1.1,0.24,Clear,D220,1,2
+No,0,2.02,High,0.1,Yes,2.24,-3.8,3.56,Fog,D221,2,2
+No,3,2.2,Low,14.3,Yes,1.0,2.1,0.14,Clear,D222,4,2
+No,0,2.09,Low,26.4,Yes,1.59,-0.6,1.51,Clear,D223,3,3
+No,4,1.44,Low,9.4,Yes,1.84,1.5,0.29,Clear,D224,3,0
+No,2,1.54,Very high,0.2,Yes,4.3,1.7,3.64,Clear,D225,0,2
+Yes,1,0.84,Very high,11.5,Yes,1.43,0.3,2.65,Rain,D226,2,0
+No,0,1.04,Very high,25.1,Yes,2.33,-3.3,3.67,Clear,D227,0,3
+Yes,35,1.92,Low,14.1,Yes,7.44,2.7,2.37,Clear,D228,2,4
+No,10,1.77,Low,57.0,Yes,3.58,-0.7,3.22,Fog,D229,4,6
+No,2,0.94,Very high,47.6,Yes,1.7,4.1,2.72,Fog,D230,2,0
+Yes,2,0.89,High,7.4,Yes,1.52,-5.1,0.61,Rain,D231,2,0
+No,2,0.98,High,6.4,Yes,2.77,0.6,2.73,Clear,D232,0,1
+No,0,2.04,High,3.6,Yes,0.64,-1.1,3.56,Clear,D233,1,1
+No,12,2.38,High,15.1,Yes,2.3,0.4,1.91,Rain,D234,8,0
+Yes,1,0.45,Very high,7.7,Yes,2.35,-0.4,0.98,Clear,D235,0,1
+No,1,1.35,High,10.9,Yes,1.07,-0.2,3.45,Clear,D236,0,0
+No,0,1.08,Very high,67.6,Yes,1.06,-1.4,2.15,Rain,D237,0,0
+Yes,0,1.89,Low,7.8,Yes,3.62,4.5,3.08,Fog,D238,5,3
+No,5,1.29,Very high,21.6,Yes,0.47,5.5,3.96,Clear,D239,0,1
+Yes,9,2.21,Low,2.1,Yes,2.39,-1.9,1.24,Clear,D240,4,0
+No,5,1.29,Very high,47.2,Yes,0.97,-4.8,0.92,Fog,D241,0,1
+No,0,1.12,High,4.1,Yes,2.29,1.5,3.94,Clear,D242,0,1
+No,1,1.85,Very high,41.8,Yes,6.42,0.4,2.86,Clear,D243,2,7
+Yes,0,0.93,Low,49.8,Yes,0.99,2.6,2.03,Fog,D244,0,0
+Yes,3,1.79,Low,0.6,Yes,3.41,-1.7,2.55,Fog,D245,4,5
+No,3,1.47,High,4.3,Yes,1.94,-0.9,0.14,Clear,D246,3,0
+Yes,5,1.54,Medium,23.4,Yes,3.53,-1.8,0.67,Rain,D247,1,3
+No,2,2.3,High,95.3,Yes,4.4,-2.5,0.73,Fog,D248,7,1
+Yes,0,0.38,Medium,4.5,Yes,3.01,-3.0,3.78,Fog,D249,0,0
+No,0,0.44,High,9.5,Yes,1.16,2.3,3.73,Rain,D250,0,0
+No,0,0.77,Very high,8.0,Yes,2.66,5.4,0.7,Rain,D251,1,1
+No,0,2.42,Very high,107.0,No,3.05,-3.7,3.43,Rain,D252,3,1
+Yes,5,1.47,High,17.5,Yes,1.35,0.8,3.98,Fog,D253,7,0
+Yes,13,0.85,Very high,43.8,Yes,6.28,0.6,2.2,Fog,D254,0,3
+No,0,1.74,Very high,5.6,Yes,0.67,1.3,3.33,Clear,D255,1,3
+Yes,3,0.77,Very high,10.8,Yes,0.85,-0.2,3.56,Clear,D256,0,0
+No,0,0.43,Very high,11.9,Yes,0.46,-1.4,0.17,Clear,D257,0,0
+Yes,14,2.0,Very high,69.4,Yes,4.55,2.6,1.06,Fog,D258,5,3
+Yes,10,2.03,Very high,7.4,Yes,4.67,1.7,3.43,Clear,D259,2,1
+Yes,23,1.42,Low,11.3,Yes,3.51,-1.4,0.54,Clear,D260,1,1
+Yes,4,0.85,Very high,0.4,Yes,0.56,-4.6,1.83,Rain,D261,0,0
+No,1,1.29,Medium,60.3,Yes,3.69,3.2,2.81,Clear,D262,1,3
+Yes,2,0.95,Low,43.7,Yes,2.93,1.5,3.07,Clear,D263,1,0
+Yes,9,2.16,Medium,5.4,Yes,3.25,-1.3,0.12,Rain,D264,2,7
+Yes,1,2.45,Low,16.5,Yes,6.32,1.6,1.53,Rain,D265,24,2
+No,2,0.68,Very high,16.3,Yes,4.48,-1.1,1.59,Clear,D266,1,0
+Yes,0,0.64,High,138.6,No,4.16,5.7,3.47,Clear,D267,5,2
+Yes,392,1.8,Low,88.8,Yes,5.18,-1.2,0.88,Fog,D268,7,5
+No,2,2.26,High,17.7,Yes,1.79,-3.5,1.23,Clear,D269,2,1
+No,5,1.75,Medium,50.0,No,2.17,1.1,1.98,Rain,D270,0,0
+No,1,0.76,Very high,13.0,Yes,1.41,-0.8,3.29,Fog,D271,2,1
+No,1,1.44,Very high,6.0,Yes,2.73,0.5,2.69,Rain,D272,1,0
+Yes,6,2.15,Low,65.5,Yes,2.55,2.0,3.71,Fog,D273,5,1
+No,1,1.78,High,7.2,Yes,0.86,-1.7,2.14,Clear,D274,2,1
+No,4,0.9,Low,6.2,Yes,2.72,-0.5,2.01,Rain,D275,1,3
+No,1,0.61,High,58.4,Yes,NA,0.6,2.87,Clear,D276,0,0
+Yes,0,0.69,Very high,5.3,Yes,1.82,0.1,3.61,Clear,D277,1,2
+No,3,1.1,High,56.2,No,3.7,-0.1,3.79,Clear,D278,2,1
+No,0,1.41,Very high,35.8,No,4.84,-2.0,3.55,Clear,D279,4,1
+Yes,19,1.22,Medium,6.6,Yes,2.16,3.6,0.16,Rain,D280,2,0
+No,5,1.31,Low,8.4,Yes,1.77,2.9,2.0,Clear,D281,3,0
+No,6,2.25,High,22.1,Yes,1.12,0.3,0.29,Clear,D282,4,2
+Yes,0,1.08,High,54.4,Yes,0.4,3.6,3.03,Fog,D283,1,1
+No,0,0.76,High,0.7,Yes,0.78,-1.3,3.46,Clear,D284,2,0
+Yes,0,1.88,Very high,0.4,Yes,2.59,4.8,3.24,Clear,D285,2,1
+No,3,2.05,High,9.1,Yes,0.96,0.1,3.42,Fog,D286,0,2
+Yes,0,0.93,Very high,9.4,Yes,4.95,5.6,2.34,Rain,D287,2,2
+No,2,1.33,Very high,1.0,Yes,1.93,-4.5,0.92,Clear,D288,0,1
+No,0,2.31,High,47.7,Yes,0.82,2.5,3.67,Clear,D289,1,5
+Yes,7,0.43,High,13.2,Yes,0.99,-2.7,0.2,Clear,D290,0,1
+No,1,1.66,Very high,4.4,Yes,0.51,2.3,3.41,Clear,D291,0,0
+No,0,1.69,Very high,16.2,Yes,3.21,-0.4,1.58,Clear,D292,0,0
+No,7,2.37,Medium,74.5,No,2.56,3.3,1.63,Rain,D293,5,2
+No,0,0.45,Very high,9.1,Yes,1.14,-2.5,3.85,Clear,D294,0,0
+No,1,0.44,Medium,11.7,Yes,1.29,0.2,1.51,Rain,D295,0,2
+Yes,4,1.17,Low,1.0,Yes,1.7,-3.0,1.92,Rain,D296,1,1
+Yes,2,2.3,Medium,2.6,Yes,2.51,-2.3,1.29,Clear,D297,1,1
+Yes,1,0.81,Medium,105.6,Yes,1.87,0.3,2.15,Fog,D298,1,0
+Yes,1,1.5,Medium,33.3,Yes,1.56,-0.8,1.37,Fog,D299,1,3
+Yes,3,1.31,Very high,0.7,Yes,2.51,-2.9,0.53,Clear,D300,4,1
+Yes,1,2.08,Very high,5.9,Yes,1.71,-1.5,3.61,Rain,D001,1,0
+Yes,1,0.33,Very high,16.4,Yes,3.13,-1.3,1.48,Rain,D002,1,0
+No,0,0.56,High,18.7,Yes,0.56,-1.5,0.54,Rain,D003,0,1
+Yes,0,2.45,Very high,8.9,Yes,1.51,-3.1,2.69,Clear,D004,1,0
+Yes,0,0.41,Low,32.1,Yes,3.82,1.5,3.48,Clear,D005,1,0
+No,3,2.45,Medium,4.9,Yes,0.79,0.5,3.68,Fog,D006,2,3
+No,2,1.97,Low,34.8,No,1.46,2.6,1.57,Clear,D007,3,0
+Yes,12,2.42,High,9.9,Yes,1.86,-1.3,0.67,Fog,D008,2,6
+No,1,1.79,High,54.0,Yes,1.95,-4.0,1.04,Fog,D009,5,1
+No,4,1.0,Very high,13.7,Yes,2.92,0.1,2.49,Fog,D010,1,2
+No,0,2.2,Very high,14.7,Yes,1.25,0.1,1.48,Rain,D011,4,4
+No,0,1.33,Very high,3.0,Yes,0.3,7.1,3.22,Clear,D012,3,3
+Yes,2,1.79,Very high,37.1,Yes,0.93,2.0,1.17,Fog,D013,3,2
+Yes,0,1.55,Low,14.8,Yes,0.23,-0.1,0.32,Clear,D014,4,6
+Yes,0,1.78,Low,8.8,Yes,1.44,1.6,2.83,Rain,D015,1,0
+Yes,0,0.3,Medium,17.1,Yes,0.32,0.8,0.78,Clear,D016,0,0
+No,0,0.52,Very high,7.0,Yes,1.46,-2.9,0.81,Clear,D017,1,0
+Yes,0,0.73,Very high,4.5,Yes,3.15,-4.2,2.2,Clear,D018,1,0
+Yes,6,1.89,Medium,11.5,Yes,2.53,-1.0,1.31,Fog,D019,6,3
+Yes,0,1.77,Medium,66.7,Yes,2.19,1.9,2.23,Rain,D020,5,0
+Yes,10,1.96,Low,43.8,No,6.9,2.3,0.53,Rain,D021,5,9
+Yes,5,1.96,Very high,6.1,Yes,2.35,-3.1,2.48,Rain,D022,2,0
+No,6,2.14,Very high,0.6,Yes,2.39,-2.2,2.59,Fog,D023,1,2
+No,1,2.44,High,6.6,Yes,0.96,0.9,1.38,Clear,D024,5,1
+No,4,1.78,Medium,179.7,Yes,4.22,-1.2,0.86,Rain,D025,3,0
+Yes,0,0.89,Very high,23.5,Yes,3.57,-0.7,2.67,Fog,D026,0,0
+No,2,1.95,High,4.0,Yes,0.8,-2.4,1.65,Clear,D027,2,1
+Yes,0,0.43,Medium,7.8,Yes,3.3,-1.1,0.72,Clear,D028,0,0
+No,1,0.87,Very high,30.7,No,0.39,2.1,3.21,Clear,D029,0,2
+No,2,1.08,Low,37.9,Yes,2.38,1.4,0.57,Fog,D030,4,0
+Yes,0,0.94,Very high,18.5,No,4.02,-1.0,0.48,Clear,D031,1,0
+Yes,3,1.4,Medium,165.9,No,2.36,0.2,0.69,Clear,D032,3,0
+Yes,8,0.84,Low,5.5,Yes,3.87,-1.0,0.2,Clear,D033,4,0
+Yes,0,1.05,Very high,17.2,Yes,2.86,-2.8,2.12,Clear,D034,1,1
+No,2,1.49,High,3.7,Yes,1.72,-3.4,1.31,Rain,D035,0,1
+No,2,0.71,Low,28.1,Yes,3.06,1.8,1.77,Rain,D036,1,2
+No,24,1.09,Medium,35.6,Yes,4.07,-0.4,2.89,Rain,D037,1,2
+No,3,1.16,Medium,2.8,Yes,1.29,1.9,1.72,Clear,D038,0,0
+No,1,2.35,Very high,5.9,Yes,1.03,-0.2,3.75,Clear,D039,2,3
+No,0,0.5,Medium,5.5,Yes,0.65,-3.3,0.76,Rain,D040,0,0
+Yes,1,0.49,Very high,5.2,Yes,1.7,3.1,3.05,Clear,D041,0,0
+No,0,0.92,Medium,8.8,Yes,2.77,1.0,3.36,Rain,D042,2,1
+Yes,1,0.97,Low,20.0,Yes,0.9,0.6,0.81,Clear,D043,0,0
+No,2,1.5,Low,119.1,No,2.01,0.2,1.89,Clear,D044,1,0
+Yes,0,0.64,Medium,0.1,Yes,8.96,-0.5,2.56,Clear,D045,3,1
+No,4,0.32,Medium,23.6,No,3.84,1.3,0.64,Clear,D046,0,0
+Yes,3,1.85,Medium,12.1,Yes,2.56,-3.0,0.19,Clear,D047,9,0
+Yes,0,2.48,Medium,1.7,Yes,1.09,-4.0,2.39,Rain,D048,2,7
+Yes,1,0.95,Low,50.4,No,2.8,3.5,2.97,Rain,D049,1,4
+No,0,0.44,High,60.6,Yes,2.13,-1.2,1.34,Fog,D050,0,1
+No,3,0.91,Low,28.8,Yes,4.12,1.3,2.01,Clear,D051,0,1
+No,1,1.3,High,90.8,No,5.24,4.3,2.47,Clear,D052,0,1
+Yes,63,2.42,Low,42.4,Yes,2.63,-0.9,0.29,Fog,D053,10,11
+Yes,9,1.9,Low,30.9,Yes,1.58,2.3,0.32,Rain,D054,0,1
+No,0,1.66,Very high,20.4,Yes,0.67,-2.5,1.33,Clear,D055,1,0
+No,0,1.18,Low,5.8,Yes,1.23,1.7,3.03,Clear,D056,0,2
+Yes,3,0.97,Very high,1.1,Yes,4.09,-5.3,3.58,Fog,D057,0,0
+No,3,2.12,High,2.2,Yes,0.78,2.3,1.83,Rain,D058,1,0
+No,27,1.15,High,26.1,Yes,1.0,-8.2,0.68,Rain,D059,2,0
+No,0,0.43,Very high,11.7,Yes,0.73,1.3,2.41,Clear,D060,0,1
+No,0,0.66,Low,7.0,Yes,2.9,-5.3,1.93,Clear,D061,2,1
+Yes,3,0.81,Low,92.7,Yes,6.58,-0.1,1.46,Clear,D062,1,2
+No,3,2.36,High,13.4,Yes,0.82,-4.6,3.28,Fog,D063,3,0
+No,0,0.44,Very high,0.6,Yes,0.62,1.0,3.19,Clear,D064,2,0
+Yes,0,0.45,Low,77.5,Yes,3.01,-2.4,2.02,Fog,D065,1,0
+No,1,2.39,Medium,21.1,Yes,0.14,1.7,0.61,Fog,D066,9,3
+No,2,1.79,Very high,6.5,Yes,0.81,0.0,3.46,Clear,D067,1,4
+No,2,1.26,Low,5.9,Yes,4.99,-2.2,3.94,Rain,D068,0,1
+No,12,0.31,High,3.0,Yes,4.07,5.6,1.43,Rain,D069,0,0
+No,0,0.31,Medium,18.7,Yes,1.63,0.2,2.41,Clear,D070,0,1
+Yes,9,1.78,Medium,5.9,Yes,1.87,3.6,1.83,Clear,D071,5,1
+Yes,4,2.16,High,7.8,Yes,2.29,2.1,0.14,Rain,D072,4,4
+Yes,7,1.12,Low,109.0,Yes,2.02,1.8,0.94,Fog,D073,0,0
+No,5,1.52,High,0.5,Yes,2.44,4.3,2.38,Clear,D074,5,5
+No,0,0.91,Medium,3.5,Yes,1.35,-0.3,1.24,Clear,D075,2,0
+No,1,1.48,Very high,12.8,Yes,1.06,4.0,3.67,Clear,D076,2,2
+Yes,1,0.46,Very high,1.4,Yes,1.82,-5.3,3.09,Rain,D077,0,0
+Yes,0,0.84,Low,58.4,Yes,6.76,2.7,3.64,Clear,D078,0,0
+No,0,0.49,Very high,7.2,Yes,1.07,-1.6,2.58,Clear,D079,0,1
+Yes,5,2.31,Very high,2.9,Yes,1.25,-0.5,3.31,Fog,D080,4,3
+No,23,2.16,Low,8.1,Yes,0.98,-4.2,0.79,Clear,D081,4,0
+Yes,1,0.61,Low,12.8,Yes,0.84,1.2,2.93,Rain,D082,1,2
+Yes,3,1.24,Low,8.0,Yes,NA,-0.7,2.38,Fog,D083,3,1
+No,0,0.69,High,12.5,Yes,1.84,2.5,1.14,Clear,D084,1,0
+Yes,2,0.98,Low,30.2,Yes,1.33,-1.1,1.22,Rain,D085,0,1
+No,0,0.88,Medium,53.8,Yes,2.18,-4.2,2.55,Clear,D086,2,0
+Yes,0,1.18,High,31.6,Yes,2.06,-1.0,2.19,Fog,D087,3,1
+Yes,0,1.48,Very high,243.8,No,4.84,-7.7,1.97,Rain,D088,0,3
+Yes,10,1.73,Low,8.9,Yes,0.89,1.0,0.55,Clear,D089,1,2
+No,1,2.15,Very high,16.2,Yes,1.73,1.0,1.97,Clear,D090,3,1
+No,2,2.14,Medium,7.5,Yes,0.75,0.7,1.41,Rain,D091,0,3
+Yes,0,1.83,Very high,1.9,Yes,0.68,-0.1,2.91,Rain,D092,2,0
+No,4,2.02,Low,43.9,Yes,1.78,1.0,0.73,Fog,D093,3,3
+No,0,1.63,Medium,14.2,Yes,2.32,-2.7,3.48,Rain,D094,3,1
+Yes,33,1.59,Low,137.7,No,4.99,-2.6,0.53,Fog,D095,3,3
+No,2,1.04,Medium,109.1,No,2.47,4.8,0.67,Clear,D096,3,3
+Yes,1,1.34,Very high,7.9,Yes,2.22,1.6,1.55,Fog,D097,1,2
+Yes,2,2.13,Low,97.3,No,7.33,-1.2,0.18,Clear,D098,6,1
+No,1,0.94,Medium,34.3,Yes,4.13,0.5,3.03,Clear,D099,3,0
+Yes,0,0.74,Very high,6.7,Yes,2.72,1.3,3.48,Clear,D100,0,2
+Yes,0,1.65,Low,10.2,Yes,0.58,-3.6,0.62,Fog,D101,0,0
+Yes,0,0.31,High,11.6,Yes,1.41,-0.4,1.13,Clear,D102,1,0
+Yes,0,1.44,High,10.7,Yes,1.02,-0.7,0.92,Clear,D103,1,1
+Yes,0,1.14,High,21.1,Yes,0.21,-0.1,2.02,Fog,D104,2,3
+No,6,2.2,Very high,2.6,Yes,0.64,-3.2,0.86,Clear,D105,1,1
+No,3,2.24,Low,22.9,Yes,2.14,-1.2,1.81,Rain,D106,12,2
+Yes,1,0.76,Medium,46.8,Yes,1.79,-1.5,1.8,Fog,D107,1,2
+No,2,1.06,Medium,37.8,Yes,4.39,4.1,2.26,Fog,D108,3,1
+Yes,1,1.24,Low,57.9,Yes,0.76,-2.7,0.25,Rain,D109,1,1
+No,1,1.34,High,25.9,Yes,0.88,-0.0,1.36,Clear,D110,2,2
+Yes,42,0.85,Low,70.7,No,7.67,1.3,1.21,Clear,D111,15,11
+Yes,2,2.02,High,27.4,Yes,0.69,-1.9,1.19,Rain,D112,3,0
+No,3,0.75,High,16.8,Yes,3.18,1.0,1.61,Clear,D113,1,0
+No,0,2.22,Very high,2.8,Yes,1.79,-1.4,3.88,Fog,D114,2,4
+No,0,1.54,Very high,2.3,Yes,2.3,-3.3,2.54,Rain,D115,1,0
+No,4,2.03,Low,9.0,Yes,3.06,3.3,3.42,Rain,D116,2,2
+No,0,1.15,Very high,27.2,Yes,2.0,-0.8,1.42,Clear,D117,3,2
+No,12,2.26,Very high,13.4,Yes,1.28,-4.2,1.38,Clear,D118,3,2
+Yes,3,1.49,Very high,6.9,Yes,2.44,3.8,2.78,Clear,D119,2,4
+No,0,0.34,High,9.2,Yes,3.96,-0.7,2.67,Fog,D120,1,0
+No,5,1.64,Very high,18.5,No,2.88,-0.9,1.23,Rain,D121,5,1
+Yes,1,1.65,Medium,15.5,Yes,1.34,0.9,1.3,Clear,D122,2,2
+Yes,5,1.89,High,14.9,Yes,0.95,3.1,2.38,Fog,D123,3,4
+No,3,2.11,High,30.1,Yes,3.05,-2.2,3.78,Fog,D124,0,4
+Yes,35,1.1,Medium,21.4,Yes,NA,2.2,1.27,Fog,D125,5,2
+Yes,0,2.34,Very high,121.7,Yes,7.61,1.3,1.93,Clear,D126,7,8
+Yes,0,0.77,Very high,6.9,Yes,1.78,-1.9,3.14,Rain,D127,1,1
+No,0,0.62,Low,8.1,Yes,5.84,-1.2,2.71,Fog,D128,1,0
+No,0,1.03,Low,13.8,Yes,2.13,3.0,3.9,Rain,D129,1,1
+Yes,0,0.59,Very high,10.7,Yes,2.31,-2.0,2.71,Fog,D130,1,2
+No,0,0.45,Medium,3.6,Yes,1.88,-1.5,3.22,Rain,D131,1,0
+No,0,1.85,Very high,9.6,Yes,4.23,0.8,3.62,Clear,D132,5,3
+No,0,1.69,Medium,3.0,Yes,1.75,-6.6,3.64,Rain,D133,4,1
+No,1,1.15,Very high,7.0,Yes,1.77,-0.1,3.89,Clear,D134,0,4
+No,1,0.33,Very high,16.5,Yes,1.23,1.2,1.94,Clear,D135,0,0
+Yes,0,0.37,High,97.1,Yes,1.17,-7.6,0.72,Rain,D136,0,0
+No,2,2.16,Very high,14.9,Yes,1.32,6.0,2.32,Fog,D137,9,2
+No,1,2.15,High,21.1,Yes,1.4,-1.0,1.83,Rain,D138,1,0
+No,0,1.44,High,9.8,Yes,0.69,-1.8,1.41,Fog,D139,1,0
+No,4,1.95,High,18.9,Yes,1.24,-0.0,3.51,Clear,D140,1,2
+No,4,2.3,High,11.4,Yes,0.72,-0.9,0.18,Clear,D141,3,1
+Yes,2,1.38,Low,5.9,Yes,0.77,-3.2,3.53,Rain,D142,0,0
+No,5,1.72,Medium,0.5,Yes,2.01,-3.6,2.88,Rain,D143,1,0
+Yes,0,2.18,Very high,13.6,Yes,1.61,1.4,3.39,Rain,D144,4,2
+No,3,1.53,Very high,30.3,Yes,1.44,-0.1,1.27,Rain,D145,4,0
+Yes,11,2.31,High,13.2,Yes,4.33,0.3,1.22,Clear,D146,7,1
+Yes,14,2.14,Low,3.8,Yes,7.08,-2.1,1.79,Clear,D147,23,4
+No,1,2.43,Low,0.1,Yes,3.92,-0.1,4.0,Clear,D148,2,9
+No,2,0.32,Medium,14.7,Yes,2.7,-0.4,0.44,Clear,D149,0,0
+No,3,1.76,Medium,85.4,Yes,2.66,1.0,1.43,Rain,D150,4,1
+No,4,1.81,Very high,38.1,Yes,1.97,5.7,1.76,Clear,D151,2,2
+No,0,1.5,Low,35.4,Yes,4.23,-0.1,2.7,Clear,D152,3,0
+Yes,2,0.5,Low,94.8,No,1.76,5.4,0.17,Fog,D153,3,1
+No,3,2.5,High,17.7,Yes,1.59,1.3,3.31,Clear,D154,2,5
+Yes,2,0.72,High,38.6,Yes,2.37,2.9,1.34,Clear,D155,2,0
+No,1,1.75,Very high,3.8,Yes,1.67,-0.1,3.29,Rain,D156,0,0
+No,1,0.4,Medium,8.4,Yes,1.1,-1.3,1.04,Rain,D157,0,0
+Yes,0,2.28,Medium,2.4,Yes,2.07,-0.5,1.84,Fog,D158,12,7
+No,0,0.8,Very high,48.5,Yes,1.31,0.1,0.82,Rain,D159,2,1
+No,6,0.57,Very high,54.8,No,2.78,-1.7,2.46,Fog,D160,0,0
+Yes,2,2.43,Very high,149.8,No,1.85,-5.0,1.03,Fog,D161,1,5
+Yes,0,1.02,Low,45.9,Yes,4.6,-2.4,0.33,Clear,D162,0,3
+Yes,1,1.36,Medium,42.7,Yes,1.73,0.0,2.0,Rain,D163,5,0
+No,0,0.63,High,23.9,Yes,3.92,3.4,3.51,Rain,D164,0,0
+Yes,0,2.22,Low,72.6,Yes,3.64,2.1,3.63,Fog,D165,1,3
+Yes,1,1.85,High,49.2,Yes,2.45,-2.6,0.28,Rain,D166,1,2
+No,0,0.41,Very high,16.8,Yes,1.54,-3.2,0.18,Clear,D167,0,0
+Yes,1,0.61,High,52.6,No,0.87,1.6,1.43,Fog,D168,2,0
+Yes,1,0.44,Low,10.9,Yes,1.36,-2.9,0.95,Fog,D169,0,0
+No,20,2.33,High,98.6,Yes,0.72,3.9,2.8,Rain,D170,2,6
+No,2,2.44,Medium,6.7,Yes,1.92,-3.7,1.88,Clear,D171,1,5
+No,0,1.31,High,2.1,Yes,1.1,-0.5,2.69,Clear,D172,1,0
+No,32,0.85,Very high,21.0,No,7.67,-4.5,3.69,Clear,D173,4,4
+Yes,1,0.83,Very high,22.0,Yes,1.33,2.9,3.7,Clear,D174,0,0
+Yes,0,1.16,High,77.5,Yes,5.09,-3.3,2.67,Rain,D175,1,0
+No,0,1.29,High,25.6,Yes,1.46,0.9,0.62,Rain,D176,3,1
+Yes,1,0.79,Very high,17.4,Yes,2.58,-1.4,0.89,Clear,D177,8,0
+No,1,1.98,Very high,28.1,No,0.85,-0.5,0.34,Clear,D178,3,3
+Yes,7,2.05,High,9.8,Yes,2.81,-2.9,0.37,Rain,D179,3,0
+No,0,1.4,High,6.2,Yes,0.24,1.8,3.67,Clear,D180,1,0
+Yes,8,1.31,Medium,1.8,Yes,3.35,-1.4,0.91,Rain,D181,3,3
+Yes,2,1.06,High,21.0,Yes,2.28,1.7,3.92,Fog,D182,1,3
+Yes,2,2.44,Low,32.8,Yes,1.28,-2.8,0.54,Rain,D183,4,4
+Yes,4,2.31,Very high,20.5,Yes,1.08,0.7,2.12,Clear,D184,3,1
+Yes,0,0.94,Low,12.9,Yes,0.62,1.8,0.9,Rain,D185,0,0
+No,0,2.14,Low,176.0,No,1.57,4.1,2.8,Clear,D186,5,3
+Yes,1,2.15,Low,16.3,Yes,1.94,0.8,0.26,Clear,D187,5,5
+No,0,1.33,Very high,6.1,Yes,0.87,-0.8,3.15,Rain,D188,3,2
+No,0,1.11,Medium,3.5,Yes,1.73,2.6,0.18,Rain,D189,5,2
+No,2,1.88,Medium,1.1,Yes,0.72,0.4,3.55,Rain,D190,1,2
+Yes,1,0.32,Very high,5.5,Yes,1.51,-2.7,1.86,Rain,D191,0,1
+Yes,2,1.61,High,11.9,Yes,2.31,-1.9,2.7,Clear,D192,2,0
+Yes,3,1.76,Medium,4.3,Yes,3.74,1.2,3.0,Fog,D193,9,0
+Yes,3,2.02,Low,19.0,Yes,6.05,0.2,1.46,Clear,D194,3,4
+No,0,1.23,Very high,14.1,Yes,1.09,-1.2,1.97,Rain,D195,1,2
+Yes,2,1.7,Very high,23.8,Yes,0.9,3.4,2.23,Clear,D196,0,2
+Yes,0,0.31,Low,31.2,No,4.78,0.1,3.84,Clear,D197,0,1
+No,0,2.25,Medium,19.9,Yes,0.65,-1.7,3.37,Rain,D198,3,2
+Yes,0,0.87,Very high,31.9,Yes,3.98,0.0,3.95,Rain,D199,1,0
+No,1,0.66,Very high,6.3,Yes,1.64,-4.8,2.51,Rain,D200,1,0
+Yes,0,1.06,Low,3.0,Yes,1.44,0.4,3.01,Rain,D201,1,0
+No,1,0.79,Medium,75.4,Yes,2.47,0.7,1.82,Fog,D202,0,0
+No,2,1.8,High,15.5,No,2.12,0.2,2.23,Clear,D203,2,0
+Yes,0,0.49,Low,11.6,Yes,2.61,4.2,1.97,Clear,D204,0,0
+No,0,2.03,Medium,1.9,Yes,5.02,2.1,0.98,Rain,D205,9,3
+No,3,0.68,Low,1.1,Yes,3.43,-3.0,2.81,Clear,D206,1,0
+No,30,1.53,High,32.6,Yes,4.06,0.4,0.98,Rain,D207,5,0
+No,0,0.88,Very high,32.9,Yes,1.56,-3.1,0.87,Clear,D208,0,0
+No,1,0.99,High,2.3,Yes,3.74,1.5,2.38,Clear,D209,1,0
+No,1,0.92,Low,2.8,Yes,2.67,1.8,2.08,Clear,D210,1,1
+Yes,0,0.71,Very high,24.3,Yes,2.78,-4.0,0.16,Clear,D211,1,1
+Yes,0,1.22,Low,151.0,Yes,4.79,-2.8,3.09,Clear,D212,0,2
+No,3,2.11,High,37.4,No,2.86,0.9,3.47,Clear,D213,3,4
+No,7,1.74,Very high,17.5,Yes,3.06,-0.6,4.0,Clear,D214,1,0
+No,1,1.06,High,12.2,Yes,1.49,-1.5,3.55,Clear,D215,0,0
+No,1,2.31,High,43.1,Yes,1.52,-0.2,1.07,Clear,D216,2,1
+No,0,0.86,Low,1.8,Yes,1.75,-4.4,3.64,Clear,D217,0,0
+No,2,1.1,High,22.2,Yes,2.72,1.7,3.06,Clear,D218,1,1
+No,4,1.85,High,60.1,Yes,3.64,-4.3,1.54,Rain,D219,3,1
+No,1,0.97,Low,13.4,Yes,3.36,0.6,3.3,Fog,D220,1,1
+No,0,0.58,Very high,18.0,Yes,0.89,-0.1,2.36,Rain,D221,0,0
+No,0,1.12,Very high,3.0,Yes,1.09,3.4,0.57,Clear,D222,1,2
+No,1,1.05,Very high,11.2,Yes,0.47,-1.5,2.63,Clear,D223,1,0
+Yes,14,0.65,Low,18.5,Yes,4.52,2.5,1.53,Rain,D224,1,0
+Yes,14,2.22,High,34.0,No,2.75,0.4,1.59,Fog,D225,4,1
+No,2,0.64,Low,27.0,Yes,3.32,0.2,2.3,Clear,D226,1,0
+No,1,1.21,Very high,45.4,Yes,1.15,-0.8,2.54,Clear,D227,1,1
+Yes,7,1.88,Low,2.0,Yes,5.5,-3.2,3.27,Clear,D228,1,2
+No,1,0.42,Very high,11.0,Yes,0.54,1.3,3.42,Rain,D229,0,0
+Yes,3,2.01,Very high,1.5,Yes,5.11,0.7,3.85,Clear,D230,1,1
+Yes,0,0.73,Low,175.1,No,5.33,6.0,0.88,Fog,D231,2,1
+Yes,2,0.48,Very high,9.2,Yes,2.89,-3.0,0.4,Fog,D232,1,1
+No,1,1.2,High,10.4,Yes,2.15,-3.2,3.58,Rain,D233,2,0
+Yes,5,0.5,Very high,37.4,No,0.91,-4.5,0.86,Clear,D234,0,0
+No,1,0.57,Medium,74.7,Yes,1.13,-2.2,1.13,Fog,D235,0,2
+No,0,0.57,Very high,2.7,Yes,0.22,-0.8,3.7,Fog,D236,0,0
+No,1,2.29,Medium,8.0,Yes,1.24,-0.2,2.87,Clear,D237,4,2
+No,0,0.33,Medium,11.1,Yes,2.75,-2.0,3.8,Clear,D238,0,0
+Yes,0,0.43,Very high,30.4,No,3.0,-1.1,3.11,Rain,D239,1,0
+Yes,16,1.4,Low,3.7,Yes,6.15,-0.6,0.6,Rain,D240,0,1
+Yes,5,2.27,Medium,29.0,Yes,1.53,-0.1,0.17,Fog,D241,5,1
+No,0,2.43,High,4.6,Yes,1.09,-0.3,2.06,Rain,D242,6,0
+No,2,1.07,Low,19.3,Yes,3.34,0.6,1.4,Fog,D243,1,1
+Yes,5,2.37,Low,55.8,No,5.44,5.3,2.95,Fog,D244,11,3
+Yes,0,1.37,Very high,46.4,Yes,2.52,-0.5,2.52,Clear,D245,1,2
+No,5,1.91,Very high,2.7,Yes,0.53,1.2,2.62,Rain,D246,4,0
+Yes,9,2.2,Low,9.8,Yes,1.83,2.2,2.82,Fog,D247,6,8
+Yes,1,1.31,High,12.3,Yes,0.45,-1.7,2.87,Clear,D248,2,0
+No,3,0.94,High,17.9,Yes,1.32,-2.9,1.69,Rain,D249,0,0
+No,2,0.42,Very high,46.1,Yes,1.12,0.2,3.0,Fog,D250,1,3
+No,0,1.2,Medium,13.4,Yes,1.34,-2.4,1.2,Rain,D251,1,0
+Yes,1,1.87,Low,65.1,Yes,2.37,-0.0,2.7,Clear,D252,0,0
+Yes,1,1.72,Low,48.2,No,3.65,4.2,1.97,Fog,D253,3,1
+No,2,0.48,Very high,14.0,Yes,1.51,1.6,3.23,Clear,D254,0,1
+Yes,3,0.78,High,54.4,Yes,3.27,2.3,1.87,Clear,D255,4,0
+Yes,1,0.86,Low,30.9,Yes,2.08,3.8,0.41,Fog,D256,0,1
+No,3,1.66,Very high,63.8,Yes,4.69,0.2,1.61,Rain,D257,0,2
+No,1,0.56,Very high,7.7,Yes,1.76,-3.8,3.28,Clear,D258,2,0
+No,0,1.42,Very high,2.2,Yes,0.51,-2.3,3.93,Rain,D259,0,1
+No,0,1.28,Very high,22.0,Yes,0.54,-0.4,1.69,Fog,D260,1,0
+Yes,3,1.62,Very high,0.4,Yes,3.84,-1.8,0.48,Rain,D261,6,0
+Yes,5,0.43,Medium,7.9,Yes,4.87,-1.4,2.79,Clear,D262,1,0
+Yes,8,2.27,Low,76.1,Yes,4.06,4.1,0.89,Rain,D263,12,5
+No,0,0.96,High,24.6,Yes,1.1,-1.4,3.37,Rain,D264,0,0
+Yes,2,1.47,Low,9.7,Yes,1.25,5.6,0.36,Fog,D265,3,3
+Yes,0,0.82,High,20.2,Yes,3.41,-4.6,0.17,Clear,D266,4,1
+No,2,1.02,Very high,7.9,Yes,1.02,1.4,1.94,Clear,D267,3,0
+No,2,0.76,Very high,22.1,Yes,0.57,-0.5,3.76,Rain,D268,0,1
+Yes,0,0.48,Low,2.0,Yes,3.92,-6.3,2.15,Rain,D269,8,0
+No,0,1.11,High,2.0,Yes,0.64,4.4,0.24,Clear,D270,0,3
+No,2,1.74,Low,67.0,Yes,3.18,2.0,1.37,Clear,D271,6,1
+No,2,1.6,Medium,0.6,Yes,0.96,-1.4,3.75,Clear,D272,2,0
+No,0,0.55,Very high,13.9,Yes,1.84,0.1,3.5,Clear,D273,0,0
+No,3,2.05,Medium,10.5,Yes,3.47,1.3,2.83,Clear,D274,0,1
+No,1,2.22,Very high,37.9,Yes,4.17,2.5,3.04,Clear,D275,3,3
+Yes,4,2.2,Medium,10.6,Yes,0.72,1.0,1.72,Clear,D276,2,3
+No,2,0.83,Very high,3.1,Yes,3.12,0.5,1.61,Clear,D277,1,0
+Yes,4,1.02,Low,39.0,No,6.75,-2.6,1.2,Rain,D278,3,4
+No,0,0.3,Medium,39.5,Yes,2.48,1.8,2.0,Rain,D279,1,0
+No,0,1.54,Medium,30.1,No,0.41,1.3,3.12,Clear,D280,2,1
+No,14,2.36,Low,3.5,Yes,5.62,-2.1,2.8,Fog,D281,26,3
+Yes,1,1.96,Low,176.5,No,5.91,3.5,2.12,Rain,D282,13,0
+Yes,8,1.87,High,25.0,Yes,2.5,1.0,0.89,Rain,D283,6,3
+No,12,2.5,Very high,9.5,Yes,1.48,3.9,2.24,Clear,D284,7,1
+No,2,0.36,Medium,173.0,No,2.79,0.3,3.38,Rain,D285,0,0
+Yes,18,0.8,Low,39.8,Yes,3.72,3.7,2.01,Fog,D286,2,1
+Yes,1,1.0,Very high,2.2,Yes,3.05,-0.4,3.9,Clear,D287,0,1
+No,17,1.5,Medium,113.1,No,5.98,2.0,0.25,Clear,D288,2,2
+Yes,3,2.32,Low,47.7,Yes,1.72,-1.5,0.34,Clear,D289,4,3
+No,20,1.37,Low,33.4,Yes,2.62,-1.2,3.06,Fog,D290,0,0
+Yes,0,1.52,High,72.5,Yes,1.63,-4.2,0.58,Rain,D291,0,0
+No,0,0.59,Very high,16.7,No,1.47,3.1,3.95,Clear,D292,0,2
+Yes,0,2.09,High,11.0,Yes,0.93,-5.1,0.5,Clear,D293,1,1
+Yes,2,0.78,Very high,1.7,Yes,1.88,-0.0,2.8,Rain,D294,1,0
+Yes,5,2.35,High,9.2,Yes,2.57,0.4,0.48,Clear,D295,0,5
+Yes,2,1.32,Low,12.9,Yes,2.71,-0.1,1.64,Fog,D296,6,4
+Yes,1,0.37,Low,54.1,No,3.44,1.8,1.13,Rain,D297,0,0
+Yes,4,0.8,Medium,3.1,Yes,2.16,3.5,1.03,Clear,D298,1,2
+No,1,1.79,Very high,22.8,Yes,1.03,4.5,2.85,Clear,D299,2,1
+No,13,2.42,Low,64.2,No,3.23,2.7,2.87,Rain,D300,7,3
+No,0,0.62,Medium,9.7,Yes,2.66,0.9,2.1,Clear,D001,0,0
+Yes,5,1.18,Medium,37.3,Yes,2.66,1.7,3.09,Rain,D002,2,0
+No,0,1.35,Very high,2.1,Yes,0.92,-2.0,1.67,Clear,D003,2,0
+No,0,1.32,High,6.0,Yes,0.5,1.3,2.86,Clear,D004,2,0
+Yes,3,2.28,Low,14.9,Yes,1.38,1.8,1.44,Clear,D005,3,1
+No,0,1.68,Very high,4.1,Yes,4.11,-3.5,2.66,Clear,D006,1,1
+No,5,1.86,Low,2.8,Yes,2.79,-0.0,3.63,Fog,D007,3,2
+Yes,3,0.83,High,6.3,Yes,1.57,-0.7,0.26,Clear,D008,1,2
+Yes,0,1.38,Low,32.3,No,2.71,1.7,1.63,Fog,D009,1,6
+No,3,2.16,High,6.3,Yes,1.77,2.2,1.15,Clear,D010,5,5
+Yes,4,1.44,Very high,16.1,Yes,2.61,-4.3,0.94,Clear,D011,5,1
+No,0,1.93,Very high,20.6,Yes,1.43,-1.0,1.85,Clear,D012,2,2
+Yes,0,2.1,Medium,7.6,Yes,3.45,-0.9,3.66,Rain,D013,2,1
+Yes,6,1.48,Low,20.3,Yes,2.14,-0.5,1.29,Fog,D014,3,3
+No,0,1.54,Medium,6.3,Yes,2.51,-0.2,3.39,Clear,D015,3,0
+Yes,0,1.38,High,3.9,Yes,2.29,6.4,3.24,Fog,D016,4,2
+Yes,0,2.09,Very high,29.2,Yes,2.12,1.0,3.01,Rain,D017,7,3
+Yes,2,1.81,Low,58.6,Yes,1.61,-3.2,0.2,Fog,D018,0,3
+Yes,8,1.14,Very high,14.5,Yes,3.18,2.1,0.44,Clear,D019,1,1
+Yes,0,0.44,Very high,13.8,Yes,1.91,-1.3,1.42,Clear,D020,1,0
+No,0,1.61,Low,36.9,Yes,1.34,-0.3,2.0,Rain,D021,5,3
+No,0,1.97,Medium,7.5,Yes,0.54,3.1,2.55,Rain,D022,2,0
+Yes,3,1.2,Medium,90.5,No,3.86,1.8,1.63,Rain,D023,2,0
+Yes,1,0.82,High,26.6,Yes,0.95,1.3,2.49,Fog,D024,1,0
+No,0,0.66,High,2.6,Yes,2.22,-3.1,2.24,Rain,D025,3,0
+No,0,0.91,High,2.7,Yes,2.36,-2.3,3.55,Rain,D026,0,2
+Yes,0,1.92,Medium,35.3,Yes,1.98,3.8,3.12,Rain,D027,3,3
+Yes,3,1.83,High,16.7,Yes,1.1,-3.0,2.49,Fog,D028,1,1
+Yes,0,0.82,Medium,24.9,Yes,1.15,2.5,0.83,Fog,D029,1,3
+Yes,5,1.58,Very high,3.0,Yes,1.45,-3.4,0.82,Clear,D030,4,1
+No,2,0.3,High,9.5,Yes,1.97,0.9,2.85,Clear,D031,1,0
+No,1,2.42,Medium,4.8,Yes,2.58,-0.9,3.26,Clear,D032,1,3
+No,2,2.03,Very high,20.9,Yes,0.66,3.3,2.61,Clear,D033,2,4
+Yes,7,1.14,Very high,0.9,Yes,2.26,2.7,3.65,Rain,D034,4,1
+No,3,2.33,Low,11.9,Yes,0.1,1.7,0.65,Rain,D035,2,3
+Yes,0,0.75,Low,26.0,Yes,2.19,-1.8,0.38,Fog,D036,1,6
+No,0,0.56,Low,41.8,Yes,1.46,2.9,0.75,Clear,D037,2,0
+No,3,1.65,Very high,12.5,Yes,2.35,-3.3,2.91,Clear,D038,2,2
+Yes,1,0.35,Very high,9.1,Yes,0.69,-0.5,1.72,Clear,D039,0,0
+No,1,1.35,Medium,33.7,Yes,2.84,-0.1,1.42,Fog,D040,1,2
+Yes,4,0.96,Very high,11.8,Yes,2.93,-2.4,3.63,Fog,D041,0,0
+No,0,2.45,Very high,15.7,Yes,0.11,-1.2,3.68,Clear,D042,0,1
+Yes,0,1.13,Low,1.7,Yes,3.51,-0.8,3.4,Rain,D043,3,4
+No,38,2.36,High,36.0,Yes,4.1,-0.7,1.05,Clear,D044,17,0
+Yes,29,1.35,High,105.4,No,0.91,4.6,0.22,Fog,D045,3,3
+Yes,0,1.38,High,1.7,Yes,1.4,-0.2,2.84,Fog,D046,3,1
+Yes,0,0.96,High,16.6,Yes,1.2,-0.2,0.97,Clear,D047,3,1
+No,30,2.21,Low,125.7,No,4.22,0.5,0.26,Clear,D048,10,15
+Yes,3,2.34,Very high,3.6,Yes,2.76,-0.3,3.89,Clear,D049,3,3
+No,1,0.88,Medium,9.8,Yes,1.54,-2.6,1.42,Clear,D050,1,2
+Yes,0,0.9,High,25.6,Yes,1.39,0.2,0.92,Clear,D051,1,2
+No,4,1.41,Medium,6.9,Yes,1.63,-2.3,1.08,Fog,D052,2,1
+Yes,12,1.38,Medium,27.9,Yes,2.44,-1.2,0.89,Fog,D053,2,6
+No,1,1.56,High,23.6,Yes,2.2,-0.4,3.06,Clear,D054,3,1
+No,0,1.48,Very high,10.7,Yes,1.86,0.4,3.57,Clear,D055,5,0
+Yes,3,1.86,Very high,17.3,Yes,2.4,2.7,1.97,Fog,D056,3,3
+No,2,0.99,Very high,20.4,Yes,0.32,0.5,2.16,Rain,D057,0,0
+Yes,73,1.46,Very high,79.4,Yes,4.73,-1.4,0.36,Clear,D058,1,1
+Yes,3,1.4,Low,23.4,Yes,1.14,-0.9,0.39,Rain,D059,1,1
+No,6,2.44,Medium,5.5,Yes,0.65,1.6,1.56,Clear,D060,4,3
+Yes,4,0.52,Very high,97.1,No,3.07,2.6,0.27,Rain,D061,2,1
+No,7,1.17,Very high,5.3,Yes,3.8,-1.3,3.45,Fog,D062,5,0
+No,0,0.36,Very high,4.3,Yes,0.71,-1.5,3.04,Rain,D063,0,0
+Yes,0,1.24,High,12.9,Yes,0.07,0.8,1.5,Rain,D064,1,0
+Yes,1,1.85,Low,9.8,Yes,0.45,0.3,0.36,Fog,D065,5,0
+Yes,7,1.83,Very high,7.4,Yes,3.56,-0.3,1.72,Rain,D066,9,3
+No,4,1.92,High,56.4,Yes,2.28,-0.0,0.86,Rain,D067,2,7
+No,5,1.56,Medium,11.4,Yes,3.56,2.0,3.35,Clear,D068,0,7
+No,1,2.19,Very high,7.2,Yes,1.45,-3.5,3.81,Rain,D069,4,1
+Yes,6,0.95,Low,10.5,Yes,NA,-2.7,1.59,Fog,D070,2,1
+No,5,0.43,Low,4.5,Yes,5.3,3.3,3.98,Clear,D071,1,0
+Yes,0,1.81,Medium,0.9,Yes,2.4,-5.8,1.37,Clear,D072,1,4
+Yes,11,2.22,Low,60.8,Yes,4.56,0.0,3.02,Fog,D073,10,2
+Yes,2,2.39,Very high,24.6,No,4.48,-1.6,0.92,Clear,D074,7,5
+No,4,2.02,Very high,21.6,Yes,0.38,-0.1,0.92,Clear,D075,3,6
+Yes,26,0.66,High,5.6,Yes,2.72,-2.6,0.83,Rain,D076,2,1
+Yes,1,1.6,Very high,15.8,Yes,3.15,-0.6,0.61,Clear,D077,2,2
+No,0,0.72,Very high,1.0,Yes,0.43,0.5,3.62,Clear,D078,1,0
+Yes,5,1.36,Very high,49.0,Yes,1.83,-2.6,1.49,Fog,D079,2,1
+Yes,4,1.48,Very high,30.7,Yes,2.56,1.9,3.74,Clear,D080,2,1
+Yes,10,0.63,Low,2.2,Yes,4.2,0.6,1.32,Rain,D081,3,0
+No,55,1.62,Low,94.7,No,5.88,1.0,1.77,Fog,D082,17,11
+No,17,2.12,High,10.7,Yes,1.34,2.0,0.13,Clear,D083,9,1
+Yes,0,2.43,High,19.4,Yes,2.07,-1.2,3.38,Clear,D084,2,1
+Yes,6,0.79,Low,4.0,Yes,3.76,4.2,2.62,Clear,D085,3,2
+No,3,2.46,Very high,5.3,Yes,0.56,-1.2,2.39,Clear,D086,5,3
+Yes,4,2.02,Medium,34.4,Yes,1.74,-0.4,1.21,Fog,D087,2,0
+No,1,0.39,Very high,4.7,Yes,0.57,2.4,3.65,Rain,D088,0,0
+Yes,5,1.89,Very high,83.4,Yes,3.64,2.0,0.39,Clear,D089,11,7
+No,0,1.21,High,0.6,Yes,2.92,-2.3,2.48,Clear,D090,2,0
+Yes,12,0.84,Low,17.0,Yes,4.06,-2.9,0.98,Fog,D091,0,1
+No,0,0.37,Very high,28.3,Yes,3.0,1.6,0.44,Clear,D092,2,0
+Yes,11,1.67,Very high,4.1,Yes,3.94,-6.4,1.41,Fog,D093,3,3
+No,0,0.75,Very high,6.6,Yes,0.62,-2.0,2.4,Rain,D094,1,0
+Yes,0,1.57,High,30.6,Yes,4.62,1.4,0.78,Clear,D095,7,2
+Yes,2,1.83,High,0.4,Yes,1.14,-2.2,3.63,Fog,D096,2,2
+No,5,2.29,High,40.3,Yes,1.67,-1.9,0.49,Clear,D097,7,3
+Yes,8,1.72,Medium,33.3,Yes,3.43,-0.4,2.08,Clear,D098,3,2
+Yes,0,2.33,High,58.0,Yes,2.05,-1.0,2.13,Fog,D099,11,1
+Yes,1,1.18,Medium,8.7,Yes,2.86,-1.7,2.15,Rain,D100,0,1
+Yes,5,1.38,Low,14.6,Yes,2.85,-2.6,0.79,Clear,D101,2,0
+No,3,2.45,Very high,6.0,Yes,0.14,1.2,1.49,Clear,D102,1,0
+Yes,3,1.59,Very high,24.3,No,1.7,-5.9,0.47,Rain,D103,13,0
+Yes,1,0.7,High,3.3,Yes,4.07,-1.2,3.58,Fog,D104,2,4
+No,0,0.86,High,6.5,Yes,1.71,-2.0,1.99,Clear,D105,0,2
+Yes,5,1.92,Low,47.8,No,2.81,3.8,1.37,Rain,D106,0,2
+Yes,4,2.02,Low,45.8,Yes,3.38,-0.8,1.12,Clear,D107,6,9
+Yes,1,1.95,High,56.6,Yes,3.43,6.3,2.02,Clear,D108,1,1
+No,5,0.77,Low,60.9,Yes,3.32,0.1,2.43,Fog,D109,0,0
+Yes,18,1.51,High,16.7,Yes,1.87,2.5,2.48,Clear,D110,1,4
+No,1,2.48,Medium,2.6,Yes,2.33,-2.8,2.76,Clear,D111,4,3
+No,1,0.31,Medium,35.3,Yes,1.77,-1.0,2.37,Rain,D112,0,0
+No,3,0.95,Medium,8.0,Yes,2.05,-1.0,1.74,Clear,D113,1,1
+Yes,2,2.22,High,10.2,Yes,0.48,1.5,0.36,Clear,D114,1,0
+No,0,2.19,High,24.9,Yes,1.15,-1.4,3.82,Clear,D115,1,1
+No,1,1.0,Very high,53.8,Yes,5.41,-0.7,2.93,Clear,D116,0,1
+No,0,1.74,Very high,13.0,Yes,0.68,2.1,3.03,Clear,D117,5,3
+No,0,1.76,Very high,7.5,Yes,1.48,-1.3,1.62,Clear,D118,2,2
+No,15,0.99,Low,11.2,Yes,4.35,-4.4,1.24,Clear,D119,2,3
+No,2,0.89,Very high,2.8,Yes,3.12,-5.1,2.85,Rain,D120,0,0
+No,6,2.38,Very high,5.3,Yes,2.09,-1.1,1.7,Fog,D121,9,2
+No,21,0.75,High,31.2,Yes,3.15,-1.1,2.13,Rain,D122,1,0
+No,2,2.1,Very high,2.5,Yes,2.59,-0.3,3.47,Clear,D123,5,4
+Yes,0,1.29,Low,4.7,Yes,3.04,1.3,3.45,Clear,D124,0,1
+No,0,1.42,High,13.0,Yes,0.87,-4.9,1.65,Clear,D125,0,0
+No,0,1.79,Medium,4.8,Yes,0.43,-0.8,3.04,Clear,D126,2,0
+No,0,1.94,High,6.1,Yes,6.66,-3.4,3.85,Clear,D127,0,8
+No,2,2.42,Very high,5.4,Yes,0.67,-6.4,0.79,Clear,D128,5,0
+No,0,0.33,Low,7.7,Yes,3.54,-0.2,3.11,Fog,D129,1,2
+No,0,1.22,Medium,37.1,Yes,2.58,3.7,2.57,Rain,D130,0,1
+No,4,2.38,High,16.1,Yes,1.49,-0.6,2.0,Clear,D131,1,1
+No,0,1.01,Medium,7.3,Yes,1.37,-0.7,3.62,Clear,D132,0,0
+Yes,9,1.71,Low,36.0,Yes,5.19,1.7,0.22,Rain,D133,4,6
+Yes,1,1.41,High,2.6,Yes,1.15,-0.0,1.52,Clear,D134,0,4
+No,1,0.57,High,64.7,Yes,2.11,-3.3,1.3,Fog,D135,0,0
+No,0,0.81,Low,21.7,No,1.16,-2.1,2.72,Rain,D136,1,0
+Yes,1,2.22,Low,30.4,Yes,1.95,-0.3,1.36,Fog,D137,7,5
+Yes,0,2.21,Low,71.9,No,5.36,-1.3,0.45,Clear,D138,8,3
+No,4,0.9,High,4.3,Yes,0.72,-0.6,1.59,Clear,D139,0,0
+No,0,0.41,Medium,9.6,Yes,1.86,-0.1,2.76,Rain,D140,0,2
+Yes,1,1.97,Low,74.9,No,2.0,6.4,0.13,Clear,D141,1,2
+Yes,1,0.57,Very high,9.7,Yes,1.39,-3.5,1.19,Clear,D142,4,1
+Yes,13,1.42,Medium,61.0,No,2.94,-0.4,0.25,Rain,D143,4,0
+No,0,1.28,Very high,0.4,Yes,0.33,-3.8,3.76,Clear,D144,2,1
+Yes,1,2.41,Medium,0.1,Yes,1.56,4.0,3.84,Clear,D145,3,1
+Yes,2,0.96,High,35.6,Yes,0.65,2.1,0.32,Clear,D146,0,0
+No,2,2.14,Very high,3.4,Yes,0.23,0.9,2.09,Clear,D147,1,1
+No,2,1.81,High,8.2,Yes,0.43,0.8,1.58,Clear,D148,1,1
+Yes,5,2.46,Very high,2.2,Yes,2.55,2.4,0.37,Clear,D149,3,5
+No,2,2.4,Medium,13.0,Yes,0.59,-0.8,2.66,Clear,D150,2,3
+No,1,1.06,Medium,10.3,Yes,1.07,-2.3,0.8,Rain,D151,1,0
+Yes,1,2.21,Low,1.4,Yes,6.33,-0.1,3.85,Rain,D152,2,2
+No,2,0.71,Low,1.7,Yes,5.56,1.3,0.33,Rain,D153,0,1
+No,0,1.97,Medium,4.9,Yes,0.6,1.6,2.88,Rain,D154,3,4
+Yes,1,0.87,High,11.1,Yes,1.19,0.7,1.4,Rain,D155,2,1
+No,1,1.38,High,32.3,Yes,1.25,-1.1,2.67,Rain,D156,0,0
+No,0,2.4,Medium,4.9,Yes,2.77,-4.8,2.06,Rain,D157,2,0
+No,2,2.13,Low,4.9,Yes,0.77,-3.1,1.27,Rain,D158,2,1
+No,0,2.36,Low,22.8,Yes,1.13,6.3,2.37,Clear,D159,1,0
+No,1,1.43,Very high,10.6,Yes,1.86,-2.1,2.88,Fog,D160,0,0
+Yes,21,2.36,Low,4.8,Yes,1.83,5.3,1.79,Fog,D161,1,5
+No,0,1.17,High,30.1,No,2.72,3.3,2.6,Rain,D162,1,1
+Yes,0,1.8,Medium,29.7,No,4.21,-1.9,3.44,Clear,D163,2,1
+Yes,0,1.92,Very high,3.5,Yes,2.17,0.9,3.85,Clear,D164,4,0
+Yes,12,1.51,Low,23.4,No,0.94,1.6,1.88,Clear,D165,4,3
+Yes,0,0.69,High,19.9,No,1.8,0.3,3.0,Clear,D166,1,0
+Yes,12,0.42,Low,60.8,Yes,4.78,2.4,0.24,Clear,D167,0,0
+No,18,1.51,Medium,11.8,Yes,0.22,3.9,1.0,Rain,D168,4,1
+No,7,1.35,High,38.6,Yes,0.78,0.8,3.28,Clear,D169,2,0
+No,4,1.47,Medium,78.9,Yes,1.79,-2.2,1.73,Rain,D170,2,1
+No,1,2.0,Low,3.3,Yes,1.77,0.0,2.15,Clear,D171,0,0
+Yes,0,1.23,High,50.5,Yes,0.71,-2.2,0.53,Clear,D172,2,0
+No,0,1.75,Very high,6.9,Yes,2.36,-3.4,3.99,Clear,D173,1,3
+Yes,0,0.58,Low,20.7,Yes,2.17,3.2,0.61,Rain,D174,0,1
+No,38,1.72,Low,28.3,Yes,4.4,-2.3,2.16,Clear,D175,3,2
+Yes,3,1.64,Low,12.9,Yes,1.67,0.9,0.17,Clear,D176,4,2
+No,0,0.34,Low,62.2,No,6.29,2.1,2.59,Clear,D177,4,0
+No,3,2.12,Very high,43.6,No,1.85,-3.0,2.01,Rain,D178,3,0
+No,5,1.49,Low,8.8,Yes,0.64,-4.0,1.36,Clear,D179,5,0
+Yes,1,0.65,Low,15.6,Yes,4.23,-1.2,1.99,Rain,D180,1,0
+No,1,0.94,Medium,15.8,Yes,2.29,2.1,1.96,Fog,D181,2,0
+No,4,1.0,Low,30.0,Yes,1.35,2.0,0.11,Clear,D182,5,0
+No,0,2.42,Medium,12.5,Yes,2.92,-1.6,3.06,Fog,D183,5,4
+No,27,2.14,Low,11.3,Yes,3.39,1.2,1.42,Rain,D184,6,5
+No,1,1.39,Very high,31.2,Yes,4.62,-0.0,2.57,Clear,D185,1,0
+Yes,1,0.58,Low,11.0,Yes,1.58,0.3,2.1,Clear,D186,1,2
+No,5,1.54,Low,1.4,Yes,4.88,1.9,2.36,Clear,D187,6,4
+No,0,1.2,Low,8.9,Yes,6.39,1.9,2.47,Clear,D188,14,1
+No,0,0.99,Medium,23.1,Yes,0.87,1.4,1.52,Clear,D189,0,1
+No,2,1.68,Very high,6.5,Yes,1.52,-0.3,1.38,Clear,D190,2,1
+No,0,0.96,High,4.6,Yes,1.57,3.6,2.45,Clear,D191,2,0
+Yes,0,1.07,Very high,7.0,Yes,0.17,0.8,1.88,Rain,D192,3,0
+No,1,1.25,High,36.6,Yes,4.21,2.5,2.54,Rain,D193,3,2
+Yes,2,0.67,Medium,1.4,Yes,1.38,-2.0,2.62,Rain,D194,0,1
+No,2,2.19,Low,99.0,Yes,3.39,-0.1,3.65,Rain,D195,10,1
+Yes,2,2.01,Very high,2.1,Yes,0.44,-0.7,3.01,Clear,D196,1,0
+Yes,26,1.11,High,6.9,Yes,4.05,2.1,3.23,Clear,D197,2,2
+No,4,1.57,Medium,4.6,Yes,1.82,0.5,1.04,Clear,D198,1,5
+Yes,1,0.83,Very high,4.9,Yes,1.05,-4.0,1.2,Clear,D199,1,0
+Yes,1,2.46,Medium,92.4,No,3.26,6.1,0.66,Rain,D200,9,5
+Yes,1,0.52,Very high,3.5,Yes,0.28,1.0,3.54,Clear,D201,1,0
+No,3,1.88,Low,26.5,Yes,3.74,-3.2,3.86,Clear,D202,2,1
+No,0,1.34,Medium,10.8,Yes,0.84,0.4,3.52,Rain,D203,2,1
+Yes,0,1.05,High,29.9,Yes,2.94,-4.1,0.54,Clear,D204,1,0
+Yes,1,0.39,Very high,0.7,Yes,2.61,-3.1,1.81,Clear,D205,1,1
+No,2,1.1,High,47.1,Yes,3.06,-2.2,0.44,Clear,D206,0,1
+No,6,1.04,Low,49.1,Yes,6.11,-3.8,0.33,Clear,D207,3,0
+No,0,0.54,Very high,27.4,Yes,1.59,-4.7,0.32,Clear,D208,0,0
+No,0,1.66,Low,46.3,Yes,4.08,-1.5,1.03,Rain,D209,4,3
+No,4,1.09,High,23.8,Yes,1.8,-0.8,1.61,Clear,D210,2,1
+No,1,2.32,Very high,23.5,Yes,2.21,1.8,1.5,Clear,D211,7,2
+Yes,0,2.15,Low,25.7,Yes,4.86,-1.6,3.3,Fog,D212,2,4
+Yes,0,0.75,Medium,21.2,Yes,2.08,-1.3,0.12,Clear,D213,2,0
+Yes,6,1.69,Medium,49.9,Yes,5.04,0.8,1.88,Clear,D214,4,1
+No,5,1.66,High,11.0,Yes,2.35,3.3,0.78,Clear,D215,2,0
+Yes,0,1.53,Low,55.8,Yes,5.01,-0.6,1.17,Rain,D216,4,1
+Yes,2,1.52,Low,4.4,Yes,3.29,-2.1,3.15,Fog,D217,1,2
+Yes,1,1.55,High,80.5,Yes,3.06,-5.1,1.85,Clear,D218,1,2
+Yes,19,1.8,Medium,104.8,No,5.86,0.4,3.44,Fog,D219,6,1
+Yes,1,0.71,Low,20.5,Yes,1.98,4.6,0.52,Clear,D220,0,1
+Yes,3,1.49,Low,53.2,Yes,1.54,0.5,0.14,Clear,D221,4,1
+Yes,8,1.16,Low,12.4,Yes,2.57,2.1,1.64,Rain,D222,4,0
+Yes,4,1.19,High,28.8,Yes,1.61,1.7,2.13,Rain,D223,3,3
+Yes,5,1.49,Very high,5.7,Yes,3.2,-3.2,2.44,Clear,D224,2,0
+No,0,0.38,Medium,10.3,Yes,1.9,-1.8,1.24,Clear,D225,1,0
+Yes,1,2.18,Very high,76.2,Yes,1.85,-1.7,1.41,Rain,D226,6,1
+Yes,2,1.54,Low,10.8,Yes,2.63,0.0,1.45,Rain,D227,3,1
+No,1,2.29,Very high,28.6,Yes,1.06,-3.5,2.92,Fog,D228,3,1
+Yes,2,0.37,Low,15.5,No,5.1,-2.5,0.67,Rain,D229,0,3
+Yes,0,1.94,Low,47.7,Yes,5.96,1.2,1.35,Clear,D230,36,2
+No,5,2.04,Medium,14.2,Yes,1.49,-2.1,1.0,Rain,D231,5,0
+Yes,3,0.42,Low,26.6,Yes,2.7,0.5,0.55,Clear,D232,0,0
+Yes,1,0.72,Low,2.3,Yes,7.03,-1.0,2.64,Clear,D233,2,2
+No,0,2.21,Very high,13.2,Yes,2.63,-1.6,2.03,Clear,D234,0,1
+No,1,0.8,Very high,42.3,Yes,0.63,1.2,0.21,Rain,D235,1,5
+No,10,1.66,Very high,0.5,Yes,4.12,5.6,3.02,Fog,D236,1,2
+No,0,1.64,Very high,23.4,Yes,1.0,3.6,1.41,Rain,D237,4,4
+No,2,0.45,Very high,24.2,No,2.27,-0.4,2.29,Rain,D238,0,1
+Yes,7,2.27,Very high,2.4,Yes,2.88,-2.2,1.7,Clear,D239,0,1
+No,0,0.3,High,8.3,Yes,1.72,-0.4,1.66,Rain,D240,2,0
+Yes,21,2.28,Low,25.7,No,4.34,-1.3,0.78,Fog,D241,0,2
+No,0,1.36,High,12.6,Yes,4.65,-2.6,2.27,Clear,D242,2,0
+No,2,2.31,Very high,6.6,Yes,0.28,-2.9,3.32,Rain,D243,1,2
+Yes,1,2.08,Low,11.8,Yes,1.92,2.9,3.19,Clear,D244,2,3
+Yes,2,1.46,Very high,38.8,No,1.42,4.8,3.65,Rain,D245,3,2
+Yes,2,2.23,Very high,30.3,Yes,1.04,2.2,1.28,Clear,D246,2,1
+Yes,26,0.66,Very high,157.5,No,5.25,2.5,2.53,Rain,D247,1,0
+Yes,2,0.6,Medium,18.6,Yes,0.48,2.6,0.25,Rain,D248,0,1
+Yes,2,1.35,Low,27.4,Yes,2.59,-2.1,3.65,Rain,D249,0,3
+Yes,2,2.03,Very high,42.2,Yes,4.82,0.6,1.62,Clear,D250,3,6
+No,5,1.33,Very high,37.0,Yes,4.41,-0.1,3.35,Clear,D251,4,3
+Yes,8,1.89,Low,28.0,Yes,0.61,3.0,0.71,Clear,D252,1,0
+No,0,1.11,Low,4.7,Yes,0.48,4.2,0.49,Clear,D253,2,0
+Yes,3,1.09,Very high,10.3,Yes,0.98,-0.4,2.08,Clear,D254,2,0
+No,5,1.57,Low,150.0,No,2.83,6.4,2.07,Rain,D255,0,1
+No,23,0.37,Very high,49.6,Yes,3.74,0.4,3.06,Clear,D256,0,0
+No,9,1.35,Low,129.5,Yes,4.1,0.3,1.28,Fog,D257,5,4
+No,3,2.11,Very high,20.1,Yes,1.66,-3.0,0.26,Clear,D258,2,0
+No,0,0.58,Very high,2.2,Yes,3.09,3.0,0.56,Clear,D259,4,0
+Yes,5,2.1,Medium,30.4,Yes,2.53,-0.8,0.67,Rain,D260,5,2
+No,0,1.65,Medium,17.6,Yes,1.36,-0.6,2.4,Fog,D261,2,2
+No,0,0.73,Medium,13.8,Yes,4.25,1.3,3.16,Clear,D262,0,0
+Yes,4,0.95,Low,30.8,Yes,2.6,-0.7,0.52,Clear,D263,1,0
+No,4,2.34,High,2.1,Yes,1.38,2.0,0.93,Clear,D264,3,2
+Yes,7,2.4,Medium,31.9,Yes,1.77,-0.6,2.45,Clear,D265,4,3
+No,3,1.32,Very high,1.5,Yes,2.02,-2.5,1.82,Clear,D266,1,1
+Yes,0,1.37,Low,11.7,Yes,2.49,0.9,1.37,Clear,D267,4,1
+Yes,67,2.12,Medium,2.3,Yes,4.36,0.9,0.24,Clear,D268,2,2
+No,57,1.73,Very high,17.1,No,4.14,4.1,2.94,Fog,D269,3,2
+Yes,2,0.39,Very high,1.9,Yes,2.25,-0.4,3.4,Fog,D270,0,1
+No,6,1.32,Very high,9.4,Yes,0.36,3.4,3.15,Fog,D271,0,1
+No,0,0.93,Very high,10.9,Yes,1.71,-0.9,3.04,Fog,D272,0,0
+No,3,2.11,Very high,12.4,Yes,3.26,-0.5,1.88,Clear,D273,5,0
+Yes,0,0.32,Medium,13.3,Yes,0.55,-0.1,0.84,Rain,D274,0,0
+No,9,2.32,Low,13.2,Yes,1.16,-0.3,1.96,Rain,D275,1,2
+No,0,1.45,Low,10.1,Yes,3.01,0.9,2.9,Fog,D276,5,2
+No,1,0.92,Very high,7.0,Yes,2.48,2.3,2.14,Clear,D277,0,3
+Yes,0,1.04,High,12.1,Yes,2.67,0.5,3.34,Rain,D278,2,1
+No,0,0.91,High,4.1,Yes,2.67,-2.1,2.53,Rain,D279,2,0
+Yes,1,0.38,Medium,14.0,Yes,1.92,1.2,1.37,Clear,D280,0,0
+Yes,1,1.52,Low,31.6,No,2.4,3.0,3.69,Clear,D281,5,0
+Yes,8,0.82,Low,6.3,Yes,9.28,1.0,0.88,Rain,D282,1,0
+Yes,3,0.88,Very high,2.0,Yes,3.5,-5.5,2.18,Fog,D283,1,3
+No,1,1.76,Very high,73.5,Yes,4.44,2.1,3.35,Clear,D284,5,0
+Yes,1,1.03,Medium,38.4,Yes,4.16,-2.3,0.8,Clear,D285,1,3
+Yes,1,1.44,Very high,32.6,Yes,3.18,0.1,0.96,Clear,D286,2,2
+Yes,1,2.26,Medium,14.1,Yes,2.4,-3.2,2.87,Fog,D287,1,1
+No,1,0.79,Medium,8.2,Yes,0.56,-0.2,3.18,Clear,D288,0,0
+Yes,0,1.28,Low,97.6,Yes,5.76,1.4,3.26,Clear,D289,12,2
+No,7,1.02,Low,28.1,Yes,0.56,-5.3,0.11,Rain,D290,2,0
+No,1,1.69,Low,9.8,Yes,0.55,-4.1,1.21,Clear,D291,3,1
+Yes,0,1.3,Medium,206.0,No,1.78,-3.6,0.41,Clear,D292,1,2
+No,1,0.36,Medium,14.7,Yes,3.49,0.6,1.37,Fog,D293,0,0
+No,2,1.32,Very high,1.0,Yes,0.81,3.1,3.82,Clear,D294,0,2
+No,1,1.77,High,4.0,Yes,2.08,0.0,1.96,Clear,D295,4,2
+Yes,0,0.52,Very high,35.7,Yes,8.4,2.1,2.23,Clear,D296,2,0
+No,4,0.89,High,45.6,Yes,3.03,-0.8,1.05,Clear,D297,1,1
+No,0,0.46,Very high,1.8,Yes,1.18,1.2,1.99,Clear,D298,0,0
+No,2,1.02,High,5.4,Yes,0.93,0.9,3.94,Rain,D299,0,1
+No,11,1.62,High,128.5,No,4.98,-2.3,2.2,Fog,D300,0,1

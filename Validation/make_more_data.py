@@ -142,3 +142,78 @@ for i in range(n):
 for i in rng.choice(np.arange(1, n + 1), 5, replace=False):
     rows[i][7] = None
 save("corridors", rows)
+
+# Sections of 48 routes on which the effects of traffic, curvature and surface differ from route to route, with a
+# yes or no, a count, an ordered rating and a duration for each, so that every row-based model can be tried with random slopes.
+rng = np.random.default_rng(59)
+sizes = rng.integers(6, 24, 48)
+route = np.repeat(np.arange(48), sizes)
+n = len(route)
+median = rng.choice(["Yes", "No"], 48, p=[0.45, 0.55])[route]
+traffic = np.round(rng.gamma(6, 1.5, n), 2)
+curvature = np.round(rng.gamma(2, 1.2, n), 2)
+surface = rng.choice(["Good", "Fair", "Poor"], n, p=[0.4, 0.3, 0.3])
+length = np.round(rng.uniform(0.4, 3, n), 2)
+
+
+def risk(intercept, by_traffic, by_curvature, by_surface):
+    """An index in which the intercept and the effects differ between routes by these standard deviations."""
+    own = rng.normal(size=(5, 48))[:, route]
+    return ((0.05 + by_traffic * own[1]) * traffic + (0.12 + by_curvature * (0.8 * own[2] - 0.6 * own[0])) * curvature
+            + (0.25 + by_surface * own[3]) * (surface == "Fair") + (0.5 + by_surface * (0.5 * own[3] + 0.8 * own[4])) * (surface == "Poor")
+            - 0.4 * (median == "Yes") + intercept * own[0])
+
+
+speeding = -1.1 + risk(0.8, 0.09, 0.35, 0.9) + rng.logistic(size=n) > 0
+crashes = rng.poisson(length * np.exp(-0.9 + risk(0.5, 0.05, 0.2, 0.4)) * rng.gamma(2, 0.5, n))
+score = -1.2 * risk(0.8, 0.08, 0.3, 1.0) + rng.logistic(size=n)
+comfort = np.array(["Low", "Medium", "High", "Very high"])[np.searchsorted([-2.2, -0.7, 0.9], score)]
+minutes = np.exp(2.9 + 0.8 * risk(0.5, 0.06, 0.22, 0.5) + np.log(rng.exponential(size=n)) / 1.5)
+limit = rng.uniform(15, 260, n)
+rows = [["route", "speeding", "crashes", "length_km", "comfort", "clearance_min", "cleared", "traffic_thousands", "curvature", "surface", "median"]]
+for i in range(n):
+    rows.append([f"T{route[i] + 1:02d}", "Yes" if speeding[i] else "No", int(crashes[i]), float(length[i]), str(comfort[i]),
+                 float(np.round(max(0.1, min(minutes[i], limit[i])), 1)), "Yes" if minutes[i] <= limit[i] else "No", float(traffic[i]),
+                 float(curvature[i]), str(surface[i]), str(median[i])])
+for i in rng.choice(np.arange(1, n + 1), 5, replace=False):
+    rows[i][8] = None
+save("routes", rows)
+
+# Trips of 1,500 different drivers on road sections, for whom the effects of curvature, grade and visibility differ, so
+# that every row-based model can be tried with random parameters without a panel variable.
+rng = np.random.default_rng(83)
+n = 1500
+curvature = np.round(rng.gamma(2, 1.2, n), 2)
+grade = np.round(rng.normal(0, 2.5, n), 1)
+visibility = np.round(rng.uniform(0.1, 4, n), 2)
+weather = rng.choice(["Clear", "Rain", "Fog"], n, p=[0.5, 0.3, 0.2])
+hours = np.round(rng.uniform(0.3, 2.5, n), 2)
+
+
+def strain(size, rng):
+    """An index in which each driver has coefficients of their own."""
+    own = rng.normal(size=(3, n))
+    return size * ((0.35 + 0.4 * own[0]) * curvature + (0.1 + 0.35 * own[1]) * grade - np.exp(-1 + 0.7 * own[2]) * visibility
+                   + 0.3 * (weather == "Rain") + 0.6 * (weather == "Fog"))
+
+
+braked = -0.4 + strain(2, rng) + rng.logistic(size=n) > 0
+warnings = rng.poisson(hours * np.exp(0.2 + strain(0.7, rng)) * rng.gamma(3, 1 / 3, n))
+comfort = np.array(["Low", "Medium", "High", "Very high"])[np.searchsorted([-2.2, -0.5, 1.1], -strain(1.6, rng) + rng.logistic(size=n))]
+minutes = np.exp(2.9 + strain(0.7, rng) + np.log(rng.exponential(size=n)) / 2)
+limit = rng.uniform(15, 260, n)
+# Counts without extra variation, for Poisson: one with coefficients of each trip, and one with those of 300 drivers with
+# five trips each. With extra variation, the simulated likelihood of Poisson has many false peaks (Docs/Maths.md, section 5).
+driver = np.arange(n) % 300
+counts = np.random.default_rng(84)
+stops = counts.poisson(hours * np.exp(0.3 + strain(0.35, counts)))
+own = counts.normal(size=(2, 300))[:, driver]
+alerts = counts.poisson(hours * np.exp(-0.2 + 0.4 * own[0] + (0.1 + 0.12 * own[1]) * curvature + 0.05 * grade - 0.1 * visibility + 0.3 * (weather == "Fog")))
+rows = [["braked", "warnings", "hours", "comfort", "minutes", "arrived", "curvature", "grade", "visibility", "weather", "driver", "stops", "alerts"]]
+for i in range(n):
+    rows.append(["Yes" if braked[i] else "No", int(warnings[i]), float(hours[i]), str(comfort[i]),
+                 float(np.round(max(0.1, min(minutes[i], limit[i])), 1)), "Yes" if minutes[i] <= limit[i] else "No", float(curvature[i]),
+                 float(grade[i]), float(visibility[i]), str(weather[i]), f"D{driver[i] + 1:03d}", int(stops[i]), int(alerts[i])])
+for i in rng.choice(np.arange(1, n + 1), 5, replace=False):
+    rows[i][6] = None
+save("trips", rows)

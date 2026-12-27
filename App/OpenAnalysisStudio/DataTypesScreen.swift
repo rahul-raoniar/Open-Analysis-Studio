@@ -68,7 +68,7 @@ struct VariableCard: View {
             HStack {
                 Text(variable.summary).lineLimit(1)
                 Spacer()
-                if column.missingCount > 0 { Text("\(column.missingCount) missing").foregroundStyle(.orange) }
+                if column.missingCount > 0 { Text("\(column.missingCount.formatted()) missing").foregroundStyle(.orange) }
             }
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -117,7 +117,7 @@ struct Distribution: View {
                 .foregroundStyle(color.gradient)
                 .cornerRadius(2)
                 .accessibilityLabel(bar.label.isEmpty ? "Bin \(bar.id + 1)" : bar.label)
-                .accessibilityValue("\(bar.count) rows")
+                .accessibilityValue("\(bar.count.formatted()) rows")
         }
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)

@@ -12,9 +12,30 @@ let dataFolder = URL(fileURLWithPath: #filePath)
 @Suite struct ReferenceTests {
     @Test(arguments: [Optimizer.Method.newtonRaphson, .bfgs], [true, false])
     func engineMatches(method: Optimizer.Method, usesAccelerate: Bool) throws {
+        try compare(.ordinary, method: method, usesAccelerate: usesAccelerate)
+    }
+
+    /// BFGS takes minutes here, so only Validation/run.sh repeats this with it. RandomSlopesTests uses it on smaller data.
+    @Test(arguments: [true, false])
+    func randomSlopesMatch(usesAccelerate: Bool) throws {
+        try compare(.randomSlopes, method: .newtonRaphson, usesAccelerate: usesAccelerate)
+    }
+
+    @Test(arguments: [true, false])
+    func randomParametersMatch(usesAccelerate: Bool) throws {
+        try compare(.randomParameters, method: .newtonRaphson, usesAccelerate: usesAccelerate)
+    }
+
+    @Test(arguments: [true, false])
+    func correlatedParametersMatch(usesAccelerate: Bool) throws {
+        try compare(.correlatedParameters, method: .newtonRaphson, usesAccelerate: usesAccelerate)
+    }
+
+    private func compare(_ part: ValidationPart, method: Optimizer.Method, usesAccelerate: Bool) throws {
         let backend: any LinearAlgebraBackend = usesAccelerate ? LinearAlgebra.defaultBackend : PureSwiftBackend()
-        let results = try validationReport(dataFolder: dataFolder, method: method, backend: backend)
-        for reference in ["r.csv", "python.csv"] {
+        let results = try validationReport(part, dataFolder: dataFolder, method: method, backend: backend)
+        for reference in part == .ordinary ? ["r.csv", "python.csv"] : part == .randomSlopes ? ["r_slopes.csv", "python_slopes.csv"]
+            : part == .correlatedParameters ? ["r_correlated.csv", "python_correlated.csv"] : ["r_random.csv", "python_random.csv"] {
             let file = dataFolder.appending(path: "../reference/\(reference)")
             var expected: [String: Double] = [:]
             for line in try String(contentsOf: file, encoding: .utf8).split(separator: "\n") {
@@ -26,7 +47,7 @@ let dataFolder = URL(fileURLWithPath: #filePath)
                 let target = try #require(expected[key])
                 // The same rule as Validation/compare.py.
                 let size = max(abs(value), abs(target)), difference = abs(value - target)
-                let error = size == 0 ? 0 : size > 1 || size < 1e-3 ? difference / size : difference
+                let error = size == 0 ? 0 : size > 1 || (size < 1e-3 && !key.contains("[cor ")) ? difference / size : difference
                 #expect(error <= 1e-6, "\(key): \(value) but \(reference) has \(target)")
             }
         }

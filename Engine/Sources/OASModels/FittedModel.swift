@@ -29,6 +29,43 @@ public struct SignificanceTest: Sendable {
     /// Denominator degrees of freedom of an F test.
     public let residualDF: Int?
     public let pValue: Double
+    /// What the statistic is compared with. Variances cannot be negative, which changes the usual distribution.
+    public enum Reference: Sendable {
+        case usual
+        /// Half of the probability of `df` degrees of freedom and half of one fewer (Stram & Lee, 1994).
+        case mixture
+        /// The p-value is the largest possible one (Shapiro, 1988).
+        case upperBound
+        /// Not known, so there is no p-value.
+        case unknown
+    }
+    public var reference = Reference.usual
+
+    /// For models that differ by some coefficients and by random effects. `others` is the number of parameters
+    /// removed besides the variances of `effects` random effects. Docs/Maths.md, section 3, *Tests*.
+    init(likelihoodRatio statistic: Double, others: Int, effects: Int) {
+        kind = .likelihoodRatio
+        self.statistic = max(0, statistic)
+        df = others + effects
+        residualDF = nil
+        func p(_ df: Int) -> Double { df == 0 ? 0 : Distributions.chiSquaredUpperP(statistic, df: Double(df)) }
+        switch effects {
+        case 0: reference = .usual
+        case 1: reference = .mixture
+        default: reference = .upperBound
+        }
+        pValue = statistic <= 0 ? 1 : effects == 1 ? (p(df) + p(df - 1)) / 2 : p(df)
+    }
+
+    /// A statistic whose distribution is not known.
+    init(unknownLikelihoodRatio statistic: Double, df: Int) {
+        kind = .likelihoodRatio
+        self.statistic = max(0, statistic)
+        self.df = df
+        residualDF = nil
+        pValue = .nan
+        reference = .unknown
+    }
 
     /// For a variance that cannot be negative, tested against zero. Half of the chi-squared
     /// probability applies because zero is on the boundary (Self & Liang, 1987).
@@ -109,6 +146,16 @@ public struct ExtraParameter: Sendable, Identifiable {
         case durationScale
         /// Standard deviation of the group effects, and of the rows within a group.
         case groupDeviation, residualDeviation
+        /// Standard deviation between groups of the effect of a variable or category.
+        case slopeDeviation(String)
+        /// Correlation of two random effects of a group. An empty name stands for the intercept.
+        case correlation(String, String)
+        /// Standard deviation of a coefficient between rows or panel units.
+        case coefficientDeviation(String)
+        /// Mean and standard deviation of the logarithm of a lognormal coefficient, without its sign.
+        case logMean(String), logDeviation(String)
+        /// Correlation of two random coefficients, and of their logarithms where they are lognormal.
+        case coefficientCorrelation(String, String), logCorrelation(String, String)
     }
     public let kind: Kind
     public let value: Double
@@ -128,6 +175,16 @@ public struct ExtraParameter: Sendable, Identifiable {
         upper = value + margin
     }
 
+    /// A correlation, with limits on the scale of its inverse hyperbolic tangent.
+    init(_ kind: Kind, correlation r: Double, standardError: Double) {
+        let margin = Distributions.normalQuantile(0.975) * standardError / (1 - r * r)
+        self.kind = kind
+        value = r
+        self.standardError = standardError
+        lower = tanh(atanh(r) - margin)
+        upper = tanh(atanh(r) + margin)
+    }
+
     /// A positive quantity exp(log), given the standard error of its logarithm.
     init(_ kind: Kind, log value: Double, standardError: Double) {
         let margin = Distributions.normalQuantile(0.975) * standardError
@@ -144,6 +201,21 @@ public struct GroupEffect: Sendable, Identifiable {
     public let rows: Int
     public let value: Double
     public var id: String { name }
+}
+
+/// The effect of a variable, or of one of its categories, that differs between groups.
+public struct RandomSlope: Sendable, Identifiable {
+    /// The column of the design matrix.
+    public let id: Int
+    /// The variable, with its category if it has any.
+    public let name: String
+    /// The average effect over the groups, its standard deviation between them, and how far that spreads the
+    /// index of a typical row; in a linear model, compared with the error within groups.
+    public let mean: Double, deviation: Double, size: Double
+    /// The share of all groups in which the effect is above zero, under the model's normal distribution.
+    public var sharePositive: Double { Distributions.normalCDF(mean / deviation) }
+    /// Each group's own effect given its data: the average plus the expected random part.
+    public let groups: [GroupEffect]
 }
 
 public struct FittedModel: Sendable {
@@ -195,9 +267,13 @@ public struct FittedModel: Sendable {
     /// Fitted probability of each category, one array per category.
     public let categoryProbabilities: [[Double]]
 
-    /// Models with a random intercept: how far each group lies from the average, shrunk towards zero:
+    /// Models with a random intercept: how far each group's intercept lies from the average, shrunk towards zero:
     /// the expected effect given the data. In a linear model it is the best linear unbiased prediction.
     public let groupEffects: [GroupEffect]
+    /// Models with random slopes: one for each variable or category.
+    public let randomSlopes: [RandomSlope]
+    /// Whether the effect of each variable with a random slope differs between groups, by column id.
+    public let slopeTests: [DataColumn.ID: SignificanceTest]
     /// Survival models: the share still ongoing over time, as observed and as fitted.
     public let survival: SurvivalCurves?
 
@@ -206,7 +282,17 @@ public struct FittedModel: Sendable {
     public let fitted: [Double]
     /// Count models: the main index of each row with its exposure, and that of the second part.
     let countIndex: (first: [Double], second: [Double])
+    /// Models with random effects: the standard deviation of each row's index between groups.
+    let rowDeviations: [Double]
     public let iterations: Int
+    /// Models with random parameters.
+    public let randomCoefficients: [RandomCoefficient]
+    /// Whether the constant differs between rows. The tests of the variables are in `slopeTests`.
+    public let randomConstantTest: SignificanceTest?
+    /// Whether the random coefficients are correlated at all, for models that allow it.
+    public let correlationTest: SignificanceTest?
+    public let warnings: [RandomParameterWarning]
+    let averages: DrawAverages?
 
     public var family: ModelFamily { specification.family }
     public var observations: Int { design.y.count }
@@ -214,14 +300,14 @@ public struct FittedModel: Sendable {
     public var aic: Double { -2 * logLikelihood + 2 * Double(parameterCount) }
     public var bic: Double { -2 * logLikelihood + Double(parameterCount) * log(Double(observations)) }
     /// McFadden's pseudo R².
-    public var pseudoRSquared: Double? { family.isLeastSquares || specification.usesGroups || family.hasSecondPart ? nil : 1 - logLikelihood / nullLogLikelihood }
+    public var pseudoRSquared: Double? { family.isLeastSquares || specification.usesGroups || averages != nil || family.hasSecondPart ? nil : 1 - logLikelihood / nullLogLikelihood }
 
     /// Models with a random intercept: the share of the unexplained variance that lies between groups.
     /// For binary and ordered outcomes it refers to the unobserved variable behind the outcome, and for
     /// durations to their logarithm. Counts have no single value, because their variance depends on the mean.
     public var intraclassCorrelation: Double? {
-        if specification.effects == .mixed { return latentCorrelation?.value }
-        guard family == .mixed else { return nil }
+        if specification.effects == .mixed { return latentCorrelation?.value }  // Nil with random slopes, where it varies.
+        guard family == .mixed, design.random == nil else { return nil }
         let between = extraParameters[0].value, within = extraParameters[1].value
         return between * between / (between * between + within * within)
     }
@@ -234,6 +320,7 @@ public struct FittedModel: Sendable {
 
     /// The limits are set on the logit scale, 2 log σ + 2 log p − log Var(W); Docs/Maths.md, (16) and (42).
     private var latentCorrelation: (value: Double, lower: Double, upper: Double)? {
+        guard design.random?.isIntercept == true else { return nil }
         let duration = DurationDistribution(family)
         let within: Double
         if let link = BinaryLink(family) { within = link == .logit ? Double.pi * .pi / 3 : 1 }
@@ -265,12 +352,13 @@ public struct FittedModel: Sendable {
         }
         if specification.effects == .mixed {
             // Averaged over the groups too, for all counts together.
-            let sigma = exp(parameters.last!), y = (0...largest).map(Double.init)
-            let logAlpha = parameters[parameters.count - 2]
+            let widest = rowDeviations.max()!, y = (0...largest).map(Double.init)
+            // The first parameter after the coefficients, if the model has any besides those of the random effects.
+            let logAlpha = parameters[design.x.columns]
             func shares<Rows: RowEvaluator>(_ rows: Rows) -> [Double] {
-                averageOverGroups(step: 1 / (sigma * Double(largest + 1).squareRoot())) { v in
+                averageOverGroups(step: 1 / (widest * Double(largest + 1).squareRoot())) { v in
                     Parallel.map(y.count, cost: first.count) { count in
-                        first.reduce(0) { $0 + exp(rows.value(row: count, index: $1 + sigma * v)) } / n
+                        first.indices.reduce(0) { $0 + exp(rows.value(row: count, index: first[$1] + rowDeviations[$1] * v)) } / n
                     }
                 }
             }
@@ -280,6 +368,7 @@ public struct FittedModel: Sendable {
             default: shares(PoissonRows(y))
             }
         }
+        if let averages { return averages.countShares(design, upTo: largest) }
         let extra = parameters.last ?? 0
         return (0...largest).map { count in
             // Each row's likelihood if its count had been this one.
@@ -325,6 +414,7 @@ public struct FittedModel: Sendable {
             return x
         }
         let x = try row(design.terms, design.x.columns)
+        let spread = design.random.map { RandomSpread($0, parameters).row { x[$0] } }
         var offset = 0.0
         if let id = specification.exposure, let value = values[id] {
             guard case .number(let v) = value, v > 0, v.isFinite else {
@@ -332,8 +422,9 @@ public struct FittedModel: Sendable {
             }
             offset = log(v)
         }
+        if let averages { return try averages.predict(x, offset: offset, covariance, design) }
         if family.isCategorical {
-            let response = CategoryResponse(family, design, sigma: specification.effects == .mixed ? exp(parameters.last!) : nil)
+            let response = CategoryResponse(family, design, parameters)
             let margin = Distributions.normalQuantile(0.975)
             let (p, jacobian) = response.probabilities(x, parameters)
             var result = Prediction(value: .nan, lower: .nan, upper: .nan, observation: nil)
@@ -349,12 +440,12 @@ public struct FittedModel: Sendable {
             if let distribution = DurationDistribution(family) {
                 // log median = x′b + median of W/p, and the last parameter is log p.
                 var shift = distribution.median
-                if specification.effects == .mixed {
-                    // The median over all groups.
+                if let spread {
+                    // The median over all groups; Docs/Maths.md, (41) and (63).
                     let shape = distribution.hasShape ? exp(parameters[x.count]) : 1
-                    let median = distribution.groupMedian(shape: shape, sigma: exp(parameters.last!))
+                    let median = distribution.groupMedian(shape: shape, sigma: spread.deviation)
                     shift = median.shift
-                    weights += (distribution.hasShape ? [median.byShape] : []) + [median.bySigma]
+                    weights += (distribution.hasShape ? [median.byShape] : []) + spread.weights.map { $0 * median.byVariance }
                 } else if distribution.hasShape {
                     shift /= exp(parameters.last!)
                     weights.append(-shift)
@@ -382,28 +473,28 @@ public struct FittedModel: Sendable {
                 * quadraticForm(x + z.map { -share * $0 }, covariance).squareRoot()
             return Prediction(value: exp(log), lower: exp(log - margin), upper: exp(log + margin), observation: nil)
         }
-        if specification.effects == .mixed, let link = BinaryLink(family) {
-            // Averaged over the groups, with limits on the scale of the link; Docs/Maths.md, (21).
-            let sigma = exp(parameters.last!), at = SingleResponse.averaged(link, sigma: sigma).derivatives(index)
-            let middle: Double, slope: Double, bySigma: Double
+        if let spread, let link = BinaryLink(family) {
+            // Averaged over the groups, with limits on the scale of the link; Docs/Maths.md, (21) and (58).
+            let sigma = spread.deviation, at = SingleResponse.averaged(link, sigma: sigma).derivatives(index)
+            let middle: Double, slope: Double, byVariance: Double
             switch link {
             case .logit:
                 let density = at.mean * (1 - at.mean)
-                (middle, slope, bySigma) = (log(at.mean / (1 - at.mean)), at.slope / density, sigma * sigma * at.bend / density)
+                (middle, slope, byVariance) = (log(at.mean / (1 - at.mean)), at.slope / density, at.bend / density)
             case .probit:
                 let a = 1 / (1 + sigma * sigma).squareRoot()
-                (middle, slope, bySigma) = (a * index, a, -sigma * sigma * a * a * a * index)
+                (middle, slope, byVariance) = (a * index, a, -a * a * a * index)
             }
             let margin = Distributions.normalQuantile(0.975)
-                * quadraticForm(x.map { slope * $0 } + [bySigma], covariance).squareRoot()
+                * quadraticForm(x.map { slope * $0 } + spread.weights.map { $0 * byVariance }, covariance).squareRoot()
             return Prediction(value: at.mean, lower: link.probability(middle - margin),
                               upper: link.probability(middle + margin), observation: nil)
         }
-        if specification.effects == .mixed, family.isCount {
-            // The average over the groups is exp(index + σ²/2), with limits on the log scale; Docs/Maths.md, (37).
-            let sigma = exp(parameters.last!), middle = index + sigma * sigma / 2
-            let others = [Double](repeating: 0, count: parameters.count - x.count - 1)
-            let margin = Distributions.normalQuantile(0.975) * quadraticForm(x + others + [sigma * sigma], covariance).squareRoot()
+        if let spread, family.isCount {
+            // The average over the groups is exp(index + s²/2), with limits on the log scale; Docs/Maths.md, (37) and (62).
+            let middle = index + spread.deviation * spread.deviation / 2
+            let others = [Double](repeating: 0, count: parameters.count - x.count - spread.weights.count)
+            let margin = Distributions.normalQuantile(0.975) * quadraticForm(x + others + spread.weights, covariance).squareRoot()
             return Prediction(value: exp(middle), lower: exp(middle - margin), upper: exp(middle + margin), observation: nil)
         }
         let variance = quadraticForm(x, covariance)
@@ -431,5 +522,5 @@ public struct FittedModel: Sendable {
 func quadraticForm(_ x: [Double], _ v: Matrix) -> Double {
     var sum = 0.0
     for j in x.indices { for i in x.indices { sum += x[i] * v[i, j] * x[j] } }
-    return max(0, sum)
+    return sum.isNaN ? .nan : max(0, sum)
 }

@@ -14,8 +14,8 @@ struct AboutWindow: View {
                     .foregroundStyle(.secondary)
             }
             VStack(alignment: .leading, spacing: 10) {
-                Text("A free, open-source app that brings the statistical models of transportation research together in one place.")
-                Text("These models are spread over many packages, and each wants the data in its own format. The app started from curiosity about whether they could all work in one place, and the fast development of AI tools made it possible. Here you open one Excel or CSV file and fit any of them, with results checked against independent calculations.")
+                Text("A free, open-source app that brings statistical models together in one place, for any field of research.")
+                Text("I am a transportation researcher. The models used in transportation engineering are spread over many packages, and each wants the data in its own format. The app started from curiosity about whether they could all work in one place, and the fast development of AI tools made it possible. Here you open one Excel or CSV file and fit any of them, with results checked against independent calculations.")
             }
             .lineSpacing(2)
             .fixedSize(horizontal: false, vertical: true)

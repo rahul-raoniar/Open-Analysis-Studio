@@ -3,10 +3,21 @@ import OASCore
 import OASData
 import OASModels
 
+/// The parts of the comparison, which can run side by side.
+public enum ValidationPart: CaseIterable, Sendable {
+    /// Written independently in Validation/validate.R and validate.py.
+    case ordinary
+    /// Models with random slopes, in Validation/validate_slopes.R and validate_slopes.py.
+    case randomSlopes
+    /// Models with random parameters, in Validation/validate_random.R and validate_random.py.
+    case randomParameters
+    /// The same scripts with correlated coefficients.
+    case correlatedParameters
+}
+
 /// Every engine quantity that is compared with R and Python, as key-value pairs.
-/// The same analyses are written independently in Validation/validate.R and validate.py.
 public func validationReport(
-    dataFolder: URL, method: Optimizer.Method, backend: any LinearAlgebraBackend
+    _ part: ValidationPart, dataFolder: URL, method: Optimizer.Method, backend: any LinearAlgebraBackend
 ) throws -> [(key: String, value: Double)] {
     var results: [(key: String, value: Double)] = []
     func out(_ key: String, _ value: Double) { results.append((key, value)) }
@@ -14,6 +25,242 @@ public func validationReport(
         let workbook = try ExcelWorkbook(contentsOf: dataFolder.appending(path: name))
         return try DataTable(workbook: workbook, sheet: workbook.sheets[0])
     }
+    // Models
+    func report(_ name: String, _ table: DataTable, _ family: ModelFamily, outcome: String, event: String? = nil,
+                order: [String] = [], base: String? = nil, status: String? = nil, group: String? = nil, effects: RandomEffects = .none,
+                slopes: [String] = [], intercept: Bool = true, isCorrelated: Bool = true, exposure: String? = nil,
+                random: [String: CoefficientDistribution] = [:], constant: CoefficientDistribution? = nil, panel: String? = nil, hasCorrelations: Bool = false, draws: Int = 500,
+                second: [(name: String, reference: String?, at: FittedModel.Value)] = [],
+                _ predictors: [(name: String, reference: String?, at: FittedModel.Value)]) throws {
+        // What has no value, such as the p-value of a lognormal coefficient, is not compared.
+        func put(_ key: String, _ value: Double) { if !value.isNaN { out("\(name).\(key)", value) } }
+        func plain(_ label: String) -> String { label.replacingOccurrences(of: " = ", with: "=") }
+        var spec = ModelSpecification(
+            family: family, outcome: table[outcome]!.id, event: event,
+            order: order, baseOutcome: base, status: status.map { table[$0]!.id },
+            group: group.map { table[$0]!.id }, exposure: exposure.map { table[$0]!.id },
+            predictors: predictors.map { .init(column: table[$0.name]!.id, reference: $0.reference) },
+            secondPredictors: second.map { .init(column: table[$0.name]!.id, reference: $0.reference) })
+        spec.effects = effects
+        spec.randomSlopes = Set(slopes.map { table[$0]!.id })
+        spec.hasRandomIntercept = intercept
+        spec.correlatesRandomEffects = isCorrelated
+        spec.randomCoefficients = Dictionary(uniqueKeysWithValues: random.map { (table[$0]!.id, $1) })
+        spec.randomConstant = constant
+        spec.panel = panel.map { table[$0]!.id }
+        spec.draws = draws
+        spec.correlatesRandomParameters = hasCorrelations
+        let fit = try FittedModel(spec, columns: table.columns, backend: backend, method: method)
+        put("n", Double(fit.observations))
+        put("loglik", fit.logLikelihood)
+        put("loglik.null", fit.nullLogLikelihood)
+        put("aic", fit.aic)
+        put("bic", fit.bic)
+        put("overall.stat", fit.overallTest!.statistic)
+        put("overall.p", fit.overallTest!.pValue)
+        if let r = fit.pseudoRSquared { put("pseudo.r2", r) }
+        if let area = fit.areaUnderROC { put("auc", area) }
+        if let ratio = fit.pearsonDispersion { put("pearson", ratio) }
+        if family.isLeastSquares {
+            put("r2", fit.rSquared!)
+            put("adj.r2", fit.adjustedRSquared!)
+            put("sigma", fit.residualStandardError!)
+        }
+        if let share = fit.shareCorrect { put("share.correct", share) }
+        for (count, share) in fit.countShares(upTo: 3).enumerated() { put("count.share[\(count)]", share) }
+        if let share = fit.intraclassCorrelation {
+            put("icc", share)
+            if let limits = fit.intraclassLimits {
+                put("icc.lower", limits.lower)
+                put("icc.upper", limits.upper)
+            }
+        }
+        for g in fit.groupEffects.prefix(5) { put("group[\(g.name)]", g.value) }
+        if let curves = fit.survival {
+            for time in [10.0, 30, 60] {
+                put("km[\(Int(time))]", curves.observed.last { $0.time <= time }!.share)
+                put("survival[\(Int(time))]", curves.fitted.last { $0.time <= time }!.share)
+            }
+        }
+        func label(_ e: Estimate) -> String {
+            "[" + (e.category.map { "\($0):" } ?? "") + e.variable + (e.level.map { "=\($0)" } ?? "") + "]"
+        }
+        for e in fit.coefficients {
+            put("coef" + label(e), e.value)
+            put("se" + label(e), e.standardError)
+            put("stat" + label(e), e.statistic)
+            put("p" + label(e), e.pValue)
+            put("lower" + label(e), e.lower)
+            put("upper" + label(e), e.upper)
+        }
+        for e in fit.secondCoefficients {
+            put("second.coef" + label(e), e.value)
+            put("second.se" + label(e), e.standardError)
+        }
+        for d in fit.secondDiagnostics {
+            put("second.test.stat[\(d.name)]", d.test.statistic)
+            put("second.test.p[\(d.name)]", d.test.pValue)
+        }
+        if let share = fit.extraZeroShare { put("extra.zeros", share) }
+        for e in fit.extraParameters {
+            let kind = switch e.kind {
+            case .cutpoint(let below, let above): "\(below)|\(above)"
+            case .slopeDeviation(let name): "sd \(plain(name))"
+            case .coefficientDeviation(let name): "sd \(plain(name))"
+            case .logMean(let name): "log mean \(plain(name))"
+            case .logDeviation(let name): "log sd \(plain(name))"
+            case .correlation(let a, let b): "cor \(a.isEmpty ? "intercept" : plain(a));\(plain(b))"
+            case .coefficientCorrelation(let a, let b): "cor \(plain(a));\(plain(b))"
+            case .logCorrelation(let a, let b): "cor log \(plain(a));\(plain(b))"
+            default: "\(e.kind)"
+            }
+            put("extra[\(kind)]", e.value)
+            put("extra.se[\(kind)]", e.standardError)
+            put("extra.lower[\(kind)]", e.lower)
+            put("extra.upper[\(kind)]", e.upper)
+        }
+        for slope in fit.randomSlopes {
+            put("slope.positive[\(plain(slope.name))]", slope.sharePositive)
+            for g in slope.groups.prefix(5) { put("slope.group[\(plain(slope.name));\(g.name)]", g.value) }
+        }
+        for c in fit.randomCoefficients {
+            put("random.mean[\(plain(c.name))]", c.mean)
+            put("random.sd[\(plain(c.name))]", c.deviation)
+            put("random.positive[\(plain(c.name))]", c.sharePositive)
+        }
+        if let test = fit.randomConstantTest {
+            put("slope.stat[Constant]", test.statistic)
+            put("slope.p[Constant]", test.pValue)
+        }
+        for d in fit.diagnostics {
+            guard let test = fit.slopeTests[d.id] else { continue }
+            put("slope.stat[\(d.name)]", test.statistic)
+            put("slope.p[\(d.name)]", test.pValue)
+        }
+        if let test = fit.correlationTest {
+            put("correlation.stat", test.statistic)
+            put("correlation.p", test.pValue)
+        }
+        if let test = fit.extraTest {
+            put("extra.stat", test.statistic)
+            put("extra.p", test.pValue)
+        }
+        for d in fit.diagnostics {
+            put("test.stat[\(d.name)]", d.test.statistic)
+            put("test.p[\(d.name)]", d.test.pValue)
+            put("vif[\(d.name)]", d.vif!)
+        }
+        for e in fit.marginalEffects {
+            put("ame" + label(e), e.value)
+            put("ame.se" + label(e), e.standardError)
+        }
+        var values = Dictionary((predictors + second).map { (table[$0.name]!.id, $0.at) }, uniquingKeysWith: { a, _ in a })
+        if let exposure { values[table[exposure]!.id] = .number(2) }
+        if fit.warnings.contains(where: { if case .noExpectedCount = $0 { true } else { false } }) { return }
+        let p = try fit.predict(values)
+        for c in p.categories {
+            put("predict[\(c.category)]", c.value)
+            put("predict.lower[\(c.category)]", c.lower)
+            put("predict.upper[\(c.category)]", c.upper)
+        }
+        guard p.categories.isEmpty else { return }
+        put("predict", p.value)
+        put("predict.lower", p.lower)
+        put("predict.upper", p.upper)
+        if let observation = p.observation {
+            put("predict.new.lower", observation.lowerBound)
+            put("predict.new.upper", observation.upperBound)
+        }
+    }
+
+    if part == .randomSlopes {
+        let routes = try load("routes.xlsx")
+        func routesReport(_ family: ModelFamily, _ suffix: String = "", slopes: [String] = ["curvature"], intercept: Bool = true,
+                          isCorrelated: Bool = true) throws {
+            try report("\(family.rawValue).routes\(suffix)", routes, family,
+                       outcome: family.isBinary ? "speeding" : family.isCount ? "crashes" : family.isOrdered ? "comfort" : "clearance_min",
+                       event: "Yes", order: ["Low", "Medium", "High", "Very high"], status: "cleared", group: "route", effects: .mixed,
+                       slopes: slopes, intercept: intercept, isCorrelated: isCorrelated, exposure: family.isCount ? "length_km" : nil, [
+                ("traffic_thousands", nil, .number(12)), ("curvature", nil, .number(3)),
+                ("surface", "Good", .level("Poor")), ("median", "No", .level("Yes")),
+            ])
+        }
+        for family in ModelFamily.allCases where family.supports(.mixed) { try routesReport(family) }
+        try routesReport(.logit, ".independent", isCorrelated: false)
+        try routesReport(.poisson, ".alone", intercept: false)
+        try routesReport(.orderedLogit, ".category", slopes: ["surface"])
+        try routesReport(.weibull, ".three", slopes: ["traffic_thousands", "curvature"], isCorrelated: false)
+        // The linear mixed-effects model, for the same durations taken as plain measurements.
+        for (suffix, slopes, intercept, isCorrelated) in [
+            ("", ["curvature"], true, true), (".independent", ["curvature"], true, false),
+            (".alone", ["curvature"], false, true), (".three", ["curvature", "surface"], false, true),
+        ] {
+            try report("mixed.routes\(suffix)", routes, .mixed, outcome: "clearance_min", group: "route",
+                       slopes: slopes, intercept: intercept, isCorrelated: isCorrelated, [
+                ("traffic_thousands", nil, .number(12)), ("curvature", nil, .number(3)),
+                ("surface", "Good", .level("Poor")), ("median", "No", .level("Yes")),
+            ])
+        }
+        return results
+    }
+
+    if part == .randomParameters || part == .correlatedParameters {
+        let hasCorrelations = part == .correlatedParameters
+        let routes = try load("routes.xlsx"), trips = try load("trips.xlsx")
+        func routesReport(_ family: ModelFamily, _ suffix: String = "", constant: CoefficientDistribution? = .normal,
+                          _ random: [String: CoefficientDistribution] = ["curvature": .normal]) throws {
+            try report("\(family.rawValue).routes\(suffix)", routes, family,
+                       outcome: family.isBinary ? "speeding" : family.isCount ? "crashes" : family.isOrdered ? "comfort" : "clearance_min",
+                       event: "Yes", order: ["Low", "Medium", "High", "Very high"], status: "cleared", effects: .randomParameters,
+                       exposure: family.isCount ? "length_km" : nil, random: random, constant: constant, panel: "route", hasCorrelations: hasCorrelations, [
+                ("traffic_thousands", nil, .number(12)), ("curvature", nil, .number(3)),
+                ("surface", "Good", .level("Poor")), ("median", "No", .level("Yes")),
+            ])
+        }
+        func tripsReport(_ family: ModelFamily, _ suffix: String = "",
+                         _ random: [String: CoefficientDistribution] = ["curvature": .normal, "grade": .normal]) throws {
+            try report("\(family.rawValue).trips\(suffix)", trips, family,
+                       outcome: family.isBinary ? "braked" : family == .poisson ? "stops" : family.isCount ? "warnings" : family.isOrdered ? "comfort" : "minutes",
+                       event: "Yes", order: ["Low", "Medium", "High", "Very high"], status: "arrived", effects: .randomParameters,
+                       exposure: family.isCount ? "hours" : nil, random: random, hasCorrelations: hasCorrelations, [
+                ("curvature", nil, .number(3)), ("grade", nil, .number(-1.5)),
+                ("visibility", nil, .number(2)), ("weather", "Clear", .level("Fog")),
+            ])
+        }
+        func driversReport(_ suffix: String = "") throws {
+            try report("poisson.drivers\(suffix)", trips, .poisson, outcome: "alerts", effects: .randomParameters, exposure: "hours",
+                       random: ["curvature": .normal], constant: .normal, panel: "driver", hasCorrelations: hasCorrelations, [
+                ("curvature", nil, .number(3)), ("grade", nil, .number(-1.5)),
+                ("visibility", nil, .number(2)), ("weather", "Clear", .level("Fog")),
+            ])
+        }
+        if hasCorrelations {
+            for family in ModelFamily.allCases where family.supports(.randomParameters) && family != .poisson { try routesReport(family, ".correlated") }
+            try driversReport(".correlated")
+            try tripsReport(.negativeBinomial, ".correlated")
+            try tripsReport(.logit, ".correlated", ["curvature": .lognormal, "visibility": .negativeLognormal])
+            try tripsReport(.poisson, ".correlated", ["grade": .normal, "visibility": .negativeLognormal])
+            try routesReport(.weibull, ".correlated.three", ["traffic_thousands": .normal, "curvature": .normal])
+            try routesReport(.logNormal, ".correlated.uniform", ["traffic_thousands": .uniform, "curvature": .normal])
+            try routesReport(.logLogistic, ".correlated.category", constant: nil, ["curvature": .normal, "surface": .normal])
+            return results
+        }
+        for family in ModelFamily.allCases where family.supports(.randomParameters) {
+            // The counts of the routes have extra variation, for which the simulated likelihood of Poisson has many false peaks.
+            if family != .poisson { try routesReport(family) }
+            try tripsReport(family)
+        }
+        try driversReport()
+        try routesReport(.orderedLogit, ".category", constant: nil, ["surface": .normal])
+        try routesReport(.weibull, ".bounded", constant: .uniform, ["curvature": .triangular])
+        try tripsReport(.logit, ".bounded", ["curvature": .uniform, "grade": .triangular])
+        try tripsReport(.logit, ".lognormal", ["curvature": .lognormal, "visibility": .negativeLognormal])
+        try tripsReport(.poisson, ".lognormal", ["curvature": .lognormal, "grade": .normal])
+        try tripsReport(.poisson, ".negative", ["visibility": .negativeLognormal, "grade": .normal])
+        try tripsReport(.logNormal, ".three", ["curvature": .triangular, "grade": .uniform, "visibility": .negativeLognormal])
+        return results
+    }
+
     let table = try load("crashes.xlsx")
 
     // Data summary
@@ -73,112 +320,6 @@ public func validationReport(
     for j in 0..<6 {
         out("matrix.leastsquares.coef[\(j)]", ls.coefficients[j])
         out("matrix.leastsquares.xtxinv[\(j)]", ls.inverseCrossProduct[j, j])
-    }
-
-    // Models
-    func report(_ name: String, _ table: DataTable, _ family: ModelFamily, outcome: String, event: String? = nil,
-                order: [String] = [], base: String? = nil, status: String? = nil, group: String? = nil, effects: RandomEffects = .none, exposure: String? = nil,
-                second: [(name: String, reference: String?, at: FittedModel.Value)] = [],
-                _ predictors: [(name: String, reference: String?, at: FittedModel.Value)]) throws {
-        func put(_ key: String, _ value: Double) { out("\(name).\(key)", value) }
-        var spec = ModelSpecification(
-            family: family, outcome: table[outcome]!.id, event: event,
-            order: order, baseOutcome: base, status: status.map { table[$0]!.id },
-            group: group.map { table[$0]!.id }, exposure: exposure.map { table[$0]!.id },
-            predictors: predictors.map { .init(column: table[$0.name]!.id, reference: $0.reference) },
-            secondPredictors: second.map { .init(column: table[$0.name]!.id, reference: $0.reference) })
-        spec.effects = effects
-        let fit = try FittedModel(spec, columns: table.columns, backend: backend, method: method)
-        put("n", Double(fit.observations))
-        put("loglik", fit.logLikelihood)
-        put("loglik.null", fit.nullLogLikelihood)
-        put("aic", fit.aic)
-        put("bic", fit.bic)
-        put("overall.stat", fit.overallTest!.statistic)
-        put("overall.p", fit.overallTest!.pValue)
-        if let r = fit.pseudoRSquared { put("pseudo.r2", r) }
-        if let area = fit.areaUnderROC { put("auc", area) }
-        if let ratio = fit.pearsonDispersion { put("pearson", ratio) }
-        if family.isLeastSquares {
-            put("r2", fit.rSquared!)
-            put("adj.r2", fit.adjustedRSquared!)
-            put("sigma", fit.residualStandardError!)
-        }
-        if let share = fit.shareCorrect { put("share.correct", share) }
-        for (count, share) in fit.countShares(upTo: 3).enumerated() { put("count.share[\(count)]", share) }
-        if let share = fit.intraclassCorrelation {
-            put("icc", share)
-            if let limits = fit.intraclassLimits {
-                put("icc.lower", limits.lower)
-                put("icc.upper", limits.upper)
-            }
-        }
-        for g in fit.groupEffects.prefix(5) { put("group[\(g.name)]", g.value) }
-        if let curves = fit.survival {
-            for time in [10.0, 30, 60] {
-                put("km[\(Int(time))]", curves.observed.last { $0.time <= time }!.share)
-                put("survival[\(Int(time))]", curves.fitted.last { $0.time <= time }!.share)
-            }
-        }
-        func label(_ e: Estimate) -> String {
-            "[" + (e.category.map { "\($0):" } ?? "") + e.variable + (e.level.map { "=\($0)" } ?? "") + "]"
-        }
-        for e in fit.coefficients {
-            put("coef" + label(e), e.value)
-            put("se" + label(e), e.standardError)
-            put("stat" + label(e), e.statistic)
-            put("p" + label(e), e.pValue)
-            put("lower" + label(e), e.lower)
-            put("upper" + label(e), e.upper)
-        }
-        for e in fit.secondCoefficients {
-            put("second.coef" + label(e), e.value)
-            put("second.se" + label(e), e.standardError)
-        }
-        for d in fit.secondDiagnostics {
-            put("second.test.stat[\(d.name)]", d.test.statistic)
-            put("second.test.p[\(d.name)]", d.test.pValue)
-        }
-        if let share = fit.extraZeroShare { put("extra.zeros", share) }
-        for e in fit.extraParameters {
-            let kind = switch e.kind {
-            case .cutpoint(let below, let above): "\(below)|\(above)"
-            default: "\(e.kind)"
-            }
-            put("extra[\(kind)]", e.value)
-            put("extra.se[\(kind)]", e.standardError)
-            put("extra.lower[\(kind)]", e.lower)
-            put("extra.upper[\(kind)]", e.upper)
-        }
-        if let test = fit.extraTest {
-            put("extra.stat", test.statistic)
-            put("extra.p", test.pValue)
-        }
-        for d in fit.diagnostics {
-            put("test.stat[\(d.name)]", d.test.statistic)
-            put("test.p[\(d.name)]", d.test.pValue)
-            put("vif[\(d.name)]", d.vif!)
-        }
-        for e in fit.marginalEffects {
-            put("ame" + label(e), e.value)
-            put("ame.se" + label(e), e.standardError)
-        }
-        var values = Dictionary((predictors + second).map { (table[$0.name]!.id, $0.at) }, uniquingKeysWith: { a, _ in a })
-        if let exposure { values[table[exposure]!.id] = .number(2) }
-        let p = try fit.predict(values)
-        for c in p.categories {
-            put("predict[\(c.category)]", c.value)
-            put("predict.lower[\(c.category)]", c.lower)
-            put("predict.upper[\(c.category)]", c.upper)
-        }
-        guard p.categories.isEmpty else { return }
-        put("predict", p.value)
-        put("predict.lower", p.lower)
-        put("predict.upper", p.upper)
-        if let observation = p.observation {
-            put("predict.new.lower", observation.lowerBound)
-            put("predict.new.upper", observation.upperBound)
-        }
     }
 
     try report("linear.speeds", load("speeds.xlsx"), .linear, outcome: "speed85", [

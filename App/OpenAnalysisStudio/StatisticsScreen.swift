@@ -31,8 +31,8 @@ extension Variable {
     var countText: String {
         let present = column.cells.count - column.missingCount
         return column.missingCount == 0
-            ? String(localized: "\(present) values")
-            : String(localized: "\(present) values, \(column.missingCount) missing")
+            ? String(localized: "\(present.formatted()) values")
+            : String(localized: "\(present.formatted()) values, \(column.missingCount.formatted()) missing")
     }
 }
 
@@ -93,7 +93,7 @@ struct FrequencyTable: View {
             }
             .textSelection(.enabled)
             if shown.count < levels.count {
-                Text("The \(shown.count) most common of \(levels.count) categories.")
+                Text("The \(shown.count) most common of \(levels.count.formatted()) categories.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

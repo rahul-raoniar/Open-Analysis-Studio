@@ -18,7 +18,17 @@ struct ModelDraft: Equatable {
     private(set) var status: Variable.ID?
     /// Random effects added to the selected models.
     private(set) var effects = RandomEffects.none
+    var hasRandomIntercept = true
+    var correlatesRandomEffects = true
+    /// Variables whose effect differs between groups. Only those that are also explanatory variables count.
+    private var slopes: Set<Variable.ID> = []
     private(set) var group: Variable.ID?
+    /// Random parameters: the coefficients that differ between rows, the rows that share them, and the number of draws.
+    var randomConstant: CoefficientDistribution?
+    private var distributions: [Variable.ID: CoefficientDistribution] = [:]
+    var correlatesRandomParameters = false
+    private(set) var panel: Variable.ID?
+    var draws = 500
     private(set) var exposure: Variable.ID?
     private(set) var predictors: Set<Variable.ID> = []
     /// Variables of the second part: for the chance of an extra zero, or for the dispersion.
@@ -34,7 +44,7 @@ struct ModelDraft: Equatable {
     }
 
     /// Columns with a role of their own, which cannot also be explanatory variables.
-    private var special: Set<Variable.ID> { Set([outcome, status, group, exposure].compactMap { $0 }) }
+    private var special: Set<Variable.ID> { Set([outcome, status, group, panel, exposure].compactMap { $0 }) }
 
     func isAvailable(_ variable: Variable) -> Bool {
         Self.canBePredictor(variable) && !special.contains(variable.id)
@@ -45,6 +55,50 @@ struct ModelDraft: Equatable {
 
     /// The models need a variable that says which group each row belongs to.
     var usesGroups: Bool { family == .mixed || effects == .mixed }
+
+    /// The selected models can have slopes that differ between groups. Linear regression next to mixed effects ignores them.
+    var canHaveSlopes: Bool { family == .mixed || usesGroups && families.allSatisfy(\.supportsRandomSlopes) }
+
+    var randomSlopes: Set<Variable.ID> { canHaveSlopes ? slopes.intersection(predictors) : [] }
+
+    /// How many random effects a variable needs: one for each category but the reference.
+    static func randomEffects(of variable: Variable) -> Int {
+        variable.column.kind == .numeric ? 1 : max(1, variable.column.levels.count - 1)
+    }
+
+    /// The random effects of each group with the current choices.
+    func randomEffectCount(_ variables: [Variable]) -> Int {
+        (hasRandomIntercept ? 1 : 0) + randomSlopes.reduce(0) { $0 + Self.randomEffects(of: variables[$1]) }
+    }
+
+    mutating func toggleSlope(_ variable: Variable) {
+        if slopes.remove(variable.id) == nil { slopes.insert(variable.id) }
+    }
+
+    /// Only variables that are also explanatory variables count.
+    var randomCoefficients: [Variable.ID: CoefficientDistribution] { distributions.filter { predictors.contains($0.key) } }
+
+    func randomParameterCount(_ variables: [Variable]) -> Int {
+        (randomConstant == nil ? 0 : 1) + randomCoefficients.keys.reduce(0) { $0 + Self.randomEffects(of: variables[$1]) }
+    }
+
+    /// How many of them can be correlated with each other.
+    func correlatedParameterCount(_ variables: [Variable]) -> Int {
+        (randomConstant?.canBeCorrelated == true ? 1 : 0)
+            + randomCoefficients.filter(\.value.canBeCorrelated).keys.reduce(0) { $0 + Self.randomEffects(of: variables[$1]) }
+    }
+
+    /// A normal constant cannot be told apart from a normal error without a panel variable.
+    var isRandomConstantBlocked: Bool {
+        effects == .randomParameters && randomConstant == .normal && panel == nil && families.contains(where: \.hasNormalError)
+    }
+
+    mutating func setRandomCoefficient(_ distribution: CoefficientDistribution?, of variable: Variable) { distributions[variable.id] = distribution }
+
+    mutating func setPanel(_ variable: Variable?) {
+        panel = variable?.id
+        removeSpecial()
+    }
 
     /// The group of the selected models.
     var type: OutcomeType? { OutcomeType.allCases.first { !families.isDisjoint(with: $0.families) } }
@@ -74,6 +128,7 @@ struct ModelDraft: Equatable {
         if !new.isSurvival { status = nil }
         if !supports(effects) { effects = .none }
         if !usesGroups { group = nil }
+        if effects != .randomParameters { panel = nil }
         if !new.isCount { exposure = nil }
         if !new.isBinary, status == nil { event = nil }
         removeUnsuitable(variables)
@@ -95,6 +150,7 @@ struct ModelDraft: Equatable {
         if let id = outcome {
             if status == id { setStatus(nil) }
             if group == id { group = nil }
+            if panel == id { panel = nil }
             if exposure == id { exposure = nil }
         }
         removeSpecial()
@@ -109,6 +165,7 @@ struct ModelDraft: Equatable {
     mutating func setEffects(_ new: RandomEffects) {
         effects = new
         if !usesGroups { group = nil }
+        if new != .randomParameters { panel = nil }
     }
 
     mutating func setGroup(_ variable: Variable?) {
@@ -169,6 +226,19 @@ struct ModelDraft: Equatable {
         if family.isSurvival, status != nil, event == nil { return "Choose the value that means the duration ended." }
         if usesGroups, group == nil { return "Choose the variable that groups the rows." }
         if predictors.isEmpty { return "Choose at least one explanatory variable." }
+        if canHaveSlopes {
+            let count = randomEffectCount(variables), most = ModelSpecification.mostRandomEffects
+            if count == 0 { return "Choose a random intercept, or a variable whose effect differs between groups." }
+            if count > most { return "Choose at most \(most) random effects. There are \(count) now." }
+        }
+        if effects == .randomParameters {
+            let count = randomParameterCount(variables), most = ModelSpecification.mostRandomParameters
+            if count == 0 { return "Choose a distribution for at least one coefficient that differs between rows." }
+            if count > most { return "Choose at most \(most) random parameters. There are \(count) now." }
+            if isRandomConstantBlocked { return "Leave the constant fixed, or choose a panel variable." }
+            let range = ModelSpecification.drawRange
+            if !range.contains(draws) { return "Enter from \(range.lowerBound) to \(range.upperBound) Halton draws." }
+        }
         if family == .heterogeneousCMP, secondPredictors.isEmpty { return "Choose at least one variable for the dispersion." }
         return nil
     }
@@ -184,6 +254,18 @@ struct ModelDraft: Equatable {
             status: status, group: group, exposure: exposure,
             predictors: chosen(predictors), secondPredictors: family.hasSecondPart ? chosen(secondPredictors) : [])
         specification.effects = effects
+        if canHaveSlopes {
+            specification.hasRandomIntercept = hasRandomIntercept
+            specification.randomSlopes = randomSlopes
+            specification.correlatesRandomEffects = correlatesRandomEffects
+        }
+        if effects == .randomParameters {
+            specification.randomConstant = randomConstant
+            specification.randomCoefficients = randomCoefficients
+            specification.correlatesRandomParameters = correlatesRandomParameters
+            specification.panel = panel
+            specification.draws = draws
+        }
         return specification
     }
 }
@@ -255,21 +337,21 @@ extension ModelFamily {
 
     var explanation: LocalizedStringResource {
         switch self {
-        case .linear: "Speed, travel time and other measurements"
-        case .mixed: "Measurements repeated within sites, drivers or other groups"
-        case .logit: "Injury or no injury, with odds ratios"
+        case .linear: "Speed, cost, weight and other measurements"
+        case .mixed: "Measurements repeated within sites, people or other groups"
+        case .logit: "Two possible outcomes, with odds ratios"
         case .probit: "The same, with normally distributed errors"
-        case .poisson: "Crash counts whose variance is close to their mean"
-        case .negativeBinomial: "Crash counts that vary more than Poisson allows"
+        case .poisson: "Counts, such as visits or events, whose variance is close to their mean"
+        case .negativeBinomial: "Counts that vary more than Poisson allows"
         case .poissonLindley: "Many zeros and a long tail, with no extra parameter"
         case .negativeBinomialLindley: "Very many zeros and a very long tail"
         case .zeroInflatedPoisson: "More zeros than Poisson expects"
         case .zeroInflatedNegativeBinomial: "Extra zeros and extra variation"
         case .cmp: "Counts that vary less, or a little more, than Poisson"
         case .heterogeneousCMP: "The variation itself depends on variables you choose"
-        case .orderedLogit: "Injury severity from low to high, with odds ratios"
+        case .orderedLogit: "Severity, satisfaction or other levels, with odds ratios"
         case .orderedProbit: "The same, with normally distributed errors"
-        case .multinomial: "Choices or types with no order, such as travel mode"
+        case .multinomial: "Choices or types with no order, such as brand or occupation"
         case .exponential: "The chance of ending stays constant"
         case .weibull: "The chance of ending steadily rises or falls"
         case .logNormal: "The chance of ending rises, then falls"

@@ -123,7 +123,7 @@ import Testing
         #expect(abs(below - 0.5) < 1e-9)
         func shift(_ a: Double, _ b: Double) -> Double { distribution.groupMedian(shape: p * exp(a), sigma: sigma * exp(b)).shift }
         #expect(abs((shift(h, 0) - shift(-h, 0)) / (2 * h) - at.byShape) < 1e-5)
-        #expect(abs((shift(0, h) - shift(0, -h)) / (2 * h) - at.bySigma) < 1e-5)
+        #expect(abs((shift(0, h) - shift(0, -h)) / (2 * h) - sigma * sigma * at.byVariance) < 1e-5)
         if sigma == 0.01 { #expect(abs(at.shift - distribution.median / p) < 1e-3) }
     }
 

@@ -9,18 +9,30 @@ struct Estimator {
         let value: Double
         let covariance: Matrix
         let iterations: Int
+        /// Models with random slopes: the log-likelihood of every model with only some of the random effects,
+        /// by the columns that keep theirs.
+        var valuesByEffects: [Set<Int>: Double] = [:]
+        /// Models with random parameters: climbs from elsewhere ended at other peaks.
+        var hasSeveralPeaks = false
+        /// Correlated random parameters: the parameters of other maxima that fit almost as well.
+        var rivals: [[Double]] = []
+        /// The effective draws of the units that have fewer than they need.
+        var shortUnits: [Double] = []
+        /// Models with correlated random parameters: the log-likelihood if they are independent.
+        var independentValue: Double?
     }
 
     let family: ModelFamily
-    /// Adds a random intercept for each group to the family.
-    let hasRandomIntercept: Bool
     let design: Design
     let groupName: String
     let outcomeName: String
     let backend: any LinearAlgebraBackend
     let method: Optimizer.Method
     let isCancelled: @Sendable () -> Bool
+    /// Models with random parameters: the draws, which stay the same for every model and every step.
+    var haltonDraws: HaltonDraws?
 
+    private var hasRandomEffects: Bool { design.random != nil }
     private var offset: [Double]? { design.exposure?.map { log($0) } }
 
     /// x′b plus any offset, for every row.
@@ -33,16 +45,53 @@ struct Estimator {
     /// `x` includes the constant as its first column. `second` replaces the matrix of the
     /// second part. A reduced model is fitted only for its likelihood, so it may
     /// end on the boundary, as when it finds no extra zeros.
-    /// `near` holds parameters of the full model that also exist in this one, as a starting point.
-    func fit(_ x: Matrix, second: Matrix? = nil, isReduced: Bool = false, near: [Double]? = nil) throws -> Result {
-        if hasRandomIntercept { return try fitRandomIntercept(x, isReduced: isReduced, near: near) }
+    /// `near` holds parameters of the full model that also exist in this one, as a starting point, and
+    /// all those of the random effects. Random slopes of the design's columns `dropped` are left out too.
+    func fit(_ x: Matrix, second: Matrix? = nil, isReduced: Bool = false, near: [Double]? = nil,
+             dropped: some Sequence<Int> = EmptyCollection<Int>()) throws -> Result {
+        if let random = design.random, family == .mixed {
+            var kept = random
+            kept.columns.removeAll(where: Set(dropped).contains)
+            if kept.columns.isEmpty { return try fitWithoutEffects(x, isReduced: isReduced) }
+            let old = near.map { RandomSpread(random, MixedSlopesLikelihood.relative($0, random.covariance)).matrix }
+            let positions = kept.columns.map { random.columns.firstIndex(of: $0)! }
+            let head = [Double](repeating: 0, count: x.columns + 1)
+            return try fitRandomSlopes(x, kept, isReduced: isReduced, near: old.map { s in (head, positions.map { i in positions.map { s[i][$0] } }) })
+        }
+        if let random = design.random {
+            var start = near.map { (head: Array($0.dropLast(random.covariance.entries.count)), spread: RandomSpread(random, $0)) }
+            var kept = random
+            kept.columns.removeAll(where: Set(dropped).contains)
+            if kept.columns.isEmpty { return try fit(x, as: family, isReduced: isReduced) }
+            if let s = start?.spread.matrix, let positions = Optional(kept.columns.map { random.columns.firstIndex(of: $0)! }) {
+                let matrix = positions.map { i in positions.map { s[i][$0] } }
+                if kept.isIntercept { start?.head.append(0.5 * log(matrix[0][0])) }
+                else { return try fitRandomSlopes(x, kept, isReduced: isReduced, near: (start!.head, matrix)) }
+            }
+            return kept.isIntercept ? try fitRandomIntercept(x, isReduced: isReduced, near: start?.head)
+                : try fitRandomSlopes(x, kept, isReduced: isReduced, near: nil)
+        }
+        if let structure = design.randomParameters {
+            if structure.isCorrelated { return try fitCorrelatedParameters(structure, isReduced: isReduced, near: near, dropped: Set(dropped)) }
+            return try fitRandomParameters(structure, isReduced: isReduced, near: near, dropped: Set(dropped))
+        }
         return try fit(x, second: second, as: family, isReduced: isReduced, near: near)
     }
 
-    /// `x` includes the constant, which the ordered models leave out.
-    private func randomIntercept(_ x: Matrix) -> any GroupedObjective {
+    /// `x` includes the constant, which the ordered models leave out. The linear mixed-effects model has the
+    /// entries of Δ = Γ/σₑ in place of those of Γ, and is fitted to least-squares residuals.
+    func grouped(_ x: Matrix, _ random: RandomStructure) -> any GroupedObjective {
+        if family == .mixed {
+            let y = (try? leastSquares(x)).map(\.residuals) ?? design.y
+            return MixedSlopesLikelihood(x: x, z: Matrix(columns: random.columns.map(design.x.column)), isCorrelated: random.isCorrelated,
+                                         y: y, groups: design.groups, count: design.groupNames.count)
+        }
         func model(_ rows: some RowLikelihood, _ x: Matrix) -> any GroupedObjective {
-            RandomInterceptLikelihood(x: x, offset: offset, rows: rows, groups: design.groups,
+            guard random.isIntercept else {
+                return RandomSlopesLikelihood(x: x, z: Matrix(columns: random.columns.map(design.x.column)), isCorrelated: random.isCorrelated,
+                                              offset: offset, rows: rows, groups: design.groups, count: design.groupNames.count, backend: backend)
+            }
+            return RandomInterceptLikelihood(x: x, offset: offset, rows: rows, groups: design.groups,
                                       count: design.groupNames.count, backend: backend)
         }
         let y = design.y
@@ -56,12 +105,12 @@ struct Estimator {
             return model(rows, Matrix(columns: (1..<x.columns).map(x.column), rows: x.rows))
         case .exponential, .weibull, .logNormal, .logLogistic:
             return model(DurationRows(DurationDistribution(family)!, y, events: design.events!), x)
-        default: preconditionFailure("\(family) has no random intercept")
+        default: preconditionFailure("\(family) has no random effects")
         }
     }
 
     /// Data for which the likelihood rises for ever, whatever the variables; Docs/Maths.md, section 2.
-    private func checkVariationWithinGroups() throws {
+    func checkVariationWithinGroups() throws {
         var rows = [[Int]](repeating: [], count: design.groupNames.count)
         for (i, g) in design.groups.enumerated() { rows[g].append(i) }
         if family.isBinary || family.isOrdered {
@@ -82,10 +131,26 @@ struct Estimator {
         }
     }
 
+    /// The model without its random effects.
+    func fitWithoutEffects(_ x: Matrix, isReduced: Bool) throws -> Result {
+        guard family == .mixed else { return try fit(x, as: family, isReduced: isReduced) }
+        let (b, residuals) = try leastSquares(x), sum = residuals.reduce(0) { $0 + $1 * $1 }
+        return Result(parameters: [Double](repeating: 0, count: b.count) + [0.5 * log(sum / Double(residuals.count))],
+                      value: linearLogLikelihood(sum), covariance: Matrix(rows: 0, columns: 0), iterations: 0)
+    }
+
+    func leastSquares(_ x: Matrix) throws -> (coefficients: [Double], residuals: [Double]) {
+        guard case .solved(let ols) = try LinearAlgebra.leastSquares(x: x, y: design.y, backend: backend) else {
+            throw ModelError.didNotConverge
+        }
+        let fitted = backend.multiply(x, transposeA: false, Matrix(vector: ols.coefficients), transposeB: false).storage
+        return (ols.coefficients, zip(design.y, fitted).map(-))
+    }
+
     private func fitRandomIntercept(_ x: Matrix, isReduced: Bool, near: [Double]?) throws -> Result {
         let ordinary = try fit(x, as: family, isReduced: isReduced)
         try checkVariationWithinGroups()
-        let likelihood = randomIntercept(x)
+        let likelihood = grouped(x, RandomStructure(columns: [0], isCorrelated: true))
         // An empty result means that the ordinary model has no finite estimates, only a limit.
         let b = ordinary.parameters.isEmpty ? near.map { Array($0.dropLast()) } ?? [Double](repeating: 0, count: likelihood.parameterCount - 1)
             : ordinary.parameters
@@ -111,7 +176,7 @@ struct Estimator {
         throw ModelError.noGroupVariation(groupName, useInstead: family)
     }
 
-    private func fit(_ x: Matrix, second: Matrix? = nil, as family: ModelFamily, isReduced: Bool = false,
+    func fit(_ x: Matrix, second: Matrix? = nil, as family: ModelFamily, isReduced: Bool = false,
                      near: [Double]? = nil) throws -> Result {
         let y = design.y
         var start = [Double](repeating: 0, count: x.columns)
@@ -226,7 +291,7 @@ struct Estimator {
         // Without overdispersion the likelihood keeps rising as α falls to zero. The same
         // happens to the share of extra zeros, and to ν if the counts vary too much.
         var problem: ModelError?
-        if hasRandomIntercept, family == .negativeBinomial, objective is any GroupedObjective {
+        if hasRandomEffects, family == .negativeBinomial, objective is any GroupedObjective {
             // log α comes before log σ.
             if result.parameters[result.parameters.count - 2] < -12 { problem = .noOverdispersionWithinGroups }
         } else if family == .negativeBinomial || family == .zeroInflatedNegativeBinomial, result.parameters.last! < -12 {
@@ -264,23 +329,24 @@ struct Estimator {
                 if family.isCMP, lowest < -8 { throw ModelError.tooDispersedInPart }
                 if family.isZeroInflated, lowest < -8 { throw ModelError.noExcessZerosInPart }
             }
-            // Near-separation can stop the search in several ways.
-            let levels = design.levelsWithoutVariation(family)
-            guard result.status == .noFiniteMaximum || !levels.isEmpty else { throw ModelError.didNotConverge }
-            if hasRandomIntercept, family.isAcceleratedTime, levels.isEmpty { throw ModelError.perfectFit }
-            throw family.isBinary ? ModelError.separation(levels) : ModelError.noFiniteEstimate(levels)
+            throw failure(result.status, family)
         }
         return Result(parameters: result.parameters, value: result.value, covariance: covariance,
                       iterations: result.iterations)
     }
 
+    /// Why a climb ended without a maximum.
+    func failure(_ status: OptimizationResult.Status, _ family: ModelFamily) -> ModelError {
+        // Near-separation can stop the search in several ways.
+        let levels = design.levelsWithoutVariation(family)
+        guard status == .noFiniteMaximum || !levels.isEmpty else { return .didNotConverge }
+        if hasRandomEffects, family.isAcceleratedTime, levels.isEmpty { return .perfectFit }
+        return family.isBinary ? .separation(levels) : .noFiniteEstimate(levels)
+    }
+
     private func fitMixed(_ x: Matrix) throws -> Result {
-        guard case .solved(let ols) = try LinearAlgebra.leastSquares(x: x, y: design.y, backend: backend) else {
-            throw ModelError.didNotConverge
-        }
         // Estimated on the residuals of least squares, which keeps the sums of squares accurate.
-        let fitted = backend.multiply(x, transposeA: false, Matrix(vector: ols.coefficients), transposeB: false).storage
-        let residuals = zip(design.y, fitted).map(-), k = x.columns
+        let (ols, residuals) = try leastSquares(x), k = x.columns
         let total = residuals.reduce(0) { $0 + $1 * $1 }, n = Double(residuals.count)
         guard total > 1e-20 * design.y.reduce(0, { $0 + $1 * $1 }) else { throw ModelError.perfectFit }
         let likelihood = MixedLikelihood(x, residuals, groups: design.groups, count: design.groupNames.count)
@@ -302,7 +368,7 @@ struct Estimator {
         for j in 0..<(k + 2) {
             for i in 0..<(k + 2) where i < k || j < k { covariance[i, j] = i < k && j < k ? block[i, j] : 0 }
         }
-        return Result(parameters: zip(result.parameters, ols.coefficients + [0, 0]).map(+), value: result.value,
+        return Result(parameters: zip(result.parameters, ols + [0, 0]).map(+), value: result.value,
                       covariance: covariance, iterations: result.iterations)
     }
 
@@ -325,24 +391,51 @@ struct Estimator {
                 effects.indices.map { GroupEffect(name: design.groupNames[$0], rows: Int(counts[$0]), value: effects[$0]) })
     }
 
-    /// The expected random intercept of each group given its data.
-    func randomIntercepts(_ p: [Double]) -> [GroupEffect] {
-        zip(randomIntercept(design.x).groupEffects(at: p), zip(design.groupNames, design.groupSizes)).map {
-            GroupEffect(name: $1.0, rows: $1.1, value: $0)
+    /// The expected random effects of each group given its data: for each effect, those of all groups.
+    func randomEffects(_ random: RandomStructure, _ p: [Double]) -> [[GroupEffect]] {
+        let effects: [[Double]]
+        if family == .mixed, let (b, _) = try? leastSquares(design.x) {
+            // The likelihood is that of the least-squares residuals.
+            let own = zip(p, b + [Double](repeating: 0, count: p.count - b.count)).map(-)
+            effects = grouped(design.x, random).effects(at: MixedSlopesLikelihood.relative(own, random.covariance))
+        } else { effects = grouped(design.x, random).effects(at: p) }
+        return random.columns.indices.map { k in
+            zip(effects, zip(design.groupNames, design.groupSizes)).map { GroupEffect(name: $1.0, rows: $1.1, value: $0[k]) }
+        }
+    }
+
+    /// The standard deviations and correlations of random slopes and what goes with them; Docs/Maths.md, (52) and (53).
+    private func spreadParameters(_ random: RandomStructure, _ result: Result) -> [ExtraParameter] {
+        let spread = RandomSpread(random, result.parameters), first = result.parameters.count - random.covariance.entries.count
+        func standardError(_ byEntry: [Double]) -> Double {
+            quadraticForm([Double](repeating: 0, count: first) + byEntry, result.covariance).squareRoot()
+        }
+        let names = random.columns.map { $0 == 0 ? "" : design.label($0) }
+        let deviations = names.indices.map { k in
+            let deviation = spread.deviation(k)
+            return ExtraParameter(random.columns[k] == 0 ? .groupDeviation : .slopeDeviation(names[k]),
+                                  log: log(deviation.value), standardError: standardError(deviation.byEntry))
+        }
+        guard random.isCorrelated else { return deviations }
+        return deviations + names.indices.flatMap { l in
+            (0..<l).map { k in
+                let r = spread.correlation(k, l)
+                return ExtraParameter(.correlation(names[k], names[l]), correlation: r.value, standardError: standardError(r.byEntry))
+            }
         }
     }
 
     func extraParameters(_ result: Result) -> [ExtraParameter] {
-        let last = result.parameters.count - 1
-        let deviation = hasRandomIntercept
-            ? [ExtraParameter(.groupDeviation, log: result.parameters[last], standardError: result.covariance[last, last].squareRoot())] : []
-        // The family's own parameters come before log σ.
-        let k = last - deviation.count
+        let spread = design.random.map { spreadParameters($0, result) } ?? []
+        // The family's own parameters come before those of the random effects.
+        let k = result.parameters.count - 1 - (design.random?.covariance.entries.count ?? design.randomParameters?.covariance.entries.count ?? 0)
         let own: [ExtraParameter] = switch family {
         case .cmp:
             [ExtraParameter(.cmpDispersion, log: result.parameters[k], standardError: result.covariance[k, k].squareRoot())]
         case .negativeBinomial, .zeroInflatedNegativeBinomial, .negativeBinomialLindley:
             [ExtraParameter(.overdispersion, log: result.parameters[k], standardError: result.covariance[k, k].squareRoot())]
+        case .mixed where design.random != nil:
+            [ExtraParameter(.residualDeviation, log: result.parameters[k], standardError: result.covariance[k, k].squareRoot())]
         case .mixed:
             [ExtraParameter(.groupDeviation, log: result.parameters[k - 1], standardError: result.covariance[k - 1, k - 1].squareRoot()),
              ExtraParameter(.residualDeviation, log: result.parameters[k], standardError: result.covariance[k, k].squareRoot())]
@@ -359,19 +452,26 @@ struct Estimator {
             }
         default: []
         }
-        return own + deviation
+        if let structure = design.randomParameters { return own + randomParameters(structure, result).extra }
+        return family == .mixed ? spread + own : own + spread
     }
 
     func extraTest(_ result: Result) throws -> SignificanceTest? {
-        if family == .mixed, case .solved(let ols) = try LinearAlgebra.leastSquares(x: design.x, y: design.y, backend: backend) {
-            let fitted = index(ols.coefficients)
-            let sum = zip(design.y, fitted).reduce(0) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) }
-            return SignificanceTest(boundaryLikelihoodRatio: 2 * (result.value - linearLogLikelihood(sum)))
+        if family == .mixed, design.random == nil {
+            return SignificanceTest(boundaryLikelihoodRatio: 2 * (result.value - (try fitWithoutEffects(design.x, isReduced: true).value)))
         }
         func gain(over family: ModelFamily, second: Matrix? = nil) throws -> Double {
             2 * (result.value - (try fit(design.x, second: second, as: family, isReduced: true).value))
         }
-        if hasRandomIntercept { return SignificanceTest(boundaryLikelihoodRatio: try gain(over: family)) }
+        if let random = design.random {
+            let effects = random.columns.count
+            let ratio = 2 * (result.value - (try fitWithoutEffects(design.x, isReduced: true).value))
+            return SignificanceTest(likelihoodRatio: ratio, others: random.covariance.entries.count - effects, effects: effects)
+        }
+        if let structure = design.randomParameters {
+            return result.valuesByEffects[[]].map { SignificanceTest(likelihoodRatio: 2 * (result.value - $0), others: structure.covariance.entries.count - structure.entries.count,
+                                                                          effects: structure.entries.count) }
+        }
         switch family {
         case .negativeBinomial: return SignificanceTest(boundaryLikelihoodRatio: try gain(over: .poisson))
         case .zeroInflatedPoisson:
@@ -389,7 +489,7 @@ struct Estimator {
 
 /// Calls a likelihood through closures. The optimiser is in another module and would
 /// otherwise run the generic versions of the loops over rows, which are several times slower.
-private struct DirectObjective: Objective {
+struct DirectObjective: Objective {
     let parameterCount: Int
     let valueAt: ([Double]) -> Double, gradientAt: ([Double]) -> [Double], hessianAt: ([Double]) -> Matrix
 

@@ -6,6 +6,8 @@ struct PredictionForm: View {
     let fit: FittedModel
     /// Changes by the user; anything else stays at its starting value.
     @State private var changes: [Int: FittedModel.Value] = [:]
+    /// Calculated off the main thread, because an average over many draws can take a moment.
+    @State private var outcome: Result<Prediction, any Error>?
 
     var body: some View {
         let inputs = fit.design.terms.map { Input($0, fit.design.x) }
@@ -38,10 +40,15 @@ struct PredictionForm: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Card(title: "Prediction") {
-                if let prediction = try? fit.predict(values) {
-                    PredictionSummary(prediction: prediction, family: fit.family, isAveraged: fit.specification.effects == .mixed)
-                } else {
+                switch outcome {
+                case .success(let prediction):
+                    PredictionSummary(prediction: prediction, family: fit.family, effects: fit.specification.effects)
+                case .failure(ModelError.noExpectedCount(let name)):
+                    Text(ModelError.noExpectedCount(name).localizedDescription).foregroundStyle(.secondary)
+                case .failure:
                     Text("Enter a number for every variable.").foregroundStyle(.secondary)
+                case nil:
+                    ProgressView().controlSize(.small)
                 }
                 let outside = inputs.filter { $0.isOutside(values[$0.id]!) }.map(\.term.name)
                 if !outside.isEmpty {
@@ -51,6 +58,10 @@ struct PredictionForm: View {
                         .font(.callout)
                 }
             }
+        }
+        .task(id: values) {
+            let fit = fit
+            outcome = await Task.detached { Result { try fit.predict(values) } }.value
         }
     }
 
@@ -112,8 +123,9 @@ struct NumberField: View {
 struct PredictionSummary: View {
     let prediction: Prediction
     let family: ModelFamily
-    /// Averaged over the random intercept.
-    let isAveraged: Bool
+    let effects: RandomEffects
+    /// Averaged over the groups of a mixed model.
+    private var isAveraged: Bool { effects == .mixed }
 
     var body: some View {
         let format = family.isBinary ? Format.percent : Format.number
@@ -126,6 +138,7 @@ struct PredictionSummary: View {
                 Text("95% confidence interval: \(format(prediction.lower)) to \(format(prediction.upper))")
             } else {
                 if isAveraged { Text("Average over all groups, as for a row from a new group").foregroundStyle(.secondary) }
+                if effects == .randomParameters { Text("Average over the random parameters").foregroundStyle(.secondary) }
                 ForEach(prediction.categories) { c in
                     VStack(alignment: .leading, spacing: 3) {
                         HStack {
@@ -152,6 +165,10 @@ struct PredictionSummary: View {
         if isAveraged {
             if family.isAcceleratedTime { return "Median duration over all groups, as for a row from a new group" }
             return family.isCount ? "Expected count, averaged over all groups" : "Average over all groups, as for a row from a new group"
+        }
+        if effects == .randomParameters {
+            if family.isAcceleratedTime { return "Median duration over the whole population" }
+            return family.isCount ? "Expected count, averaged over the random parameters" : "Average over the random parameters"
         }
         return switch family {
         case _ where family.isCount: "Expected count"

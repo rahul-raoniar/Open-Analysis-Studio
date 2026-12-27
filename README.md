@@ -2,15 +2,15 @@
 
 <h1 align="center">Open Analysis Studio</h1>
 
-<p align="center">A free, open-source Mac app for the statistical models used in transportation engineering research.</p>
+<p align="center">A free, open-source Mac app that brings statistical models together in one place, for any field of research.</p>
 
 <p align="center">
-  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.2.0 for Mac"></a>
+  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.3.0 for Mac"></a>
 </p>
 
 <p align="center">
-  <b>Version 0.2.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
-  <sub>OpenAnalysisStudio.dmg, 3.7 MB, notarised by Apple</sub>
+  <b>Version 0.3.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
+  <sub>OpenAnalysisStudio.dmg, 4.5 MB, notarised by Apple</sub>
 </p>
 
 <p align="center">
@@ -24,9 +24,10 @@ model and read the results. No code is needed, and your data never leave your Ma
 
 ## Why I built it
 
-The models of transportation research are spread over many packages, and each wants the data in its own format. I was
-curious whether all of them could work in one free, open-source app, where one Excel or CSV file is enough and the
-results are as accurate as possible. The fast development of AI tools made it possible for me to build it.
+I am a transportation researcher. The models used in transportation engineering are spread over many packages, and each
+wants the data in its own format. I was curious whether all of them could work in one free, open-source app, where one
+Excel or CSV file is enough and the results are as accurate as possible. The fast development of AI tools made it
+possible for me to build it.
 
 ## Screenshots
 
@@ -51,16 +52,22 @@ It needs macOS 15 or later and runs on Apple silicon and Intel Macs. The app is 
 
 | Outcome | Models |
 | --- | --- |
-| Continuous | Linear regression; mixed effects (random intercept for one grouping variable) |
+| Continuous | Linear regression; mixed effects (random intercept and slopes for one grouping variable) |
 | Yes or no | Binary logit, binary probit |
 | Counts | Poisson, negative binomial (NB2), Poisson–Lindley, negative binomial–Lindley, zero-inflated Poisson and negative binomial, Conway–Maxwell–Poisson (CMP) with constant or varying dispersion; all with optional exposure |
 | Ordered categories | Ordered logit, ordered probit |
 | Unordered categories | Multinomial logit |
 | Durations | Exponential, Weibull, log-normal, log-logistic, Cox; all with censoring |
 
-**Random intercepts.** When several rows come from the same site, driver or other group, these models can give each group
-its own intercept: binary logit and probit, Poisson, negative binomial, Poisson–Lindley, ordered logit and probit,
-exponential, Weibull, log-normal and log-logistic. For durations this is a shared frailty on the log-time scale.
+Eleven of these models can also have random effects: binary logit and probit, Poisson, negative binomial,
+Poisson–Lindley, ordered logit and probit, exponential, Weibull, log-normal and log-logistic.
+
+- **Random intercept and slopes.** When several rows come from the same person, site or other group, each group can have
+  its own intercept, and the effects of variables can differ between groups. Correlated or independent.
+- **Random parameters.** Coefficients differ between rows, or between the units of a panel. Choose a normal, uniform,
+  triangular or lognormal distribution for each, up to five, independent or correlated. They are estimated by simulation
+  with Halton draws, and you choose how many. The app warns when there are too few, and when the data say little about a
+  correlation. Poisson with random parameters can need 5,000 draws; random intercept and slopes need none.
 
 - **Compare models.** Fit several models of one group to the same rows and rank them by AIC, BIC or log-likelihood.
 - **Read the results.** Coefficients, likelihood ratio or F tests, VIF, plots and predictions, with average
@@ -70,8 +77,6 @@ exponential, Weibull, log-normal and log-logistic. For durations this is a share
 
 ## Future plans
 
-- Random slopes, so that the effect of a variable can also differ between groups
-- Random parameters (mixed logit and its relatives), estimated by simulation, for panel data too
 - Multinomial logit with random parameters and with random intercepts
 - A Windows app, in the near future
 
@@ -79,7 +84,7 @@ exponential, Weibull, log-normal and log-logistic. For durations this is a share
 
 The same data go through R, Python and the app's own engine, and a script compares every number.
 
-**Latest run: 3,700 quantities, 0 mismatches.** Two numbers count as equal only if they differ by no more than
+**Latest run: 10,265 quantities, 0 mismatches.** Two numbers count as equal only if they differ by no more than
 0.000001 (relative to their size for values above 1 or below 0.001).
 
 The quantities include coefficients, standard errors, confidence intervals, p-values, log-likelihoods, AIC, BIC,
@@ -106,7 +111,8 @@ The full table, with the Python column, is in
 | Zero-inflated models, CMP, heterogeneous CMP | `glmmTMB` |
 | Duration models, Cox | `survival` (`survreg`, `coxph`) |
 | Mixed effects | `nlme` (`lme`) |
-| Models with a random intercept | `lme4` and `glmmTMB` where they have the model; for all of them, separately written likelihoods in R and Python |
+| Models with a random intercept or slopes | `lme4`, `nlme` and `glmmTMB` where they have the model; for all of them, separately written likelihoods in R and Python |
+| Models with random parameters | Separately written simulated likelihoods in R and Python, with exactly the same draws |
 | Poisson–Lindley, negative binomial–Lindley | No package used here has them, so R and Python each use a separately written likelihood |
 
 Some R functions stop early or use another kind of standard error. For those models, `validate.R` starts from the
@@ -123,7 +129,7 @@ To run the check yourself:
 
     ./Validation/run.sh
 
-It needs R with the `glmmTMB` package, and Python with NumPy, SciPy, statsmodels, scikit-learn and openpyxl. It
+It takes several hours, mostly for random slopes and random parameters. It needs R with the `glmmTMB` package, and Python with NumPy, SciPy, statsmodels, scikit-learn and openpyxl. It
 prints the table and fails if any number differs. The engine's own tests repeat the comparison against the saved
 R and Python results, so they need neither installed:
 
@@ -135,7 +141,7 @@ If you find a result that does not match, please [open an issue](https://github.
 
 If you use Open Analysis Studio in your work, please credit it with this citation:
 
-> Raoniar, R. (2026). *Open Analysis Studio* (version 0.2.0) [Computer software].
+> Raoniar, R. (2026). *Open Analysis Studio* (version 0.3.0) [Computer software].
 > https://github.com/rahul-raoniar/Open-Analysis-Studio
 
 ```bibtex
@@ -143,7 +149,7 @@ If you use Open Analysis Studio in your work, please credit it with this citatio
   author  = {Raoniar, Rahul},
   title   = {{Open Analysis Studio}},
   year    = {2026},
-  version = {0.2.0},
+  version = {0.3.0},
   url     = {https://github.com/rahul-raoniar/Open-Analysis-Studio}
 }
 ```
@@ -161,7 +167,7 @@ GitHub's **Cite this repository** button gives the same details.
   - `OASModels` – the statistical models.
   - `OASValidation` – every quantity compared with R and Python, used by the tests and `oas-validate`.
 - `Validation/` – test data (simulated, not real crashes) and the R and Python scripts.
-- `Docs/` – the equations of the random intercept models, with their sources.
+- `Docs/` – the equations of the models with random effects, with their sources.
 
 ## Build it yourself
 
@@ -194,7 +200,7 @@ bit however many are used. `OAS_WORKERS=1` turns this off for comparison.
   here, in opposite orders.
 - Cox uses Efron's method for tied durations, as R does. Some programs use Breslow's by default.
 - Mixed effects models are estimated by maximum likelihood. `lme4` uses REML by default.
-- Models with a random intercept integrate over the groups numerically and to full accuracy. Programs that use the
+- Models with a random intercept or slopes integrate over the groups numerically and to full accuracy. Programs that use the
   Laplace approximation or few quadrature points give slightly different results. Predictions and marginal effects are
   averages over the groups.
 - Rows with a missing value in any chosen variable are left out, and the app says how many.

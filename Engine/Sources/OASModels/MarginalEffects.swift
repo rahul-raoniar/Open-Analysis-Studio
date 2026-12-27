@@ -4,22 +4,14 @@ import OASCore
 /// How a single index becomes the expected outcome.
 enum SingleResponse {
     case binary(BinaryLink), exponential
-    /// Averaged over a normal random intercept with this standard deviation.
+    /// Averaged over groups between which the index is normal with this standard deviation.
     case averaged(BinaryLink, sigma: Double), averagedExponential(sigma: Double)
 
-    /// `sigma` is the standard deviation of the random intercept, if the model has one.
+    /// `sigma` is the row's standard deviation between groups, if the model has random effects.
     init?(_ family: ModelFamily, sigma: Double? = nil) {
         if let link = BinaryLink(family), family.isBinary { self = sigma.map { .averaged(link, sigma: $0) } ?? .binary(link) }
         else if family.isCount, !family.isZeroInflated { self = sigma.map { .averagedExponential(sigma: $0) } ?? .exponential }
         else { return nil }
-    }
-
-    /// σ², if the response is averaged over a random intercept.
-    var variance: Double? {
-        switch self {
-        case .binary, .exponential: nil
-        case .averaged(_, let sigma), .averagedExponential(let sigma): sigma * sigma
-        }
     }
 
     func mean(_ index: Double) -> Double {
@@ -30,28 +22,30 @@ enum SingleResponse {
         }
     }
 
-    /// The mean and its derivatives in the index, with the third only where log σ needs it.
-    func derivatives(_ index: Double) -> (mean: Double, slope: Double, bend: Double, third: Double) {
+    /// The mean and its derivatives in the index, with the third and fourth only where random effects need them.
+    func derivatives(_ index: Double) -> (mean: Double, slope: Double, bend: Double, third: Double, fourth: Double) {
         switch self {
-        case .binary, .exponential: return (mean(index), slope(index), bend(index), 0)
+        case .binary, .exponential: return (mean(index), slope(index), bend(index), 0, 0)
         case .averagedExponential(let sigma):
             // The average is its own derivative; (37).
             let mean = exp(index + sigma * sigma / 2)
-            return (mean, mean, mean, mean)
+            return (mean, mean, mean, mean, mean)
         case .averaged(.probit, let sigma):
             // Φ(aη) with a = 1/√(1 + σ²); Docs/Maths.md, (17).
             let a = 1 / (1 + sigma * sigma).squareRoot(), z = a * index, density = a * Distributions.normalDensity(z)
-            return (Distributions.normalCDF(z), density, -a * z * density, a * a * (z * z - 1) * density)
+            return (Distributions.normalCDF(z), density, -a * z * density, a * a * (z * z - 1) * density,
+                    a * a * a * (3 * z - z * z * z) * density)
         case .averaged(.logit, let sigma):
             // Trapezoidal rule, halving the step until the sums settle. (17) and (18)
-            var step = min(1, 1 / sigma), last = [Double](), sums = [0.0, 0, 0, 0]
+            var step = min(1, 1 / sigma), last = [Double](), sums = [0.0, 0, 0, 0, 0]
             func add(_ v: Double) {
                 let w = Distributions.normalDensity(v), z = index + sigma * v
-                let p = BinaryLink.logit.probability(z), f = BinaryLink.logit.density(z)
+                let p = BinaryLink.logit.probability(z), f = BinaryLink.logit.density(z), bend = BinaryLink.logit.densitySlope(z)
                 sums[0] += w * p
                 sums[1] += w * f
-                sums[2] += w * BinaryLink.logit.densitySlope(z)
+                sums[2] += w * bend
                 sums[3] += w * f * (1 - 6 * f)
+                sums[4] += w * bend * (1 - 12 * f)
             }
             var count = Int((9 / step).rounded(.up))
             for k in -count...count { add(Double(k) * step) }
@@ -62,7 +56,7 @@ enum SingleResponse {
                 count *= 2
                 if zip(sums, last).allSatisfy({ abs($0 * step - $1) <= 1e-8 }) { break }
             }
-            return (sums[0] * step, sums[1] * step, sums[2] * step, sums[3] * step)
+            return (sums[0] * step, sums[1] * step, sums[2] * step, sums[3] * step, sums[4] * step)
         }
     }
     func slope(_ index: Double) -> Double {
@@ -88,18 +82,13 @@ extension FittedModel {
     static func marginalEffects(_ design: Design, _ response: SingleResponse, _ b: [Double],
                                 _ v: Matrix, _ index: [Double]) -> [Estimate] {
         let n = index.count, x = design.x
-        // With a random intercept, log σ is the last parameter. Its derivative of any average
-        // is σ² times the second one in the index; Docs/Maths.md, (19). The overdispersion, which
-        // may come before it, does not change the average.
-        let variance = response.variance
         return design.terms.flatMap { term in
             term.columns.map { j in
-                var effect = 0.0, bySigma = 0.0
+                var effect = 0.0
                 var jacobian = [Double](repeating: 0, count: x.columns)
                 if term.isNumeric {
                     for i in 0..<n {
-                        let (_, slope, bend, third) = response.derivatives(index[i])
-                        bySigma += third * b[j]
+                        let slope = response.slope(index[i]), bend = response.bend(index[i])
                         effect += slope * b[j]
                         for k in jacobian.indices { jacobian[k] += bend * x[i, k] * b[j] }
                         jacobian[j] += slope
@@ -108,22 +97,61 @@ extension FittedModel {
                     for i in 0..<n {
                         let base = index[i] - term.columns.reduce(0) { $0 + x[i, $1] * b[$1] }
                         let moved = base + b[j]
-                        let high = response.derivatives(moved), low = response.derivatives(base)
-                        effect += high.mean - low.mean
-                        let after = high.slope, before = low.slope
-                        bySigma += high.bend - low.bend
+                        effect += response.mean(moved) - response.mean(base)
+                        let after = response.slope(moved), before = response.slope(base)
                         for k in jacobian.indices where !term.columns.contains(k) {
                             jacobian[k] += (after - before) * x[i, k]
                         }
                         jacobian[j] += after
                     }
                 }
-                if let variance {
-                    jacobian += [Double](repeating: 0, count: v.rows - x.columns - 1) + [variance * bySigma]
-                }
                 let se = quadraticForm(jacobian.map { $0 / Double(n) }, v).squareRoot()
                 return estimate(id: j, term: term, column: j, value: effect / Double(n),
                                 standardError: se, residualDF: nil)
+            }
+        }
+    }
+}
+
+extension FittedModel {
+    /// The same, averaged over groups with random effects. The index of row i is normal between groups with the
+    /// mean `index[i]` and a deviation of its own; Docs/Maths.md, (57) to (61). The overdispersion, which comes
+    /// between the coefficients and the entries of Γ, does not change the average.
+    static func marginalEffects(_ design: Design, _ family: ModelFamily, _ spread: RandomSpread, _ b: [Double],
+                                _ v: Matrix, _ index: [Double]) -> [Estimate] {
+        let x = design.x, first = b.count - spread.covariance.entries.count
+        return design.terms.flatMap { term in
+            term.columns.map { j in
+                let rows = Parallel.map(index.count, cost: 1000) { i -> (effect: Double, slope: Double, own: Double, byEntry: [Double]) in
+                    func at(_ index: Double, _ row: RandomSpread.Row) -> (mean: Double, slope: Double, bend: Double, third: Double, fourth: Double) {
+                        SingleResponse(family, sigma: row.deviation)!.derivatives(index)
+                    }
+                    guard term.isNumeric else {
+                        // From the reference to this category: both the index and the deviation change.
+                        let base = index[i] - term.columns.reduce(0) { $0 + x[i, $1] * b[$1] }
+                        let before = spread.row { term.columns.contains($0) ? 0 : x[i, $0] }
+                        let after = spread.row { $0 == j ? 1 : term.columns.contains($0) ? 0 : x[i, $0] }
+                        let low = at(base, before), high = at(base + b[j], after)
+                        return (high.mean - low.mean, high.slope - low.slope, high.slope,
+                                zip(after.weights, before.weights).map { high.bend * $0 - low.bend * $1 })
+                    }
+                    let row = spread.row { x[i, $0] }, d = at(index[i], row), growth = spread.growth(row, column: j)
+                    let g = growth?.value ?? 0
+                    let byEntry = row.weights.enumerated().map { e, weight in
+                        (b[j] * d.third + g * d.fourth) * weight + d.bend * (growth?.byEntry[e] ?? 0)
+                    }
+                    return (b[j] * d.slope + g * d.bend, b[j] * d.bend + g * d.third, d.slope, byEntry)
+                }
+                var effect = 0.0, jacobian = [Double](repeating: 0, count: b.count)
+                for (i, row) in rows.enumerated() {
+                    effect += row.effect
+                    for k in 0..<x.columns where term.isNumeric || !term.columns.contains(k) { jacobian[k] += row.slope * x[i, k] }
+                    jacobian[j] += row.own
+                    for (e, value) in row.byEntry.enumerated() { jacobian[first + e] += value }
+                }
+                let n = Double(index.count)
+                return estimate(id: j, term: term, column: j, value: effect / n,
+                                standardError: quadraticForm(jacobian.map { $0 / n }, v).squareRoot(), residualDF: nil)
             }
         }
     }

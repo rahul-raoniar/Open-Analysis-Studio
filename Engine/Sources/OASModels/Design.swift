@@ -28,6 +28,16 @@ public struct Design: Sendable {
     /// The variable that forms the groups.
     public let groupVariable: String?
     let groups: [Int]
+    /// Models with random effects.
+    let random: RandomStructure?
+    /// Models with random parameters: which coefficients are random, the rows of each unit, and the variable that forms the units.
+    let randomParameters: RandomParameterStructure?
+    let unitRows: [[Int]]
+    public let panelVariable: String?
+    /// The number of rows with their own coefficients, or of panel units.
+    public var unitCount: Int { unitRows.count }
+    /// For each variable with a random slope or coefficient, by column id: the number of groups or panel units in which it varies.
+    public let groupsWithVariation: [DataColumn.ID: Int]
     /// The number of rows in each group.
     public var groupSizes: [Int] {
         var sizes = groupNames.map { _ in 0 }
@@ -93,7 +103,13 @@ public struct Design: Sendable {
             }
             groupColumn = c
         }
-        let groupValues = groupColumn?.levelIndices
+        var panelColumn: DataColumn?
+        if spec.effects == .randomParameters, let id = spec.panel {
+            let c = column(id)
+            guard id != spec.outcome, !spec.predictors.contains(where: { $0.column == id }) else { throw ModelError.usedTwice(c.name) }
+            panelColumn = c
+        }
+        let groupValues = (groupColumn ?? panelColumn)?.levelIndices
         var eventValues: [Double?]?
         if spec.family.isSurvival, let id = spec.status {
             let c = column(id)
@@ -156,13 +172,22 @@ public struct Design: Sendable {
         }
         let rowGroups = groupValues.map { values in complete.map { values[$0]! } } ?? []
         let usedGroups = Set(rowGroups).sorted()
-        if let groupColumn, usedGroups.count < 2 || usedGroups.count == y.count {
+        if let groupColumn = groupColumn ?? panelColumn, usedGroups.count < 2 || usedGroups.count == y.count {
             throw ModelError.unsuitableGroup(groupColumn.name)
         }
         let groupPosition = Dictionary(uniqueKeysWithValues: usedGroups.enumerated().map { ($1, $0) })
-        groups = rowGroups.map { groupPosition[$0]! }
+        let positions = rowGroups.map { groupPosition[$0]! }
+        groups = groupColumn == nil ? [] : positions
+        panelVariable = panelColumn?.name
+        if spec.effects != .randomParameters { unitRows = [] }
+        else if panelColumn == nil { unitRows = y.indices.map { [$0] } }
+        else {
+            var members = [[Int]](repeating: [], count: usedGroups.count)
+            for (i, g) in positions.enumerated() { members[g].append(i) }
+            unitRows = members
+        }
         groupVariable = groupColumn?.name
-        groupNames = usedGroups.map { groupColumn!.levels[$0] }
+        groupNames = groupColumn.map { c in usedGroups.map { c.levels[$0] } } ?? []
         var events: [Double]?
         if spec.family.isSurvival {
             guard y.allSatisfy({ $0 > 0 }) else { throw ModelError.notDurations(outcome.name) }
@@ -231,6 +256,51 @@ public struct Design: Sendable {
         }
         guard y.contains(where: { $0 != first }) else { throw ModelError.constantOutcome(outcome.name) }
 
+        var varying: [DataColumn.ID: Int] = [:]
+        let slopes = terms.filter { spec.usesGroups && spec.randomSlopes.contains($0.id) }
+        // The linear mixed-effects model with a random intercept alone has its own, simpler form.
+        if spec.usesGroups, spec.family != .mixed || !slopes.isEmpty || !spec.hasRandomIntercept {
+            let structure = RandomStructure(columns: (spec.hasRandomIntercept ? [0] : []) + slopes.flatMap { Array($0.columns) },
+                                            isCorrelated: spec.correlatesRandomEffects)
+            let count = structure.columns.count
+            guard count > 0 else { throw ModelError.needsRandomEffect }
+            guard count <= ModelSpecification.mostRandomEffects else { throw ModelError.tooManyRandomEffects(count) }
+            var members = [[Int]](repeating: [], count: usedGroups.count)
+            for (i, g) in groups.enumerated() { members[g].append(i) }
+            func groupsVarying(_ column: [Double]) -> Int { members.count { own in own.contains { column[$0] != column[own[0]] } } }
+            for term in slopes {
+                varying[term.id] = members.count { own in term.columns.contains { j in own.contains { data[j][$0] != data[j][own[0]] } } }
+                let isFixed = term.columns.filter { groupsVarying(data[$0]) == 0 && Set(data[$0]).count == 2 }
+                // Such a slope changes one variance between groups, whatever its covariances.
+                if spec.correlatesRandomEffects, isFixed.count > (spec.hasRandomIntercept ? 0 : 1) {
+                    throw ModelError.inseparableSlope(term.name)
+                }
+            }
+            random = structure
+        } else { random = nil }
+        if spec.effects == .randomParameters {
+            var entries: [RandomParameterStructure.Entry] = []
+            if let distribution = spec.randomConstant {
+                precondition(!distribution.isLognormal, "the constant cannot be lognormal")
+                entries.append(.init(column: 0, distribution: distribution, position: 0))
+            }
+            for term in terms {
+                guard let distribution = spec.randomCoefficients[term.id] else { continue }
+                for j in term.columns { entries.append(.init(column: j, distribution: distribution, position: entries.count)) }
+                varying[term.id] = unitRows.count { own in term.columns.contains { j in own.contains { data[j][$0] != data[j][own[0]] } } }
+            }
+            guard !entries.isEmpty else { throw ModelError.needsRandomParameter }
+            guard entries.count <= ModelSpecification.mostRandomParameters else { throw ModelError.tooManyRandomParameters(entries.count) }
+            let structure = RandomParameterStructure(entries: entries, draws: spec.draws, allowsCorrelation: spec.correlatesRandomParameters)
+            if panelColumn == nil, spec.family.hasNormalError, let columns = Self.inseparable(structure, data) {
+                throw ModelError.inseparableRandomParameters(columns.map { $0 == 0 ? "constant" : Self.label($0, terms) })
+            }
+            if structure.isCorrelated, let columns = Self.withoutCorrelation(structure, data, unitRows, hasNormalError: spec.family.hasNormalError) {
+                throw ModelError.inseparableCorrelations(columns.map { $0 == 0 ? "constant" : Self.label($0, terms) })
+            }
+            randomParameters = structure
+        } else { randomParameters = nil }
+        groupsWithVariation = varying
         self.x = Matrix(columns: data)
         self.y = y
         self.categories = categories
@@ -242,6 +312,105 @@ public struct Design: Sendable {
         self.rows = complete
         self.droppedRows = response.count - complete.count
         self.notes = notes
+    }
+
+    /// Normal coefficients whose squared variables add up to a constant only change the error of a model with normal
+    /// errors; Docs/Maths.md, (92). Returns the columns of one such set.
+    private static func inseparable(_ structure: RandomParameterStructure, _ data: [[Double]]) -> [Int]? {
+        let columns = structure.entries.filter { $0.distribution == .normal }.map(\.column)
+        if columns.contains(0) { return [0] }
+        guard !columns.isEmpty else { return nil }
+        // Scaled, so that the units of the variables do not matter.
+        let squares = columns.map { j in
+            let largest = data[j].reduce(0) { max($0, abs($1)) }
+            return data[j].map { ($0 / largest) * ($0 / largest) }
+        }
+        let ones = [Double](repeating: 1, count: data[0].count)
+        for count in 1...columns.count {
+            guard case .collinear? = try? LinearAlgebra.leastSquares(x: Matrix(columns: [ones] + squares.prefix(count)), y: ones, backend: LinearAlgebra.defaultBackend)
+            else { continue }
+            return Array(columns.prefix(count))
+        }
+        return nil
+    }
+
+    /// The columns of correlated coefficients whose covariances have no effect of their own on the likelihood;
+    /// Docs/Maths.md, (109).
+    private static func withoutCorrelation(_ structure: RandomParameterStructure, _ data: [[Double]], _ units: [[Int]], hasNormalError: Bool) -> [Int]? {
+        let tied = structure.entries.filter(\.distribution.canBeCorrelated)
+        for (b, second) in tied.enumerated() {
+            for first in tied.prefix(b) where first.distribution.isLognormal || second.distribution.isLognormal {
+                let meets = units.contains { own in own.contains { data[first.column][$0] != 0 } && own.contains { data[second.column][$0] != 0 } }
+                if !meets { return [first.column, second.column] }
+            }
+        }
+        let normal = tied.filter { $0.distribution == .normal }.map(\.column)
+        guard normal.count > 1 else { return nil }
+        // A pair that cannot be told apart says more than the whole list.
+        for (b, second) in normal.enumerated() {
+            for first in normal.prefix(b) where !separates([first, second], data, units, hasNormalError: hasNormalError) { return [first, second] }
+        }
+        return normal.count == 2 || separates(normal, data, units, hasNormalError: hasNormalError) ? nil : normal
+    }
+
+    /// Whether every matrix Σ gives different covariances of the rows; (109).
+    private static func separates(_ columns: [Int], _ data: [[Double]], _ units: [[Int]], hasNormalError: Bool) -> Bool {
+        let size = columns.count
+        // A linear change of the variables does not change the answer, so they are made orthogonal first. Otherwise a year such as 2020
+        // would hardly differ from the constant.
+        var z = columns.map { data[$0] }
+        for _ in 0..<2 {
+            for k in 0..<size {
+                for l in 0..<k {
+                    let shared = zip(z[k], z[l]).reduce(0) { $0 + $1.0 * $1.1 } / Double(z[l].count)
+                    for i in z[k].indices { z[k][i] -= shared * z[l][i] }
+                }
+                let length = (z[k].reduce(0) { $0 + $1 * $1 } / Double(z[k].count)).squareRoot()
+                if length > 0 { for i in z[k].indices { z[k][i] /= length } }
+            }
+        }
+        // With more rows than coefficients in some unit, the error of a row cannot stand in for the coefficients.
+        let countsError = hasNormalError && units.allSatisfy { $0.count <= size }
+        let pairs = (0..<size).flatMap { k in (0...k).map { ($0, k) } }
+        var found = RowSpace(dimension: pairs.count + (countsError ? 1 : 0))
+        for own in units {
+            var rows = own.map { i in z.map { $0[i] } }
+            if !countsError {
+                // All products of rows are combinations of the products of a few that span them.
+                var span = RowSpace(dimension: size)
+                for row in rows where !span.isFull { span.add(row) }
+                rows = span.basis
+            }
+            for (j, b) in rows.enumerated() {
+                for (i, a) in rows.prefix(j + 1).enumerated() {
+                    found.add(pairs.map { k, l in k == l ? a[k] * b[k] : a[k] * b[l] + a[l] * b[k] } + (countsError ? [i == j ? 1 : 0] : []))
+                }
+            }
+            if found.isFull { return true }
+        }
+        return false
+    }
+
+    /// The space spanned by some vectors, as an orthonormal basis.
+    private struct RowSpace {
+        let dimension: Int
+        private(set) var basis: [[Double]] = []
+        var isFull: Bool { basis.count == dimension }
+
+        init(dimension: Int) { self.dimension = dimension }
+
+        mutating func add(_ vector: [Double]) {
+            var rest = vector
+            for _ in 0..<2 {
+                for b in basis {
+                    let shared = zip(rest, b).reduce(0) { $0 + $1.0 * $1.1 }
+                    for i in rest.indices { rest[i] -= shared * b[i] }
+                }
+            }
+            let length = rest.reduce(0) { $0 + $1 * $1 }.squareRoot()
+            let scale = vector.reduce(1e-8) { max($0, abs($1)) }
+            if length > 1e-7 * scale { basis.append(rest.map { $0 / length }) }
+        }
     }
 
     /// "speed_limit" or "lighting = Dark"

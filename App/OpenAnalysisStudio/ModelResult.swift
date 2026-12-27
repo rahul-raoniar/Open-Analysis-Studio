@@ -97,7 +97,7 @@ enum Format {
     }
 
     /// Test statistics.
-    static func statistic(_ x: Double) -> String { x.formatted(.number.precision(.fractionLength(2))) }
+    static func statistic(_ x: Double) -> String { !x.isFinite ? "–" : x.formatted(.number.precision(.fractionLength(2))) }
 
     /// Keeps enough decimals that a ratio close to 1 does not read as exactly 1.
     static func ratio(_ x: Double) -> String {
@@ -105,8 +105,8 @@ enum Format {
     }
 
     static func p(_ p: Double) -> String {
-        p < 0.001 ? "< 0.001" : p.formatted(.number.precision(.fractionLength(3)))
+        !p.isFinite ? "–" : p < 0.001 ? "< 0.001" : p.formatted(.number.precision(.fractionLength(3)))
     }
 
-    static func percent(_ x: Double) -> String { x.formatted(.percent.precision(.fractionLength(1))) }
+    static func percent(_ x: Double) -> String { !x.isFinite ? "–" : x.formatted(.percent.precision(.fractionLength(1))) }
 }

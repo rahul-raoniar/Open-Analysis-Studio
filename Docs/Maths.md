@@ -10,6 +10,10 @@ The equations behind the models with random effects, one section per model. Each
 | --- | --- |
 | [1. Binary logit and probit with a random intercept](#1-binary-logit-and-probit-with-a-random-intercept) | In the app |
 | [2. Random intercept for counts, ordered categories and durations](#2-random-intercept-for-counts-ordered-categories-and-durations) | In the app |
+| [3. Random intercept and slopes](#3-random-intercept-and-slopes) | In the app |
+| [4. Linear regression with a random intercept and slopes](#4-linear-regression-with-a-random-intercept-and-slopes) | In the app |
+| [5. Random parameters](#5-random-parameters) | In the app |
+| [6. Correlated random parameters](#6-correlated-random-parameters) | In the app |
 
 ## 1. Binary logit and probit with a random intercept
 
@@ -511,3 +515,916 @@ here has the random intercept, so the likelihood written in R is the check.
 - Pratt, J. W. (1981). Concavity of the log likelihood. *Journal of the American Statistical Association*, 76(373),
   103–106.
 - Sankaran, M. (1970). 275. Note: The discrete Poisson–Lindley distribution. *Biometrics*, 26(1), 145–149.
+
+## 3. Random intercept and slopes
+
+In sections 1 and 2 only the intercept differs between groups. Here the effect of a variable can differ too: the effect of speed on
+crashes may be stronger at some sites than at others. The section covers the same eleven models. Their row
+log-likelihoods $\ell$ and derivatives, (5), (6) and (22) to (36), are used as they are.
+
+**Source.** Rabe-Hesketh, Skrondal & Pickles (2002): the likelihood is their eq. (3), and p. 4 writes the random effects as a Cholesky
+factor times independent standard normal terms. Their random coefficient example (pp. 15–16) is reproduced under *Checks*. The
+logarithm of the factor's diagonal is the log-Cholesky parametrization of Pinheiro & Bates (1996, section 2.2, p. 291).
+
+### Model
+
+$$\eta_{ij} = x_{ij}'b + o_{ij} + z_{ij}'\Gamma v_j, \qquad v_j \sim N(0, I_d) \text{ independently}, \qquad \Sigma = \Gamma\Gamma' \tag{43}$$
+
+| Symbol | Meaning |
+| --- | --- |
+| $z_{ij}$ | The $d$ variables with random effects: 1 for the random intercept, if chosen, then each variable with a random slope |
+| $d$ | Number of random effects, 1 to 3 |
+| $v_j$ | $d$ independent standard normal terms of group $j$ |
+| $\Gamma$ | Lower triangular matrix with a positive diagonal, the Cholesky factor of $\Sigma$ |
+| $\Gamma v_j$ | How far the intercept and slopes of group $j$ are from the average ones |
+| $\Sigma$ | Covariance matrix of the random effects between groups |
+| $c_{ij} = \Gamma' z_{ij}$, $s_{ij} = \lvert c_{ij}\rvert$ | The random part is $c_{ij}'v_j$, with variance $s_{ij}^2 = z_{ij}'\Sigma z_{ij}$ |
+
+A variable with a random slope always keeps its coefficient in $b$, which is the average slope. A category variable with $C$ categories has
+$C - 1$ slopes and uses as many of the three places.
+
+**Parameters.** For $d = 3$:
+
+$$\Gamma = \begin{pmatrix} e^{\lambda_1} & 0 & 0 \\ \gamma_{21} & e^{\lambda_2} & 0 \\ \gamma_{31} & \gamma_{32} & e^{\lambda_3} \end{pmatrix}, \qquad
+\theta = (b,\; r,\; \lambda_1, \gamma_{21}, \lambda_2, \gamma_{31}, \gamma_{32}, \lambda_3) \tag{44}$$
+
+- **Correlated** random effects use all $d(d+1)/2$ entries: 1, 3 or 6 parameters.
+- **Independent** random effects have every $\gamma = 0$, so $\Gamma$ is diagonal and $\sigma_k = e^{\lambda_k}$: 1, 2 or 3 parameters.
+
+All of them count in AIC and BIC. With $d = 1$ and $z = 1$ this is section 1.
+
+**Likelihood**, with $\varphi_d$ the density of $N(0, I_d)$:
+
+$$\log L = \sum_{j=1}^{J}\log L_j, \qquad L_j = \int_{\mathbb{R}^d} \varphi_d(v) \prod_{i=1}^{n_j} e^{\ell_{ij}(v)}\, dv \tag{45}$$
+
+### Gradient and Hessian
+
+The index is linear in $b$ and in the entries of $\Gamma$. For a given $v$ its derivatives in all parameters but $r$ form the vector $w_{ij}$, with entries
+
+$$\frac{\partial\eta}{\partial b} = x, \qquad \frac{\partial\eta}{\partial\gamma_{km}} = z_k v_m \;(m < k), \qquad
+\frac{\partial\eta}{\partial\lambda_k} = e^{\lambda_k} z_k v_k \tag{46}$$
+
+The only second derivative of the index that is not zero is $\partial^2\eta/\partial\lambda_k^2 = \partial\eta/\partial\lambda_k$. With $w$ taken as 0 in the
+places of $r$, and $\partial_r$ as 0 outside them, the score and second derivatives of a group for a given $v$ are
+
+$$s = \sum_i \left(\ell'_{ij} w_{ij} + \partial_r \ell_{ij}\right), \qquad \frac{\partial\log L_j}{\partial\theta} = E_j[s] \tag{47}$$
+
+$$h = \sum_i \left[\ell''_{ij} w_{ij} w_{ij}' + w_{ij}\,\partial_r\ell'_{ij}{}' + \partial_r\ell'_{ij}\, w_{ij}' + \partial^2_{rr}\ell_{ij}\right]
++ \mathrm{diag}(s_\lambda) \tag{48}$$
+
+$$\frac{\partial^2\log L_j}{\partial\theta\,\partial\theta'} = E_j[h] + E_j[ss'] - E_j[s]E_j[s]' \tag{49}$$
+
+$\mathrm{diag}(s_\lambda)$ has the scores of the $\lambda_k$ in their places on the diagonal and 0 elsewhere. $E_j$ is the average over $v$ given the group's data, as
+in (8). (47) and (49) are (10) and (12) again, from Louis (1982). For $d = 1$ this is (9), (11) and (13).
+
+### Integration
+
+$G(v) = \log\varphi_d(v) + \sum_i\ell_{ij}(v)$ is strictly concave, because every $\ell'' < 0$ and the index is linear in $v$. It has one peak.
+
+1. **Mode** $\hat v$, by Newton steps, halved whenever $G$ would fall.
+2. **Shape.** $N = I_d - \sum_i \ell''_{ij}c_{ij}c_{ij}'$ at the mode is minus the matrix of second derivatives of $G$. Take $K$ with $KK' = N^{-1}$ and put $v = \hat v + Ku$. In terms of
+   $u$ the peak is as wide as a standard normal one in every direction. This is the extension to $d$ dimensions of the placing in section 1.
+3. **Sum over a square grid** with step $h$, and over the centres of its cells:
+
+$$u = h\,k \quad\text{and}\quad u = h\left(k + \tfrac12\mathbf{1}\right), \quad k \in \mathbb{Z}^d, \qquad
+h = 0.9\,\min\!\left(1,\; 1/\max_i \lvert K'c_{ij}\rvert\right) \tag{50}$$
+
+$$L_j \approx S_1 = h^d\lvert K\rvert \sum_{\text{grid}} e^{G}, \qquad L_j \approx \tfrac12(S_1 + S_2), \quad S_2 = h^d\lvert K\rvert\sum_{\text{centres}} e^{G} \tag{51}$$
+
+4. **Check.** If the two values of $\log L_j$ in (51) agree to the tolerance of section 2 ($10^{-8}$, or more for very large counts), the second one is used. If not, $h$ is halved.
+5. **Range.** Points where $G$ is 30 below its largest value are left out, terms below $10^{-13}$ of the largest. Along any line $G$ has one peak, and the
+   height of that peak itself has one peak from line to line, so the grid is walked outwards from the mode and no part is missed.
+
+**Why the centres of the cells.** Halving $h$ needs $2^d$ times the points, 8 times for $d = 3$. Adding the centres only doubles them. By the Poisson summation formula the
+error of the grid is a sum of values of the Fourier transform of the integrand at the points $2\pi m/h$, $m \in \mathbb{Z}^d$. The centres cancel every $m$ whose entries add up to an odd number. The nearest one left is
+$\sqrt2$ times as far away, so for an integrand shaped like a normal density the error is about squared. This argument is made here, not taken from a paper.
+
+It was tried on random groups of 1 to 200 rows, binary logit and Poisson, with variables on different scales and any correlation. The reference is a separate, finer grid:
+
+| Standard deviations | Groups | Largest error of $\log L_j$, first grid alone | Largest error, rule above | Typical points, $d$ = 2 / 3 | Stopped at 500,000 points |
+| --- | --- | --- | --- | --- | --- |
+| 0.02 to 2 | 2,000 | $4 \times 10^{-5}$ | $2 \times 10^{-9}$ | 560 / 7,000 | 3 |
+| 0.02 to 6 | 1,600 | $7 \times 10^{-5}$ | $3 \times 10^{-8}$ | 550–770 / 6,600–17,000 | 46 |
+
+**The limit of three.** Each further random effect multiplies the points by 12 or more, so a fourth would need about 100,000 in every group. When a group needs more than 500,000 points the search steps
+back, as in section 1, and if the maximum itself lies there, the app says that the model could not be fitted.
+
+One random effect, intercept or slope, keeps the rule of section 1, so its results do not change.
+
+### Starting values
+
+A random slope is measured in units of one over the root mean square of its variable, so that the starting value and the steps do not depend on the variable's units. The climb
+starts from the ordinary model with $\sigma_k = 0.5$ in these units (durations: also in units of $1/p$) and from every model with one random effect fewer. Correlated effects also start from the independent ones,
+which are a special case of them. The first part of each climb uses a
+coarse grid, which is much faster; the result is then found with the accurate one. The best result is kept. A model must fit at least as well as the simpler ones it contains; if not, it is reported as not converged.
+
+### Standard deviations and correlations
+
+With $\gamma_{kk} = e^{\lambda_k}$, $\gamma_{km} = 0$ for $m > k$, and $a_{km} = e^{\lambda_k}$ if $k = m$, otherwise 1 (the chain rule for the diagonal):
+
+$$\sigma_k = \sqrt{\Sigma_{kk}} = \Big(\sum_{m\le k}\gamma_{km}^2\Big)^{1/2}, \qquad
+\frac{\partial\log\sigma_k}{\partial\theta_{km}} = a_{km}\frac{\gamma_{km}}{\sigma_k^2} \tag{52}$$
+
+$$\rho_{kl} = \frac{\Sigma_{kl}}{\sigma_k\sigma_l}, \qquad
+\frac{\partial\rho_{kl}}{\partial\theta_{km}} = a_{km}\left(\frac{\gamma_{lm}}{\sigma_k\sigma_l} - \rho_{kl}\frac{\gamma_{km}}{\sigma_k^2}\right) \tag{53}$$
+
+and the same with $k$ and $l$ exchanged for the entries of row $l$. $\theta_{km}$ is $\gamma_{km}$, or $\lambda_k$ if $m = k$. Standard errors follow from the delta method. 95% limits are set on $\log\sigma$ and on
+$\mathrm{artanh}\,\rho$, whose derivative is $1/(1 - \rho^2)$, and transformed back, so they stay above 0 and between −1 and 1.
+
+### When a variance is zero or a correlation is ±1
+
+**No random effects at all.** With $S_j = \sum_i\ell'_{ij}z_{ij}$ and $H_j = \sum_i\ell''_{ij}z_{ij}z_{ij}'$ at the ordinary model's estimates, a small $\Sigma$ changes the log-likelihood by
+
+$$\log L(\Sigma) - \log L(0) = \tfrac12\,\mathrm{tr}(\Sigma T) + O(\lvert\Sigma\rvert^2), \qquad T = \sum_j\left(S_jS_j' + H_j\right) \tag{54}$$
+
+For $d = 1$ this is (15). Some correlated $\Sigma$ improves the fit if $T$ has a positive eigenvalue, and some independent one if $T$ has a positive diagonal entry.
+
+**One random effect too many.** Let the last diagonal entry of $\Gamma$ be 0. Its random effect then has no variance of its own: either $\sigma_d = 0$ or it is an exact combination of the others. Making the entry $\epsilon$ instead changes the log-likelihood by
+
+$$\frac{\epsilon^2}{2}\sum_j E_j\!\left[\Big(\sum_i\ell'_{ij}z_{ijd}\Big)^2 + \sum_i\ell''_{ij}z_{ijd}^2\right] + O(\epsilon^4) \tag{55}$$
+
+(54) and (55) are derived here, not taken from a paper. When the climb sends a $\lambda_k$ towards $-\infty$, the app sets that entry to exactly 0 and compares. If the entries below it in the same column are not 0, their signs are first reversed and the climb
+repeated, because the column may only have needed the other sign. If the log-likelihood does not fall by more than $10^{-6}$, the estimate is **on the boundary**. $\log 0$ has no standard error, so the full model is not shown. The user is told
+which of these holds and which simpler model to fit:
+
+| Found | Message suggests |
+| --- | --- |
+| $\sigma_k = 0$ | Leave out this random slope (or intercept) |
+| $\rho = \pm1$, or three effects that overlap completely | Independent random effects, or one fewer |
+
+Short of the boundary, a correlation above 0.95 or below −0.95, or a $\sigma_k$ whose random part is less than 0.01 on the scale of the index, gives a warning with the same advice.
+
+### Tests
+
+$D = 2(\log L - \log L_0)$, where both models use the same groups.
+
+| Question | Compared with | Source |
+| --- | --- | --- |
+| Does this slope differ between groups? Independent, or no other random effect | Equal mixture of $\chi^2_0$ and $\chi^2_1$ | Stram & Lee (1994), Case 1, p. 1174 |
+| The same, correlated with $q$ other random effects | Equal mixture of $\chi^2_q$ and $\chi^2_{q+1}$ | Stram & Lee (1994), Case 3, p. 1175 |
+| Does this variable matter at all? Its coefficient and its random slope are removed together | Equal mixture of $\chi^2_{q+1}$ and $\chi^2_{q+2}$, with $q = 0$ if independent | The same reasoning with one more free parameter |
+| Do the groups differ at all, or does a category variable matter? Two or more random effects are removed | (64) | Shapiro (1988), eq. (3.2), p. 51 |
+
+Stram & Lee treat the linear mixed model. Their argument rests on the shape of the set of possible $\Sigma$, which is the same here. It needs the random effects that stay to have variances above 0.
+
+In the last case the statistic follows a mixture of $\chi^2_0, \dots, \chi^2_m$, where $m$ is the number of parameters removed. The weights depend on the data. As no part of the mixture lies above $\chi^2_m$,
+
+$$p \le P(\chi^2_m > D) \tag{64}$$
+
+The app reports this bound, as "p at most". It is never too small, but it is cautious. For two correlated random effects against none, in a simulation with a unit information matrix, it gives 0.14 where the exact value is 0.05. Stram & Lee's Case 4 (p. 1175) gives a mixture that ends at a lower
+$\chi^2$, on the argument that the covariance of the tested effects does not count. In the same simulation it gives 0.026 where the exact value is 0.05, so it is not used.
+
+### Limits of what the data can tell
+
+- **Every group has one row.** Refused, as in sections 1 and 2.
+- **A variable that does not vary within any group**, such as a site's speed limit. Its slope can only show as groups differing more at some values than at others, so the app warns. If
+  the intercept is random and correlated with the slope, three numbers describe how the variance changes with the variable, $\Sigma_{11} + 2x\Sigma_{12} + x^2\Sigma_{22}$. A yes/no variable shows only two values
+  of it, so they cannot all be estimated and the model is refused. The app also shows how many groups the variable varies in, and warns when they are fewer than 20.
+- **No group with more rows than random effects.** The app warns: $\Sigma$ is then learned mostly from comparisons between groups.
+- **Where the zero of a variable lies.** Moving it by $\delta$, $\tilde x = x - \delta$, gives the same model with
+
+$$\tilde\Sigma = R\Sigma R', \qquad R = \begin{pmatrix} 1 & \delta \\ 0 & 1 \end{pmatrix} \tag{56}$$
+
+  so with **correlated** effects the fit does not change; only the intercept's variance and the correlation do. With **independent** effects the fit does change, because
+  $\tilde\Sigma_{12} = \delta\sigma_2^2$ is not 0. The same holds for the reference category of a category variable. The app therefore proposes correlated effects when there is a random intercept, and explains that independent ones depend on
+  where zero is. A slope without a random intercept says that all groups agree at zero, which is seldom meant; the app says so.
+- **No group contains both outcomes** (or two categories, or varying durations), with a random intercept: checked before the climb, as in sections 1 and 2. With random slopes the likelihood can also rise for ever when the
+  variables separate the outcomes inside every group. The climb then finds no finite maximum and says so.
+- **Few groups.** In a simulation of all eleven models (200 data sets for each case, `oas-study slopes`; intercept and slope with a correlation of 0.4) the 95% intervals covered the truth in 90% to 99.5% of the
+  data sets with 50 groups, and in 86% to 100% with 10 groups, where the standard deviations were also too small, by 0.01 to 0.08. With 10 groups the estimated correlation was 1 or −1 in up to 40% of
+  the data sets (ordered logit), and the app then suggests a simpler model. These figures are for the data sets with an estimate. When the slopes were in fact equal, the test found a difference in 0.5% to 3% of the
+  data sets at the 5% level. The warning below 20 groups stays.
+
+### What is reported
+
+**Average slope and spread.** For each random slope: the average $b_k$, the standard deviation $\sigma_k$, and the share of groups in which the effect is positive, $\Phi(b_k/\sigma_k)$, under the model's normal distribution. $e^{b_k}$ is the ratio (odds, counts or
+durations) in a group with the average slope, not the average ratio. Group effects are $E_j[\Gamma v]$, and each group's own slope is $b_k + E_j[(\Gamma v)_k]$.
+
+**Intraclass correlation.** Not shown with random slopes. The variance between groups is $s_{ij}^2$, which changes with the variables, so there is no single value.
+
+**Averages over groups need only one integral.** For a row from a group not yet seen, $c'v$ is normal with mean 0 and variance $s^2$. Every average in sections 1 and 2 holds with $\sigma$ replaced by the row's own $s$:
+
+$$M(\eta, s) = \int F(\eta + s v)\,\varphi(v)\,dv, \qquad \frac{\partial M}{\partial(s^2)} = \tfrac12 M'' \tag{57}$$
+
+$$\frac{\partial M}{\partial b} = M' x, \qquad \frac{\partial M}{\partial\theta_{km}} = M''\, a_{km}\, z_k\, c_m \tag{58}$$
+
+The first result is (19) in another form. Primes are derivatives in $\eta$. $M''''$ is needed below and uses
+
+$$\text{Logit: } f''' = f'(1 - 12f), \qquad \text{Probit: } f''' = (3\eta - \eta^3) f \tag{59}$$
+
+**Average marginal effects.** Changing a variable $k$ with a random slope moves the index and also the spread between groups:
+
+$$\frac{\partial M}{\partial x_k} = b_k M' + g_k M'', \qquad g_k = (\Sigma z)_k \tag{60}$$
+
+averaged over the rows. For a variable without a random slope $g_k = 0$. Its derivatives, for the standard errors, with $1_{[\cdot]}$ equal to 1 if the condition holds:
+
+$$\frac{\partial}{\partial b_l}: \;(b_k M'' + g_k M''')\,x_l + 1_{[l = k]}M', \qquad
+\frac{\partial}{\partial\theta_{lm}}: \;a_{lm}\left[(b_k M''' + g_k M'''')\,z_l c_m + M''\left(1_{[l = k]}c_m + \gamma_{km}z_l\right)\right] \tag{61}$$
+
+For a category the effect is the average of $M(\eta^1, s^1) - M(\eta^0, s^0)$, where both the index and the spread change, with derivatives from (58).
+
+**Predictions** follow (21) with (58): the limits are set on the link's scale. **Ordered categories** follow (38) with $M(\cdot, s)$, and their derivatives in $\theta_{km}$ are differences of (58).
+
+**Counts.** The expected count over all groups and its effect are
+
+$$M = e^{\eta + s^2/2}, \qquad \frac{\partial M}{\partial x_k} = M(b_k + g_k), \qquad \frac{M(x_k + 1)}{M(x_k)} = e^{\,b_k + g_k + \Sigma_{kk}/2} \tag{62}$$
+
+So for a variable with a random slope $e^{b_k}$ is no longer the ratio over all groups together, as it was in section 2. For the other variables it still is.
+
+**Durations.** The median over all groups is (40) with $s$ in place of $\sigma$, so $\delta$ depends on the row. With $A[\cdot]$ from (41),
+
+$$\frac{\partial\delta}{\partial\theta_{km}} = \frac{A[v]}{s}\, a_{km}\, z_k\, c_m, \qquad \frac{A[v]}{s} \to -p(1 - \log 2) \text{ as } s \to 0 \text{ (exponential, Weibull)} \tag{63}$$
+
+In the log-normal and log-logistic models $\delta = 0$, so $e^{b_k}$ is still the ratio of medians over all groups. In the exponential and Weibull models it is not, for a variable with a random slope.
+
+### Linear regression
+
+The linear mixed model has no integral to compute, so it has its own section, 4. The equations above already contain it as the log-normal model without censoring, which is used as a check.
+
+### Differences from published descriptions and from other software
+
+| Here | Elsewhere | Why |
+| --- | --- | --- |
+| Grid with cell centres, refined until it settles | Rabe-Hesketh et al. use Gauss–Hermite points in each dimension | Its error is checked in every group |
+| Points placed by the mode and curvature | Rabe-Hesketh et al. use the mean and covariance of $v$ given the data | As in section 1 |
+| $\Sigma = \Gamma\Gamma'$ with $\Gamma$ lower triangular | Pinheiro & Bates write $\Sigma = L'L$ with $L$ upper triangular | The same matrix: $\Gamma = L'$ |
+| Full integral for random slopes | `lme4` and `glmmTMB` use the Laplace approximation for more than one random effect | They will agree less closely, most of all for small groups |
+| A model on the boundary is not shown | `lme4` shows it with a warning | Its standard errors have no meaning |
+
+### Checks
+
+| Script | What it compares |
+| --- | --- |
+| [random_slopes.py](../Validation/maths/random_slopes.py) | 92 identities, by SymPy: (43), (44) and (46) for three correlated effects; (47) to (49) for a correlated intercept and slope with an extra parameter; (52) to (54); (56); (59), (60) and (62) |
+| [random_slopes.R](../Validation/maths/random_slopes.R) | 59 comparisons, most with `numDeriv`: gradient and Hessian for all eleven models with a correlated intercept and slope, and for independent effects, a slope alone and three effects; the rule (50) and (51) for two and three effects; the closed form of the log-normal; (52) to (64); and a published table |
+
+**A published table.** Rabe-Hesketh et al. (2002, p. 16) print a Poisson model with a correlated random intercept and slope of the visit, for the epilepsy data in `MASS::epil`. The equations above give every printed estimate to within 0.001, apart from the constant, which depends on how the
+variables are centred. For example, the variances are 0.2515 and 0.5315 here and 0.2516 and 0.5315 in print, and the log-likelihood is −655.68102 here and −655.68101 in print. The standard errors agree to within 0.001 except two: treatment is 0.402 here and 0.393 in print, and its interaction with the
+baseline 0.204 and 0.197. `lme4` gives 0.401 and 0.204, close to the values here.
+
+### References
+
+- Pinheiro, J. C., & Bates, D. M. (1996). Unconstrained parametrizations for variance-covariance matrices. *Statistics and Computing*, 6(3),
+  289–296.
+- Shapiro, A. (1988). Towards a unified theory of inequality constrained testing in multivariate analysis. *International Statistical Review*,
+  56(1), 49–62.
+- Stram, D. O., & Lee, J. W. (1994). Variance components testing in the longitudinal mixed effects model. *Biometrics*, 50(4), 1171–1177.
+- Louis (1982) and Rabe-Hesketh et al. (2002) are listed in section 1.
+
+## 4. Linear regression with a random intercept and slopes
+
+The app's linear mixed-effects model has a random intercept. This section adds random slopes. The random effects are those of section 3: up to three per group, correlated or independent, with the same $z$, $\Sigma$ and
+$\Gamma$. What differs is the outcome. It is normal given the random effects, so there is no integral to compute and nothing is approximated.
+
+### Model
+
+$$y_{ij} = x_{ij}'b + z_{ij}'\Gamma v_j + \varepsilon_{ij}, \qquad v_j \sim N(0, I_d), \qquad \varepsilon_{ij} \sim N(0, \sigma_e^2), \text{ all independent} \tag{65}$$
+
+$\sigma_e$ is the standard deviation of the error within groups. With $y_j$, $X_j$ and $Z_j$ holding the $n_j$ rows of group $j$, the outcomes of a group are jointly normal:
+
+$$y_j \sim N(X_jb,\; V_j), \qquad V_j = \sigma_e^2 I + Z_j\Sigma Z_j' \tag{66}$$
+
+$$\log L = -\tfrac12\sum_{j=1}^{J}\left[n_j\log 2\pi + \log\lvert V_j\rvert + (y_j - X_jb)'V_j^{-1}(y_j - X_jb)\right] \tag{67}$$
+
+**Source.** Laird & Ware (1982): (65) is their eq. (2.1), p. 965, and (66) is on the same page, where the case of independent errors is called the conditional-independence model.
+
+### Parameters
+
+The climb uses the random effects relative to the error, as Bates et al. (2015, eq. 4) do: $\Gamma = \sigma_e\Delta$. For $d = 3$,
+
+$$\Delta = \begin{pmatrix} e^{\omega_1} & 0 & 0 \\ \omega_{21} & e^{\omega_2} & 0 \\ \omega_{31} & \omega_{32} & e^{\omega_3} \end{pmatrix}, \qquad \Psi = \Delta\Delta' = \Sigma/\sigma_e^2, \qquad
+\theta = (b,\; \lambda_e = \log\sigma_e,\; \omega_1, \omega_{21}, \omega_2, \dots) \tag{68}$$
+
+Independent random effects have only $\omega_1, \dots, \omega_d$. The number of parameters, counted in AIC and BIC, is that of section 3 plus one for $\sigma_e$. This choice makes the derivatives in $\lambda_e$ very simple.
+It does not change the maximum. The results are reported for $\Gamma$, by (78).
+
+### Splitting each group into two parts
+
+$Z_j$ has rank $q_j \le d$. Write $Z_j = Q_jR_j$, where the $q_j$ columns of $Q_j$ are orthonormal and $R_j = Q_j'Z_j$. The random effects move a group's rows only along $Q_j$. Everything else is ordinary regression. With $T_j = (X_j, y_j)$, $c = (-b', 1)'$ and
+$N = \sum_j n_j$, the data are needed only through
+
+$$W = \sum_j (T_j - Q_jQ_j'T_j)'(T_j - Q_jQ_j'T_j), \qquad F_j = Q_j'X_j, \qquad e_j = Q_j'(y_j - X_jb) \tag{69}$$
+
+$$B_j = I + R_j\Psi R_j', \qquad S = c'Wc + \sum_j e_j'B_j^{-1}e_j \tag{70}$$
+
+$$\log L = -\tfrac12\left[N\log(2\pi\sigma_e^2) + \sum_j\log\lvert B_j\rvert + \frac{S}{\sigma_e^2}\right] \tag{71}$$
+
+$W$ is computed once. After that a step costs the same for ten rows per group as for ten thousand, and the largest matrix to invert for a group is 3 by 3. No large numbers are subtracted from each other either, so nothing is lost when the groups differ very much.
+
+For a random intercept alone, $Q_j$ is the column $1/\sqrt{n_j}$. $W$ and $e_j$ then hold the sums within and between groups that the app already uses, and (71) is its present formula. (69) to (71) are derived here, not taken from a paper.
+
+### Gradient and Hessian
+
+Let $D_a = \partial\Delta/\partial\omega_a$. It has a single entry that is not 0: $e^{\omega_k}$ for a diagonal parameter, otherwise 1. With $1_{[\cdot]}$ equal to 1 if $a$ and $b$ are the same diagonal parameter,
+
+$$u_j = R_j'B_j^{-1}e_j, \quad K_j = R_j'B_j^{-1}R_j, \quad \Psi_a = D_a\Delta' + \Delta D_a', \quad \Psi_{ab} = D_aD_b' + D_bD_a' + 1_{[a = b]}\Psi_a \tag{72}$$
+
+$$\frac{\partial\log L}{\partial b} = \frac{1}{\sigma_e^2}\Big[W_{X\cdot}\,c + \sum_j F_j'B_j^{-1}e_j\Big], \quad
+\frac{\partial\log L}{\partial\lambda_e} = \frac{S}{\sigma_e^2} - N, \quad
+\frac{\partial\log L}{\partial\omega_a} = \frac12\sum_j\Big[\frac{u_j'\Psi_au_j}{\sigma_e^2} - \mathrm{tr}(K_j\Psi_a)\Big] \tag{73}$$
+
+where $W_{X\cdot}$ holds the rows of $W$ that belong to $X$, and $W_{XX}$ below their first columns. The second derivatives are
+
+$$\frac{\partial^2}{\partial b\,\partial b'} = -\frac{1}{\sigma_e^2}\Big[W_{XX} + \sum_j F_j'B_j^{-1}F_j\Big], \quad
+\frac{\partial^2}{\partial b\,\partial\lambda_e} = -2\frac{\partial\log L}{\partial b}, \quad
+\frac{\partial^2}{\partial\lambda_e^2} = -\frac{2S}{\sigma_e^2}, \quad
+\frac{\partial^2}{\partial\lambda_e\partial\omega_a} = -\sum_j\frac{u_j'\Psi_au_j}{\sigma_e^2} \tag{74}$$
+
+$$\frac{\partial^2}{\partial b\,\partial\omega_a} = -\sum_j\frac{F_j'B_j^{-1}R_j\Psi_au_j}{\sigma_e^2}, \quad
+\frac{\partial^2}{\partial\omega_a\partial\omega_b} = \sum_j\Big[\tfrac12\mathrm{tr}(K_j\Psi_aK_j\Psi_b) - \tfrac12\mathrm{tr}(K_j\Psi_{ab}) + \frac{\tfrac12u_j'\Psi_{ab}u_j - u_j'\Psi_aK_j\Psi_bu_j}{\sigma_e^2}\Big] \tag{75}$$
+
+These follow from the derivatives of a determinant and of an inverse matrix, and are derived here.
+
+### Starting values
+
+For a given $\Delta$ the best $b$ and $\sigma_e$ have a closed form:
+
+$$\hat b = \Big[W_{XX} + \sum_j F_j'B_j^{-1}F_j\Big]^{-1}\Big[W_{Xy} + \sum_j F_j'B_j^{-1}Q_j'y_j\Big], \qquad \hat\sigma_e^2 = \frac{S}{N} \tag{76}$$
+
+The first is Laird & Ware's eq. (3.1) and the second Bates et al.'s eq. (33). So only $\Delta$ needs a starting value. The starts are those of section 3: one half in units of one over the variable's root mean square, here also in units of $\sigma_e$, and every model with one random effect fewer. The rule that a
+model must fit at least as well as the simpler ones it contains stays too. As in the present model, $y$ is first replaced by its least-squares residuals, which keeps the sums accurate.
+
+### What is reported
+
+**Group effects** are the averages of $\Gamma v_j$ given the data, Laird & Ware's eq. (3.2):
+
+$$E_j[\Gamma v] = \Sigma Z_j'V_j^{-1}(y_j - X_jb) = \Psi u_j \tag{77}$$
+
+A group's own slope is $b_k$ plus its group effect. Fitted values include the group effects, as now.
+
+**Standard deviations and correlations.** The entries of $\Gamma$ are
+
+$$\lambda_k = \omega_k + \lambda_e, \qquad \gamma_{km} = e^{\lambda_e}\omega_{km}, \qquad
+\frac{\partial\lambda_k}{\partial\omega_k} = \frac{\partial\lambda_k}{\partial\lambda_e} = 1, \quad \frac{\partial\gamma_{km}}{\partial\omega_{km}} = e^{\lambda_e}, \quad \frac{\partial\gamma_{km}}{\partial\lambda_e} = \gamma_{km} \tag{78}$$
+
+Their covariance matrix follows from (78) by the delta method, and (52) and (53) then give the standard deviations, correlations and limits as in section 3.
+
+**Standard errors of the coefficients** are those the app uses now, Laird & Ware's eq. (3.3):
+
+$$\widehat{\mathrm{Var}}(\hat b) = \Big[\sum_j X_j'V_j^{-1}X_j\Big]^{-1} = \sigma_e^2\Big[W_{XX} + \sum_j F_j'B_j^{-1}F_j\Big]^{-1} \tag{79}$$
+
+Those of the variance parameters come from the inverse of the full Hessian. Coefficients and variance parameters are treated as independent of each other, which they are in large samples.
+
+**Averages over groups.** The random effects have mean 0 and the model is linear, so a row from a group not yet seen has the expected value $x'b$. $b_k$ is therefore both the average slope and the average marginal effect. This is simpler than in section 3. Predictions and their limits
+do not change.
+
+**Intraclass correlation.** Not shown with random slopes, as in section 3. The share of groups with a positive effect, $\Phi(b_k/\sigma_k)$, is shown.
+
+### When a variance is zero or a correlation is ±1
+
+(54) holds with $S_j = Z_j'r_j/\sigma_0^2$ and $H_j = -Z_j'Z_j/\sigma_0^2$, where $r_j$ are the least-squares residuals and $\sigma_0^2$ their mean square. (55) becomes, for the last random effect with a relative diagonal entry $\epsilon$ in place of 0,
+
+$$\log L(\epsilon) - \log L(0) = \frac{\epsilon^2}{2}\sum_j\left[\frac{u_{jd}^2}{\sigma_e^2} - K_{j,dd}\right] + O(\epsilon^4) \tag{80}$$
+
+The rules of section 3 then apply unchanged, with the same messages. The warning for a very small $\sigma_k$ compares its random part with $0.01\,\sigma_e$ instead of 0.01.
+
+### Tests
+
+The tests of section 3 are used unchanged. Stram & Lee (1994) derived theirs for exactly this model.
+
+### Limits of what the data can tell
+
+- **No rows left for the error.** If $N = \sum_j q_j$, every group has only as many different rows as random effects. $W$ is then 0. With two rows per group at the same two values of the variable, any smaller $\sigma_e$ can be
+  made up for by a larger $\Sigma$, and the likelihood stays the same. The app refuses. Data in which the values differ from group to group could in principle still separate the two, but only weakly, so they are refused as well.
+- **A perfect fit within groups.** If some $b$ makes $c'Wc = 0$ although rows are left, the likelihood rises for ever as $\sigma_e$ falls to 0. This is checked before the climb, and the app reports a perfect fit.
+- **A variable that does not vary within groups, few groups, and where the zero of a variable lies:** as in section 3, with the same warnings and the same refusal for a yes/no variable that never varies within a group.
+- **Three random effects.** Without an integral, more would be possible. The limit stays the same as for the other models, because each one adds a variance and its correlations, which few data sets can support.
+
+Estimation is by maximum likelihood, as now, so standard deviations between groups come out slightly too small when there are few groups. Restricted maximum likelihood (REML), the default of many programs, reduces this. The app does not offer it, because its log-likelihoods cannot be used to
+compare models with different explanatory variables.
+
+### Differences from published descriptions and from other software
+
+| Here | Elsewhere | Why |
+| --- | --- | --- |
+| Maximum likelihood | `lme4` and `nlme` use REML unless told otherwise | So that likelihood ratio tests, AIC and BIC can compare models with different variables |
+| Climb over all parameters with exact second derivatives | Bates et al. climb over $\Delta$ alone, without derivatives | The Hessian is needed for the standard errors in any case |
+| Standard errors of the standard deviations are shown | `lme4` does not print them | As for the other models here |
+| Normal limits, 1.96 standard errors | `nlme` uses the t distribution | As in the app's present model |
+| A model on the boundary is not shown | `lme4` shows it with a warning | As in section 3 |
+
+### Checks
+
+| Script | What it compares |
+| --- | --- |
+| [linear_slopes.py](../Validation/maths/linear_slopes.py) | 88 identities, by SymPy with exact fractions: (69) to (75) for one, two and three random effects, correlated and independent, with groups of full and of lower rank; the present model as a special case; (78) |
+| [linear_slopes.R](../Validation/maths/linear_slopes.R) | 97 comparisons: (71) against (67); (73) to (76) with `numDeriv`; estimates, standard errors and group effects against `nlme` or `lme4` on three data sets; (54), (56), (78) and (80); the case without an estimate; and published results |
+
+**Published results.** Bates et al. (2015, section 5.2.4) print a comparison of three maximum likelihood fits to the `sleepstudy` data. The equations above give the same AIC and BIC, and the same likelihood ratio statistics, 42.08 and 0.06, in every printed digit. Their table of estimates (section
+5.2.2) is by REML. With the REML term added to (71) in the R script, the printed standard deviations 24.74045, 5.92213 and 25.59182 and the correlation 0.06555 are matched to within 0.0001.
+
+### References
+
+- Bates, D., Mächler, M., Bolker, B., & Walker, S. (2015). Fitting linear mixed-effects models using lme4. *Journal of Statistical Software*,
+  67(1), 1–48. Equation and section numbers are those of [arXiv:1406.5823](https://arxiv.org/abs/1406.5823).
+- Laird, N. M., & Ware, J. H. (1982). Random-effects models for longitudinal data. *Biometrics*, 38(4), 963–974.
+- Stram & Lee (1994) is listed in section 3.
+
+## 5. Random parameters
+
+In sections 1 to 4 coefficients differ between groups. Here they differ between **observations**: the effect of rain on a crash may be stronger for one driver than for another, for reasons that were not measured. If the same driver, site or
+household appears in several rows, a **panel variable** says so, and those rows then share their coefficients. The section covers the same eleven models. Their row log-likelihoods $\ell$ and derivatives, (5), (6) and (22) to (36), are used as they are.
+
+**Sources.** Train (2009): the likelihood of one observation is his eq. (6.1), of a panel unit (6.2) and (6.3), and the simulated log-likelihood is on p. 144. He writes them for mixed logit. Sarrias (2016, eqs. 5 and 6) gives the same for binary, ordered and
+Poisson models.
+
+### Model
+
+$$\eta_i = x_i'b + o_i + \sum_{k=1}^{K} z_{ik}\,\beta_k(w_{uk}), \qquad w_{u1}, \dots, w_{uK} \text{ independent} \tag{81}$$
+
+| Symbol | Meaning |
+| --- | --- |
+| $u = 1, \dots, U$ | Units: single observations or, with a panel variable, its different values |
+| $x_i$, $b$ | Variables with the same coefficient for everyone, and these coefficients |
+| $z_{ik}$, $k = 1, \dots, K$ | Variables with random coefficients. $z = 1$ for a random constant |
+| $\beta_k(w)$ | The coefficient of a unit whose random term is $w$ |
+| $R$ | Number of draws for each unit |
+
+**Distributions.** Each random coefficient has two parameters:
+
+| Distribution | $\beta_k(w)$ | $w$, from a uniform $\upsilon$ between 0 and 1 |
+| --- | --- | --- |
+| Normal | $b_k + \sigma_k w$ | $\Phi^{-1}(\upsilon)$ |
+| Uniform | $b_k + \sigma_k w$ | $\sqrt3\,(2\upsilon - 1)$ |
+| Triangular | $b_k + \sigma_k w$ | $\sqrt6\,(\sqrt{2\upsilon} - 1)$ if $\upsilon < \frac12$, otherwise $\sqrt6\,(1 - \sqrt{2(1 - \upsilon)})$ |
+| Lognormal | $q_k\exp(m_k + \sigma_k w)$, with $q_k = 1$ or $-1$ chosen by the user | $\Phi^{-1}(\upsilon)$ |
+
+In the first three $w$ has mean 0 and variance 1, so **$\sigma_k$ is always the standard deviation of the coefficient** and $b_k$ its mean. The uniform one lies between $b_k \pm \sqrt3\sigma_k$ and the triangular one between $b_k \pm \sqrt6\sigma_k$. A lognormal coefficient
+has the same sign for everyone. Its $m_k$ and $\sigma_k$ are the mean and standard deviation of $\log\lvert\beta_k\rvert$. It is offered for variables, not for the constant.
+
+A category variable with $C$ categories has $C - 1$ random coefficients. Coefficients are independent of each other.
+
+**Parameters**, $\theta = (b, r, \lambda)$: $b$ now also contains every $b_k$ and $m_k$, $r$ holds the extra parameters of the model, and $\lambda_k = \log\sigma_k$. All of them count in AIC and BIC.
+
+**Likelihood**, with $S_u$ the rows of unit $u$:
+
+$$\log L = \sum_{u=1}^{U}\log\int \prod_{i \in S_u} e^{\ell_i(w)}\, dG(w) \tag{82}$$
+
+The rows are multiplied first and the product is then averaged over $w$, because they share it.
+
+### Simulated likelihood
+
+The integral is replaced by an average over $R$ draws $w_{ur}$, which stay the same during the whole estimation:
+
+$$\log\tilde L = \sum_{u=1}^{U}\log\tilde L_u, \qquad \tilde L_u = \frac1R\sum_{r=1}^{R} e^{g_{ur}}, \qquad g_{ur} = \sum_{i \in S_u}\ell_i(w_{ur}) \tag{83}$$
+
+computed as $\log\tilde L_u = \max_r g_{ur} + \log\sum_r e^{g_{ur} - \max_r g_{ur}} - \log R$. The weight of draw $r$ given the unit's data is
+
+$$\pi_{ur} = \frac{e^{g_{ur}}}{\sum_{s} e^{g_{us}}} \tag{84}$$
+
+**Halton draws.** Write the whole number $t$ in base $p$, $t = \sum_m d_m p^m$. Element $t$ of the Halton sequence for the prime $p$ is
+
+$$H_p(t) = \sum_{m \ge 0} d_m\, p^{-(m+1)} \tag{85}$$
+
+which mirrors the digits at the decimal point (Train 2009, section 9.3.3, builds the same sequence step by step). The draws are
+
+$$\upsilon_{urk} = H_{p_k}\big(100 + (u - 1)R + r\big), \qquad r = 1, \dots, R \tag{86}$$
+
+- Random coefficient $k$ uses the $k$-th prime: 2, 3, 5, 7, 11. The constant comes first, then the variables in the order of the model.
+- **The first 100 elements are left out.** Sequences for different primes start alike; Train (p. 227) asks for at least as many as the largest prime.
+- Each unit has its own part of one long sequence, so the gaps of one unit are filled by the next (Train, p. 224).
+- There is no random number anywhere. An element depends only on its place, so the result does not depend on the number of processor cores.
+- **It does depend on the order of the units**: the rows as they stand in the file, or the values of the panel variable in the order the app lists them. Sorting the file changes the results a little, by no more than a different set of draws would.
+- Draws are computed when needed. Storing them for 10,000 observations with 500 draws of five coefficients would take 200 MB.
+
+### Gradient and Hessian
+
+(83) is a finite sum, so these are its exact derivatives and not approximations. For the coefficient of $z_k$ and one draw, with $\beta = \beta_k(w)$, equation **(87)** is this table:
+
+| | $\dfrac{\partial\eta}{\partial b_k}$ or $\dfrac{\partial\eta}{\partial m_k}$ | $\dfrac{\partial\eta}{\partial\lambda_k}$ | Second derivatives of $\eta$ |
+| --- | --- | --- | --- |
+| Normal, uniform, triangular | $z_k$ | $\sigma_k w z_k$ | $\dfrac{\partial^2\eta}{\partial\lambda_k^2} = \sigma_k w z_k$ |
+| Lognormal | $\beta z_k$ | $\sigma_k w\beta z_k$ | $\dfrac{\partial^2\eta}{\partial m_k^2} = \beta z_k$, $\;\dfrac{\partial^2\eta}{\partial m_k\partial\lambda_k} = \sigma_k w\beta z_k$, $\;\dfrac{\partial^2\eta}{\partial\lambda_k^2} = (\sigma_k w + \sigma_k^2w^2)\beta z_k$ |
+
+With $\omega_i$ the vector of first derivatives of $\eta_i$ and $\Omega_i$ the matrix of second ones, both 0 in the places of $r$, a unit has for each draw
+
+$$s_{ur} = \sum_{i \in S_u}\left(\ell'_i\,\omega_i + \partial_r\ell_i\right), \qquad
+h_{ur} = \sum_{i \in S_u}\left[\ell''_i\,\omega_i\omega_i' + \ell'_i\,\Omega_i + \omega_i\,\partial_r\ell'_i{}' + \partial_r\ell'_i\,\omega_i' + \partial^2_{rr}\ell_i\right] \tag{88}$$
+
+$$\frac{\partial\log\tilde L_u}{\partial\theta} = \sum_r\pi_{ur}s_{ur} = \bar s_u, \qquad
+\frac{\partial^2\log\tilde L_u}{\partial\theta\,\partial\theta'} = \sum_r\pi_{ur}\left(h_{ur} + s_{ur}s_{ur}'\right) - \bar s_u\bar s_u' \tag{89}$$
+
+These are (47) to (49) with the integral over $v$ replaced by the sum over draws. $\Omega$ is new only for the lognormal.
+
+**Saving work.** Without a panel variable $\omega_i$ depends on the draw only through at most $1 + 2K$ numbers, 1 and the factors of $z_k$ in (87). It is enough to average their products over the draws, and to bring in the variables once per row. The cost of a draw then does not grow with the
+number of variables that have ordinary coefficients.
+
+### How many draws
+
+Every $\tilde L_u$ is close to $L_u$ but its logarithm is slightly biased, and more draws reduce the bias. The estimator behaves like ordinary maximum likelihood if $R$ rises faster than the square root of the number of units (Train 2009, pp. 239 and 255–256). For 10,000 units that
+square root is 100. The default is $R = 500$, and the user can choose 200 to 5,000.
+
+Largest error of $\log\tilde L$ at the true parameters, in six simulated logit data sets of 600 rows for each line, normal coefficients. The reference is an exact integral for single rows, and 100,000 draws for the panels:
+
+| | $K$ | $R = 200$ | 500 | 1,000 | 2,000 | 5,000 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 600 units with one row | 1 | 0.09 | 0.02 | 0.01 | 0.01 | 0.00 |
+| | 3 | 0.27 | 0.07 | 0.04 | 0.02 | 0.01 |
+| | 5 | 0.15 | 0.12 | 0.06 | 0.05 | 0.01 |
+| | 8 | 0.18 | 0.27 | 0.21 | 0.06 | 0.03 |
+| 60 units with ten rows | 1 | 0.10 | 0.05 | 0.02 | 0.01 | 0.01 |
+| | 3 | 0.31 | 0.12 | 0.09 | 0.08 | 0.03 |
+| | 5 | 0.71 | 0.27 | 0.14 | 0.11 | 0.04 |
+| | 8 | 1.18 | 1.15 | 0.52 | 0.50 | 0.20 |
+
+- **At most five random coefficients.** With more, the draws for large primes cover the space badly and the default is no longer enough.
+- **A simulated log-likelihood can be wrong by about 1** in real data (see *Checks*). The app labels it as simulated, and says that an AIC difference of 1 or 2 between two such models means little.
+- **Stability check.** On request the model is fitted again with $2R$ draws, starting from the estimates. By (86) nearly every unit then gets different draws. The app shows both sets of results, and each change divided by its standard error. Above 0.25 it advises more draws.
+
+**When few draws carry the likelihood.** The number of draws that count for unit $u$ is, with the weights (84),
+
+$$R_u = \frac{1}{\sum_r\pi_{ur}^2} \tag{103}$$
+
+between 1 and $R$; it is the usual effective sample size of a weighted average. If a unit has $R_u$ near 1, its likelihood depends on the single draw that happens to fit best, and the sum (83) becomes rough, with **many false peaks**. In the test data this happened for one model only: Poisson, when the counts have extra
+variation that it cannot describe, so that some rows need extreme coefficients. In two such data sets, 24 climbs from different places ended at eight or more peaks, up to 9 units of log-likelihood apart; for the ten other models all 24 ended at the same one. If any unit has $R_u < 5$ at the estimates, the app therefore climbs
+again from 12 other places, keeps the best result, and warns if the ends differ. A better peak found in this way is not necessarily a truer one. The remedy is a model that suits the data, such as negative binomial, or more draws.
+
+**How many draws are enough depends on the data**: on the rows of each unit, on how much each row says, and on how much the coefficients differ. The more the rows of a unit say, the fewer draws fit them. The estimates then carry the error of the draws, which the standard errors from (89) leave out, and
+those standard errors themselves come out too small. Lowest coverage of the 95% intervals in 60 simulated Poisson data sets for each case:
+
+| | $R = 500$ | 2,000 | 5,000 | Exact integration (section 3) |
+| --- | --- | --- | --- | --- |
+| 100 units of 5 to 15 rows | 72% | 80% | 88% | 90% |
+| 12 units of 15 to 45 rows | 67% | 80% | 85% | 90% |
+| 1,500 single rows | 80% | 87% | 87% | |
+
+The app warns if any unit has $R_u < 15$ at the estimates. The limit was found by simulation and has no theory behind it. On other simulated panels, not used to find it, fits with draws were compared with exact integration of the same data. A fit counts as far off if an estimate moves by more than half a standard error, or
+if a standard error is more than 15% too small:
+
+| | Fits | Far off | Of those, warned | Close, but warned |
+| --- | --- | --- | --- | --- |
+| $R = 500$, all eleven models | 438 | 93 | 92 | 188 of 345 |
+| $R = 2{,}000$, Poisson, negative binomial, Weibull and log-normal | 160 | 35 | 29 | 49 of 125 |
+
+So the warning is cautious: it asks for a check, and does not say that the result is wrong. The mean of $1/R_u$ over the units did not separate the two kinds of fit any better. Of the fits far off with 500 draws, 38 were Poisson, 17 log-normal, 14 Weibull and 4 one of the binary or ordered models, which say least about each row.
+`oas-study draws` repeats the second table.
+
+### Starting values
+
+The climb starts from the ordinary model with $\sigma_k = 0.1$ and $0.5$ divided by the root mean square of $z_k$ (durations: also divided by $p$), and from every model with one random coefficient fewer, which the tests need anyway. A lognormal coefficient starts at $m_k = \log\lvert b_k\rvert$
+if the ordinary $b_k$ has the chosen sign, and otherwise from a small value. The sum (83) is not concave and can have several peaks, so the best result is kept. A model must fit at least as well as the simpler ones it contains; if not, it is reported as not converged.
+
+### When a standard deviation is zero
+
+At $\sigma_k = 0$ coefficient $k$ is the same for everyone. As a reduced model keeps the primes of the coefficients that stay, (83) with $\sigma_k = 0$ is then exactly its simulated likelihood. A model without any random coefficient is the ordinary one. For small $\sigma_k$, with $\pi_{ur}$ and
+$S_{ur} = \sum_i\ell'_iz_{ik}$, $T_{ur} = \sum_i\ell''_iz_{ik}^2$ from the reduced model:
+
+$$\log\tilde L(\sigma_k) - \log\tilde L(0) = \sigma_k\sum_u\bar a_u
++ \frac{\sigma_k^2}{2}\sum_u\left[\sum_r\pi_{ur}w_{urk}^2\left(S_{ur}^2 + T_{ur}\right) - \bar a_u^2\right] + O(\sigma_k^3), \qquad \bar a_u = \sum_r\pi_{ur}w_{urk}S_{ur} \tag{90}$$
+
+With the true integral the first term is 0, because $w$ has mean 0 and is independent of the rest. With draws it is only close to 0. It can therefore put a false peak at a small $\sigma_k$, or hide a small true one. This is derived here, not taken from a paper. In practice:
+
+- If the climb sends $\lambda_k$ towards $-\infty$, the app sets $\sigma_k$ to exactly 0 and compares, as in section 3. If nothing is lost, it says that this coefficient does not vary and names the simpler model.
+- A random part below 0.01 on the scale of the index gives a warning with the same advice.
+
+### Tests
+
+$D = 2(\log\tilde L - \log\tilde L_0)$, where both models use the same rows, units and draws.
+
+| Question | Compared with | Source |
+| --- | --- | --- |
+| Does coefficient $k$ vary? | Equal mixture of $\chi^2_0$ and $\chi^2_1$ | Stram & Lee (1994), Case 1, as in section 3 |
+| Does a variable matter? Its mean and standard deviation are removed together | Equal mixture of $\chi^2_1$ and $\chi^2_2$ | As in section 3 |
+| Two or more standard deviations are removed (a category variable, or all random coefficients) | (64), shown as "p at most" | Shapiro (1988) |
+| Does a variable with a lognormal coefficient matter? | $D$ is shown without a p-value | See below |
+
+A lognormal coefficient of zero needs $m_k \to -\infty$, where $\sigma_k$ has no meaning. None of the distributions above is known to hold there, so no p-value is given. The same applies to the test of the whole model if it contains such a coefficient. Whether a lognormal coefficient *varies* is the first
+case, and can be tested.
+
+### Limits of what the data can tell
+
+**Without a panel variable, or if every unit has one row**, the random terms have to be told apart from the error of the row itself.
+
+**Probit, ordered probit and log-normal durations** have a normal error. Normal coefficients only add to its variance, which for the probit models is
+
+$$P(y_i = 1) = \Phi\!\left(\frac{x_i'b}{\sqrt{V_i}}\right), \qquad V_i = 1 + \sum_k\sigma_k^2 z_{ik}^2 \tag{91}$$
+
+with $x_i$ taken to include every $z_k$. For log-normal durations the variance is $1/p^2 + \sum_k\sigma_k^2z_{ik}^2$. Multiplying $V_i$ by any $c^2$ and $b$ by $c$ changes nothing. If numbers $a_k$ exist with $\sum_k a_kz_{ik}^2 = 1$ in every row, then
+
+$$c^2V_i = 1 + \sum_k\left[c^2\sigma_k^2 + (c^2 - 1)\,a_k\right]z_{ik}^2 \tag{92}$$
+
+so many sets of parameters fit equally well. The app therefore **refuses** the model when the columns $1, z_1^2, \dots, z_K^2$ of the normal coefficients are linearly dependent. This covers a random constant ($z^2 = 1$), and also a variable coded −1 and 1. In a simulated likelihood the
+error of the draws hides the problem: the fit seems to have a maximum. (91) and (92) are derived here.
+
+**Logit and ordered logit with a random constant** are identified only by the small difference between a logistic and a normal curve. As $\sigma \to \infty$ with $b = \sigma c$,
+
+$$\int F(x'b + \sigma v)\,\varphi(v)\,dv \to \Phi(x'c) \tag{93}$$
+
+  so if a probit fits better, there is no finite estimate. In a simulated logit data set of 2,000 rows with a true $\sigma$ of 1, 500 draws gave 3.0 with a standard error of 9.5, and 1,000 draws gave 2,663, where the climb was stopped. With eight rows per unit both gave 0.94 with a standard error of 0.09. The app **warns** before the fit, and stops with
+an explanation when a random part exceeds 100 on the scale of the index.
+
+The other models:
+
+- **Negative binomial, Poisson–Lindley, Weibull and log-logistic with a random constant**: the model already has a term for extra variation, and the constant adds another. The app warns.
+- **A 0/1 variable** adds variance to one group of rows only. It can be estimated but weakly, so the app warns.
+- **Poisson and exponential** have no spare variance term. A random constant there describes overdispersion and is well identified.
+
+**With a panel variable** and units of several rows these problems are gone, because rows of a unit share the random terms. With normal coefficients this is the model of section 3 with independent effects, and only the way of computing the integral differs. Variables
+that never vary within a unit still get the warnings above, as does a variable that varies in few units.
+
+**Where the zero of a variable lies.** Coefficients are independent, so by (56) the fit changes when the zero of a variable with a random coefficient moves, or the reference of a category variable, whether or not the constant is random. The app explains this.
+
+**Standard errors that cannot be trusted.** The information matrix, minus the Hessian, is first scaled to have ones on its diagonal. If its smallest eigenvalue is below $10^{-6}$, or negative, no standard errors are shown and the app says which coefficient is the likely cause. If a $\lambda_k$ has a standard error above 1, the 95% limits of
+$\sigma_k$ differ by a factor of 50 or more, and the app warns that the data hardly determine it.
+
+### What is reported
+
+**Standard errors** come from the inverse of minus the Hessian (89), as for exact likelihoods (Train 2009, p. 255). They do not include the error of the draws; the stability check shows that.
+
+**Each random coefficient**: mean, standard deviation, and the share of units with a coefficient above and below zero. For the first three distributions the mean is $b_k$, the standard deviation $\sigma_k$ with limits on $\lambda_k$, and
+
+$$P(\beta_k > 0) = \Phi\!\left(\frac{b_k}{\sigma_k}\right) \text{ (normal)}, \qquad
+\min\!\left(1, \max\!\left(0,\; \tfrac12 + \frac{b_k}{2\sqrt3\,\sigma_k}\right)\right) \text{ (uniform)} \tag{94}$$
+
+$$\text{triangular, with } a = \frac{b_k}{\sqrt6\,\sigma_k}: \quad 1 - \tfrac12(1 - a)^2 \text{ if } 0 \le a \le 1, \quad \tfrac12(1 + a)^2 \text{ if } -1 \le a < 0 \tag{95}$$
+
+and 0 or 1 beyond. For the lognormal, with $\mu$ the size of the mean and $\tau$ the standard deviation (Train 2009, p. 150, where $s$ is the variance $\sigma^2$):
+
+$$\text{median} = e^{m}, \qquad \mu = e^{m + \sigma^2/2}, \qquad \tau = \mu\sqrt{e^{\sigma^2} - 1} \tag{96}$$
+
+$$\frac{\partial\log\mu}{\partial m} = \frac{\partial\log\tau}{\partial m} = 1, \qquad \frac{\partial\log\mu}{\partial\lambda} = \sigma^2, \qquad
+\frac{\partial\log\tau}{\partial\lambda} = \sigma^2 + \frac{\sigma^2e^{\sigma^2}}{e^{\sigma^2} - 1} \tag{97}$$
+
+Limits are set on the logarithms, and the sign $q_k$ is put back afterwards. $m_k$ and $\sigma_k$ are shown as well.
+
+**Ratios.** $e^{b_k}$ is the odds, count or time ratio of a unit with the average coefficient. It is not the average ratio. The app says so.
+
+**Averages over the random coefficients.** With $F$ the probability, or the expected count, of a row:
+
+$$M_i = \frac{1}{\lvert D\rvert}\sum_{w \in D}F\big(\eta_i(w)\big), \qquad
+\frac{\partial M_i}{\partial\theta} = \frac{1}{\lvert D\rvert}\sum_{w \in D}F'\,\omega_i \tag{98}$$
+
+For a row of the data $D$ holds the $R$ draws of its unit. For a prediction at chosen values it holds all $UR$ draws of the fit. Limits of predictions are set on the scale used in sections 1 to 3.
+
+**Average marginal effects** are averages over the rows of $\partial M_i/\partial x_k$, or for a category of the difference in $M_i$. With $\beta_k(w) = b_k$ for a variable with an ordinary coefficient:
+
+$$\frac{\partial M_i}{\partial x_k} = \frac{1}{\lvert D\rvert}\sum_{w \in D}F'\beta_k(w), \qquad
+\frac{\partial}{\partial\theta}: \; \frac{1}{\lvert D\rvert}\sum_{w \in D}\left[F''\beta_k(w)\,\omega_i + F'\,\frac{\partial\beta_k(w)}{\partial\theta}\right] \tag{99}$$
+
+Ordered categories use differences of (98) between neighbouring cut-points, as in (38).
+
+**Expected counts with a lognormal coefficient do not exist** when $q_kz_k > 0$:
+
+$$E\!\left[\exp\!\left(z\,e^{m + \sigma w}\right)\right] = \infty \quad \text{for } z > 0,\; \sigma > 0,\; w \sim N(0, 1) \tag{100}$$
+
+because the double exponential grows faster than the normal density falls. An average over draws would give some number, which only grows with more draws. The likelihood itself is not affected. For count models with such a coefficient and any such row, the app leaves out
+marginal effects, expected counts and predictions, and gives the reason. If $q_kz_k \le 0$ in every row they are finite and are shown.
+
+**Median duration.** As in the other duration models the median is predicted. $\log m$ solves
+
+$$\frac{1}{\lvert D\rvert}\sum_{w \in D}G(z_w) = \tfrac12, \qquad z_w = p\left(\log m - \eta(w)\right) \tag{101}$$
+
+$$\frac{\partial\log m}{\partial\theta} = \frac{\sum_w g(z_w)\,\omega}{\sum_w g(z_w)}, \qquad \frac{\partial\log m}{\partial r} = -\frac{\sum_w g(z_w)\,z_w}{p\sum_w g(z_w)} \tag{102}$$
+
+with $G$ and $g = -G'$ from section 2.
+
+**Not reported.** An intraclass correlation, for the reasons of section 3, and coefficients of single units.
+
+**Curves over all rows** (the fitted survival curve and the fitted shares of counts) average over the rows as well, so few draws per row are enough. They use the first $\min(R, \lceil 500{,}000/n\rceil)$ draws of each row.
+
+### Not part of this section
+
+Means or variances that depend on other variables. Correlated coefficients are in section 6. Linear regression is not covered either: its random coefficients without a panel variable only make the variance of the error depend on the variables, and with one it is the model of section 4.
+
+### Differences from published descriptions and from other software
+
+| Here | Elsewhere | Why |
+| --- | --- | --- |
+| $\sigma_k$ is the standard deviation for the uniform and triangular distributions too | Train and Sarrias estimate the half-width: $\sqrt3\sigma_k$ and $\sqrt6\sigma_k$ | One meaning for all; the fit is the same |
+| $\lambda_k = \log\sigma_k$, so $\sigma_k > 0$ | Sarrias estimates $\sigma_k$, which can come out negative | Limits stay above 0. With draws, $\sigma$ and $-\sigma$ do not give exactly the same likelihood |
+| $q_k = -1$ for a negative lognormal coefficient | Train and Sarrias enter the negative of the variable | The same model, without changing the data |
+| 500 draws, the first 100 elements left out | `Rchoice` uses 40 draws unless told otherwise | See *How many draws* |
+| Tests at $\sigma = 0$ use mixtures | Sarrias (p. 18) uses $\chi^2_3$ for three standard deviations | Variances cannot be negative. (64) gives the same number, as an upper bound |
+
+Other programs use other draws, so their results will agree only as closely as the error of the draws allows.
+
+### Checks
+
+The scripts are in [Validation/maths](../Validation/maths).
+
+| Script | What it checks |
+| --- | --- |
+| [random_parameters.py](../Validation/maths/random_parameters.py) | SymPy: the distributions, (85) against the numbers printed by Train (2009, pp. 222–224), and (87), (89), (90), (92), (94) to (97), (99) and (102) from their definitions; (91) in the derivative with respect to the mean; the growth of the integrand in (100) |
+| [random_parameters.R](../Validation/maths/random_parameters.R) | numDeriv: the full gradient and Hessian (89) of all eleven models, with single rows and with a panel, and with all four distributions. Also (90), (98), (99) and (102), the simulated likelihood against an exact integral, and (91) to (96) and (100) by calculation |
+| [random_parameters_draws.py](../Validation/maths/random_parameters_draws.py) | The table in *How many draws*, the logit with a random constant, and the example below |
+
+**An example with published results.** Sarrias (2016, section 5.2) fits a Poisson model with three normal coefficients to 915 scientists. With single rows and normal coefficients one integral is left, so the exact answer is known:
+
+| | Log-likelihood | Standard deviations: kid5, phd, ment |
+| --- | --- | --- |
+| Published, 40 draws | −1574.17 | 0.285, 0.165, 0.016 |
+| (86), 40 draws | −1575.13 | 0.363, 0.137, 0.021 |
+| (86), 500 draws | −1571.53 | 0.307, 0.157, 0.016 |
+| (86), 1,000 draws | −1571.96 | 0.309, 0.154, 0.017 |
+| (86), 2,000 draws | −1572.17 | 0.298, 0.156, 0.017 |
+| Exact | −1572.48 | 0.289, 0.156, 0.016 |
+
+The two rows with 40 draws differ because their draws differ. The error at the maximum is larger than in the table above, because the climb also fits the error of the draws. The app gives the rows with 500, 1,000 and 2,000 draws in every digit shown.
+
+**The app.** It is checked by its unit tests and by `Validation/run.sh`, which compares 29 fits with separate programs in R and Python ([validate_random.R](../Validation/validate_random.R) and [validate_random.py](../Validation/validate_random.py)). All three use the same draws: R builds them from (85) and Python takes them from SciPy.
+The 29 fits cover each of the eleven models with single rows and with a panel, and each distribution at least once. The simulation study is `oas-study parameters` in [oas-study](../Engine/Sources/oas-study/main.swift):
+200 data sets with 500 draws for each of the eleven models in four situations. None of the 8,800 fits failed. With equal coefficients the test of $\sigma = 0$ rejected in 2.5% to 7.5% of the data sets at the 5% level. Apart from Poisson, the 95% intervals covered the truth in 90% to 99% of the data sets with single rows or 100 units,
+and in 79% to 99.5% with 12 units, where $\sigma$ also comes out too small, as in sections 2 and 3. Poisson covered as little as 66%; *When few draws carry the likelihood* gives the reason.
+
+### References
+
+- Sarrias, M. (2016). Discrete choice models with random parameters in R: The Rchoice package. *Journal of Statistical Software*, 74(10), 1–31.
+- Train, K. E. (2009). *Discrete choice methods with simulation* (2nd ed.). Cambridge University Press.
+- Shapiro (1988) and Stram & Lee (1994) are listed in section 3.
+
+## 6. Correlated random parameters
+
+In section 5 the random coefficients of a unit are independent of each other. Here they can be correlated: drivers on whom rain has a strong effect may also be those on whom darkness has one. This is a choice next to the independent coefficients, which stay as they are. Everything in section 5 that is not
+mentioned here applies unchanged: the eleven models, the panel variable, the draws, the effective number of draws and its warning, averages and predictions.
+
+**Sources.** Train (2009, section 9.2.5, pp. 208–209) makes correlated normal terms from independent ones with a Cholesky factor. Sarrias (2016, eq. 3) gives the model for binary, ordered and Poisson outcomes, and an example with correlated coefficients (pp. 19–21), used under *Checks*. The logarithm on the diagonal is that of section 3.
+
+### Model
+
+$$a_u = m + \Gamma w_u, \qquad w_u \sim N(0, I), \qquad \beta_{uk} = a_{uk} \text{ (normal)} \quad\text{or}\quad q_k\,e^{a_{uk}} \text{ (lognormal)}, \qquad \Sigma = \Gamma\Gamma' \tag{104}$$
+
+$$\Gamma = \begin{pmatrix} e^{\lambda_1} & & \\ \gamma_{21} & e^{\lambda_2} & \\ \gamma_{31} & \gamma_{32} & e^{\lambda_3} \end{pmatrix}, \qquad
+\theta = (b,\; r,\; \lambda_1, \gamma_{21}, \lambda_2, \gamma_{31}, \gamma_{32}, \lambda_3, \dots) \tag{105}$$
+
+- $m_k$ is the $b_k$ of a normal coefficient and the $m_k$ of a lognormal one, as in section 5. $\Sigma$ is the covariance matrix of $a_u$: of the coefficients themselves if they are normal, and of $\log\lvert\beta_k\rvert$ if they are lognormal.
+- **Normal and lognormal coefficients are correlated, all of them with each other.** Uniform and triangular ones stay independent of everything, with $\gamma = 0$: a sum of uniform terms is not uniform.
+- $K$ correlated coefficients have $K(K+1)/2$ parameters in $\Gamma$: 3, 6, 10 or 15 for $K$ = 2 to 5. All count in AIC and BIC.
+- With every $\gamma = 0$ this is section 5, with the same draws. The independent model is therefore contained in this one exactly, and not only up to the error of the draws.
+
+The likelihood is (83) with these coefficients and the draws (86).
+
+### Gradient and Hessian
+
+(88) and (89) hold with new derivatives of $\eta$. Let $A_k = \partial\beta_k/\partial a_k$, which is 1 for a normal coefficient and $\beta_k$ for a lognormal one, and let $\delta_s$ be the derivative of $a_k$ in a parameter $s$ of coefficient $k$:
+
+$$\delta_{m_k} = 1, \qquad \delta_{\gamma_{kl}} = w_l \;(l < k), \qquad \delta_{\lambda_k} = e^{\lambda_k}w_k$$
+
+$$\frac{\partial\eta}{\partial s} = z_kA_k\delta_s, \qquad
+\frac{\partial^2\eta}{\partial s\,\partial t} = z_k\left(\beta_k\,\delta_s\delta_t\,[k \text{ lognormal}] + A_k\,\delta_{\lambda_k}\,[s = t = \lambda_k]\right) \tag{106}$$
+
+where $[\cdot]$ is 1 if the condition holds and 0 if not. Second derivatives in parameters of two different coefficients are 0. Without the $\gamma$ this is (87).
+
+### Standard deviations and correlations
+
+$\sigma_k$ and $\rho_{kl}$ follow from $\Gamma$ by (52) and (53), with standard errors by the delta method and limits on $\log\sigma$ and $\mathrm{artanh}\,\rho$. With a lognormal coefficient $\rho$ is the correlation of the logarithms. The correlation $\kappa_{kl}$ of the coefficients themselves is, from the moments of
+the normal distribution,
+
+$$\kappa_{kl} = \frac{q_l\,\rho_{kl}\,\sigma_l}{\sqrt{e^{\sigma_l^2} - 1}} \;\text{ (only } l \text{ lognormal)}, \qquad
+\kappa_{kl} = q_kq_l\frac{e^{\rho_{kl}\sigma_k\sigma_l} - 1}{\sqrt{(e^{\sigma_k^2} - 1)(e^{\sigma_l^2} - 1)}} \;\text{ (both)} \tag{107}$$
+
+With $c(\sigma) = \sigma^2e^{\sigma^2}/(e^{\sigma^2} - 1)$ the derivatives for the delta method are
+
+$$\text{one: } \frac{\partial\kappa}{\partial\rho} = \frac{q_l\,\sigma_l}{\sqrt{e^{\sigma_l^2} - 1}}, \quad \frac{\partial\kappa}{\partial\log\sigma_l} = \kappa\left(1 - c(\sigma_l)\right); \qquad
+\text{both: } \frac{\partial\kappa}{\partial\rho} = E, \quad \frac{\partial\kappa}{\partial\log\sigma_k} = \rho E - \kappa\,c(\sigma_k) \tag{108}$$
+
+with $E = q_kq_l\,\sigma_k\sigma_l\,e^{\rho\sigma_k\sigma_l}/\sqrt{(e^{\sigma_k^2} - 1)(e^{\sigma_l^2} - 1)}$. The app shows $\kappa$, with limits on $\mathrm{artanh}\,\kappa$, and also $\rho$ where the two differ. $\kappa$ cannot reach every value: for two lognormal coefficients of the same sign with $\sigma = 1$ it is at least −0.37.
+
+### Limits of what the data can tell
+
+**When a covariance has no effect.** With normal coefficients the rows of a unit depend on $\Sigma$ only through $Z_u\Sigma Z_u'$, where the rows of $Z_u$ are its $z_i$. For two rows $i$ and $j$ of the unit, or one row twice, the entry is
+
+$$z_i'\Sigma z_j = \sum_k\Sigma_{kk}\,z_{ik}z_{jk} + \sum_{k<l}\Sigma_{kl}\left(z_{ik}z_{jl} + z_{il}z_{jk}\right) \tag{109}$$
+
+Write the factors of the $\Sigma_{kl}$ as columns, with one line for every such pair of rows in every unit. If the columns are linearly dependent, different $\Sigma$ give exactly the same likelihood, for all eleven models, and the app **refuses** the model. For probit, ordered probit and log-normal durations the variance of
+the row itself adds a column that is 1 where $i = j$ and 0 elsewhere, as in (92). What this means:
+
+| Coefficients | Without a panel variable | With one |
+| --- | --- | --- |
+| Constant and a number | Possible; refused for the three models with a normal error | Possible |
+| Constant and a 0/1 variable | Refused | Possible if the variable varies within some unit |
+| Two categories of one variable | Refused: no row has both | Possible if some unit has both |
+
+If a pair with a lognormal coefficient never has both $z$ different from 0 in the same unit, its covariance has no effect either, and the model is refused too. (109) and this rule are derived here. They find what can never be estimated; what is only hard to estimate shows in the standard errors.
+
+**Without a panel variable** correlations rest only on how the spread of the outcome changes with the variables. The app warns.
+
+**Where the zero of a variable lies.** With normal coefficients, all correlated, and a random constant, (56) applies: moving the zero of a variable changes the constant's standard deviation and correlations, but not the fit, apart from the error of the draws. This is a reason to prefer correlated coefficients when the constant is random.
+
+**The order of the coefficients** decides which prime each one gets and which row of $\Gamma$. Without draws it would not matter. With draws it changes the result as another set of draws would, see the table below.
+
+### Zero variance and correlations of ±1
+
+As in section 3: if the climb sends a $\lambda_k$ towards $-\infty$, that entry is set to exactly 0, the signs of the entries below it are reversed and the climb repeated, and the results are compared. If nothing is lost, the estimate is on the boundary, there is no standard error for it, and the app names the simpler model: independent
+coefficients if a correlation is ±1, one random coefficient fewer if $\sigma_k = 0$. A $\rho$ beyond ±0.95 gives a warning. A result may not fit worse than the independent model.
+
+### Several peaks
+
+When the data say little about a correlation, the exact likelihood is almost flat in it, and a finite number of draws adds small peaks of its own. A Poisson model with a random constant and one random coefficient, for 1,495 rows of 300 units in the test data, shows it:
+
+| | Correlation | Standard error | Log-likelihood |
+| --- | --- | --- | --- |
+| 500 draws, highest peak | 0.60 | 0.31 | −2252.805 |
+| 500 draws, other peaks | 0.20, 0.50, 0.92 | | −2252.873, −2252.880, −2253.230 |
+| 5,000 draws | 0.49 | 0.30 | −2253.046 |
+| Exact, by section 3 | 0.46 | 0.49 | −2253.084 |
+
+The climb therefore starts from the independent model, from the ordinary model with standard deviations of 0.5 and 0.15, and then, from the best of these, with correlations of ±0.4 and ±0.8 (±0.6 for four or more coefficients) in every pattern of signs. For the reduced models of the tests, of which only the
+value is needed, each $e^{\lambda_k}$ is also set to exactly 0, because a finite number of draws can place their highest point there. If a maximum within 1 of the highest log-likelihood has a correlation that differs by more than 0.1, the app gives the range and says not to rely on the value.
+
+The likelihood is the same for $e^{\lambda_k}$ and $-e^{\lambda_k}$, but with a finite number of draws only nearly so. All programs here keep to (105), where it is positive.
+
+### Tests
+
+| Question | Compared with | Source |
+| --- | --- | --- |
+| Are the coefficients correlated? All $\gamma$ are removed | $\chi^2$ with $K(K-1)/2$ degrees of freedom | The usual test: 0 lies inside the possible values of $\gamma$ |
+| Does coefficient $k$ vary, correlated with $q$ others? | Equal mixture of $\chi^2_q$ and $\chi^2_{q+1}$ | Stram & Lee (1994), Case 3, as in section 3 |
+| Does a variable with a normal coefficient matter? | Equal mixture of $\chi^2_{q+1}$ and $\chi^2_{q+2}$ | As in section 3 |
+| Two or more standard deviations are removed | (64), shown as "p at most" | Shapiro (1988) |
+| Does a variable with a lognormal coefficient matter? | $D$ is shown without a p-value | As in section 5 |
+
+The first test uses the same draws in both models, one inside the other. For the others the smaller model keeps the primes of the coefficients that stay. It is then contained in the larger one exactly only if the coefficient that leaves is the last. Otherwise the later ones no longer share its draws, and $D$ also holds a little of the error of
+the draws. If that makes $D$ negative it is shown as 0.
+
+### How many draws, and how many coefficients
+
+Largest error of $\log\tilde L$ at the true parameters, in six simulated logit data sets of 60 units with ten rows for each line, against 100,000 draws. "Reversed" is the largest change when the coefficients are put in the opposite order:
+
+| $K$ | Correlation | $R = 200$ | 500 | 1,000 | 2,000 | 5,000 | Reversed, $R = 500$ |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 | 0 | 0.20 | 0.09 | 0.03 | 0.03 | 0.01 | 0.10 |
+| | 0.5 | 0.18 | 0.07 | 0.02 | 0.01 | 0.00 | 0.11 |
+| 3 | 0 | 0.48 | 0.23 | 0.10 | 0.03 | 0.01 | 0.33 |
+| | 0.5 | 0.41 | 0.13 | 0.08 | 0.04 | 0.02 | 0.22 |
+| 4 | 0 | 1.03 | 0.51 | 0.19 | 0.06 | 0.09 | 0.60 |
+| | 0.5 | 0.54 | 0.34 | 0.15 | 0.15 | 0.07 | 0.33 |
+| 5 | 0 | 1.18 | 0.41 | 0.14 | 0.09 | 0.09 | 0.59 |
+| | 0.5 | 0.54 | 0.36 | 0.15 | 0.13 | 0.05 | 0.28 |
+
+Correlation does not make more draws necessary. What it needs is data. A panel logit with ten rows for each unit, every true correlation 0.5, ten data sets for each line, 500 draws:
+
+| $K$ | Correlations | Units | Mean estimate | Root mean square error | Data sets with a correlation beyond ±0.95 |
+| --- | --- | --- | --- | --- | --- |
+| 2 | 1 | 100 | 0.58 | 0.19 | 0 |
+| | | 300 | 0.50 | 0.10 | 0 |
+| 3 | 3 | 100 | 0.49 | 0.21 | 0 |
+| | | 300 | 0.52 | 0.11 | 0 |
+| 4 | 6 | 100 | 0.48 | 0.23 | 1 |
+| | | 300 | 0.52 | 0.13 | 0 |
+| 5 | 10 | 100 | 0.51 | 0.24 | 2 |
+| | | 300 | 0.50 | 0.14 | 0 |
+
+So the limit of **five random coefficients** of section 5 also holds here. A single correlation is uncertain by about 0.2 with 100 units, however many coefficients there are, and the limits shown say so.
+
+**Simulation study.** Panels of 100 units with 5 to 15 rows, a random constant and one random coefficient, 500 draws, 200 data sets for each case (`oas-study correlated`). None of the 4,400 fits failed; in six ordered logit and probit data sets the estimate was a correlation of exactly ±1, which the app reports instead of
+a result:
+
+| Model | Mean estimate of 0.4 | Its 95% limits cover | Correlation found | Limits cover 0 | Found when there is none |
+| --- | --- | --- | --- | --- | --- |
+| Binary logit | 0.397 | 97.5% | 38.0% | 95.5% | 6.5% |
+| Binary probit | 0.441 | 98.5% | 43.0% | 97.5% | 4.0% |
+| Ordered logit | 0.400 | 98.5% | 27.0% | 98.5% | 6.5% |
+| Ordered probit | 0.418 | 96.5% | 66.5% | 95.5% | 5.5% |
+| Negative binomial | 0.404 | 96.0% | 68.5% | 95.0% | 5.5% |
+| Poisson–Lindley | 0.426 | 94.0% | 70.5% | 90.0% | 8.5% |
+| Exponential | 0.409 | 93.0% | 68.0% | 95.0% | 4.5% |
+| Weibull | 0.409 | 89.0% | 88.5% | 95.0% | 4.5% |
+| Log-normal | 0.402 | 93.0% | 90.0% | 90.0% | 7.5% |
+| Log-logistic | 0.406 | 97.0% | 68.0% | 94.5% | 6.0% |
+| **Poisson** | 0.399 | **70.0%** | 89.5% | **66.0%** | **15.0%** |
+
+The estimates are right on average for every model. For Poisson the standard errors with 500 draws are much too small. With 2,000 draws the limits covered 0.4 in 70% of 40 data sets, with exact integration of the same 200 data sets as above in 96%. For Weibull exact integration gives 91.5%.
+
+**The warning about few draws** ($R_u < 15$ or several peaks, section 5) was tried again with correlated coefficients: panels of 100 units with 5 to 15 rows and a true correlation of 0.4, each fitted with draws and with exact integration. "Far off" is defined as in section 5:
+
+| | Fits | Far off | Of those, warned | Close, but warned |
+| --- | --- | --- | --- | --- |
+| $R = 500$, Poisson | 24 | 24 | 24 | 0 of 0 |
+| $R = 500$, Weibull and log-normal | 40 | 15 | 15 | 25 of 25 |
+| $R = 500$, the other eight models | 159 | 7 | 6 | 80 of 152 |
+| $R = 2{,}000$, Poisson | 20 | 19 | 19 | 1 of 1 |
+| $R = 2{,}000$, Weibull and log-normal | 40 | 4 | 4 | 19 of 36 |
+
+**For Poisson, random intercept and slopes (section 3) are the better choice**: with normal coefficients it is the same model, integrated without draws. `oas-study correlated-draws` repeats this table.
+
+### What is reported
+
+In addition to section 5: every correlation with its standard error and limits, and the test of all correlations together. Section 5 says how means, standard deviations and shares above 0 are shown. Averages, marginal effects, predictions and median durations use (98) to (102) with the coefficients (104) and the derivatives (106).
+
+### Not part of this section
+
+Correlation for only some of the normal and lognormal coefficients, correlated uniform or triangular ones, and means or variances that depend on other variables.
+
+### Checks
+
+| Script | What it checks |
+| --- | --- |
+| [correlated_parameters.py](../Validation/maths/correlated_parameters.py) | SymPy, 22 checks: (106) with one normal and two lognormal coefficients; (107) and (108) from the moments of the normal distribution; (109), and the table of what can be estimated; which smaller models are contained exactly |
+| [correlated_parameters.R](../Validation/maths/correlated_parameters.R) | numDeriv, 49 checks: the full gradient and Hessian of all eleven models, with single rows and with a panel, also next to an independent uniform coefficient; $\gamma = 0$ against the independent model; the simulated likelihood against an exact integral; (107) by integration |
+| [correlated_parameters_draws.py](../Validation/maths/correlated_parameters_draws.py) | The two tables in *How many draws, and how many coefficients*, and the example below |
+
+**An example with published results.** Sarrias (2016, pp. 19–21) gives the Poisson model of section 5 with three correlated coefficients as well. With normal coefficients and single rows the exact answer can again be calculated:
+
+| | Log-likelihood | Standard deviations: kid5, phd, ment | Correlations: kid5–phd, kid5–ment, phd–ment |
+| --- | --- | --- | --- |
+| Published, 40 draws | −1571 | 0.280, 0.167, 0.028 | 0.51, −0.91, −0.39 |
+| (86), 40 draws | −1568.20 | 0.519, 0.175, 0.026 | −0.36, −0.35, −0.43 |
+| (86), 500 draws | −1569.10 | 0.338, 0.172, 0.022 | 0.24, −0.91, −0.36 |
+| (86), 2,000 draws | −1569.85 | 0.343, 0.170, 0.024 | 0.23, −0.88, −0.36 |
+| Exact | −1570.44 | 0.358, 0.172, 0.025 | 0.15, −0.80, −0.38 |
+
+With 40 draws the correlations belong to the draws as much as to the data: two sets of draws give 0.51 and −0.36 for the same one. Against the independent model (exact −1572.48 in section 5) $D = 4.08$ with 3 degrees of freedom, $p = 0.25$, so these data do not show that the coefficients are correlated.
+
+### References
+
+- Pinheiro & Bates (1996), Shapiro (1988) and Stram & Lee (1994) are listed in section 3, Sarrias (2016) and Train (2009) in section 5.

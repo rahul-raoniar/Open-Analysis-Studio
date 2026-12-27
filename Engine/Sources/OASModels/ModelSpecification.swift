@@ -33,19 +33,22 @@ public enum ModelFamily: String, CaseIterable, Sendable {
 /// Effects that vary between groups, added to a model that has none of its own.
 public enum RandomEffects: String, CaseIterable, Sendable {
     case none
-    /// A random intercept for each group.
+    /// A random intercept, random slopes or both for each group.
     case mixed
     /// Coefficients that vary between rows or between the members of a panel.
     case randomParameters
 }
 
 extension ModelFamily {
+    /// Whether the effects of variables can differ between groups too. Only models that have passed validation.
+    public var supportsRandomSlopes: Bool { self == .mixed || supports(.mixed) }
+
     /// Only combinations that have passed validation.
     public func supports(_ effects: RandomEffects) -> Bool {
         switch effects {
         case .none: true
         case .mixed: isBinary || self == .poisson || self == .negativeBinomial || self == .poissonLindley || isOrdered || isAcceleratedTime
-        case .randomParameters: false
+        case .randomParameters: supports(.mixed)
         }
     }
 }
@@ -76,10 +79,27 @@ public struct ModelSpecification: Equatable, Sendable {
     /// For survival models, the binary column telling ended durations from censored ones.
     /// Without it every duration counts as ended.
     public var status: DataColumn.ID?
-    /// The linear mixed-effects model always has a random intercept; this adds one to other families.
+    /// Adds random effects to a family that has none of its own, so not to the linear mixed-effects model.
     public var effects: RandomEffects = .none
-    /// For models with a random intercept, the column that says which group each row belongs to.
+    /// For the models with groups: whether each group has its own intercept.
+    public var hasRandomIntercept = true
+    /// For the models with groups: the explanatory variables whose effect differs between groups.
+    public var randomSlopes: Set<DataColumn.ID> = []
+    /// Whether the random effects of a group may be correlated with each other. Makes no difference to a single one.
+    public var correlatesRandomEffects = true
+    /// For models with random effects, the column that says which group each row belongs to.
     public var group: DataColumn.ID?
+    /// For models with random parameters: the variables whose coefficient differs between rows, each with its distribution.
+    /// All categories of a variable have the same one.
+    public var randomCoefficients: [DataColumn.ID: CoefficientDistribution] = [:]
+    /// For models with random parameters: the distribution of the constant, if it differs between rows. Not lognormal.
+    public var randomConstant: CoefficientDistribution?
+    /// For models with random parameters: whether the normal and lognormal coefficients may be correlated with each other.
+    public var correlatesRandomParameters = false
+    /// For models with random parameters: the column that says which rows share their coefficients. Without it every row has its own.
+    public var panel: DataColumn.ID?
+    /// Halton draws for each row or panel unit.
+    public var draws = 500
     /// For count models, an optional measure of exposure such as length or traffic.
     /// The expected count is proportional to it.
     public var exposure: DataColumn.ID?
@@ -88,6 +108,9 @@ public struct ModelSpecification: Equatable, Sendable {
     public var secondPredictors: [Predictor]
     /// Other columns that must have a value in every row used, so that models can be compared.
     public var alsoComplete: Set<DataColumn.ID> = []
+
+    /// For simulation studies, which need only the estimates: the tests of the variables are not calculated, and D is 0 for them.
+    package var skipsVariableTests = false
 
     public init(family: ModelFamily, outcome: DataColumn.ID, event: String? = nil,
                 order: [String] = [], baseOutcome: String? = nil,
@@ -105,6 +128,13 @@ public struct ModelSpecification: Equatable, Sendable {
         self.predictors = predictors
         self.secondPredictors = secondPredictors
     }
+
+    /// The most random effects a model can have. Each further one multiplies the work by ten or more.
+    public static let mostRandomEffects = 3
+
+    /// The most random coefficients. The draws for the prime numbers of further ones fill the space poorly.
+    public static let mostRandomParameters = 5
+    public static let drawRange = 200...5000
 
     /// The model has an effect for each group of rows.
     public var usesGroups: Bool { family == .mixed || effects == .mixed }
@@ -136,6 +166,28 @@ public enum ModelError: LocalizedError, Equatable {
     /// The random intercept explains all the overdispersion.
     case noOverdispersionWithinGroups
     case unsupportedEffects
+    case needsRandomEffect
+    case tooManyRandomEffects(Int)
+    /// A two-valued variable that is constant within groups, with a random slope correlated with other effects.
+    case inseparableSlope(String)
+    /// These random effects have an estimated variance of zero.
+    case randomEffectsAreZero([String])
+    /// The random effects are perfectly correlated, or one is a combination of the others.
+    case randomEffectsOverlap
+    case needsRandomParameter
+    case tooManyRandomParameters(Int)
+    /// The sum over draws cannot tell these from the error of the row.
+    case inseparableRandomParameters([String])
+    /// The best fit has a standard deviation of zero for these. If it is so for all of them, names the ordinary model.
+    case randomParametersAreFixed([String], useInstead: ModelFamily?)
+    case randomParametersAreEndless([String])
+    /// These random coefficients are perfectly correlated, or one is a combination of the others.
+    case randomParametersOverlap
+    /// Different covariances of these coefficients give exactly the same likelihood.
+    case inseparableCorrelations([String])
+    case lognormalSignDoesNotFit([String])
+    case noOverdispersionLeft
+    case noExpectedCount(String)
     case notDurations(String)
     case unsuitableStatus(String)
     case noEvents
@@ -151,6 +203,8 @@ public enum ModelError: LocalizedError, Equatable {
     case noVariationBeyondLindley
     case needsDispersionPredictors
     case perfectFit
+    /// Linear mixed-effects models: no group has more different rows than random effects.
+    case noRowsWithinGroups(String)
     case didNotConverge
     case unknownValue(String)
 
@@ -197,12 +251,43 @@ public enum ModelError: LocalizedError, Equatable {
             "“\(outcome)” is the same in all rows of each group of “\(group)”, so the difference between groups has no finite estimate. Choose larger groups, or use the model without random effects."
         case .unsupportedEffects:
             "Random effects are not available for this model yet."
+        case .needsRandomEffect:
+            "Choose a random intercept, or at least one variable whose effect differs between groups."
+        case .tooManyRandomEffects(let count):
+            "This model would have \(count) random effects in each group, and the most is \(ModelSpecification.mostRandomEffects). A category variable uses one for each category but the reference."
+        case .inseparableSlope(let name):
+            "“\(name)” has only two values and never varies within a group, so its random slope cannot be told apart from the other random effects. Leave out this random slope, or choose independent random effects."
+        case .randomEffectsAreZero(let names):
+            "These random effects vary between groups no more than chance would produce, so their variance is estimated as zero: \(names.joined(separator: ", ")). Leave them out."
+        case .randomEffectsOverlap:
+            "The random effects are perfectly correlated, so the data cannot tell them apart. Choose independent random effects, or leave one out."
+        case .needsRandomParameter:
+            "Choose at least one coefficient that differs between rows."
+        case .tooManyRandomParameters(let count):
+            "This model would have \(count) random parameters, and the most is \(ModelSpecification.mostRandomParameters). A category variable uses one for each category but the reference."
+        case .inseparableRandomParameters(let names):
+            "Without a panel variable, the spread of these coefficients cannot be told apart from the error of the model: \(names.joined(separator: ", ")). Leave them fixed, or choose a panel variable."
+        case .randomParametersAreFixed(let names, let family):
+            "These coefficients differ no more than chance would produce, so their standard deviation is estimated as zero: \(names.joined(separator: ", ")). "
+                + (family == nil ? "Leave them fixed." : "Use the same model without random parameters.")
+        case .randomParametersAreEndless(let names):
+            "The spread of these coefficients has no finite estimate: \(names.joined(separator: ", ")). The data cannot tell it apart from the error of the model. Leave them fixed, or choose a panel variable."
+        case .randomParametersOverlap:
+            "The random parameters are perfectly correlated, so the data cannot tell them apart. Choose independent random parameters, or leave one fixed."
+        case .inseparableCorrelations(let names):
+            "These data cannot show how the coefficients of \(names.joined(separator: ", ")) are correlated: different answers fit exactly equally well. Choose independent random parameters, leave one of them fixed, or choose a panel variable in which they vary."
+        case .lognormalSignDoesNotFit(let names):
+            "The data do not support a coefficient with the chosen sign for \(names.joined(separator: ", ")). Choose the other sign or another distribution."
+        case .noOverdispersionLeft:
+            "With these random parameters the counts vary no more than a Poisson model expects, so the negative binomial has nothing to add. Use Poisson with the same random parameters."
+        case .noExpectedCount(let name):
+            "The expected count is infinite, because the lognormal coefficient of “\(name)” has no upper limit. Use another distribution to get predictions."
         case .sameDurationsWithinGroups(let group, let outcome):
             "Each group of “\(group)” has a single value of “\(outcome)”, so the spread within groups cannot be estimated. Choose larger groups, or use the model without random effects."
         case .noOverdispersionWithinGroups:
             "Within the groups the counts vary no more than a Poisson model expects, so the negative binomial has nothing to add. Use Poisson with the same random intercept."
         case .noGroupVariation(let name, _):
-            "The groups of “\(name)” differ no more than chance would produce, so a random intercept has nothing to add. Use the same model without random effects."
+            "The groups of “\(name)” differ no more than chance would produce, so random effects have nothing to add. Use the same model without random effects."
         case .notDurations(let name):
             "“\(name)” must hold durations above zero."
         case .unsuitableStatus(let name):
@@ -236,6 +321,8 @@ public enum ModelError: LocalizedError, Equatable {
             "Choose at least one variable for the dispersion, or use CMP, which has the same dispersion in every row."
         case .perfectFit:
             "The variables reproduce the outcome exactly. One of them is probably a copy of it."
+        case .noRowsWithinGroups(let name):
+            "No group of “\(name)” has more rows with different values than it has random effects, so the spread within groups cannot be told apart from the differences between them. Leave out a random effect, or choose larger groups."
         case .didNotConverge:
             "The estimation did not converge, so no results are shown."
         case .unknownValue(let name):

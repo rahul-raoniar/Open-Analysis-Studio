@@ -1,0 +1,266 @@
+import Foundation
+import OASCore
+
+/// Fits models with random slopes. Docs/Maths.md, section 3, *Starting values* and *When a variance is zero*.
+/// For the linear mixed-effects model (section 4) Γ and Σ stand for Δ = Γ/σₑ and Ψ = Σ/σₑ² here.
+extension Estimator {
+    /// Where a climb ended.
+    private struct Summit {
+        enum Kind {
+            /// A maximum with every random effect in place.
+            case interior(Matrix)
+            /// A maximum at which some diagonal entry of Γ is exactly zero.
+            case boundary
+            /// The likelihood has reached its limit while a parameter runs to infinity.
+            case limit
+            case failed(OptimizationResult.Status)
+        }
+        var kind: Kind
+        let value: Double
+        /// The parameters without those of the random effects. Empty if they are not finite.
+        let head: [Double]
+        /// Σ, with zeros for effects that are left out.
+        let covariance: [[Double]]
+        var parameters: [Double] = []
+        var iterations = 0
+
+        var isMaximum: Bool { if case .failed = kind { false } else { true } }
+        var isInterior: Bool { if case .interior = kind { true } else { false } }
+    }
+
+    /// Differences in the log-likelihood that do not count.
+    private static let slack = 1e-6
+
+    /// `near` holds the parameters without those of the random effects, and Σ, of a similar model.
+    func fitRandomSlopes(_ x: Matrix, _ random: RandomStructure, isReduced: Bool, near: (head: [Double], covariance: [[Double]])?) throws -> Result {
+        let ordinary = try fitWithoutEffects(x, isReduced: isReduced)
+        if family == .mixed { try checkRowsWithinGroups(x, random, isReduced: isReduced) }
+        else if random.columns.contains(0) { try checkVariationWithinGroups() }
+        let count = random.columns.count, extra = grouped(x, random).parameterCount - random.covariance.entries.count
+        // The scale on which each effect moves the index of a typical row.
+        let sizes = random.columns.map { j -> Double in
+            let column = design.x.column(j)
+            return (column.reduce(0) { $0 + $1 * $1 } / Double(column.count)).squareRoot()
+        }
+        // Durations can be spread much more or less than 1.
+        let head = ordinary.parameters.isEmpty ? near?.head ?? [Double](repeating: 0, count: extra) : ordinary.parameters
+        let unit = DurationDistribution(family)?.hasShape == true ? exp(-head.last!) : 1
+        let none = [[Double]](repeating: [Double](repeating: 0, count: count), count: count)
+        let start = Summit(kind: .limit, value: ordinary.value, head: head, covariance: none)
+        func result(_ summit: Summit, _ values: [Set<Int>: Double]) throws -> Result {
+            guard case .interior(let hessian) = summit.kind else {
+                return Result(parameters: [], value: summit.value, covariance: Matrix(rows: 0, columns: 0), iterations: summit.iterations)
+            }
+            let information = Matrix(rows: hessian.rows, columns: hessian.columns, columnMajor: hessian.storage.map { -$0 })
+            guard let covariance = try? LinearAlgebra.inversePositiveDefinite(information, backend: backend) else { throw ModelError.didNotConverge }
+            if family == .mixed { return try linearResult(summit, x, random, covariance, values) }
+            return Result(parameters: summit.parameters, value: summit.value, covariance: covariance,
+                          iterations: summit.iterations, valuesByEffects: values)
+        }
+
+        /// Climbs from each summit, with a deviation of the given size for the effects in `members` that it lacks.
+        /// The climbs start on a rough version of the likelihood, and those that meet there continue as one.
+        func climb(_ members: [Int], _ isCorrelated: Bool, from summits: [(Summit, size: Double)]) throws -> [Summit] {
+            let part = RandomStructure(columns: members.map { random.columns[$0] }, isCorrelated: isCorrelated)
+            let objective = grouped(x, part), scales = members.map { sizes[$0] / unit }
+            var starts: [[Double]] = []
+            for (summit, size) in summits {
+                let matrix = members.map { i in
+                    members.map { j in i == j && summit.covariance[i][i] == 0 ? pow(size * unit / sizes[i], 2) : summit.covariance[i][j] }
+                }
+                var entries = part.covariance.parameters(covariance: matrix)
+                for (e, entry) in part.covariance.entries.enumerated() where entries[e] == -.infinity {
+                    entries[e] = log(0.1 * unit / sizes[members[entry.row]])
+                }
+                // In the linear model the rest has a closed form.
+                let head = (objective as? MixedSlopesLikelihood)?.best(entries: entries, backend: backend) ?? summit.head
+                let end = members.count == 1 ? head + entries
+                    : try approach(objective.rough, part, from: head + entries, scales: scales)
+                let isNew = starts.allSatisfy { other in zip(other, end).contains { abs($0 - $1) > 0.01 * max(1, abs($0)) } }
+                if isNew { starts.append(end) }
+            }
+            return try starts.map { start in
+                try self.climb(objective, part, from: start, sizes: scales) { small in
+                    var full = none
+                    for (a, i) in members.enumerated() { for (b, j) in members.enumerated() { full[i][j] = small[a][b] } }
+                    return full
+                }
+            }
+        }
+
+        if isReduced, let near {
+            // Usually the maximum lies close to that of the full model. It counts if a climb from elsewhere agrees.
+            let close = Summit(kind: .limit, value: 0, head: near.head, covariance: near.covariance)
+            let ends = try climb(Array(0..<count), random.isCorrelated, from: [(close, 0.5), (start, 0.5)])
+            if ends.allSatisfy({ $0.isInterior && abs($0.value - ends[0].value) < Self.slack }), ends[0].value > ordinary.value {
+                return try result(ends[0], [:])
+            }
+        }
+
+        // From the models with one random effect up to the full one; correlated effects after independent ones.
+        var independent: [Int: Summit] = [0: start], correlated = independent
+        for mask in (1..<(1 << count)).sorted(by: { ($0.nonzeroBitCount, $0) < ($1.nonzeroBitCount, $1) }) {
+            let members = (0..<count).filter { mask >> $0 & 1 == 1 }
+            func best(_ isCorrelated: Bool, over simpler: [Summit]) throws -> Summit {
+                var ends = try climb(members, isCorrelated, from: simpler.map { ($0, 0.5) } + (members.count == 1 ? [(start, 2)] : []))
+                let floor = simpler.max { $0.value < $1.value }!
+                if !ends.contains(where: { $0.isMaximum && $0.value > floor.value + Self.slack }) {
+                    // If the likelihood rises from the simpler model at all, a small deviation shows it.
+                    ends += try climb(members, isCorrelated, from: [(floor, 0.1), (floor, 0.02)])
+                }
+                let top = ends.filter(\.isMaximum).max { $0.value < $1.value }
+                var chosen = floor
+                chosen.kind = .boundary
+                if let top, top.value >= floor.value - Self.slack {
+                    chosen = ends.filter { $0.isInterior && $0.value >= top.value - Self.slack }.max { $0.value < $1.value } ?? top
+                }
+                // A climb that was lost at a higher point shows that there is more to find.
+                if let lost = ends.first(where: { !$0.isMaximum && $0.value > chosen.value + Self.slack }) { return lost }
+                return chosen
+            }
+            let smaller = members.map { mask & ~(1 << $0) }
+            independent[mask] = try best(false, over: smaller.map { independent[$0]! })
+            correlated[mask] = members.count == 1 || !random.isCorrelated ? independent[mask]
+                : try best(true, over: smaller.map { correlated[$0]! } + [independent[mask]!])
+        }
+
+        let summits = random.isCorrelated ? correlated : independent, top = summits[(1 << count) - 1]!
+        switch top.kind {
+        case .failed(let status): throw failure(status, family)
+        case .interior: break
+        case .limit where !isReduced:
+            // log α is the last parameter before those of the random effects.
+            if family == .negativeBinomial, top.head.last! < -12 { throw ModelError.noOverdispersionWithinGroups }
+            throw failure(.noFiniteMaximum, family)
+        case .boundary where !isReduced:
+            let zero = (0..<count).filter { top.covariance[$0][$0].squareRoot() * sizes[$0] < 2e-3 * unit }
+            if zero.isEmpty { throw ModelError.randomEffectsOverlap }
+            if zero.count == count { throw ModelError.noGroupVariation(groupName, useInstead: family == .mixed ? .linear : family) }
+            throw ModelError.randomEffectsAreZero(zero.map {
+                random.columns[$0] == 0 ? "random intercept" : "random slope of \(design.label(random.columns[$0]))"
+            })
+        default: break
+        }
+        var values: [Set<Int>: Double] = [:]
+        for (mask, summit) in summits where summit.isMaximum {
+            values[Set((0..<count).filter { mask >> $0 & 1 == 1 }.map { random.columns[$0] })] = summit.value
+        }
+        return try result(top, values)
+    }
+
+    /// Data for which the linear model has no estimate; Docs/Maths.md, section 4.
+    private func checkRowsWithinGroups(_ x: Matrix, _ random: RandomStructure, isReduced: Bool) throws {
+        guard !isReduced, let likelihood = grouped(x, random) as? MixedSlopesLikelihood else { return }
+        guard likelihood.freeRows > 0 else { throw ModelError.noRowsWithinGroups(groupName) }
+        guard likelihood.varies(comparedWith: design.y, backend: backend) else { throw ModelError.perfectFit }
+    }
+
+    /// The estimates in terms of Γ. Coefficients and variances are treated as independent, which they are in
+    /// large samples.
+    private func linearResult(_ summit: Summit, _ x: Matrix, _ random: RandomStructure, _ covariance: Matrix,
+                              _ values: [Set<Int>: Double]) throws -> Result {
+        let likelihood = grouped(x, random) as! MixedSlopesLikelihood, k = x.columns
+        var (p, jacobian) = MixedSlopesLikelihood.absolute(summit.parameters, random.covariance)
+        let block = try likelihood.coefficientCovariance(at: summit.parameters, backend: backend)
+        var separate = covariance
+        for j in p.indices { for i in p.indices where i < k || j < k { separate[i, j] = i < k && j < k ? block[i, j] : 0 } }
+        let half = backend.multiply(jacobian, transposeA: false, separate, transposeB: false)
+        for (j, b) in try leastSquares(x).coefficients.enumerated() { p[j] += b }
+        return Result(parameters: p, value: summit.value, covariance: backend.multiply(half, transposeA: false, jacobian, transposeB: true),
+                      iterations: summit.iterations, valuesByEffects: values)
+    }
+
+    /// Most of the way up, on a rough likelihood. Ends where a diagonal entry of Γ becomes small.
+    private func approach(_ objective: any GroupedObjective, _ part: RandomStructure, from start: [Double], scales: [Double]) throws -> [Double] {
+        let entries = part.covariance.entries, first = start.count - entries.count
+        var optimizer = Optimizer(method: method, maxIterations: 60, tolerance: 1e-5, backend: backend, isCancelled: isCancelled)
+        optimizer.shouldStop = { p in
+            zip(entries, p.dropFirst(first)).contains { $0.row == $0.column && exp($1) * scales[$0.row] < 0.01 }
+        }
+        let end = optimizer.maximize(RestrictedObjective(base: objective, point: start, free: Array(start.indices)), from: start)
+        if isCancelled() { throw CancellationError() }
+        return end.value.isFinite && end.parameters.allSatisfy { abs($0) < 1e3 } ? end.parameters : start
+    }
+
+    /// One climb. A diagonal entry of Γ that falls towards zero is set to exactly zero, and stays there if
+    /// the likelihood does not rise when it is moved away again, to either side.
+    private func climb(_ objective: any GroupedObjective, _ part: RandomStructure, from start: [Double], sizes: [Double],
+                       widen: ([[Double]]) -> [[Double]]) throws -> Summit {
+        let entries = part.covariance.entries, first = start.count - entries.count
+        let diagonal = entries.indices.filter { entries[$0].row == entries[$0].column }
+        var point = start, fixed: Set<Int> = [], smallest = 1e-3, iterations = 0
+        func summit(_ kind: Summit.Kind, _ value: Double) -> Summit {
+            Summit(kind: kind, value: value, head: Array(point.prefix(first)), covariance: widen(RandomSpread(part, point).matrix),
+                   parameters: point, iterations: iterations)
+        }
+        for _ in 0..<8 {
+            let restricted = RestrictedObjective(base: objective, point: point, free: point.indices.filter { !fixed.contains($0) })
+            func tiny(_ p: [Double]) -> [Int] {
+                diagonal.filter { !fixed.contains(first + $0) && exp(p[first + $0]) * sizes[entries[$0].row] < smallest }
+            }
+            func run(_ method: Optimizer.Method) -> OptimizationResult {
+                var optimizer = Optimizer(method: method, backend: backend, isCancelled: isCancelled)
+                optimizer.shouldStop = { !tiny(restricted.full($0)).isEmpty }
+                return optimizer.maximize(restricted, from: restricted.free.map { point[$0] })
+            }
+            func isLevel(_ r: OptimizationResult) -> Bool {
+                r.value.isFinite && zip(r.gradient, r.parameters).allSatisfy { abs($0 * max(1, abs($1))) < 1e-7 }
+            }
+            var result = run(method)
+            if !result.converged, result.status != .stopped, !isLevel(result) { result = run(method == .bfgs ? .newtonRaphson : .bfgs) }
+            if isCancelled() { throw CancellationError() }
+            iterations += result.iterations
+            point = restricted.full(result.parameters)
+            if result.status == .stopped {
+                for e in tiny(point) {
+                    point[first + e] = -.infinity
+                    fixed.insert(first + e)
+                }
+                continue
+            }
+            if family == .negativeBinomial, point[first - 1] < -12, result.value.isFinite { return summit(.limit, result.value) }
+            guard result.converged || isLevel(result) else { return summit(.failed(result.status), result.value) }
+            if fixed.isEmpty { return summit(result.converged ? .interior(result.hessian) : .limit, result.value) }
+
+            var best = result.value + Self.slack, next: (point: [Double], entry: Int)?
+            for k in fixed {
+                let column = entries[k - first].column
+                let below = entries.indices.filter { entries[$0].column == column && entries[$0].row > column }
+                for sign in below.isEmpty ? [1.0] : [1, -1] {
+                    for size in [0.1, 0.01, 0.002] {
+                        var moved = point
+                        moved[k] = log(size / sizes[column])
+                        for e in below { moved[first + e] *= sign }
+                        let value = objective.value(at: moved)
+                        if value > best { (best, next) = (value, (moved, k)) }
+                    }
+                }
+            }
+            guard let next else { return summit(.boundary, result.value) }
+            point = next.point
+            fixed.remove(next.entry)
+            smallest = 1e-4
+        }
+        return summit(.failed(.iterationLimit), objective.value(at: point))
+    }
+}
+
+/// A likelihood in which some parameters keep a fixed value.
+struct RestrictedObjective: Objective {
+    let base: any Objective
+    let point: [Double]
+    let free: [Int]
+    var parameterCount: Int { free.count }
+
+    func full(_ p: [Double]) -> [Double] {
+        var all = point
+        for (k, value) in zip(free, p) { all[k] = value }
+        return all
+    }
+    func value(at p: [Double]) -> Double { base.value(at: full(p)) }
+    func gradient(at p: [Double]) -> [Double] { let g = base.gradient(at: full(p)); return free.map { g[$0] } }
+    func hessian(at p: [Double]) -> Matrix {
+        let h = base.hessian(at: full(p))
+        return Matrix(columns: free.map { j in free.map { h[$0, j] } })
+    }
+}

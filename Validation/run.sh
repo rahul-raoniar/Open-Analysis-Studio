@@ -11,6 +11,7 @@ BIN="$(swift build --package-path ../Engine -c release --show-bin-path)/oas-vali
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
 JOBS=
+FAILED=0
 set --
 for method in newton bfgs; do
   for backend in accelerate swift; do
@@ -21,4 +22,43 @@ done
 for job in $JOBS; do wait $job; done
 wait $R_JOB
 wait $PYTHON_JOB
-"$PYTHON" compare.py reference/r.csv reference/python.csv "$@"
+"$PYTHON" compare.py reference/r.csv reference/python.csv "$@" || FAILED=1
+
+# Models with random slopes take about half an hour in R, so they run after the others.
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend slopes > "$OUT/slopes-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/slopes-$method-$backend.csv"
+  done
+done
+Rscript --vanilla validate_slopes.R data > reference/r_slopes.csv
+Rscript --vanilla validate_linear_slopes.R data >> reference/r_slopes.csv
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_slopes.py data > reference/python_slopes.csv
+OPENBLAS_NUM_THREADS=1 "$PYTHON" validate_linear_slopes.py data >> reference/python_slopes.csv
+"$PYTHON" compare.py reference/r_slopes.csv reference/python_slopes.csv "$@" || FAILED=1
+
+# Models with random parameters take about half an hour more.
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend random > "$OUT/random-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/random-$method-$backend.csv"
+  done
+done
+Rscript --vanilla validate_random.R data > reference/r_random.csv
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_random.py data > reference/python_random.csv
+"$PYTHON" compare.py reference/r_random.csv reference/python_random.csv "$@" || FAILED=1
+
+# Correlated random parameters. The R and Python scripts share the cores themselves.
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend correlated > "$OUT/correlated-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/correlated-$method-$backend.csv"
+  done
+done
+Rscript --vanilla validate_random.R data correlated > reference/r_correlated.csv
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_random.py data correlated > reference/python_correlated.csv
+"$PYTHON" compare.py reference/r_correlated.csv reference/python_correlated.csv "$@" || FAILED=1
+exit $FAILED

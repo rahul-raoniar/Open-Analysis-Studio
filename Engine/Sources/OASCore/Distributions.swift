@@ -40,6 +40,20 @@ public enum Distributions {
                 : upperQuantile(1 - p) { 0.5 * erfc($0 / 2.0.squareRoot()) }
     }
 
+    /// The same for millions of values: the approximation 26.2.23 of Abramowitz & Stegun (1964), improved by
+    /// two of Halley's steps. Agrees with `normalQuantile` to about 14 digits.
+    public static func fastNormalQuantile(_ p: Double) -> Double {
+        let tail = min(p, 1 - p)
+        guard tail > 1e-300 else { return normalQuantile(p) }
+        let t = (-2 * log(tail)).squareRoot()
+        var z = (2.515517 + t * (0.802853 + t * 0.010328)) / (1 + t * (1.432788 + t * (0.189269 + t * 0.001308))) - t
+        for _ in 0..<2 {
+            let error = (normalCDF(z) - tail) / normalDensity(z)
+            z -= error / (1 + z * error / 2)
+        }
+        return p < 0.5 ? z : -z
+    }
+
     // MARK: Student t, F and chi-squared
 
     public static func studentTwoSidedP(_ t: Double, df: Double) -> Double {

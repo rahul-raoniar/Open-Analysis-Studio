@@ -9,6 +9,8 @@ public struct OptimizationResult: Sendable {
         case invalidStart
         /// `isCancelled` returned true.
         case cancelled
+        /// `shouldStop` returned true. The Hessian is not computed.
+        case stopped
     }
 
     public let status: Status
@@ -39,7 +41,7 @@ public enum OptimizationError: Error, Equatable, Sendable {
 /// Convergence is judged by the Newton decrement g′(−H)⁻¹g, which is the squared
 /// distance to the maximum in standard-error units and so does not depend on how
 /// variables are scaled. See Nocedal & Wright, "Numerical Optimization", 2nd ed.
-public struct Optimizer: Sendable {
+public struct Optimizer {
     public enum Method: Sendable {
         case newtonRaphson
         /// Gradient-only climb, then Newton steps to finish and confirm the maximum.
@@ -52,6 +54,8 @@ public struct Optimizer: Sendable {
     public var backend: any LinearAlgebraBackend
     /// Asked before every step, possibly from several threads, so that a slow fit can be stopped.
     public var isCancelled: @Sendable () -> Bool
+    /// Ends the climb at the first point for which this returns true.
+    public var shouldStop: ([Double]) -> Bool = { _ in false }
 
     public init(method: Method = .newtonRaphson, maxIterations: Int = 200, tolerance: Double = 1e-12,
                 backend: any LinearAlgebraBackend = LinearAlgebra.defaultBackend,
@@ -93,6 +97,10 @@ public struct Optimizer: Sendable {
         var slowSteps = 0
 
         while true {
+            if shouldStop(point.x) {
+                return OptimizationResult(status: .stopped, parameters: point.x, value: point.value, gradient: point.gradient,
+                                          hessian: Matrix(rows: point.x.count, columns: point.x.count, repeating: .nan), iterations: iteration)
+            }
             let hessian = objective.hessian(at: point.x)
             func finish(_ status: OptimizationResult.Status) -> OptimizationResult {
                 OptimizationResult(status: status, parameters: point.x, value: point.value,
@@ -183,7 +191,7 @@ public struct Optimizer: Sendable {
         for i in 0..<n { b[i, i] = scales[i] * scales[i] }
 
         for iteration in 0..<maxIterations {
-            if isCancelled() { return iteration }
+            if isCancelled() || shouldStop(point.x) { return iteration }
             let step = backend.multiply(b, transposeA: false, Matrix(vector: point.gradient), transposeB: false).storage
             let slope = dot(point.gradient, step)
             guard slope > 1e-8, slope.isFinite else { return iteration }

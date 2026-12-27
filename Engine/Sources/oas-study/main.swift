@@ -1,7 +1,12 @@
 // Work that is too slow for the unit tests, or that is compared with other packages.
-//   oas-study simulate [repetitions] [family...]     simulation study, prints a table
+//   oas-study simulate [repetitions] [family...]     simulation study of random intercepts, prints a table
+//   oas-study slopes [repetitions] [family...]       the same with a random slope too
+//   oas-study parameters [repetitions] [family...]   random parameters, with single rows and with a panel
+//   oas-study correlated [repetitions] [family...]   panels with correlated random parameters; correlated-few has few units
+//   oas-study draws [data sets] [draws] [family...]  panels fitted with draws and with exact integration, and whether the app warns
 //   oas-study fit <csv> <family> <outcome> <group> [--event value] [--status column] [--exposure column]
-//                 [--order lowest,...,highest] <variable[=reference]>...
+//                 [--order lowest,...,highest] [--slope variable]... [--independent] [--no-intercept] <variable[=reference]>...
+//   Random parameters: [--random variable:distribution]... [--draws number] [--correlated]. The group is then the panel variable, or - for none.
 import Foundation
 import OASCore
 import OASData
@@ -27,10 +32,18 @@ func text(_ value: Double, _ digits: Int = 3) -> String { String(format: "%.\(di
 
 struct Scenario {
     let name: String, family: ModelFamily, groups: Int, sizes: ClosedRange<Int>, sigma: Double
+    /// With a random slope of the row variable: its standard deviation, and its correlation with the intercept.
+    var slope: (sigma: Double, correlation: Double)?
     /// Of the constant, a variable of the row, and a yes or no that belongs to the group.
     var b: [Double] { family.isBinary ? [-0.4, 0.7, 0.5] : family.isCount ? [0.4, 0.4, 0.5] : family.isOrdered ? [0, 0.7, 0.5] : [2, 0.4, 0.5] }
     /// α of the negative binomial and p of the durations.
     var shape: Double { family == .negativeBinomial ? 0.6 : family == .exponential ? 1 : 1.5 }
+    /// Random parameters instead of random effects: the groups are then a panel, or single rows without a panel variable.
+    var distributions: (constant: CoefficientDistribution?, row: CoefficientDistribution?)?
+    /// Random parameters that are correlated with each other.
+    var isCorrelated = false
+    /// The number of draws, or nil to fit the same model with exact integration.
+    var draws: Int? = 500
     static let cuts = [-1.0, 0.3, 1.5]
 
     /// The true value of each parameter in the order of the output.
@@ -42,7 +55,9 @@ struct Scenario {
         case .orderedLogit, .orderedProbit: Self.cuts.enumerated().map { ("cut-point \($0 + 1)", $1) }
         default: []
         }
-        return (family.isOrdered ? [] : [("constant", b[0])]) + [("row variable", b[1]), ("group yes/no", b[2])] + own + [("sigma", sigma)]
+        return (family.isOrdered ? [] : [("constant", b[0])]) + [("row variable", b[1]), ("group yes/no", b[2])] + own + (distributions == nil || distributions!.constant != nil ? [("sigma", sigma)] : [])
+            + (distributions != nil ? [("slope sigma", slope!.sigma)] + (isCorrelated ? [("correlation", slope!.correlation)] : []) : slope.map { [("slope sigma", $0.sigma), ("correlation", $0.correlation)] } ?? [])
+            + (family == .mixed ? [("error", 1 / shape)] : [])
     }
 
     /// A Poisson count by multiplying uniforms, in pieces that keep the product in range.
@@ -72,6 +87,7 @@ struct Scenario {
     private func outcome(_ index: Double, _ random: inout SeededGenerator) -> (Cell, Bool) {
         func logistic() -> Double { let u = random.uniform(); return log(u / (1 - u)) }
         switch family {
+        case .mixed: return (.number(index + random.normal() / shape), true)
         case .logit: return (.text(random.uniform() < 1 / (1 + exp(-index)) ? "Yes" : "No"), true)
         case .probit: return (.text(random.uniform() < Distributions.normalCDF(index) ? "Yes" : "No"), true)
         case .poisson: return (.number(poisson(exp(index), &random)), true)
@@ -97,9 +113,10 @@ struct Scenario {
         var random = SeededGenerator(state: seed)
         var y: [Cell] = [], x: [Cell] = [], z: [Cell] = [], g: [Cell] = [], ended: [Cell] = []
         for group in 0..<groups {
-            let effect = sigma * random.normal(), marked = group % 2 == 0
+            let v = random.normal(), effect = sigma * v, marked = group % 2 == 0
+            let tilt = slope.map { $0.sigma * ($0.correlation * v + (1 - $0.correlation * $0.correlation).squareRoot() * random.normal()) } ?? 0
             for _ in 0..<Int.random(in: sizes, using: &random) {
-                let value = random.normal(), index = b[0] + b[1] * value + (marked ? b[2] : 0) + effect
+                let value = random.normal(), index = b[0] + (b[1] + tilt) * value + (marked ? b[2] : 0) + effect
                 let (result, isOver) = outcome(index, &random)
                 y.append(result)
                 ended.append(.text(isOver ? "Yes" : "No"))
@@ -111,24 +128,81 @@ struct Scenario {
         var spec = ModelSpecification(family: family, outcome: 0, event: "Yes", order: (0...3).map { "L\($0)" },
                                       status: ended.contains(.text("No")) ? 4 : nil, group: 3,
                                       predictors: [.init(column: 1), .init(column: 2, reference: "No")])
-        spec.effects = .mixed
+        if family != .mixed { spec.effects = .mixed }
+        if slope != nil { spec.randomSlopes = [1] }
+        if let distributions {
+            spec.effects = .randomParameters
+            spec.group = nil
+            spec.panel = sizes.upperBound > 1 ? 3 : nil
+            spec.randomConstant = distributions.constant
+            spec.randomCoefficients = [1: distributions.row!]
+            spec.randomSlopes = []
+            spec.correlatesRandomParameters = isCorrelated
+            spec.skipsVariableTests = isCorrelated
+            if let draws { spec.draws = draws } else {
+                (spec.effects, spec.group, spec.panel, spec.randomConstant, spec.randomCoefficients) = (.mixed, 3, nil, nil, [:])
+                (spec.randomSlopes, spec.correlatesRandomEffects) = ([1], isCorrelated)
+            }
+        }
         return try FittedModel(spec, columns: [("y", y), ("x", x), ("z", z), ("g", g), ("ended", ended)].enumerated().map {
             DataColumn(id: $0, name: $1.0, cells: $1.1)
         })
     }
 
+    /// Whether the draws move the results far from those of exact integration, and whether the fit warns of that.
+    func compareWithExact(_ sets: Int, seed: UInt64) -> [(isFar: Bool, isWarned: Bool)] {
+        func numbers(_ fit: FittedModel) -> [(value: Double, error: Double)] {
+            fit.coefficients.map { ($0.value, $0.standardError) } + fit.extraParameters.map { ($0.value, $0.standardError) }
+        }
+        var other = self
+        other.draws = nil
+        return Parallel.map(sets, cost: 1_000_000) { [other] r -> (isFar: Bool, isWarned: Bool)? in
+            let seed = seed &* 1_000_003 &+ UInt64(r)
+            guard let fit = try? fit(seed: seed), let exact = try? other.fit(seed: seed) else { return nil }
+            let isFar = zip(numbers(fit), numbers(exact)).contains { !(abs($0.value - $1.value) <= 0.5 * $1.error && $0.error >= 0.85 * $1.error) }
+            return (isFar, fit.warnings.contains { if case .fewDraws = $0 { true } else { $0 == .severalPeaks } })
+        }.compactMap { $0 }
+    }
+
     func run(_ repetitions: Int, seed: UInt64) {
         let results = Parallel.map(repetitions, cost: 1_000_000) { r in Result { try fit(seed: seed &* 1_000_003 &+ UInt64(r)) } }
         let fits = results.compactMap { try? $0.get() }
-        var none = 0, other = 0
+        var none = 0, zero = 0, overlap = 0, endless = 0, other = 0
         for case .failure(let error) in results {
-            if case .noGroupVariation = error as? ModelError { none += 1 } else { other += 1; print("  failed: \(error)") }
+            switch error as? ModelError {
+            case .noGroupVariation: none += 1
+            case .randomEffectsAreZero where slope != nil: zero += 1
+            case .randomParametersAreFixed: zero += 1
+            case .randomParametersAreEndless: endless += 1
+            case .noOverdispersionLeft: none += 1
+            case .randomEffectsOverlap where slope != nil: overlap += 1
+            case .randomParametersOverlap: overlap += 1
+            default: other += 1; print("  failed: \(error)")
+            }
         }
         print("\n\(name): \(family.rawValue), \(groups) groups of \(sizes.lowerBound) to \(sizes.upperBound) rows, true sigma \(sigma)")
         print("  \(repetitions) data sets: \(fits.count) fitted, \(none) with sigma estimated as zero, \(other) failed")
-        let rejected = Double(fits.count { $0.extraTest!.pValue < 0.05 }) / Double(repetitions)
-        print("  sigma = 0 rejected at 5%: \(text(100 * rejected, 1))%")
-        guard sigma > 0 else { return }
+        if let slope, distributions != nil {
+            print("  \(zero) with a standard deviation estimated as zero, \(endless) with one that has no finite estimate, \(fits.count { $0.coefficients[0].standardError.isNaN }) without standard errors")
+            let rejected = Double(fits.count { $0.slopeTests[1]!.pValue < 0.05 }) / Double(repetitions)
+            print("  slope sigma \(slope.sigma): zero rejected at 5%: \(text(100 * rejected, 1))% of all data sets")
+            if isCorrelated, draws != nil {
+                let rejected = Double(fits.count { ($0.correlationTest?.pValue ?? 1) < 0.05 }) / Double(repetitions)
+                print("  correlation \(slope.correlation): zero rejected at 5%: \(text(100 * rejected, 1))%; \(overlap) without a correlation inside the limits, \(fits.count { $0.warnings.contains { if case .nearlyPerfect = $0 { true } else { false } } }) beyond ±0.95")
+                print("  warned of too few draws or several solutions: \(fits.count { $0.warnings.contains { if case .fewDraws = $0 { true } else { $0 == .severalPeaks } } }) of \(fits.count)")
+            }
+            if slope.sigma == 0 { return }
+        } else if let slope {
+            print("  slope sigma \(slope.sigma), correlation \(slope.correlation); \(zero) with one variance estimated as zero, \(overlap) with a correlation of 1 or -1")
+            let rejected = Double(fits.count { $0.slopeTests[1]!.pValue < 0.05 }) / Double(repetitions)
+            print("  slope sigma = 0 rejected at 5%: \(text(100 * rejected, 1))% of all data sets")
+            if slope.sigma == 0 { return }
+        }
+        if distributions == nil {
+            let rejected = Double(fits.count { $0.extraTest!.pValue < 0.05 }) / Double(repetitions)
+            print("  sigma = 0 rejected at 5%: \(text(100 * rejected, 1))%")
+            guard sigma > 0 else { return }
+        }
         print("  parameter      true   mean est.     bias   spread   mean se   95% covers")
         for (k, parameter) in truth.enumerated() {
             let truth = parameter.value
@@ -144,7 +218,7 @@ struct Scenario {
             print("  " + parameter.name.padding(toLength: 13, withPad: " ", startingAt: 0)
                 + zip(cells, [6, 11, 8, 8, 9, 12]).map { String(repeating: " ", count: max(0, $1 - $0.count)) + $0 }.joined())
         }
-        if none > 0 {
+        if none > 0, distributions == nil {
             let mean = fits.reduce(0) { $0 + $1.extraParameters.last!.value } / Double(fits.count + none)
             print("  mean sigma counting the \(none) as zero: \(text(mean)), bias \(text(mean - sigma))")
         }
@@ -176,10 +250,71 @@ case "simulate":
     for (seed, scenario) in (scenarios + more).enumerated() where chosen.isEmpty || chosen.contains(scenario.family.rawValue) {
         scenario.run(repetitions, seed: UInt64(seed + 1))
     }
+case "slopes":
+    let repetitions = arguments.count > 2 ? Int(arguments[2])! : 200, chosen = arguments.dropFirst(3)
+    let families = ModelFamily.allCases.filter { $0.supports(.mixed) } + [.mixed]
+    for (seed, family) in families.enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
+        let sigma = family == .logit ? 0.8 : 0.5
+        for (k, scenario) in [
+            Scenario(name: "Typical", family: family, groups: 50, sizes: 8...24, sigma: sigma, slope: (sigma, 0.4)),
+            Scenario(name: "Few groups", family: family, groups: 10, sizes: 15...45, sigma: sigma, slope: (sigma, 0.4)),
+            Scenario(name: "Equal slopes", family: family, groups: 50, sizes: 8...24, sigma: sigma, slope: (0, 0)),
+        ].enumerated() { scenario.run(repetitions, seed: UInt64(1000 + 10 * seed + k)) }
+    }
+case "parameters":
+    let repetitions = arguments.count > 2 ? Int(arguments[2])! : 200, chosen = arguments.dropFirst(3)
+    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
+        let sigma = family == .logit ? 0.8 : 0.5, isCoarse = family.isBinary || family.isOrdered
+        for (k, scenario) in [
+            // Binary and ordered outcomes say little about one row, so they need a stronger effect and more rows.
+            Scenario(name: "Single rows", family: family, groups: isCoarse ? 3000 : 1500, sizes: 1...1, sigma: 0, slope: (isCoarse ? 1.2 : 0.6, 0), distributions: (nil, .normal)),
+            Scenario(name: "Panel", family: family, groups: 100, sizes: 5...15, sigma: sigma, slope: (sigma, 0), distributions: (.normal, .normal)),
+            Scenario(name: "Few units", family: family, groups: 12, sizes: 15...45, sigma: sigma, slope: (sigma, 0), distributions: (.normal, .normal)),
+            Scenario(name: "Equal coefficients", family: family, groups: 1500, sizes: 1...1, sigma: 0, slope: (0, 0), distributions: (nil, .normal)),
+        ].enumerated() { scenario.run(repetitions, seed: UInt64(2000 + 10 * seed + k)) }
+    }
+case "correlated-draws":
+    let sets = arguments.count > 2 ? Int(arguments[2])! : 20, draws = arguments.count > 3 ? Int(arguments[3])! : 500, chosen = arguments.dropFirst(4)
+    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
+        let sigma = family == .logit ? 0.8 : 0.5
+        let scenario = Scenario(name: "", family: family, groups: 100, sizes: 5...15, sigma: sigma, slope: (sigma, 0.4), distributions: (.normal, .normal), isCorrelated: true, draws: draws)
+        let all = scenario.compareWithExact(sets, seed: UInt64(5000 + seed)), far = all.filter(\.isFar)
+        print("\(family.rawValue), \(draws) draws: \(all.count) fits, \(far.count) far off, \(far.count { $0.isWarned }) of them warned; \(all.count { !$0.isFar && $0.isWarned }) of \(all.count - far.count) close ones warned")
+    }
+case "correlated", "correlated-few":
+    // A last argument such as draws=2000 changes the number of draws; draws=0 fits the same data with exact integration.
+    let draws = arguments.last!.hasPrefix("draws=") ? Int(arguments.last!.dropFirst(6))! : 500
+    let repetitions = arguments.count > 2 ? Int(arguments[2])! : 200, chosen = arguments.dropFirst(3).filter { !$0.hasPrefix("draws=") }
+    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
+        let sigma = family == .logit ? 0.8 : 0.5
+        for (k, scenario) in [
+            Scenario(name: "Correlated", family: family, groups: 100, sizes: 5...15, sigma: sigma, slope: (sigma, 0.4), distributions: (.normal, .normal), isCorrelated: true),
+            Scenario(name: "No correlation", family: family, groups: 100, sizes: 5...15, sigma: sigma, slope: (sigma, 0), distributions: (.normal, .normal), isCorrelated: true),
+            Scenario(name: "Strong correlation, few units", family: family, groups: 25, sizes: 15...45, sigma: sigma, slope: (sigma, -0.7), distributions: (.normal, .normal), isCorrelated: true),
+        ].enumerated() where (k == 2) == (arguments[1] == "correlated-few") {
+            var scenario = scenario
+            scenario.draws = draws == 0 ? nil : draws
+            scenario.run(repetitions, seed: UInt64(4000 + 10 * seed + k))
+        }
+    }
+case "draws":
+    let sets = arguments.count > 2 ? Int(arguments[2])! : 20, draws = arguments.count > 3 ? Int(arguments[3])! : 500, chosen = arguments.dropFirst(4)
+    print("Far off: an estimate moves by more than half a standard error, or a standard error is more than 15% too small.")
+    print("family             units   fits   far off   of those warned   warned though close")
+    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
+        let sigma = family == .logit ? 0.8 : 0.5
+        for (k, sizes) in [(100, 5...15), (12, 15...45)].enumerated() {
+            let scenario = Scenario(name: "", family: family, groups: sizes.0, sizes: sizes.1, sigma: sigma, slope: (sigma, 0), distributions: (.normal, .normal), draws: draws)
+            let results = scenario.compareWithExact(sets, seed: UInt64(3000 + 10 * seed + k))
+            let far = results.filter(\.isFar), counts = [results.count, far.count, far.count(where: \.isWarned), results.count { $0.isWarned && !$0.isFar }]
+            print(family.rawValue.padding(toLength: 17, withPad: " ", startingAt: 0)
+                + zip([sizes.0] + counts, [7, 7, 10, 18, 22]).map { String(repeating: " ", count: $1 - "\($0)".count) + "\($0)" }.joined())
+        }
+    }
 case "fit" where arguments.count > 6:
     let table = try TextTable.read(contentsOf: URL(fileURLWithPath: arguments[2]))
     var spec = ModelSpecification(family: ModelFamily(rawValue: arguments[3])!, outcome: table[arguments[4]]!.id,
-                                  group: table[arguments[5]]!.id, predictors: [])
+                                  group: table[arguments[5]]?.id, predictors: [])
     var rest = Array(arguments.dropFirst(6))
     while let option = rest.first {
         rest.removeFirst()
@@ -188,24 +323,46 @@ case "fit" where arguments.count > 6:
         case "--status": spec.status = table[rest.removeFirst()]!.id
         case "--exposure": spec.exposure = table[rest.removeFirst()]!.id
         case "--order": spec.order = rest.removeFirst().split(separator: ",").map(String.init)
+        case "--slope": spec.randomSlopes.insert(table[rest.removeFirst()]!.id)
+        case "--independent": spec.correlatesRandomEffects = false
+        case "--no-intercept": spec.hasRandomIntercept = false
+        case "--correlated": spec.correlatesRandomParameters = true
+        case "--draws": spec.draws = Int(rest.removeFirst())!
+        case "--random":
+            let parts = rest.removeFirst().split(separator: ":").map(String.init), distribution = CoefficientDistribution(rawValue: parts[1])!
+            if parts[0] == "Constant" { spec.randomConstant = distribution } else { spec.randomCoefficients[table[parts[0]]!.id] = distribution }
         default:
             let parts = option.split(separator: "=").map(String.init)
             spec.predictors.append(.init(column: table[parts[0]]!.id, reference: parts.count > 1 ? parts[1] : nil))
         }
     }
-    spec.effects = .mixed
+    if spec.randomConstant != nil || !spec.randomCoefficients.isEmpty {
+        spec.effects = .randomParameters
+        (spec.panel, spec.group) = (spec.group, nil)
+    } else if spec.family != .mixed { spec.effects = .mixed }
+    let clock = ContinuousClock(), start = clock.now
     let fit = try FittedModel(spec, columns: table.columns)
+    FileHandle.standardError.write(Data("\(clock.now - start)\n".utf8))
     for c in fit.coefficients { print("\(c.variable)\(c.level ?? ""),\(c.value),\(c.standardError)") }
     for e in fit.extraParameters {
         let name = switch e.kind {
         case .cutpoint(let below, let above): "\(below)|\(above)"
         case .groupDeviation: "sigma"
+        case .slopeDeviation(let name), .coefficientDeviation(let name): "sigma \(name)"
+        case .correlation(let a, let b): "cor \(a.isEmpty ? "intercept" : a) \(b)"
         default: "\(e.kind)"
         }
         print("\(name),\(e.value),\(e.standardError)")
     }
     print("loglik,\(fit.logLikelihood),0")
+    if let test = fit.randomConstantTest { print("test random constant,\(test.statistic),\(test.pValue)") }
+    for warning in fit.warnings { print("warning,\(warning)") }
+    if let test = fit.correlationTest { print("test of correlations,\(test.statistic),\(test.pValue)") }
+    if let test = fit.extraTest { print("test of random effects,\(test.statistic),\(test.pValue)") }
+    for d in fit.diagnostics { print("test \(d.name),\(d.test.statistic),\(d.test.pValue)") }
+    for (id, test) in fit.slopeTests.sorted(by: { $0.key < $1.key }) { print("test slope \(table.columns.first { $0.id == id }!.name),\(test.statistic),\(test.pValue)") }
+    for e in fit.marginalEffects { print("ame \(e.category ?? "") \(e.variable)\(e.level ?? ""),\(e.value),\(e.standardError)") }
 default:
-    print("usage: oas-study simulate [repetitions] [family...] | fit <csv> <family> <outcome> <group> [options] <variable[=reference]>...")
+    print("usage: oas-study simulate|slopes|parameters|correlated|correlated-few|correlated-draws|draws [repetitions] [family...] | fit <csv> <family> <outcome> <group> [options] <variable[=reference]>...")
     exit(2)
 }

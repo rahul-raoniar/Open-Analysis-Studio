@@ -1,10 +1,17 @@
 import Foundation
 import OASCore
 
-/// A likelihood with a random intercept for each group, whatever its row model.
+/// A likelihood with random effects for each group, whatever its row model.
 protocol GroupedObjective: Objective {
-    func groupEffects(at p: [Double]) -> [Double]
+    /// Each group's expected effects given its data.
+    func effects(at p: [Double]) -> [[Double]]
     func slopeAtZero(_ p: [Double]) -> Double
+    /// A cheaper version, close enough to climb most of the way.
+    var rough: any GroupedObjective { get }
+}
+
+extension GroupedObjective {
+    var rough: any GroupedObjective { self }
 }
 
 /// The average of `f` over v ~ N(0, 1), by the trapezoidal rule with a step halved until every
@@ -256,10 +263,11 @@ struct RandomInterceptLikelihood<Rows: RowLikelihood>: GroupedObjective {
     // MARK: Results
 
     /// Each group's expected intercept given its data, σE[v].
-    func groupEffects(at p: [Double]) -> [Double] {
-        guard let s = state(p) else { return members.map { _ in .nan } }
-        return Parallel.map(members.count, cost: cost) { g in
-            integral(members[g], s).map { s.sigma * $0.points.reduce(0) { $0 + $1.v * $1.weight } } ?? .nan
+    func effects(at p: [Double]) -> [[Double]] {
+        guard let s = state(p) else { return members.map { _ in [.nan] } }
+        return Parallel.map(members.count, cost: cost) { g -> [Double] in
+            guard let integral = integral(members[g], s) else { return [.nan] }
+            return [s.sigma * integral.points.reduce(0) { $0 + $1.v * $1.weight }]
         }
     }
 

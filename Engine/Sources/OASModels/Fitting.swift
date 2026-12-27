@@ -38,10 +38,11 @@ extension FittedModel {
         let slopes = (design.x.columns - 1) * equations
 
         if !spec.family.isLeastSquares {
-            let estimator = Estimator(family: spec.family, hasRandomIntercept: spec.effects == .mixed, design: design,
+            if design.randomParameters != nil { precondition(ModelSpecification.drawRange.contains(spec.draws), "too few or too many draws") }
+            let estimator = Estimator(family: spec.family, design: design,
                                       groupName: columns.first { $0.id == spec.group }?.name ?? "", outcomeName: outcomeName,
-                                      backend: backend, method: method,
-                                      isCancelled: isCancelled)
+                                      backend: backend, method: method, isCancelled: isCancelled,
+                                      haltonDraws: design.randomParameters.map { HaltonDraws($0, units: design.unitCount) })
             let result = try estimator.fit(design.x)
             let v = result.covariance, p = result.parameters
             // Cut-points, or the baseline hazard in Cox, take the place of the constant.
@@ -51,28 +52,58 @@ extension FittedModel {
                 let dropped = Set(dropped.map { $0 - first })
                 return p.indices.filter { !dropped.contains($0) }.map { p[$0] }
             }
-            let null = slopes == 0 ? result
-                : try estimator.fit(Matrix(columns: [design.x.column(0)]), isReduced: true, near: remaining(1..<(slopes + 1)))
+            let null = slopes == 0 || spec.skipsVariableTests ? result
+                : try estimator.fit(Matrix(columns: [design.x.column(0)]), isReduced: true, near: remaining(1..<(slopes + 1)),
+                                    dropped: 1..<(slopes + 1))
+            /// The number of covariances that go with the random coefficients of these columns.
+            func covariances(_ structure: RandomParameterStructure, without columns: some Sequence<Int>) -> Int {
+                let kept = structure.without(columns)
+                return structure.covariance.entries.count - structure.entries.count - (kept.covariance.entries.count - kept.entries.count)
+            }
+            /// Compares with a model that lacks these columns and their random slopes.
+            func test(_ value: Double, without columns: Range<Int>) -> SignificanceTest {
+                let ratio = 2 * (result.value - value), df = columns.count * equations
+                if let structure = design.randomParameters {
+                    let removed = structure.entries.filter { columns.contains($0.column) }
+                    // Without a lognormal coefficient m is infinite and σ has no meaning, so the usual results do not apply.
+                    if removed.contains(where: \.distribution.isLognormal) { return SignificanceTest(unknownLikelihoodRatio: ratio, df: df + removed.count) }
+                    return SignificanceTest(likelihoodRatio: ratio, others: df + covariances(structure, without: columns), effects: removed.count)
+                }
+                guard let random = design.random else { return SignificanceTest(likelihoodRatio: ratio, df: df) }
+                var kept = random
+                kept.columns.removeAll(where: columns.contains)
+                let effects = random.columns.count - kept.columns.count
+                let covariances = random.covariance.entries.count - kept.covariance.entries.count - effects
+                return SignificanceTest(likelihoodRatio: ratio, others: df + covariances, effects: effects)
+            }
 
             parameters = p
             covariance = v
-            coefficients = Self.estimates(design, spec.family, p, v, residualDF: nil)
+            let ordinary = Self.estimates(design, spec.family, p, v, residualDF: nil), structure = design.randomParameters
+            coefficients = structure.map { estimator.estimates($0, result, ordinary: ordinary) } ?? ordinary
+            let averages = structure.map { DrawAverages(design, spec.family, $0, p, estimator.haltonDraws!) }
+            self.averages = averages
+            let random = structure.map { estimator.randomParameters($0, result).coefficients } ?? []
+            randomCoefficients = random
+            var warnings = structure.map { estimator.warnings($0, result, random) } ?? []
+            if let name = averages?.endlessVariable { warnings.append(.noExpectedCount(name)) }
+            self.warnings = warnings
             extraParameters = estimator.extraParameters(result)
             logLikelihood = result.value
             nullLogLikelihood = null.value
             parameterCount = p.count
             iterations = result.iterations
             overallTest = slopes == 0 ? nil
-                : SignificanceTest(likelihoodRatio: 2 * (result.value - null.value), df: slopes)
+                : test(null.value, without: 1..<(design.x.columns))
             // Models whose rows are not computed in parallel have their tests done side by side.
-            let cost = spec.family.computesRowsInParallel || spec.effects == .mixed ? 0 : design.x.rows * design.x.columns
+            let cost = spec.family.computesRowsInParallel || spec.effects != .none ? 0 : design.x.rows * design.x.columns
             let reduced = Parallel.map(design.terms.count, cost: cost) { k in
-                Swift.Result { try estimator.fit(design.matrix(without: design.terms[k]), isReduced: true, near: remaining(design.terms[k].columns)).value }
+                Swift.Result { try spec.skipsVariableTests ? result.value : estimator.fit(design.matrix(without: design.terms[k]), isReduced: true, near: remaining(design.terms[k].columns),
+                                                        dropped: design.terms[k].columns).value }
             }
             self.diagnostics = try diagnostics { term in
                 let value = try reduced[design.terms.firstIndex { $0.id == term.id }!].get()
-                return SignificanceTest(likelihoodRatio: 2 * (result.value - value),
-                                        df: term.columns.count * equations)
+                return test(value, without: term.columns)
             }
             extraTest = try estimator.extraTest(result)
             secondCoefficients = design.second.map { second in
@@ -97,15 +128,58 @@ extension FittedModel {
                 ? secondIndex.reduce(0) { $0 + BinaryLink.logit.probability($1) } / n : nil
             var effects: [GroupEffect] = []
             var ranking: [Double]?
-            // The random intercept's standard deviation. Results are then averages over the groups.
-            let sigma = spec.effects == .mixed ? exp(p.last!) : nil
-            if sigma != nil {
-                effects = estimator.randomIntercepts(p)
-                // The average rises with the index, so it ranks the rows in the same way.
-                if spec.family.isBinary { ranking = estimator.index(p).map(BinaryLink(spec.family)!.probability) }
+            var ownSlopes: [RandomSlope] = [], ownTests: [DataColumn.ID: SignificanceTest] = [:]
+            // With random effects, results are averages over the groups.
+            let spread = design.random.map { RandomSpread($0, p) }
+            var deviations: [Double] = []
+            // Effects of a linear model have the units of the outcome, so their size is judged by its error.
+            let residual = extraParameters.first { $0.kind == .residualDeviation }?.value ?? 1
+            if let spread, let random = design.random {
+                deviations = (0..<design.x.rows).map { i in spread.row { design.x[i, $0] }.deviation }
+                // With a random intercept alone the average rises with the index, so it ranks the rows in the same way.
+                if spec.family.isBinary, random.isIntercept { ranking = estimator.index(p).map(BinaryLink(spec.family)!.probability) }
+                for (k, group) in estimator.randomEffects(random, p).enumerated() {
+                    let j = random.columns[k]
+                    guard j > 0 else { effects = group; continue }
+                    let mean = p[j - first], column = design.x.column(j)
+                    ownSlopes.append(RandomSlope(
+                        id: j, name: design.label(j), mean: mean, deviation: spread.deviation(k).value,
+                        size: spread.deviation(k).value / residual * (column.reduce(0) { $0 + $1 * $1 } / n).squareRoot(),
+                        groups: group.map { GroupEffect(name: $0.name, rows: $0.rows, value: mean + $0.value) }))
+                }
+                for term in design.terms where term.columns.contains(where: random.columns.contains) {
+                    var kept = random
+                    kept.columns.removeAll(where: term.columns.contains)
+                    guard let value = result.valuesByEffects[Set(kept.columns)] else { continue }
+                    let removed = random.columns.count - kept.columns.count
+                    ownTests[term.id] = SignificanceTest(
+                        likelihoodRatio: 2 * (result.value - value),
+                        others: random.covariance.entries.count - kept.covariance.entries.count - removed, effects: removed)
+                }
             }
+            var constantTest: SignificanceTest?
+            if let structure {
+                for columns in design.terms.map({ Set($0.columns) }) + [[0]] {
+                    let removed = structure.columns.intersection(columns).count
+                    guard removed > 0, let value = result.valuesByEffects[structure.columns.subtracting(columns)] else { continue }
+                    let test = SignificanceTest(likelihoodRatio: 2 * (result.value - value), others: covariances(structure, without: columns), effects: removed)
+                    if columns == [0] { constantTest = test } else { ownTests[design.terms.first { Set($0.columns) == columns }!.id] = test }
+                }
+            }
+            randomConstantTest = constantTest
+            correlationTest = result.independentValue.map {
+                SignificanceTest(likelihoodRatio: 2 * (result.value - $0), df: structure!.covariance.entries.count - structure!.entries.count)
+            }
+            randomSlopes = ownSlopes
+            slopeTests = ownTests
+            rowDeviations = deviations
             if spec.family == .mixed {
-                (fitted, effects) = estimator.groupFit(p)
+                if let random = design.random {
+                    let own = estimator.randomEffects(random, p), index = estimator.index(p)
+                    fitted = index.indices.map { i in
+                        random.columns.indices.reduce(index[i]) { $0 + design.x[i, random.columns[$1]] * own[$1][design.groups[i]].value }
+                    }
+                } else { (fitted, effects) = estimator.groupFit(p) }
                 marginalEffects = []
                 categoryProbabilities = []
                 shareCorrect = nil
@@ -114,10 +188,23 @@ extension FittedModel {
                 marginalEffects = Self.inflatedMarginalEffects(design, p, v, (index, secondIndex))
                 categoryProbabilities = []
                 shareCorrect = nil
-            } else if let response = SingleResponse(spec.family, sigma: sigma) {
+            } else if let averages, !spec.family.isSurvival {
+                let values = averages.fitted(design)
+                fitted = spec.family.isOrdered || averages.endlessVariable != nil ? [] : values[0]
+                categoryProbabilities = spec.family.isOrdered ? values : []
+                marginalEffects = try averages.marginalEffects(design, v, isCancelled: isCancelled)
+                shareCorrect = spec.family.isOrdered ? Double(design.y.indices.count { i in
+                    values.allSatisfy { $0[i] <= values[Int(design.y[i])][i] }
+                }) / n : nil
+            } else if let response = SingleResponse(spec.family) {
                 let index = estimator.index(p)
-                fitted = index.map(response.mean)
-                marginalEffects = Self.marginalEffects(design, response, p, v, index)
+                if let spread {
+                    fitted = Parallel.map(index.count, cost: 1000) { SingleResponse(spec.family, sigma: deviations[$0])!.mean(index[$0]) }
+                    marginalEffects = Self.marginalEffects(design, spec.family, spread, p, v, index)
+                } else {
+                    fitted = index.map(response.mean)
+                    marginalEffects = Self.marginalEffects(design, response, p, v, index)
+                }
                 categoryProbabilities = []
                 shareCorrect = nil
             } else if spec.family.isSurvival {
@@ -126,7 +213,7 @@ extension FittedModel {
                 categoryProbabilities = []
                 shareCorrect = nil
             } else {
-                let response = CategoryResponse(spec.family, design, sigma: sigma)
+                let response = CategoryResponse(spec.family, design, p)
                 let probabilities = response.probabilities(design.x, p)
                 fitted = []
                 marginalEffects = Self.marginalEffects(design, response, p, v)
@@ -137,12 +224,12 @@ extension FittedModel {
                 }) / n
             }
             groupEffects = effects
-            survival = design.events.map { SurvivalCurves(design, spec.family, p, events: $0, sigma: sigma) }
+            survival = design.events.map { SurvivalCurves(design, spec.family, p, events: $0, deviations: deviations, averages: averages) }
             rSquared = nil
             adjustedRSquared = nil
-            residualStandardError = spec.family == .mixed ? extraParameters[1].value : nil
+            residualStandardError = extraParameters.first { $0.kind == .residualDeviation }?.value
             areaUnderROC = spec.family.isBinary ? Self.areaUnderROC(ranking ?? fitted, design.y) : nil
-            pearsonDispersion = spec.family == .poisson && sigma == nil
+            pearsonDispersion = spec.family == .poisson && spread == nil && averages == nil
                 ? zip(design.y, fitted).reduce(0) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) / $1.1 }
                     / Double(design.y.count - design.x.columns) : nil
             return
@@ -174,6 +261,14 @@ extension FittedModel {
         secondDiagnostics = []
         countIndex = ([], [])
         groupEffects = []
+        randomSlopes = []
+        correlationTest = nil
+        randomCoefficients = []
+        randomConstantTest = nil
+        warnings = []
+        averages = nil
+        slopeTests = [:]
+        rowDeviations = []
         categoryProbabilities = []
         logLikelihood = normalLogLikelihood(rss)
         nullLogLikelihood = normalLogLikelihood(total)

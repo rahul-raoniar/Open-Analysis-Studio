@@ -257,7 +257,7 @@ struct Variable: Identifiable, Sendable {
             let shown = column.levels.prefix(4).formatted(.list(type: .and, width: .narrow))
             let count = column.levels.count
             return (count <= 24 ? levelBars(column) : [],
-                    count <= 4 ? shown : String(localized: "\(count) categories"))
+                    count <= 4 ? shown : String(localized: "\(count.formatted()) categories"))
         }
     }
 

@@ -165,13 +165,13 @@ struct CategoryResponse {
     let count: Int
     /// Columns of the design matrix, including the constant.
     let columns: Int
-    /// Ordered models: averages the probabilities over a random intercept with this standard
-    /// deviation, whose logarithm is then the last parameter. Docs/Maths.md, (38) and (39).
-    let sigma: Double?
+    /// Ordered models with random effects: averages the probabilities over the groups. The entries of Γ are
+    /// then the last parameters. Docs/Maths.md, (38), (39) and (57) to (61).
+    let spread: RandomSpread?
 
-    init(_ family: ModelFamily, _ design: Design, sigma: Double? = nil) {
+    init(_ family: ModelFamily, _ design: Design, _ p: [Double]) {
         self.family = family
-        self.sigma = sigma
+        spread = design.random.map { RandomSpread($0, p) }
         count = design.categories.count
         columns = design.x.columns
     }
@@ -188,14 +188,14 @@ struct CategoryResponse {
         }
         let link = BinaryLink(family)!, limits = limits(x, b)
         var jacobian = [[Double]](repeating: [Double](repeating: 0, count: b.count), count: count)
-        if let sigma {
-            let at = averages(link, sigma, limits)
+        if let spread = spread?.row({ x[$0] }) {
+            let at = averages(link, spread.deviation, limits), first = b.count - spread.weights.count
             for c in 0..<count {
                 let high = at[c + 1], low = at[c]
                 for k in 1..<columns { jacobian[c][k - 1] = (low.slope - high.slope) * x[k] }
                 if c < count - 1 { jacobian[c][columns - 1 + c] = high.slope }
                 if c > 0 { jacobian[c][columns - 2 + c] = -low.slope }
-                jacobian[c][b.count - 1] = sigma * sigma * (high.bend - low.bend)
+                for (e, weight) in spread.weights.enumerated() { jacobian[c][first + e] = weight * (high.bend - low.bend) }
             }
             return ((0..<count).map { at[$0 + 1].mean - at[$0].mean }, jacobian)
         }
@@ -238,8 +238,8 @@ struct CategoryResponse {
 
     /// P(y below the limit), averaged over the groups, and its derivatives.
     private func averages(_ link: BinaryLink, _ sigma: Double,
-                          _ limits: [Double]) -> [(mean: Double, slope: Double, bend: Double, third: Double)] {
-        limits.map { $0.isFinite ? SingleResponse.averaged(link, sigma: sigma).derivatives($0) : ($0 > 0 ? 1 : 0, 0, 0, 0) }
+                          _ limits: [Double]) -> [(mean: Double, slope: Double, bend: Double, third: Double, fourth: Double)] {
+        limits.map { $0.isFinite ? SingleResponse.averaged(link, sigma: sigma).derivatives($0) : ($0 > 0 ? 1 : 0, 0, 0, 0, 0) }
     }
 
     /// Slope of each category's probability in design column `j`, and its derivative in
@@ -262,16 +262,23 @@ struct CategoryResponse {
         }
         let link = BinaryLink(family)!, limits = limits(x, b), slope = b[j - 1]
         var value = [Double](repeating: 0, count: count)
-        if let sigma {
-            let at = averages(link, sigma, limits)
+        if let spread, case let row = spread.row({ x[$0] }) {
+            let at = averages(link, row.deviation, limits), first = b.count - row.weights.count
+            // The deviation of the index between groups changes too if the variable has a random slope.
+            let growth = spread.growth(row, column: j), g = growth?.value ?? 0
             for c in 0..<count {
                 let high = at[c + 1], low = at[c]
-                value[c] = (low.slope - high.slope) * slope
-                for k in 1..<columns { jacobian[c][k - 1] = (high.bend - low.bend) * x[k] * slope }
+                /// The derivative of `value` in the upper and in the lower limit.
+                let above = g * high.third - slope * high.bend, below = g * low.third - slope * low.bend
+                value[c] = (low.slope - high.slope) * slope + g * (high.bend - low.bend)
+                for k in 1..<columns { jacobian[c][k - 1] = (below - above) * x[k] }
                 jacobian[c][j - 1] += low.slope - high.slope
-                if c < count - 1 { jacobian[c][columns - 1 + c] = -high.bend * slope }
-                if c > 0 { jacobian[c][columns - 2 + c] = low.bend * slope }
-                jacobian[c][b.count - 1] = sigma * sigma * (low.third - high.third) * slope
+                if c < count - 1 { jacobian[c][columns - 1 + c] = above }
+                if c > 0 { jacobian[c][columns - 2 + c] = -below }
+                for (e, weight) in row.weights.enumerated() {
+                    jacobian[c][first + e] = weight * ((low.third - high.third) * slope + g * (high.fourth - low.fourth))
+                        + (growth?.byEntry[e] ?? 0) * (high.bend - low.bend)
+                }
             }
             return (value, jacobian)
         }

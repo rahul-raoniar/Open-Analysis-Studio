@@ -175,7 +175,7 @@ import Testing
         #expect(throws: ModelError.unsuitableGroup("g")) { try fit(family, columns({ $0 % 3 == 0 }, group: { _ in 1 }, count: 60)) }
         #expect(throws: ModelError.needsGroup) { try fit(family, varied) { $0.group = nil } }
         #expect(throws: ModelError.usedTwice("x")) { try fit(family, varied) { $0.group = 1 } }
-        #expect(throws: ModelError.unsupportedEffects) { try fit(family, varied) { $0.effects = .randomParameters } }
+        #expect(throws: ModelError.needsRandomParameter) { try fit(family, varied) { $0.effects = .randomParameters } }
     }
 
     @Test func comparisonKeepsTheGroups() {

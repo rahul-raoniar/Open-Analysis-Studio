@@ -71,11 +71,15 @@ struct ComparisonView: View {
                     Text("Model comparison").font(.title.weight(.semibold))
                     Text("Outcome: \(comparison.outcomeName)").font(.title3).foregroundStyle(.secondary)
                     if let fit = fits.first {
-                        RandomInterceptNote(fit: fit)
-                        Label("Every model uses the same \(fit.observations) rows.", systemImage: "info.circle")
+                        RandomEffectsNote(fit: fit)
+                        if fit.specification.effects == .randomParameters {
+                            Label("Every model has the same random parameters and the same \(fit.specification.draws.formatted()) draws. Their log-likelihoods are simulated, so a difference of 1 or 2 means little. Open a model to see its warnings.",
+                                  systemImage: "shuffle").foregroundStyle(.secondary)
+                        }
+                        Label("Every model uses the same \(fit.observations.formatted()) rows.", systemImage: "info.circle")
                             .foregroundStyle(.secondary)
                         if fit.design.droppedRows > 0 {
-                            Label("\(fit.design.droppedRows) rows with missing values were left out.", systemImage: "info.circle")
+                            Label("\(fit.design.droppedRows.formatted()) rows with missing values were left out.", systemImage: "info.circle")
                                 .foregroundStyle(.secondary)
                         }
                     }

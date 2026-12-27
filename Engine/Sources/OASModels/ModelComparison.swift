@@ -28,6 +28,7 @@ public enum ModelComparison {
         if families.contains(where: \.isSurvival), let id = base.status { needed.append(id) }
         let hasGroups = families.contains(.mixed) || base.effects == .mixed && families.contains { $0.supports(.mixed) }
         if hasGroups, let id = base.group { needed.append(id) }
+        if base.effects == .randomParameters, families.contains(where: { $0.supports(.randomParameters) }), let id = base.panel { needed.append(id) }
         return families.map {
             var specification = base
             specification.family = $0

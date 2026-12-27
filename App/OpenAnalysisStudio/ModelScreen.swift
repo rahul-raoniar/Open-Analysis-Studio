@@ -17,11 +17,11 @@ struct ModelScreen: View {
                             OutcomeChooser(draft: $model.draft, variables: file.variables)
                         }
                         RoleCard(draft: $model.draft, variables: file.variables)
-                        RandomEffectsCard(draft: $model.draft, variables: file.variables)
                         Card(title: "Explanatory variables") {
                             PredictorChooser(draft: $model.draft, variables: file.variables)
                         }
                         SecondPartCard(draft: $model.draft, variables: file.variables)
+                        RandomEffectsCard(draft: $model.draft, variables: file.variables)
                     }
                 }
                 .frame(maxWidth: 760)
@@ -55,7 +55,7 @@ struct SecondPartCard: View {
             Card(title: !dispersion ? "Variables for the extra zeros (optional)"
                  : !zeros ? "Variables for the dispersion" : "Variables for the extra zeros and the dispersion") {
                 Text(!dispersion
-                     ? "These explain why some rows are zero for a separate reason, such as sites where crashes cannot happen or go unrecorded. With none chosen, that chance is the same in every row."
+                     ? "These explain why some rows are zero for a separate reason, such as places where the event cannot happen or goes unrecorded. With none chosen, that chance is the same in every row."
                      : !zeros
                      ? "These explain how much counts vary around their expected value. They can be the same variables as above."
                      : "The zero-inflated models use these for the extra zeros, and heterogeneous CMP for the dispersion. They can be the same variables as above.")
@@ -342,7 +342,7 @@ struct RoleCard: View {
         if draft.family.isCount {
             Card(title: "Exposure (optional)") {
                 RolePicker(none: "None", variables: candidates([.numeric]), selection: draft.exposure) { draft.setExposure($0) }
-                note("Such as segment length or traffic volume. The expected count is proportional to it, so results are rates.")
+                note("Such as time observed, area or population. The expected count is proportional to it, so results are rates.")
             }
         } else if draft.family.isSurvival {
             Card(title: "Did each duration end?") {
@@ -359,7 +359,7 @@ struct RoleCard: View {
         } else if draft.family == .mixed {
             Card(title: "Groups") {
                 RolePicker(none: "Choose…", variables: candidates([.numeric, .binary, .categorical]), selection: draft.group) { draft.setGroup($0) }
-                note("Such as the site or driver each row was measured at. Each group gets its own random intercept.")
+                note("Such as the site or person each row was measured at. Each group gets its own intercept, and under Random effects the effects of variables can differ between groups too.")
             }
         }
     }
@@ -380,8 +380,15 @@ struct RandomEffectsCard: View {
     let variables: [Variable]
 
     var body: some View {
-        // These two are the models without and with a random intercept already.
-        if draft.type != .continuous {
+        if draft.type == .continuous {
+            // Linear regression and mixed effects are the models without and with a random intercept already.
+            if draft.family == .mixed {
+                Card(title: "Random effects") {
+                    Toggle("Random intercept", isOn: $draft.hasRandomIntercept)
+                    RandomSlopeChooser(draft: $draft, variables: variables)
+                }
+            }
+        } else {
             Card(title: "Random effects (optional)") {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(RandomEffects.allCases, id: \.self) { effects in
@@ -391,18 +398,109 @@ struct RandomEffectsCard: View {
                         }
                     }
                 }
-                if draft.effects == .mixed, draft.type == .duration {
-                    Text("For durations this is a shared frailty on the log-time scale: all durations of a group are longer or shorter by the same factor.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
                 if draft.effects == .mixed {
                     RolePicker(title: "Groups", none: "Choose…", variables: variables.filter {
                         [.numeric, .binary, .categorical].contains($0.column.kind) && $0.id != draft.outcome
                     }, selection: draft.group) { draft.setGroup($0) }
+                    if draft.canHaveSlopes {
+                        Toggle("Random intercept", isOn: $draft.hasRandomIntercept)
+                    }
+                    if draft.type == .duration, draft.hasRandomIntercept {
+                        note("For durations the random intercept is a shared frailty on the log-time scale: all durations of a group are longer or shorter by the same factor.")
+                    }
+                    if draft.canHaveSlopes { RandomSlopeChooser(draft: $draft, variables: variables) }
                 }
+                if draft.effects == .randomParameters { RandomParameterChooser(draft: $draft, variables: variables) }
             }
         }
     }
+}
+
+/// Which effects differ between groups, and whether the random effects of a group are correlated.
+private struct RandomSlopeChooser: View {
+    @Binding var draft: ModelDraft
+    let variables: [Variable]
+
+    var body: some View {
+        let most = ModelSpecification.mostRandomEffects, count = draft.randomEffectCount(variables)
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Effects that differ between groups (random slopes)")
+            if draft.predictors.isEmpty {
+                note("Choose explanatory variables first.")
+            } else {
+                ForEach(variables.filter { draft.predictors.contains($0.id) }) { variable in
+                    let isOn = draft.randomSlopes.contains(variable.id), needed = ModelDraft.randomEffects(of: variable)
+                    HStack(spacing: 8) {
+                        Toggle(variable.column.name, isOn: Binding(get: { isOn }, set: { _ in draft.toggleSlope(variable) }))
+                            .toggleStyle(.checkbox)
+                            .disabled(!isOn && count + needed > most)
+                        if needed > 1 { note("uses \(needed)") }
+                        if isOn, let group = draft.group {
+                            VariationWarning(variable: variable, group: variables[group])
+                        }
+                    }
+                }
+            }
+            note("Up to \(most) random effects for each group, counting the intercept: \(count) chosen. A categorical variable uses one for each category except the reference. Data can rarely tell more apart.")
+            if draft.family != .mixed { note("Each further random effect multiplies the calculation time.") }
+        }
+        if !draft.randomSlopes.isEmpty, !draft.hasRandomIntercept {
+            Label("Without a random intercept, all groups are assumed to be equal where these variables are 0. That is seldom true.",
+                  systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.callout)
+        }
+        if count > 1 {
+            Picker("Random effects of a group are", selection: $draft.correlatesRandomEffects) {
+                Text("Correlated").tag(true)
+                Text("Independent").tag(false)
+            }
+            .pickerStyle(.segmented)
+            .fixedSize()
+            note(draft.correlatesRandomEffects
+                 ? "Groups with a higher intercept may also have stronger or weaker slopes. This is the usual choice."
+                 : "Simpler, but the results then depend on where each variable has its zero. Use it when the correlations cannot be estimated.")
+        }
+    }
+}
+
+/// Warns when few groups contain more than one value of a variable, because its random slope is then hard to estimate.
+struct VariationWarning: View {
+    let variable: Variable
+    let group: Variable
+    /// The groups are the units of a panel.
+    var isPanel = false
+    @State private var varying: Int?
+
+    private struct Choice: Equatable { let variable: Variable.ID, group: Variable.ID }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if let varying, varying < 20 {
+                Label(isPanel ? "Varies within only \(varying) units, so this is hard to estimate."
+                      : varying == 0 ? "Never varies within a group, so its random slope is poorly identified."
+                      : "Varies within only \(varying) groups. Fewer than 20 give an unreliable random slope.",
+                      systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.caption)
+            }
+        }
+        .task(id: Choice(variable: variable.id, group: group.id)) {
+            let column = variable.column, groups = group.column
+            varying = await Task.detached { groupsWithVariation(column.levelIndices, groups.levelIndices) }.value
+        }
+    }
+}
+
+/// The number of groups with at least two different values.
+private nonisolated func groupsWithVariation(_ values: [Int?], _ groups: [Int?]) -> Int {
+    var first: [Int: Int] = [:], varying: Set<Int> = []
+    for case (let value?, let group?) in zip(values, groups) {
+        if let known = first[group] {
+            if known != value { varying.insert(group) }
+        } else { first[group] = value }
+    }
+    return varying.count
+}
+
+private func note(_ text: LocalizedStringKey) -> some View {
+    Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 }
 
 private struct RandomEffectsRow: View {
@@ -435,7 +533,7 @@ private extension RandomEffects {
     var title: LocalizedStringResource {
         switch self {
         case .none: "None"
-        case .mixed: "Random intercept"
+        case .mixed: "Random intercept and slopes"
         case .randomParameters: "Random parameters"
         }
     }
@@ -443,8 +541,8 @@ private extension RandomEffects {
     var explanation: LocalizedStringResource {
         switch self {
         case .none: "Every row is independent of the others."
-        case .mixed: "For several rows from the same site, driver or other group. Each group gets its own intercept."
-        case .randomParameters: "The effects of variables differ from one observation or person to the next."
+        case .mixed: "For several rows from the same site, person or other group. Each group gets its own intercept, and the effects of variables can differ between groups too."
+        case .randomParameters: "The effects of variables differ from one row, or one person or site with several rows, to the next. You choose how: normal, uniform, triangular or lognormal."
         }
     }
 }
@@ -506,7 +604,7 @@ struct PredictorRow: View {
                         Text("Looks like an ID").font(.caption).foregroundStyle(.orange)
                     }
                     if column.missingCount > 0 {
-                        Text("\(column.missingCount) missing").font(.caption).foregroundStyle(.secondary)
+                        Text("\(column.missingCount.formatted()) missing").font(.caption).foregroundStyle(.secondary)
                     }
                 }
             }

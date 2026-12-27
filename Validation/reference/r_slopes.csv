@@ -1,0 +1,1951 @@
+logit.routes.n,680
+logit.routes.loglik,-429.55797485390127
+logit.routes.loglik.null,-445.94537356050262
+logit.routes.aic,877.11594970780254
+logit.routes.bic,917.81478489133394
+logit.routes.overall.stat,32.774797413202691
+logit.routes.overall.p,2.0372804939910828e-05
+logit.routes.coef[Constant],-1.0167184126412241
+logit.routes.se[Constant],0.38041998574132174
+logit.routes.stat[Constant],-2.6726209209538561
+logit.routes.p[Constant],0.0075261244466488311
+logit.routes.lower[Constant],-1.7623278836934553
+logit.routes.upper[Constant],-0.27110894158899279
+logit.routes.coef[traffic_thousands],0.061774459130076446
+logit.routes.se[traffic_thousands],0.026545997202917559
+logit.routes.stat[traffic_thousands],2.3270724643671352
+logit.routes.p[traffic_thousands],0.019961408769322762
+logit.routes.lower[traffic_thousands],0.009745260678657032
+logit.routes.upper[traffic_thousands],0.11380365758149585
+logit.routes.coef[curvature],0.093648152883830563
+logit.routes.se[curvature],0.099389903148873207
+logit.routes.stat[curvature],0.94223004467121529
+logit.routes.p[curvature],0.34607487482941712
+logit.routes.lower[curvature],-0.10115247771488496
+logit.routes.upper[curvature],0.2884487834825461
+logit.routes.coef[surface=Fair],0.29501009322687027
+logit.routes.se[surface=Fair],0.2208181877895993
+logit.routes.stat[surface=Fair],1.3359863885304717
+logit.routes.p[surface=Fair],0.18155372231861486
+logit.routes.lower[surface=Fair],-0.13778560197214651
+logit.routes.upper[surface=Fair],0.72780578842588706
+logit.routes.coef[surface=Poor],0.28163538169992758
+logit.routes.se[surface=Poor],0.21978482710408265
+logit.routes.stat[surface=Poor],1.2814141240357535
+logit.routes.p[surface=Poor],0.20004824575977023
+logit.routes.lower[surface=Poor],-0.14913496377243696
+logit.routes.upper[surface=Poor],0.71240572717229211
+logit.routes.coef[median=Yes],-0.62584405745240734
+logit.routes.se[median=Yes],0.29325923995757958
+logit.routes.stat[median=Yes],-2.1340983409182153
+logit.routes.p[median=Yes],0.032834731673041045
+logit.routes.lower[median=Yes],-1.2006216059028527
+logit.routes.upper[median=Yes],-0.051066509001962079
+logit.routes.test.stat[traffic_thousands],5.520647312762776
+logit.routes.test.p[traffic_thousands],0.018793303428205742
+logit.routes.vif[traffic_thousands],1.0045972155584022
+logit.routes.test.stat[curvature],20.900403126520359
+logit.routes.test.p[curvature],6.9676641579759644e-05
+logit.routes.vif[curvature],1.0044044495134061
+logit.routes.slope.stat[curvature],17.246195857615476
+logit.routes.slope.p[curvature],0.00010636874984480853
+logit.routes.test.stat[surface],2.3515981369250767
+logit.routes.test.p[surface],0.30857231074652886
+logit.routes.vif[surface],1.0036968013102328
+logit.routes.test.stat[median],4.431673843097542
+logit.routes.test.p[median],0.035277895045569066
+logit.routes.vif[median],1.0047009069128703
+logit.routes.extra[groupDeviation],1.0997090157365284
+logit.routes.extra.se[groupDeviation],0.28078211566536959
+logit.routes.extra.lower[groupDeviation],0.66672324099900548
+logit.routes.extra.upper[groupDeviation],1.8138859498584778
+logit.routes.extra[sd curvature],0.50218342756939005
+logit.routes.extra.se[sd curvature],0.12726399796092083
+logit.routes.extra.lower[sd curvature],0.30559745946844696
+logit.routes.extra.upper[sd curvature],0.82523001128345219
+logit.routes.extra[cor intercept;curvature],-0.73888690979616867
+logit.routes.extra.se[cor intercept;curvature],0.13715728465385374
+logit.routes.extra.lower[cor intercept;curvature],-0.91213467836547801
+logit.routes.extra.upper[cor intercept;curvature],-0.34165205143958111
+logit.routes.extra.stat,45.427732179144073
+logit.routes.extra.p,7.5051026456941575e-10
+logit.routes.group[T01],0.11073811328264806
+logit.routes.group[T02],0.75351357359412552
+logit.routes.group[T03],-0.36375646006984608
+logit.routes.group[T04],-0.095380716092218515
+logit.routes.group[T05],0.74793581975001677
+logit.routes.slope.positive[curvature],0.57396659008784501
+logit.routes.slope.group[curvature;T01],-0.074967112619602774
+logit.routes.slope.group[curvature;T02],-0.62387316336418586
+logit.routes.slope.group[curvature;T03],0.54207995765984796
+logit.routes.slope.group[curvature;T04],0.032234654654700254
+logit.routes.slope.group[curvature;T05],0.46631257357552147
+logit.routes.ame[traffic_thousands],0.01196537153546948
+logit.routes.ame.se[traffic_thousands],0.0050697223840932776
+logit.routes.ame[curvature],0.018391328447437502
+logit.routes.ame.se[curvature],0.017112860601801512
+logit.routes.ame[surface=Fair],0.057029732916603314
+logit.routes.ame.se[surface=Fair],0.042835518055103841
+logit.routes.ame[surface=Poor],0.054401833244809107
+logit.routes.ame.se[surface=Poor],0.042397437978856603
+logit.routes.ame[median=Yes],-0.12220935249873655
+logit.routes.ame.se[median=Yes],0.056607849587346291
+logit.routes.auc,0.61028293545534928
+logit.routes.predict,0.43073726072089458
+logit.routes.predict.lower,0.3234864741752918
+logit.routes.predict.upper,0.54490556863484063
+probit.routes.n,680
+probit.routes.loglik,-429.715221258322
+probit.routes.loglik.null,-445.97514345603145
+probit.routes.aic,877.43044251664401
+probit.routes.bic,918.12927770017541
+probit.routes.overall.stat,32.519844395418886
+probit.routes.overall.p,2.2746462753705677e-05
+probit.routes.coef[Constant],-0.60843548457697072
+probit.routes.se[Constant],0.22695405197986529
+probit.routes.stat[Constant],-2.6808751783420433
+probit.routes.p[Constant],0.0073429900151692389
+probit.routes.lower[Constant],-1.053257252602938
+probit.routes.upper[Constant],-0.16361371655100354
+probit.routes.coef[traffic_thousands],0.036678889218502417
+probit.routes.se[traffic_thousands],0.01590089453679798
+probit.routes.stat[traffic_thousands],2.3067186021276873
+probit.routes.p[traffic_thousands],0.021070512536239702
+probit.routes.lower[traffic_thousands],0.0055137086044086819
+probit.routes.upper[traffic_thousands],0.067844069832596152
+probit.routes.coef[curvature],0.05809958997037587
+probit.routes.se[curvature],0.058855119090237072
+probit.routes.stat[curvature],0.98716289880064945
+probit.routes.p[curvature],0.3235627867589429
+probit.routes.lower[curvature],-0.057254323752304548
+probit.routes.upper[curvature],0.17345350369305629
+probit.routes.coef[surface=Fair],0.17486749754546432
+probit.routes.se[surface=Fair],0.13332642220392577
+probit.routes.stat[surface=Fair],1.3115742150344405
+probit.routes.p[surface=Fair],0.18966383779947468
+probit.routes.lower[surface=Fair],-0.08644748816181147
+probit.routes.upper[surface=Fair],0.43618248325274012
+probit.routes.coef[surface=Poor],0.17046186848926659
+probit.routes.se[surface=Poor],0.13170288699892449
+probit.routes.stat[surface=Poor],1.2942910544600181
+probit.routes.p[surface=Poor],0.19556490522948383
+probit.routes.lower[surface=Poor],-0.087671046688573839
+probit.routes.upper[surface=Poor],0.42859478366710702
+probit.routes.coef[median=Yes],-0.37534654802821926
+probit.routes.se[median=Yes],0.17576253586995977
+probit.routes.stat[median=Yes],-2.1355321608805435
+probit.routes.p[median=Yes],0.032717566070739557
+probit.routes.lower[median=Yes],-0.71983478816476965
+probit.routes.upper[median=Yes],-0.030858307891668879
+probit.routes.test.stat[traffic_thousands],5.3489346847209163
+probit.routes.test.p[traffic_thousands],0.020734935872284192
+probit.routes.vif[traffic_thousands],1.0045972155584022
+probit.routes.test.stat[curvature],20.895523258371441
+probit.routes.test.p[curvature],6.9840938713788716e-05
+probit.routes.vif[curvature],1.0044044495134061
+probit.routes.slope.stat[curvature],17.441610600750096
+probit.routes.slope.p[curvature],9.6391320190616187e-05
+probit.routes.test.stat[surface],2.327362170344486
+probit.routes.test.p[surface],0.3123343328764287
+probit.routes.vif[surface],1.0036968013102328
+probit.routes.test.stat[median],4.411574737596311
+probit.routes.test.p[median],0.035695874848029274
+probit.routes.vif[median],1.0047009069128703
+probit.routes.extra[groupDeviation],0.65616057884258772
+probit.routes.extra.se[groupDeviation],0.16490731993657382
+probit.routes.extra.lower[groupDeviation],0.4009450072893288
+probit.routes.extra.upper[groupDeviation],1.0738298205478085
+probit.routes.extra[sd curvature],0.29844875010520699
+probit.routes.extra.se[sd curvature],0.074396106749547414
+probit.routes.extra.lower[sd curvature],0.18309886812564566
+probit.routes.extra.upper[sd curvature],0.48646754265153502
+probit.routes.extra[cor intercept;curvature],-0.73417182607085152
+probit.routes.extra.se[cor intercept;curvature],0.13871192174876681
+probit.routes.extra.lower[cor intercept;curvature],-0.90999040904745065
+probit.routes.extra.upper[cor intercept;curvature],-0.334570875887992
+probit.routes.extra.stat,45.140396747660134
+probit.routes.extra.p,8.6383352327842145e-10
+probit.routes.group[T01],0.049770546955680069
+probit.routes.group[T02],0.4528016553038306
+probit.routes.group[T03],-0.2123448306997251
+probit.routes.group[T04],-0.063538365061594257
+probit.routes.group[T05],0.45172284911606758
+probit.routes.slope.positive[curvature],0.57717510042563369
+probit.routes.slope.group[curvature;T01],-0.034847574470010079
+probit.routes.slope.group[curvature;T02],-0.37742673228353085
+probit.routes.slope.group[curvature;T03],0.32565597456852535
+probit.routes.slope.group[curvature;T04],0.023960741486102159
+probit.routes.slope.group[curvature;T05],0.28574181940556298
+probit.routes.ame[traffic_thousands],0.011827176047524483
+probit.routes.ame.se[traffic_thousands],0.0050735630482683664
+probit.routes.ame[curvature],0.018951948039910672
+probit.routes.ame.se[curvature],0.017019303980122934
+probit.routes.ame[surface=Fair],0.056286140603302358
+probit.routes.ame.se[surface=Fair],0.043061933385637394
+probit.routes.ame[surface=Poor],0.054847875588965263
+probit.routes.ame.se[surface=Poor],0.042323965368933777
+probit.routes.ame[median=Yes],-0.12190030895734318
+probit.routes.ame.se[median=Yes],0.056583502737596887
+probit.routes.auc,0.6104951370468612
+probit.routes.predict,0.43252950109601268
+probit.routes.predict.lower,0.32484408611241777
+probit.routes.predict.upper,0.5455078165728412
+poisson.routes.n,680
+poisson.routes.loglik,-1402.5942589820363
+poisson.routes.loglik.null,-1670.4248371783051
+poisson.routes.aic,2823.1885179640726
+poisson.routes.bic,2863.8873531476038
+poisson.routes.overall.stat,535.66115639253758
+poisson.routes.overall.p,9.4554644300691199e-112
+poisson.routes.coef[Constant],-0.87113274619647896
+poisson.routes.se[Constant],0.17731047558524415
+poisson.routes.stat[Constant],-4.9130359800860797
+poisson.routes.p[Constant],8.9676812103132562e-07
+poisson.routes.lower[Constant],-1.2186548924252261
+poisson.routes.upper[Constant],-0.52361059996773196
+poisson.routes.coef[traffic_thousands],0.068261038285580958
+poisson.routes.se[traffic_thousands],0.0066413846047214545
+poisson.routes.stat[traffic_thousands],10.278133604407312
+poisson.routes.p[traffic_thousands],8.8423279964413383e-25
+poisson.routes.lower[traffic_thousands],0.055244163652848129
+poisson.routes.upper[traffic_thousands],0.081277912918313794
+poisson.routes.coef[curvature],0.037170972734846146
+poisson.routes.se[curvature],0.048124776629208846
+poisson.routes.stat[curvature],0.7723874340496284
+poisson.routes.p[curvature],0.43988499411562304
+poisson.routes.lower[curvature],-0.057151856222438062
+poisson.routes.upper[curvature],0.13149380169213035
+poisson.routes.coef[surface=Fair],0.10584664817733495
+poisson.routes.se[surface=Fair],0.070914039010657848
+poisson.routes.stat[surface=Fair],1.4926049856140191
+poisson.routes.p[surface=Fair],0.1355406175365779
+poisson.routes.lower[surface=Fair],-0.033142314281822779
+poisson.routes.upper[surface=Fair],0.24483561063649267
+poisson.routes.coef[surface=Poor],0.52630135369274555
+poisson.routes.se[surface=Poor],0.065928406118628255
+poisson.routes.stat[surface=Poor],7.9829224560009138
+poisson.routes.p[surface=Poor],1.4290868976059297e-15
+poisson.routes.lower[surface=Poor],0.39708405214210407
+poisson.routes.upper[surface=Poor],0.65551865524338704
+poisson.routes.coef[median=Yes],-0.32975404210042047
+poisson.routes.se[median=Yes],0.204522673895292
+poisson.routes.stat[median=Yes],-1.6123104388379075
+poisson.routes.p[median=Yes],0.10689440287880816
+poisson.routes.lower[median=Yes],-0.73061111695702285
+poisson.routes.upper[median=Yes],0.071103032756181961
+poisson.routes.test.stat[traffic_thousands],98.892346649477531
+poisson.routes.test.p[traffic_thousands],2.6660774021763966e-23
+poisson.routes.vif[traffic_thousands],1.0045972155584022
+poisson.routes.test.stat[curvature],357.78145034445015
+poisson.routes.test.p[curvature],1.642332350551283e-77
+poisson.routes.vif[curvature],1.0044044495134061
+poisson.routes.slope.stat[curvature],230.04900836012848
+poisson.routes.slope.p[curvature],5.8429877244933055e-51
+poisson.routes.test.stat[surface],74.379078518132246
+poisson.routes.test.p[surface],7.0597336335371614e-17
+poisson.routes.vif[surface],1.0036968013102328
+poisson.routes.test.stat[median],2.5192047787968477
+poisson.routes.test.p[median],0.11246728782167358
+poisson.routes.vif[median],1.0047009069128703
+poisson.routes.extra[groupDeviation],0.71028206731984378
+poisson.routes.extra.se[groupDeviation],0.099835439030134115
+poisson.routes.extra.lower[groupDeviation],0.53924748500725517
+poisson.routes.extra.upper[groupDeviation],0.93556415038145868
+poisson.routes.extra[sd curvature],0.27633660746355226
+poisson.routes.extra.se[sd curvature],0.038346346930868372
+poisson.routes.extra.lower[sd curvature],0.21053286796358447
+poisson.routes.extra.upper[sd curvature],0.36270783447301708
+poisson.routes.extra[cor intercept;curvature],-0.43795382323934035
+poisson.routes.extra.se[cor intercept;curvature],0.1479317865058033
+poisson.routes.extra.lower[cor intercept;curvature],-0.67964114232899187
+poisson.routes.extra.upper[cor intercept;curvature],-0.11049261450029804
+poisson.routes.extra.stat,1341.6439516953874
+poisson.routes.extra.p,1.3545641958797589e-290
+poisson.routes.group[T01],-0.429572106709186
+poisson.routes.group[T02],-0.62795915159101878
+poisson.routes.group[T03],-0.23313645398108881
+poisson.routes.group[T04],-0.32975709295933298
+poisson.routes.group[T05],0.58149984139555522
+poisson.routes.slope.positive[curvature],0.55350168659099452
+poisson.routes.slope.group[curvature;T01],-0.055351275837575618
+poisson.routes.slope.group[curvature;T02],0.58023629600747939
+poisson.routes.slope.group[curvature;T03],-0.20779886968978417
+poisson.routes.slope.group[curvature;T04],0.047854709286270405
+poisson.routes.slope.group[curvature;T05],0.46822655785303596
+poisson.routes.ame[traffic_thousands],0.17611445588127944
+poisson.routes.ame.se[traffic_thousands],0.039272998257475232
+poisson.routes.ame[curvature],0.57324473973640322
+poisson.routes.ame.se[curvature],0.41008484000518847
+poisson.routes.ame[surface=Fair],0.23430100433740977
+poisson.routes.ame.se[surface=Fair],0.16554981701108268
+poisson.routes.ame[surface=Poor],1.4535508503047185
+poisson.routes.ame.se[surface=Poor],0.35602537848982918
+poisson.routes.ame[median=Yes],-0.83049076078926254
+poisson.routes.ame.se[median=Yes],0.54311803528341374
+poisson.routes.count.share[0],0.31424849652031484
+poisson.routes.count.share[1],0.24109700848576154
+poisson.routes.count.share[2],0.15320753127801148
+poisson.routes.count.share[3],0.094745160846285648
+poisson.routes.predict,3.6226484316226859
+poisson.routes.predict.lower,2.5473616496300222
+poisson.routes.predict.upper,5.1518329409741916
+negativeBinomial.routes.n,680
+negativeBinomial.routes.loglik,-1223.3745771815791
+negativeBinomial.routes.loglik.null,-1263.6964528188282
+negativeBinomial.routes.aic,2466.7491543631581
+negativeBinomial.routes.bic,2511.9700823448597
+negativeBinomial.routes.overall.stat,80.6437512744983
+negativeBinomial.routes.overall.p,6.4056334651359169e-15
+negativeBinomial.routes.coef[Constant],-0.77407085221741589
+negativeBinomial.routes.se[Constant],0.20849084055917644
+negativeBinomial.routes.stat[Constant],-3.7127331356204571
+negativeBinomial.routes.p[Constant],0.00020503304637981714
+negativeBinomial.routes.lower[Constant],-1.1827053908198844
+negativeBinomial.routes.upper[Constant],-0.36543631361494749
+negativeBinomial.routes.coef[traffic_thousands],0.057091485920814186
+negativeBinomial.routes.se[traffic_thousands],0.012744358283387136
+negativeBinomial.routes.stat[traffic_thousands],4.4797458335140812
+negativeBinomial.routes.p[traffic_thousands],7.4731974400464859e-06
+negativeBinomial.routes.lower[traffic_thousands],0.032113002679300701
+negativeBinomial.routes.upper[traffic_thousands],0.082069969162327672
+negativeBinomial.routes.coef[curvature],0.05635689170685855
+negativeBinomial.routes.se[curvature],0.048817375640031468
+negativeBinomial.routes.stat[curvature],1.1544432892587633
+negativeBinomial.routes.p[curvature],0.24831847612475691
+negativeBinomial.routes.lower[curvature],-0.039323406367366059
+negativeBinomial.routes.upper[curvature],0.15203718978108316
+negativeBinomial.routes.coef[surface=Fair],0.18336738062326327
+negativeBinomial.routes.se[surface=Fair],0.11642740950431187
+negativeBinomial.routes.stat[surface=Fair],1.5749502750593476
+negativeBinomial.routes.p[surface=Fair],0.11526792266452872
+negativeBinomial.routes.lower[surface=Fair],-0.04482614881848429
+negativeBinomial.routes.upper[surface=Fair],0.41156091006501083
+negativeBinomial.routes.coef[surface=Poor],0.48908649148320377
+negativeBinomial.routes.se[surface=Poor],0.11297859277996546
+negativeBinomial.routes.stat[surface=Poor],4.3290191482180838
+negativeBinomial.routes.p[surface=Poor],1.4977491229133865e-05
+negativeBinomial.routes.lower[surface=Poor],0.26765251861045458
+negativeBinomial.routes.upper[surface=Poor],0.71052046435595295
+negativeBinomial.routes.coef[median=Yes],-0.30138762260736551
+negativeBinomial.routes.se[median=Yes],0.20147231727585962
+negativeBinomial.routes.stat[median=Yes],-1.4959257265835684
+negativeBinomial.routes.p[median=Yes],0.13467301130871329
+negativeBinomial.routes.lower[median=Yes],-0.69626610834987712
+negativeBinomial.routes.upper[median=Yes],0.093490863135146152
+negativeBinomial.routes.test.stat[traffic_thousands],20.282165666433684
+negativeBinomial.routes.test.p[traffic_thousands],6.6820543345421236e-06
+negativeBinomial.routes.vif[traffic_thousands],1.0045972155584022
+negativeBinomial.routes.test.stat[curvature],44.597709831911743
+negativeBinomial.routes.test.p[curvature],6.6672567565968429e-10
+negativeBinomial.routes.vif[curvature],1.0044044495134061
+negativeBinomial.routes.slope.stat[curvature],26.734803097444001
+negativeBinomial.routes.slope.p[curvature],8.9936463494998499e-07
+negativeBinomial.routes.test.stat[surface],18.946508801323944
+negativeBinomial.routes.test.p[surface],7.6880798990335383e-05
+negativeBinomial.routes.vif[surface],1.0036968013102328
+negativeBinomial.routes.test.stat[median],2.172642860518863
+negativeBinomial.routes.test.p[median],0.14048461789113709
+negativeBinomial.routes.vif[median],1.0047009069128703
+negativeBinomial.routes.extra[overdispersion],0.62182385302963972
+negativeBinomial.routes.extra.se[overdispersion],0.07816947937441579
+negativeBinomial.routes.extra.lower[overdispersion],0.48602972121413512
+negativeBinomial.routes.extra.upper[overdispersion],0.79555814658970214
+negativeBinomial.routes.extra[groupDeviation],0.54703382442986026
+negativeBinomial.routes.extra.se[groupDeviation],0.11730381925458597
+negativeBinomial.routes.extra.lower[groupDeviation],0.35932365717566694
+negativeBinomial.routes.extra.upper[groupDeviation],0.8328035159790862
+negativeBinomial.routes.extra[sd curvature],0.23180557927254286
+negativeBinomial.routes.extra.se[sd curvature],0.048028628790791748
+negativeBinomial.routes.extra.lower[sd curvature],0.15444021093977964
+negativeBinomial.routes.extra.upper[sd curvature],0.3479263998339876
+negativeBinomial.routes.extra[cor intercept;curvature],-0.22553681017966096
+negativeBinomial.routes.extra.se[cor intercept;curvature],0.2676639805718638
+negativeBinomial.routes.extra.lower[cor intercept;curvature],-0.65397296550802131
+negativeBinomial.routes.extra.upper[cor intercept;curvature],0.31243829758148861
+negativeBinomial.routes.extra.stat,159.03595347015471
+negativeBinomial.routes.extra.p,2.9592026330649283e-34
+negativeBinomial.routes.group[T01],-0.41743370675370978
+negativeBinomial.routes.group[T02],-0.17873192360990997
+negativeBinomial.routes.group[T03],-0.29192680142401572
+negativeBinomial.routes.group[T04],-0.20383055416169982
+negativeBinomial.routes.group[T05],0.52655378716466739
+negativeBinomial.routes.slope.positive[curvature],0.5960443143791192
+negativeBinomial.routes.slope.group[curvature;T01],-0.045387221834705033
+negativeBinomial.routes.slope.group[curvature;T02],0.44795151381178777
+negativeBinomial.routes.slope.group[curvature;T03],-0.17175990244129108
+negativeBinomial.routes.slope.group[curvature;T04],0.03631938703640937
+negativeBinomial.routes.slope.group[curvature;T05],0.4411130055321662
+negativeBinomial.routes.ame[traffic_thousands],0.14121157986109065
+negativeBinomial.routes.ame.se[traffic_thousands],0.04030038012914619
+negativeBinomial.routes.ame[curvature],0.50604673569693437
+negativeBinomial.routes.ame.se[curvature],0.30207301512226914
+negativeBinomial.routes.ame[surface=Fair],0.39998654683147816
+negativeBinomial.routes.ame.se[surface=Fair],0.26849262492416104
+negativeBinomial.routes.ame[surface=Poor],1.2537378503258241
+negativeBinomial.routes.ame.se[surface=Poor],0.37341715275262644
+negativeBinomial.routes.ame[median=Yes],-0.73121590506569178
+negativeBinomial.routes.ame.se[median=Yes],0.50618282136054937
+negativeBinomial.routes.count.share[0],0.38411170275811252
+negativeBinomial.routes.count.share[1],0.22069442668289846
+negativeBinomial.routes.count.share[2],0.12751880444092595
+negativeBinomial.routes.count.share[3],0.077875505384535401
+negativeBinomial.routes.predict,3.5486633328678958
+negativeBinomial.routes.predict.lower,2.4435793077814743
+negativeBinomial.routes.predict.upper,5.153510430350746
+poissonLindley.routes.n,680
+poissonLindley.routes.loglik,-1224.4942533650242
+poissonLindley.routes.loglik.null,-1270.004804643391
+poissonLindley.routes.aic,2466.9885067300484
+poissonLindley.routes.bic,2507.6873419135795
+poissonLindley.routes.overall.stat,91.021102556733695
+poissonLindley.routes.overall.p,4.7460708112643413e-17
+poissonLindley.routes.coef[Constant],-0.77048152803375969
+poissonLindley.routes.se[Constant],0.21052337203506358
+poissonLindley.routes.stat[Constant],-3.6598384330716147
+poissonLindley.routes.p[Constant],0.00025237432380016862
+poissonLindley.routes.lower[Constant],-1.1830997551264111
+poissonLindley.routes.upper[Constant],-0.35786330094110841
+poissonLindley.routes.coef[traffic_thousands],0.058398822735530834
+poissonLindley.routes.se[traffic_thousands],0.013005389858318955
+poissonLindley.routes.stat[traffic_thousands],4.4903554120044902
+poissonLindley.routes.p[traffic_thousands],7.1104428525426031e-06
+poissonLindley.routes.lower[traffic_thousands],0.032908727008323216
+poissonLindley.routes.upper[traffic_thousands],0.083888918462738452
+poissonLindley.routes.coef[curvature],0.05606412248438801
+poissonLindley.routes.se[curvature],0.048690478708745752
+poissonLindley.routes.stat[curvature],1.1514391308360212
+poissonLindley.routes.p[curvature],0.24955162323025387
+poissonLindley.routes.lower[curvature],-0.039367462174767942
+poissonLindley.routes.upper[curvature],0.15149570714354396
+poissonLindley.routes.coef[surface=Fair],0.17632226213999719
+poissonLindley.routes.se[surface=Fair],0.12011437867041926
+poissonLindley.routes.stat[surface=Fair],1.467952996899782
+poissonLindley.routes.p[surface=Fair],0.14211699094093436
+poissonLindley.routes.lower[surface=Fair],-0.059097594079430549
+poissonLindley.routes.upper[surface=Fair],0.41174211835942492
+poissonLindley.routes.coef[surface=Poor],0.48918102203390368
+poissonLindley.routes.se[surface=Poor],0.11603844745859353
+poissonLindley.routes.stat[surface=Poor],4.2156805157916315
+poissonLindley.routes.p[surface=Poor],2.4902610098038827e-05
+poissonLindley.routes.lower[surface=Poor],0.26174984419311709
+poissonLindley.routes.upper[surface=Poor],0.71661219987469027
+poissonLindley.routes.coef[median=Yes],-0.30861019788208399
+poissonLindley.routes.se[median=Yes],0.20173459724732321
+poissonLindley.routes.stat[median=Yes],-1.5297832007651773
+poissonLindley.routes.p[median=Yes],0.12607040118479965
+poissonLindley.routes.lower[median=Yes],-0.7040027429225304
+poissonLindley.routes.upper[median=Yes],0.086782347158362472
+poissonLindley.routes.test.stat[traffic_thousands],20.645359457665563
+poissonLindley.routes.test.p[traffic_thousands],5.5270986849953381e-06
+poissonLindley.routes.vif[traffic_thousands],1.0045972155584022
+poissonLindley.routes.test.stat[curvature],48.246154113626289
+poissonLindley.routes.test.p[curvature],1.1106529144733401e-10
+poissonLindley.routes.vif[curvature],1.0044044495134061
+poissonLindley.routes.slope.stat[curvature],27.95303795005384
+poissonLindley.routes.slope.p[curvature],4.8779028408048891e-07
+poissonLindley.routes.test.stat[surface],18.325935267660043
+poissonLindley.routes.test.p[surface],0.00010485127569530658
+poissonLindley.routes.vif[surface],1.0036968013102328
+poissonLindley.routes.test.stat[median],2.2688563582983079
+poissonLindley.routes.test.p[median],0.13199727601682446
+poissonLindley.routes.vif[median],1.0047009069128703
+poissonLindley.routes.extra[groupDeviation],0.52546518963556144
+poissonLindley.routes.extra.se[groupDeviation],0.1187108421692111
+poissonLindley.routes.extra.lower[groupDeviation],0.3374769756644283
+poissonLindley.routes.extra.upper[groupDeviation],0.81817038029074729
+poissonLindley.routes.extra[sd curvature],0.22449169540991301
+poissonLindley.routes.extra.se[sd curvature],0.048050211984887535
+poissonLindley.routes.extra.lower[sd curvature],0.14757373376649033
+poissonLindley.routes.extra.upper[sd curvature],0.34150061817749261
+poissonLindley.routes.extra[cor intercept;curvature],-0.18093206936717851
+poissonLindley.routes.extra.se[cor intercept;curvature],0.29048580186078848
+poissonLindley.routes.extra.lower[cor intercept;curvature],-0.64783381902270465
+poissonLindley.routes.extra.upper[cor intercept;curvature],0.38478533402632142
+poissonLindley.routes.extra.stat,241.73791023781905
+poissonLindley.routes.extra.p,4.0056936842226426e-52
+poissonLindley.routes.group[T01],-0.40119995851438289
+poissonLindley.routes.group[T02],-0.14708215843226533
+poissonLindley.routes.group[T03],-0.29781951311883054
+poissonLindley.routes.group[T04],-0.19822683860845147
+poissonLindley.routes.group[T05],0.52794980174541051
+poissonLindley.routes.slope.positive[curvature],0.59860504194319308
+poissonLindley.routes.slope.group[curvature;T01],-0.048563657208746072
+poissonLindley.routes.slope.group[curvature;T02],0.43533809834290715
+poissonLindley.routes.slope.group[curvature;T03],-0.16187208746578291
+poissonLindley.routes.slope.group[curvature;T04],0.032432514664531537
+poissonLindley.routes.slope.group[curvature;T05],0.43856942054738679
+poissonLindley.routes.ame[traffic_thousands],0.14365307383931669
+poissonLindley.routes.ame.se[traffic_thousands],0.040357066605023126
+poissonLindley.routes.ame[curvature],0.48658918266429818
+poissonLindley.routes.ame.se[curvature],0.27865719046974435
+poissonLindley.routes.ame[surface=Fair],0.38144667580890368
+poissonLindley.routes.ame.se[surface=Fair],0.27203502364675325
+poissonLindley.routes.ame[surface=Poor],1.24822220547705
+poissonLindley.routes.ame.se[surface=Poor],0.37153323914413694
+poissonLindley.routes.ame[median=Yes],-0.74452794627484253
+poissonLindley.routes.ame.se[median=Yes],0.50340144146041954
+poissonLindley.routes.count.share[0],0.40237599736925633
+poissonLindley.routes.count.share[1],0.20630224951683518
+poissonLindley.routes.count.share[2],0.12036799371975501
+poissonLindley.routes.count.share[3],0.075634876083983574
+poissonLindley.routes.predict,3.5716449472345126
+poissonLindley.routes.predict.lower,2.4605396591053101
+poissonLindley.routes.predict.upper,5.184491776793525
+orderedLogit.routes.n,680
+orderedLogit.routes.loglik,-853.20800091661692
+orderedLogit.routes.loglik.null,-884.61019905343608
+orderedLogit.routes.aic,1728.4160018332338
+orderedLogit.routes.bic,1778.1590226131054
+orderedLogit.routes.overall.stat,62.804396273638304
+orderedLogit.routes.overall.p,2.6789367067640674e-11
+orderedLogit.routes.coef[traffic_thousands],-0.10453954583740957
+orderedLogit.routes.se[traffic_thousands],0.022880228212062263
+orderedLogit.routes.stat[traffic_thousands],-4.5689905217945865
+orderedLogit.routes.p[traffic_thousands],4.9007894236490094e-06
+orderedLogit.routes.lower[traffic_thousands],-0.14938396909110885
+orderedLogit.routes.upper[traffic_thousands],-0.059695122583710278
+orderedLogit.routes.coef[curvature],0.0305457671106108
+orderedLogit.routes.se[curvature],0.089327866255120014
+orderedLogit.routes.stat[curvature],0.34195115579467905
+orderedLogit.routes.p[curvature],0.73238765080490598
+orderedLogit.routes.lower[curvature],-0.14453363356523519
+orderedLogit.routes.upper[curvature],0.20562516778645679
+orderedLogit.routes.coef[surface=Fair],-0.49815256550940379
+orderedLogit.routes.se[surface=Fair],0.19303520089505463
+orderedLogit.routes.stat[surface=Fair],-2.5806306994765635
+orderedLogit.routes.p[surface=Fair],0.0098620017402728435
+orderedLogit.routes.lower[surface=Fair],-0.87649460701216475
+orderedLogit.routes.upper[surface=Fair],-0.11981052400664283
+orderedLogit.routes.coef[surface=Poor],-0.47152323356128867
+orderedLogit.routes.se[surface=Poor],0.18572875851280032
+orderedLogit.routes.stat[surface=Poor],-2.538773409874441
+orderedLogit.routes.p[surface=Poor],0.011124184468582928
+orderedLogit.routes.lower[surface=Poor],-0.83554491113971419
+orderedLogit.routes.upper[surface=Poor],-0.10750155598286321
+orderedLogit.routes.coef[median=Yes],0.14147653322772072
+orderedLogit.routes.se[median=Yes],0.35446861576917899
+orderedLogit.routes.stat[median=Yes],0.39912287557735904
+orderedLogit.routes.p[median=Yes],0.68980266750917441
+orderedLogit.routes.lower[median=Yes],-0.55326918732963659
+orderedLogit.routes.upper[median=Yes],0.83622225378507797
+orderedLogit.routes.test.stat[traffic_thousands],21.192639729265466
+orderedLogit.routes.test.p[traffic_thousands],4.1535654396183417e-06
+orderedLogit.routes.vif[traffic_thousands],1.0045972155584022
+orderedLogit.routes.test.stat[curvature],32.423243816943341
+orderedLogit.routes.test.p[curvature],2.5861630993155416e-07
+orderedLogit.routes.vif[curvature],1.0044044495134061
+orderedLogit.routes.slope.stat[curvature],32.407499654023695
+orderedLogit.routes.slope.p[curvature],5.2145736448289207e-08
+orderedLogit.routes.test.stat[surface],9.0436672995685967
+orderedLogit.routes.test.p[surface],0.010869075307396765
+orderedLogit.routes.vif[surface],1.0036968013102328
+orderedLogit.routes.test.stat[median],0.15861935648968029
+orderedLogit.routes.test.p[median],0.69043083537473038
+orderedLogit.routes.vif[median],1.0047009069128703
+orderedLogit.routes.extra[Low|Medium],-2.4514277995209892
+orderedLogit.routes.extra.se[Low|Medium],0.37863068669457772
+orderedLogit.routes.extra.lower[Low|Medium],-3.1935303088840303
+orderedLogit.routes.extra.upper[Low|Medium],-1.7093252901579481
+orderedLogit.routes.extra[Medium|High],-0.9832996908666688
+orderedLogit.routes.extra.se[Medium|High],0.36568245817034556
+orderedLogit.routes.extra.lower[Medium|High],-1.7000241386586206
+orderedLogit.routes.extra.upper[Medium|High],-0.26657524307471692
+orderedLogit.routes.extra[High|Very high],0.51143529161926093
+orderedLogit.routes.extra.se[High|Very high],0.36625953295363856
+orderedLogit.routes.extra.lower[High|Very high],-0.20642020196433153
+orderedLogit.routes.extra.upper[High|Very high],1.2292907852028534
+orderedLogit.routes.extra[groupDeviation],1.2170244440098543
+orderedLogit.routes.extra.se[groupDeviation],0.21044169769627777
+orderedLogit.routes.extra.lower[groupDeviation],0.86718916919059907
+orderedLogit.routes.extra.upper[groupDeviation],1.7079877723795165
+orderedLogit.routes.extra[sd curvature],0.47749476926119766
+orderedLogit.routes.extra.se[sd curvature],0.097329681172716703
+orderedLogit.routes.extra.lower[sd curvature],0.32023203929408273
+orderedLogit.routes.extra.upper[sd curvature],0.71198764238084589
+orderedLogit.routes.extra[cor intercept;curvature],-0.50704772781794516
+orderedLogit.routes.extra.se[cor intercept;curvature],0.1671155656672807
+orderedLogit.routes.extra.lower[cor intercept;curvature],-0.76144320330466753
+orderedLogit.routes.extra.upper[cor intercept;curvature],-0.11731220118644906
+orderedLogit.routes.extra.stat,154.79627490685334
+orderedLogit.routes.extra.p,2.4322891496530266e-33
+orderedLogit.routes.group[T01],1.1720574505839609
+orderedLogit.routes.group[T02],-0.14319956371048251
+orderedLogit.routes.group[T03],-0.66437177523665003
+orderedLogit.routes.group[T04],1.5241533185838723
+orderedLogit.routes.group[T05],-1.7822547738906211
+orderedLogit.routes.slope.positive[curvature],0.52550329859388645
+orderedLogit.routes.slope.group[curvature;T01],-0.35024093033078424
+orderedLogit.routes.slope.group[curvature;T02],-0.44484142232874629
+orderedLogit.routes.slope.group[curvature;T03],-0.022146351749113634
+orderedLogit.routes.slope.group[curvature;T04],-0.2884114054840845
+orderedLogit.routes.slope.group[curvature;T05],0.59166051581344736
+orderedLogit.routes.ame[Low:traffic_thousands],0.01542171874361822
+orderedLogit.routes.ame.se[Low:traffic_thousands],0.0034089294205389324
+orderedLogit.routes.ame[Medium:traffic_thousands],0.0037161350177897347
+orderedLogit.routes.ame.se[Medium:traffic_thousands],0.0013280501743134858
+orderedLogit.routes.ame[High:traffic_thousands],-0.0049534184493795746
+orderedLogit.routes.ame.se[High:traffic_thousands],0.0014614103681640127
+orderedLogit.routes.ame[Very high:traffic_thousands],-0.014184435312028357
+orderedLogit.routes.ame.se[Very high:traffic_thousands],0.0032059117219540084
+orderedLogit.routes.ame[Low:curvature],0.0034339980906865492
+orderedLogit.routes.ame.se[Low:curvature],0.012974257265719409
+orderedLogit.routes.ame[Medium:curvature],-0.0092107378563493596
+orderedLogit.routes.ame.se[Medium:curvature],0.0052963557129961682
+orderedLogit.routes.ame[High:curvature],-0.0065031889482847199
+orderedLogit.routes.ame.se[High:curvature],0.0053509312809061722
+orderedLogit.routes.ame[Very high:curvature],0.012279928713947513
+orderedLogit.routes.ame.se[Very high:curvature],0.012365615309609871
+orderedLogit.routes.ame[Low:surface=Fair],0.07240841268735021
+orderedLogit.routes.ame.se[Low:surface=Fair],0.028503511740680554
+orderedLogit.routes.ame[Medium:surface=Fair],0.019327641427533578
+orderedLogit.routes.ame.se[Medium:surface=Fair],0.0088636187647141238
+orderedLogit.routes.ame[High:surface=Fair],-0.022721523636193466
+orderedLogit.routes.ame.se[High:surface=Fair],0.010429745832225378
+orderedLogit.routes.ame[Very high:surface=Fair],-0.069014530478690411
+orderedLogit.routes.ame.se[Very high:surface=Fair],0.026669289576381185
+orderedLogit.routes.ame[Low:surface=Poor],0.068243668228941415
+orderedLogit.routes.ame.se[Low:surface=Poor],0.027098985565373053
+orderedLogit.routes.ame[Medium:surface=Poor],0.018625271474000827
+orderedLogit.routes.ame.se[Medium:surface=Poor],0.008718946876702896
+orderedLogit.routes.ame[High:surface=Poor],-0.021225638192422507
+orderedLogit.routes.ame.se[High:surface=Poor],0.0097672662260430039
+orderedLogit.routes.ame[Very high:surface=Poor],-0.065643301510519808
+orderedLogit.routes.ame.se[Very high:surface=Poor],0.025916796986762344
+orderedLogit.routes.ame[Low:median=Yes],-0.020861498841088746
+orderedLogit.routes.ame.se[Low:median=Yes],0.052224229158665585
+orderedLogit.routes.ame[Medium:median=Yes],-0.0050474795358399103
+orderedLogit.routes.ame.se[Medium:median=Yes],0.012748800293404371
+orderedLogit.routes.ame[High:median=Yes],0.0066992873375920818
+orderedLogit.routes.ame.se[High:median=Yes],0.016796819941325751
+orderedLogit.routes.ame[Very high:median=Yes],0.019209691039336556
+orderedLogit.routes.ame.se[Very high:median=Yes],0.048157404990426096
+orderedLogit.routes.share.correct,0.29852941176470588
+orderedLogit.routes.predict[Low],0.32745602527139955
+orderedLogit.routes.predict.lower[Low],0.22365444022579695
+orderedLogit.routes.predict.upper[Low],0.43125761031700216
+orderedLogit.routes.predict[Medium],0.26664362865099528
+orderedLogit.routes.predict.lower[Medium],0.22403179458003383
+orderedLogit.routes.predict.upper[Medium],0.30925546272195675
+orderedLogit.routes.predict[High],0.22854271534014758
+orderedLogit.routes.predict.lower[High],0.17944277853346907
+orderedLogit.routes.predict.upper[High],0.2776426521468261
+orderedLogit.routes.predict[Very high],0.17735763073745758
+orderedLogit.routes.predict.lower[Very high],0.10045020120739261
+orderedLogit.routes.predict.upper[Very high],0.25426506026752255
+orderedProbit.routes.n,680
+orderedProbit.routes.loglik,-853.54605092585814
+orderedProbit.routes.loglik.null,-884.02638881669293
+orderedProbit.routes.aic,1729.0921018517163
+orderedProbit.routes.bic,1778.8351226315879
+orderedProbit.routes.overall.stat,60.960675781669579
+orderedProbit.routes.overall.p,6.2870713251136522e-11
+orderedProbit.routes.coef[traffic_thousands],-0.063160803143128053
+orderedProbit.routes.se[traffic_thousands],0.013356185253857372
+orderedProbit.routes.stat[traffic_thousands],-4.7289553074210851
+orderedProbit.routes.p[traffic_thousands],2.256780500927522e-06
+orderedProbit.routes.lower[traffic_thousands],-0.089338445211533446
+orderedProbit.routes.upper[traffic_thousands],-0.036983161074722652
+orderedProbit.routes.coef[curvature],0.022026479042434027
+orderedProbit.routes.se[curvature],0.051709994240308615
+orderedProbit.routes.stat[curvature],0.42596173846146163
+orderedProbit.routes.p[curvature],0.67013572641066044
+orderedProbit.routes.lower[curvature],-0.079323247309344452
+orderedProbit.routes.upper[curvature],0.12337620539421251
+orderedProbit.routes.coef[surface=Fair],-0.27860608273625476
+orderedProbit.routes.se[surface=Fair],0.11154997611467135
+orderedProbit.routes.stat[surface=Fair],-2.4975898018109191
+orderedProbit.routes.p[surface=Fair],0.01250407899480833
+orderedProbit.routes.lower[surface=Fair],-0.4972400183973138
+orderedProbit.routes.upper[surface=Fair],-0.059972147075195714
+orderedProbit.routes.coef[surface=Poor],-0.26564772386207997
+orderedProbit.routes.se[surface=Poor],0.10911994530228818
+orderedProbit.routes.stat[surface=Poor],-2.4344561677168426
+orderedProbit.routes.p[surface=Poor],0.01491418607770351
+orderedProbit.routes.lower[surface=Poor],-0.47951888664954534
+orderedProbit.routes.upper[surface=Poor],-0.051776561074614563
+orderedProbit.routes.coef[median=Yes],0.085139837219853312
+orderedProbit.routes.se[median=Yes],0.20922937358212937
+orderedProbit.routes.stat[median=Yes],0.40692105397157891
+orderedProbit.routes.p[median=Yes],0.68406597205172304
+orderedProbit.routes.lower[median=Yes],-0.32494219950899639
+orderedProbit.routes.upper[median=Yes],0.49522187394870298
+orderedProbit.routes.test.stat[traffic_thousands],22.563329202335126
+orderedProbit.routes.test.p[traffic_thousands],2.033288679567187e-06
+orderedProbit.routes.vif[traffic_thousands],1.0045972155584022
+orderedProbit.routes.test.stat[curvature],30.618532891777477
+orderedProbit.routes.test.p[curvature],6.2361465783197383e-07
+orderedProbit.routes.vif[curvature],1.0044044495134061
+orderedProbit.routes.slope.stat[curvature],30.557468893877285
+orderedProbit.routes.slope.p[curvature],1.3195047231267163e-07
+orderedProbit.routes.test.stat[surface],8.402736931269601
+orderedProbit.routes.test.p[surface],0.014975069923616956
+orderedProbit.routes.vif[surface],1.0036968013102328
+orderedProbit.routes.test.stat[median],0.16481706622857928
+orderedProbit.routes.test.p[median],0.68475973375238941
+orderedProbit.routes.vif[median],1.0047009069128703
+orderedProbit.routes.extra[Low|Medium],-1.4418113107078352
+orderedProbit.routes.extra.se[Low|Medium],0.22097735120015816
+orderedProbit.routes.extra.lower[Low|Medium],-1.8749189604592038
+orderedProbit.routes.extra.upper[Low|Medium],-1.0087036609564666
+orderedProbit.routes.extra[Medium|High],-0.57452190959644667
+orderedProbit.routes.extra.se[Medium|High],0.21539171196042031
+orderedProbit.routes.extra.lower[Medium|High],-0.99668190760729547
+orderedProbit.routes.extra.upper[Medium|High],-0.15236191158559781
+orderedProbit.routes.extra[High|Very high],0.29997419007117843
+orderedProbit.routes.extra.se[High|Very high],0.21595774195244269
+orderedProbit.routes.extra.lower[High|Very high],-0.12329520633820379
+orderedProbit.routes.extra.upper[High|Very high],0.72324358648056064
+orderedProbit.routes.extra[groupDeviation],0.72108082444265142
+orderedProbit.routes.extra.se[groupDeviation],0.12258483043785273
+orderedProbit.routes.extra.lower[groupDeviation],0.51674751550057685
+orderedProbit.routes.extra.upper[groupDeviation],1.0062120083445536
+orderedProbit.routes.extra[sd curvature],0.27599219749560255
+orderedProbit.routes.extra.se[sd curvature],0.056727693365800781
+orderedProbit.routes.extra.lower[sd curvature],0.18447607351839593
+orderedProbit.routes.extra.upper[sd curvature],0.41290825214173832
+orderedProbit.routes.extra[cor intercept;curvature],-0.5077025356654683
+orderedProbit.routes.extra.se[cor intercept;curvature],0.16732357191173264
+orderedProbit.routes.extra.lower[cor intercept;curvature],-0.76220933481898356
+orderedProbit.routes.extra.upper[cor intercept;curvature],-0.11725090828001268
+orderedProbit.routes.extra.stat,154.40034985232455
+orderedProbit.routes.extra.p,2.9610120954574155e-33
+orderedProbit.routes.group[T01],0.70619246061089502
+orderedProbit.routes.group[T02],-0.14172124716191339
+orderedProbit.routes.group[T03],-0.40897184244250168
+orderedProbit.routes.group[T04],0.91537272017389448
+orderedProbit.routes.group[T05],-1.0699397704009617
+orderedProbit.routes.slope.positive[curvature],0.53180515430421571
+orderedProbit.routes.slope.group[curvature;T01],-0.21049128819802726
+orderedProbit.routes.slope.group[curvature;T02],-0.22319977101400723
+orderedProbit.routes.slope.group[curvature;T03],-0.0092808562103248067
+orderedProbit.routes.slope.group[curvature;T04],-0.17436339433067005
+orderedProbit.routes.slope.group[curvature;T05],0.35548559263736279
+orderedProbit.routes.ame[Low:traffic_thousands],0.015998046262786357
+orderedProbit.routes.ame.se[Low:traffic_thousands],0.0034160265618060452
+orderedProbit.routes.ame[Medium:traffic_thousands],0.0034874709654725417
+orderedProbit.routes.ame.se[Medium:traffic_thousands],0.0012321120265202873
+orderedProbit.routes.ame[High:traffic_thousands],-0.004615867746718471
+orderedProbit.routes.ame.se[High:traffic_thousands],0.0013435098844612999
+orderedProbit.routes.ame[Very high:traffic_thousands],-0.014869649481540561
+orderedProbit.routes.ame.se[Very high:traffic_thousands],0.0032333120370785988
+orderedProbit.routes.ame[Low:curvature],0.0016839860814050187
+orderedProbit.routes.ame.se[Low:curvature],0.012869216949405866
+orderedProbit.routes.ame[Medium:curvature],-0.0085311367714521018
+orderedProbit.routes.ame.se[Medium:curvature],0.0049678331300266419
+orderedProbit.routes.ame[High:curvature],-0.0056409056764058878
+orderedProbit.routes.ame.se[High:curvature],0.005047441481395732
+orderedProbit.routes.ame[Very high:curvature],0.012488056366452902
+orderedProbit.routes.ame.se[Very high:curvature],0.012305013855179514
+orderedProbit.routes.ame[Low:surface=Fair],0.069667000701070653
+orderedProbit.routes.ame.se[Low:surface=Fair],0.02827468853116968
+orderedProbit.routes.ame[Medium:surface=Fair],0.016711567750918352
+orderedProbit.routes.ame.se[Medium:surface=Fair],0.0078789362377792004
+orderedProbit.routes.ame[High:surface=Fair],-0.01953293564149686
+orderedProbit.routes.ame.se[High:surface=Fair],0.0091892188134030973
+orderedProbit.routes.ame[Very high:surface=Fair],-0.066845632810492106
+orderedProbit.routes.ame.se[Very high:surface=Fair],0.026718503006015564
+orderedProbit.routes.ame[Low:surface=Poor],0.066210614315468583
+orderedProbit.routes.ame.se[Low:surface=Poor],0.02745179923074835
+orderedProbit.routes.ame[Medium:surface=Poor],0.016176107304296646
+orderedProbit.routes.ame.se[Medium:surface=Poor],0.0078029461772057369
+orderedProbit.routes.ame[High:surface=Poor],-0.018412879996255391
+orderedProbit.routes.ame.se[High:surface=Poor],0.00880645809566615
+orderedProbit.routes.ame[Very high:surface=Poor],-0.063973841623509831
+orderedProbit.routes.ame.se[Very high:surface=Poor],0.026291224537750044
+orderedProbit.routes.ame[Low:median=Yes],-0.021556406764529325
+orderedProbit.routes.ame.se[Low:median=Yes],0.05293268197532848
+orderedProbit.routes.ame[Medium:median=Yes],-0.0047178299937602648
+orderedProbit.routes.ame.se[Medium:median=Yes],0.01169425329097093
+orderedProbit.routes.ame[High:median=Yes],0.0062158245414477365
+orderedProbit.routes.ame.se[High:median=Yes],0.015287518852277611
+orderedProbit.routes.ame[Very high:median=Yes],0.020058412216841858
+orderedProbit.routes.ame.se[Very high:median=Yes],0.049320831490143859
+orderedProbit.routes.share.correct,0.29411764705882354
+orderedProbit.routes.predict[Low],0.32624872331805166
+orderedProbit.routes.predict.lower[Low],0.2224008852396995
+orderedProbit.routes.predict.upper[Low],0.43009656139640384
+orderedProbit.routes.predict[Medium],0.26684640913676261
+orderedProbit.routes.predict.lower[Medium],0.22570855867193698
+orderedProbit.routes.predict.upper[Medium],0.30798425960158826
+orderedProbit.routes.predict[High],0.22994739360127681
+orderedProbit.routes.predict.lower[High],0.18245223337973676
+orderedProbit.routes.predict.upper[High],0.27744255382281685
+orderedProbit.routes.predict[Very high],0.17695747394390893
+orderedProbit.routes.predict.lower[Very high],0.098353699544731638
+orderedProbit.routes.predict.upper[Very high],0.25556124834308624
+exponential.routes.n,680
+exponential.routes.loglik,-2689.8683457898946
+exponential.routes.loglik.null,-2721.7995780970723
+exponential.routes.aic,5397.7366915797893
+exponential.routes.bic,5438.4355267633209
+exponential.routes.overall.stat,63.862464614355304
+exponential.routes.overall.p,1.6404976019475951e-11
+exponential.routes.coef[Constant],2.46531032995741
+exponential.routes.se[Constant],0.18960210510947281
+exponential.routes.stat[Constant],13.002547247742763
+exponential.routes.p[Constant],1.1833502469477079e-38
+exponential.routes.lower[Constant],2.0936970325498656
+exponential.routes.upper[Constant],2.8369236273649543
+exponential.routes.coef[traffic_thousands],0.045563154492654127
+exponential.routes.se[traffic_thousands],0.012881500032555084
+exponential.routes.stat[traffic_thousands],3.5371000564766168
+exponential.routes.p[traffic_thousands],0.0004045463751554882
+exponential.routes.lower[traffic_thousands],0.020315878361994638
+exponential.routes.upper[traffic_thousands],0.070810430623313617
+exponential.routes.coef[curvature],0.12443617174327994
+exponential.routes.se[curvature],0.03453613007849287
+exponential.routes.stat[curvature],3.6030722452244781
+exponential.routes.p[curvature],0.00031447807616438495
+exponential.routes.lower[curvature],0.056746600624043464
+exponential.routes.upper[curvature],0.19212574286251641
+exponential.routes.coef[surface=Fair],0.3032241907322209
+exponential.routes.se[surface=Fair],0.10437158608540346
+exponential.routes.stat[surface=Fair],2.9052369721018092
+exponential.routes.p[surface=Fair],0.0036697514373626055
+exponential.routes.lower[surface=Fair],0.098659640995508335
+exponential.routes.upper[surface=Fair],0.50778874046893341
+exponential.routes.coef[surface=Poor],0.47185866491779055
+exponential.routes.se[surface=Poor],0.10519089928912986
+exponential.routes.stat[surface=Poor],4.4857365808883349
+exponential.routes.p[surface=Poor],7.2662469536323808e-06
+exponential.routes.lower[surface=Poor],0.26568829080971612
+exponential.routes.upper[surface=Poor],0.67802903902586498
+exponential.routes.coef[median=Yes],-0.040823854641922293
+exponential.routes.se[median=Yes],0.1810397094988874
+exponential.routes.stat[median=Yes],-0.22549668663809461
+exponential.routes.p[median=Yes],0.82159290268215568
+exponential.routes.lower[median=Yes],-0.39565516503133535
+exponential.routes.upper[median=Yes],0.31400745574749078
+exponential.routes.test.stat[traffic_thousands],12.784590445140566
+exponential.routes.test.p[traffic_thousands],0.0003494862711137909
+exponential.routes.vif[traffic_thousands],1.0045972155584022
+exponential.routes.test.stat[curvature],33.360984930246559
+exponential.routes.test.p[curvature],1.6362501882775604e-07
+exponential.routes.vif[curvature],1.0044044495134061
+exponential.routes.slope.stat[curvature],7.5041812995705186
+exponential.routes.slope.p[curvature],0.014812110697097347
+exponential.routes.test.stat[surface],20.892996284012952
+exponential.routes.test.p[surface],2.9049823744304155e-05
+exponential.routes.vif[surface],1.0036968013102328
+exponential.routes.test.stat[median],0.050855254488851642
+exponential.routes.test.p[median],0.8215816941924351
+exponential.routes.vif[median],1.0047009069128703
+exponential.routes.extra[groupDeviation],0.50200690033627948
+exponential.routes.extra.se[groupDeviation],0.10075239932497071
+exponential.routes.extra.lower[groupDeviation],0.33874601184187991
+exponential.routes.extra.upper[groupDeviation],0.74395245752110284
+exponential.routes.extra[sd curvature],0.13477592343338068
+exponential.routes.extra.se[sd curvature],0.042886915699676897
+exponential.routes.extra.lower[sd curvature],0.072235768874921488
+exponential.routes.extra.upper[sd curvature],0.25146198095811761
+exponential.routes.extra[cor intercept;curvature],-0.1508634655171078
+exponential.routes.extra.se[cor intercept;curvature],0.34661697752606008
+exponential.routes.extra.lower[cor intercept;curvature],-0.68960532655372186
+exponential.routes.extra.upper[cor intercept;curvature],0.49537248385980792
+exponential.routes.extra.stat,133.11954440176214
+exponential.routes.extra.p,1.1501265769828046e-28
+exponential.routes.group[T01],0.94657198760860917
+exponential.routes.group[T02],0.05705733444640175
+exponential.routes.group[T03],-0.046851271302274212
+exponential.routes.group[T04],0.084665583522548313
+exponential.routes.group[T05],-0.25743097661003744
+exponential.routes.slope.positive[curvature],0.82206984318513288
+exponential.routes.slope.group[curvature;T01],0.26323755303015139
+exponential.routes.slope.group[curvature;T02],0.11099426277769646
+exponential.routes.slope.group[curvature;T03],0.059700869560825057
+exponential.routes.slope.group[curvature;T04],0.0629899620375345
+exponential.routes.slope.group[curvature;T05],0.070960545044711276
+exponential.routes.km[10],0.74411764705882411
+exponential.routes.survival[10],0.68383780697937924
+exponential.routes.km[30],0.36563279873369903
+exponential.routes.survival[30],0.36769938683811698
+exponential.routes.km[60],0.16159563249701228
+exponential.routes.survival[60],0.177236914440077
+exponential.routes.predict,30.183622453165434
+exponential.routes.predict.lower,22.212774383423202
+exponential.routes.predict.upper,41.014735425176134
+weibull.routes.n,680
+weibull.routes.loglik,-2659.3936385390825
+weibull.routes.loglik.null,-2707.6507080634842
+weibull.routes.aic,5338.7872770781651
+weibull.routes.bic,5384.0082050598667
+weibull.routes.overall.stat,96.514139048803372
+weibull.routes.overall.p,3.494456820476697e-18
+weibull.routes.coef[Constant],2.5403575761635149
+weibull.routes.se[Constant],0.16918839622791643
+weibull.routes.stat[Constant],15.014963394660695
+weibull.routes.p[Constant],5.859421081863052e-51
+weibull.routes.lower[Constant],2.2087544129547063
+weibull.routes.upper[Constant],2.8719607393723234
+weibull.routes.coef[traffic_thousands],0.04317430121438405
+weibull.routes.se[traffic_thousands],0.010087856812649221
+weibull.routes.stat[traffic_thousands],4.2798289087774863
+weibull.routes.p[traffic_thousands],1.8703703988426731e-05
+weibull.routes.lower[traffic_thousands],0.023402465180394561
+weibull.routes.upper[traffic_thousands],0.062946137248373543
+weibull.routes.coef[curvature],0.1141893923131603
+weibull.routes.se[curvature],0.034518918234248575
+weibull.routes.stat[curvature],3.3080234884030988
+weibull.routes.p[curvature],0.00093956928919861353
+weibull.routes.lower[curvature],0.046533555788750167
+weibull.routes.upper[curvature],0.18184522883757043
+weibull.routes.coef[surface=Fair],0.29576275534841689
+weibull.routes.se[surface=Fair],0.081036709273889312
+weibull.routes.stat[surface=Fair],3.6497379767580722
+weibull.routes.p[surface=Fair],0.00026250794417363054
+weibull.routes.lower[surface=Fair],0.13693372374595089
+weibull.routes.upper[surface=Fair],0.45459178695088287
+weibull.routes.coef[surface=Poor],0.45291867574203409
+weibull.routes.se[surface=Poor],0.082433831764321244
+weibull.routes.stat[surface=Poor],5.4943300104856334
+weibull.routes.p[surface=Poor],3.9219649173057831e-08
+weibull.routes.lower[surface=Poor],0.2913513343763306
+weibull.routes.upper[surface=Poor],0.61448601710773754
+weibull.routes.coef[median=Yes],-0.036333458809995473
+weibull.routes.se[median=Yes],0.17385366967053908
+weibull.routes.stat[median=Yes],-0.20898873678564905
+weibull.routes.p[median=Yes],0.83445703122472215
+weibull.routes.lower[median=Yes],-0.37708038994437554
+weibull.routes.upper[median=Yes],0.30441347232438454
+weibull.routes.test.stat[traffic_thousands],18.493504276763815
+weibull.routes.test.p[traffic_thousands],1.7048435739460634e-05
+weibull.routes.vif[traffic_thousands],1.0045972155584022
+weibull.routes.test.stat[curvature],56.982360642913591
+weibull.routes.test.p[curvature],1.5076764469234647e-12
+weibull.routes.vif[curvature],1.0044044495134061
+weibull.routes.slope.stat[curvature],21.901946701689667
+weibull.routes.slope.p[curvature],1.0205180200700671e-05
+weibull.routes.test.stat[surface],30.864392735860747
+weibull.routes.test.p[surface],1.9855566102687083e-07
+weibull.routes.vif[surface],1.0036968013102328
+weibull.routes.test.stat[median],0.043673720873812272
+weibull.routes.test.p[median],0.83446183353817049
+weibull.routes.vif[median],1.0047009069128703
+weibull.routes.extra[weibullShape],1.3263846363608498
+weibull.routes.extra.se[weibullShape],0.045072621651428627
+weibull.routes.extra.lower[weibullShape],1.2409215447787383
+weibull.routes.extra.upper[weibullShape],1.4177336278642769
+weibull.routes.extra[groupDeviation],0.57891080814870866
+weibull.routes.extra.se[groupDeviation],0.089644090221946665
+weibull.routes.extra.lower[groupDeviation],0.42736944037680308
+weibull.routes.extra.upper[groupDeviation],0.78418738479734706
+weibull.routes.extra[sd curvature],0.17204082244633451
+weibull.routes.extra.se[sd curvature],0.035149267083738819
+weibull.routes.extra.lower[sd curvature],0.11527217002202608
+weibull.routes.extra.upper[sd curvature],0.2567666122912029
+weibull.routes.extra[cor intercept;curvature],-0.40358825701559287
+weibull.routes.extra.se[cor intercept;curvature],0.19353076115723034
+weibull.routes.extra.lower[cor intercept;curvature],-0.70694340450359316
+weibull.routes.extra.upper[cor intercept;curvature],0.025185577045688724
+weibull.routes.extra.stat,193.82517923801242
+weibull.routes.extra.p,9.1047038275496235e-42
+weibull.routes.group[T01],1.040416242320823
+weibull.routes.group[T02],0.16147988813085179
+weibull.routes.group[T03],0.0090046894593658854
+weibull.routes.group[T04],0.16596167403597004
+weibull.routes.group[T05],-0.25348240120156956
+weibull.routes.slope.positive[curvature],0.74656980416278251
+weibull.routes.slope.group[curvature;T01],0.23977885672820859
+weibull.routes.slope.group[curvature;T02],0.087367814607756181
+weibull.routes.slope.group[curvature;T03],0.025176185349817706
+weibull.routes.slope.group[curvature;T04],0.034327299926615942
+weibull.routes.slope.group[curvature;T05],0.053992368313140485
+weibull.routes.km[10],0.74411764705882411
+weibull.routes.survival[10],0.74636371381529987
+weibull.routes.km[30],0.36563279873369903
+weibull.routes.survival[30],0.38028492991092561
+weibull.routes.km[60],0.16159563249701228
+weibull.routes.survival[60],0.16172322371992634
+weibull.routes.predict,32.864834799032394
+weibull.routes.predict.lower,24.757929994194317
+weibull.routes.predict.upper,43.626319592186071
+logNormal.routes.n,680
+logNormal.routes.loglik,-2678.8593572574582
+logNormal.routes.loglik.null,-2719.9291876063521
+logNormal.routes.aic,5377.7187145149164
+logNormal.routes.bic,5422.939642496618
+logNormal.routes.overall.stat,82.139660697787804
+logNormal.routes.overall.p,3.1651480444180164e-15
+logNormal.routes.coef[Constant],2.0525142023886622
+logNormal.routes.se[Constant],0.17546884687345973
+logNormal.routes.stat[Constant],11.697314018760512
+logNormal.routes.p[Constant],1.3155175005585833e-31
+logNormal.routes.lower[Constant],1.7086015821079075
+logNormal.routes.upper[Constant],2.396426822669417
+logNormal.routes.coef[traffic_thousands],0.037692172686128893
+logNormal.routes.se[traffic_thousands],0.011375116002676324
+logNormal.routes.stat[traffic_thousands],3.3135638069326698
+logNormal.routes.p[traffic_thousands],0.00092115086694461682
+logNormal.routes.lower[traffic_thousands],0.01539735500091808
+logNormal.routes.upper[traffic_thousands],0.059986990371339706
+logNormal.routes.coef[curvature],0.13623964874629982
+logNormal.routes.se[curvature],0.035003634902264574
+logNormal.routes.stat[curvature],3.8921571752962643
+logNormal.routes.p[curvature],9.9356840225483416e-05
+logNormal.routes.lower[curvature],0.067633785009872063
+logNormal.routes.upper[curvature],0.20484551248272759
+logNormal.routes.coef[surface=Fair],0.34223017347862644
+logNormal.routes.se[surface=Fair],0.094456679957777193
+logNormal.routes.stat[surface=Fair],3.6231442141689265
+logNormal.routes.p[surface=Fair],0.00029104344263004785
+logNormal.routes.lower[surface=Fair],0.15709848266215687
+logNormal.routes.upper[surface=Fair],0.52736186429509602
+logNormal.routes.coef[surface=Poor],0.5356395471596489
+logNormal.routes.se[surface=Poor],0.093730663867294395
+logNormal.routes.stat[surface=Poor],5.7146671650380849
+logNormal.routes.p[surface=Poor],1.0991894938397601e-08
+logNormal.routes.lower[surface=Poor],0.35193082173272217
+logNormal.routes.upper[surface=Poor],0.71934827258657563
+logNormal.routes.coef[median=Yes],0.059025599089776691
+logNormal.routes.se[median=Yes],0.17650503778326745
+logNormal.routes.stat[median=Yes],0.33441311268551382
+logNormal.routes.p[median=Yes],0.73806784593666463
+logNormal.routes.lower[median=Yes],-0.28691791805530886
+logNormal.routes.upper[median=Yes],0.4049691162348622
+logNormal.routes.test.stat[traffic_thousands],10.937854825368049
+logNormal.routes.test.p[traffic_thousands],0.00094219194733411696
+logNormal.routes.vif[traffic_thousands],1.0045972155584022
+logNormal.routes.test.stat[curvature],43.563857901360279
+logNormal.routes.test.p[curvature],1.1074626012028592e-09
+logNormal.routes.vif[curvature],1.0044044495134061
+logNormal.routes.slope.stat[curvature],14.681505022598685
+logNormal.routes.slope.p[curvature],0.00038792574845109983
+logNormal.routes.test.stat[surface],33.096280061681682
+logNormal.routes.test.p[surface],6.5048022584671706e-08
+logNormal.routes.vif[surface],1.0036968013102328
+logNormal.routes.test.stat[median],0.111643784070111
+logNormal.routes.test.p[median],0.73828041607108708
+logNormal.routes.vif[median],1.0047009069128703
+logNormal.routes.extra[durationScale],0.94708759077393323
+logNormal.routes.extra.se[durationScale],0.029124935343125331
+logNormal.routes.extra.lower[durationScale],0.89169002542773701
+logNormal.routes.extra.upper[durationScale],1.0059268120305607
+logNormal.routes.extra[groupDeviation],0.53009878829381218
+logNormal.routes.extra.se[groupDeviation],0.097428609092778187
+logNormal.routes.extra.lower[groupDeviation],0.36975296510283628
+logNormal.routes.extra.upper[groupDeviation],0.75997964011570385
+logNormal.routes.extra[sd curvature],0.16263905660728811
+logNormal.routes.extra.se[sd curvature],0.037542211399574039
+logNormal.routes.extra.lower[sd curvature],0.10345244252181332
+logNormal.routes.extra.upper[sd curvature],0.25568717460229401
+logNormal.routes.extra[cor intercept;curvature],-0.32864296008361527
+logNormal.routes.extra.se[cor intercept;curvature],0.24644171160486464
+logNormal.routes.extra.lower[cor intercept;curvature],-0.70782358015063718
+logNormal.routes.extra.upper[cor intercept;curvature],0.19756403077427306
+logNormal.routes.extra.stat,113.2738240994604
+logNormal.routes.extra.p,2.1661621610285245e-24
+logNormal.routes.group[T01],0.96938427191180809
+logNormal.routes.group[T02],0.0073694040471110681
+logNormal.routes.group[T03],0.087559613472541348
+logNormal.routes.group[T04],0.033881643481541705
+logNormal.routes.group[T05],-0.16415139641340754
+logNormal.routes.slope.positive[curvature],0.79889505843116471
+logNormal.routes.slope.group[curvature;T01],0.282437477746039
+logNormal.routes.slope.group[curvature;T02],0.12658249315755485
+logNormal.routes.slope.group[curvature;T03],0.047978788299584893
+logNormal.routes.slope.group[curvature;T04],0.11431118563626941
+logNormal.routes.slope.group[curvature;T05],0.10733433459699078
+logNormal.routes.km[10],0.74411764705882411
+logNormal.routes.survival[10],0.72968827325556895
+logNormal.routes.km[30],0.36563279873369903
+logNormal.routes.survival[30],0.36787739570622724
+logNormal.routes.km[60],0.16159563249701228
+logNormal.routes.survival[60],0.17733008010871079
+logNormal.routes.predict,33.388260865537767
+logNormal.routes.predict.lower,24.950581912615121
+logNormal.routes.predict.upper,44.679357280303158
+logLogistic.routes.n,680
+logLogistic.routes.loglik,-2672.047457229909
+logLogistic.routes.loglik.null,-2712.7032887350765
+logLogistic.routes.aic,5364.094914459818
+logLogistic.routes.bic,5409.3158424415196
+logLogistic.routes.overall.stat,81.311663010334996
+logLogistic.routes.overall.p,4.6762863510152576e-15
+logLogistic.routes.coef[Constant],2.1389764540687022
+logLogistic.routes.se[Constant],0.17285319578329922
+logLogistic.routes.stat[Constant],12.374526512950746
+logLogistic.routes.p[Constant],3.5900514501215022e-35
+logLogistic.routes.lower[Constant],1.8001904157207851
+logLogistic.routes.upper[Constant],2.4777624924166193
+logLogistic.routes.coef[traffic_thousands],0.039017174732110825
+logLogistic.routes.se[traffic_thousands],0.011137758604932843
+logLogistic.routes.stat[traffic_thousands],3.5031442246225706
+logLogistic.routes.p[traffic_thousands],0.0004598004318881901
+logLogistic.routes.lower[traffic_thousands],0.017187568997941383
+logLogistic.routes.upper[traffic_thousands],0.060846780466280267
+logLogistic.routes.coef[curvature],0.12259050028195247
+logLogistic.routes.se[curvature],0.034366325350285651
+logLogistic.routes.stat[curvature],3.5671692865741171
+logLogistic.routes.p[curvature],0.00036085837041323592
+logLogistic.routes.lower[curvature],0.055233740314406754
+logLogistic.routes.upper[curvature],0.18994726024949818
+logLogistic.routes.coef[surface=Fair],0.31511075865629984
+logLogistic.routes.se[surface=Fair],0.092456140750476326
+logLogistic.routes.stat[surface=Fair],3.4082188170359728
+logLogistic.routes.p[surface=Fair],0.00065388436853099118
+logLogistic.routes.lower[surface=Fair],0.13390005263580027
+logLogistic.routes.upper[surface=Fair],0.49632146467679938
+logLogistic.routes.coef[surface=Poor],0.51393858942131598
+logLogistic.routes.se[surface=Poor],0.090366602260509257
+logLogistic.routes.stat[surface=Poor],5.687262512534569
+logLogistic.routes.p[surface=Poor],1.2909194013161976e-08
+logLogistic.routes.lower[surface=Poor],0.33682330358546209
+logLogistic.routes.upper[surface=Poor],0.69105387525716988
+logLogistic.routes.coef[median=Yes],0.035828258344958314
+logLogistic.routes.se[median=Yes],0.17553543150987663
+logLogistic.routes.stat[median=Yes],0.20410841296699925
+logLogistic.routes.p[median=Yes],0.83826878013104722
+logLogistic.routes.lower[median=Yes],-0.30821486542509713
+logLogistic.routes.upper[median=Yes],0.37987138211501381
+logLogistic.routes.test.stat[traffic_thousands],12.292326405838139
+logLogistic.routes.test.p[traffic_thousands],0.00045482444364491594
+logLogistic.routes.vif[traffic_thousands],1.0045972155584022
+logLogistic.routes.test.stat[curvature],40.540483952866452
+logLogistic.routes.test.p[curvature],4.8785912115399684e-09
+logLogistic.routes.vif[curvature],1.0044044495134061
+logLogistic.routes.slope.stat[curvature],16.377597327678814
+logLogistic.routes.slope.p[curvature],0.00016482116902569595
+logLogistic.routes.test.stat[surface],32.417099312413484
+logLogistic.routes.test.p[surface],9.1351634989226359e-08
+logLogistic.routes.vif[surface],1.0036968013102328
+logLogistic.routes.test.stat[median],0.041618160922553216
+logLogistic.routes.test.p[median],0.83834936009125938
+logLogistic.routes.vif[median],1.0047009069128703
+logLogistic.routes.extra[durationScale],0.52661501868295635
+logLogistic.routes.extra.se[durationScale],0.018685601566078052
+logLogistic.routes.extra.lower[durationScale],0.49123636329553333
+logLogistic.routes.extra.upper[durationScale],0.56454163132791035
+logLogistic.routes.extra[groupDeviation],0.51768893863652987
+logLogistic.routes.extra.se[groupDeviation],0.094925757575922642
+logLogistic.routes.extra.lower[groupDeviation],0.36140051426789244
+logLogistic.routes.extra.upper[groupDeviation],0.74156462596496819
+logLogistic.routes.extra[sd curvature],0.16249931231506706
+logLogistic.routes.extra.se[sd curvature],0.036610424610474077
+logLogistic.routes.extra.lower[sd curvature],0.10449110735790354
+logLogistic.routes.extra.upper[sd curvature],0.2527107537718366
+logLogistic.routes.extra[cor intercept;curvature],-0.28173826430570914
+logLogistic.routes.extra.se[cor intercept;curvature],0.25449043224851758
+logLogistic.routes.extra.lower[cor intercept;curvature],-0.68120949781315021
+logLogistic.routes.extra.upper[cor intercept;curvature],0.24701269762649478
+logLogistic.routes.extra.stat,122.83367114220164
+logLogistic.routes.extra.p,1.892776900943311e-26
+logLogistic.routes.group[T01],0.9086596534087541
+logLogistic.routes.group[T02],-0.0014180498312988891
+logLogistic.routes.group[T03],0.081571451139660883
+logLogistic.routes.group[T04],-0.014870959005771168
+logLogistic.routes.group[T05],-0.082285304679805077
+logLogistic.routes.slope.positive[curvature],0.774697346464297
+logLogistic.routes.slope.group[curvature;T01],0.28716310570112974
+logLogistic.routes.slope.group[curvature;T02],0.10454622888230093
+logLogistic.routes.slope.group[curvature;T03],0.03698254634251967
+logLogistic.routes.slope.group[curvature;T04],0.10812699799240684
+logLogistic.routes.slope.group[curvature;T05],0.077076740185742551
+logLogistic.routes.km[10],0.74411764705882411
+logLogistic.routes.survival[10],0.75007836224184776
+logLogistic.routes.km[30],0.36563279873369903
+logLogistic.routes.survival[30],0.37435663681617393
+logLogistic.routes.km[60],0.16159563249701228
+logLogistic.routes.survival[60],0.17781846864911729
+logLogistic.routes.predict,33.944298422232968
+logLogistic.routes.predict.lower,25.423095669829394
+logLogistic.routes.predict.upper,45.32160089162501
+logit.routes.independent.n,680
+logit.routes.independent.loglik,-433.02320658639735
+logit.routes.independent.loglik.null,-445.94537356050262
+logit.routes.independent.aic,882.0464131727947
+logit.routes.independent.bic,918.2231555581559
+logit.routes.independent.overall.stat,25.844333948210533
+logit.routes.independent.overall.p,0.00016683314739182451
+logit.routes.independent.coef[Constant],-0.99664947514954871
+logit.routes.independent.se[Constant],0.34859233868660056
+logit.routes.independent.stat[Constant],-2.8590687876407386
+logit.routes.independent.p[Constant],0.0042488663965318373
+logit.routes.independent.lower[Constant],-1.6798779042618741
+logit.routes.independent.upper[Constant],-0.31342104603722332
+logit.routes.independent.coef[traffic_thousands],0.061125102715088551
+logit.routes.independent.se[traffic_thousands],0.02601138386888982
+logit.routes.independent.stat[traffic_thousands],2.3499365901940918
+logit.routes.independent.p[traffic_thousands],0.018776609472831333
+logit.routes.independent.lower[traffic_thousands],0.010143727144018393
+logit.routes.independent.upper[traffic_thousands],0.11210647828615872
+logit.routes.independent.coef[curvature],0.087124589902613292
+logit.routes.independent.se[curvature],0.072660786574113928
+logit.routes.independent.stat[curvature],1.1990592726896274
+logit.routes.independent.p[curvature],0.23050489893563963
+logit.routes.independent.lower[curvature],-0.055287934871001448
+logit.routes.independent.upper[curvature],0.22953711467622803
+logit.routes.independent.coef[surface=Fair],0.30939330354626166
+logit.routes.independent.se[surface=Fair],0.21615592432051486
+logit.routes.independent.stat[surface=Fair],1.4313431589665564
+logit.routes.independent.p[surface=Fair],0.1523318903218672
+logit.routes.independent.lower[surface=Fair],-0.11426452316691288
+logit.routes.independent.upper[surface=Fair],0.73305113025943625
+logit.routes.independent.coef[surface=Poor],0.25828938653225397
+logit.routes.independent.se[surface=Poor],0.21385004693525042
+logit.routes.independent.stat[surface=Poor],1.2078060782958766
+logit.routes.independent.p[surface=Poor],0.22712186292548925
+logit.routes.independent.lower[surface=Poor],-0.16084900355303688
+logit.routes.independent.upper[surface=Poor],0.67742777661754483
+logit.routes.independent.coef[median=Yes],-0.62689042077848356
+logit.routes.independent.se[median=Yes],0.30097499881486678
+logit.routes.independent.stat[median=Yes],-2.0828654315041333
+logit.routes.independent.p[median=Yes],0.037263491355672314
+logit.routes.independent.lower[median=Yes],-1.2167905787026077
+logit.routes.independent.upper[median=Yes],-0.036990262854359468
+logit.routes.independent.test.stat[traffic_thousands],5.637278770041803
+logit.routes.independent.test.p[traffic_thousands],0.017582476356942902
+logit.routes.independent.vif[traffic_thousands],1.0045972155584022
+logit.routes.independent.test.stat[curvature],13.969939661528201
+logit.routes.independent.test.p[curvature],0.00055572408955519579
+logit.routes.independent.vif[curvature],1.0044044495134061
+logit.routes.independent.slope.stat[curvature],10.315732392623318
+logit.routes.independent.slope.p[curvature],0.00065950470404824277
+logit.routes.independent.test.stat[surface],2.426778021594032
+logit.routes.independent.test.p[surface],0.29718839615403442
+logit.routes.independent.vif[surface],1.0036968013102328
+logit.routes.independent.test.stat[median],4.1415181190560588
+logit.routes.independent.test.p[median],0.041843627042431636
+logit.routes.independent.vif[median],1.0047009069128703
+logit.routes.independent.extra[groupDeviation],0.63427225136923615
+logit.routes.independent.extra.se[groupDeviation],0.18814770429633926
+logit.routes.independent.extra.lower[groupDeviation],0.35463293451229388
+logit.routes.independent.extra.upper[groupDeviation],1.1344160389679012
+logit.routes.independent.extra[sd curvature],0.28884903996940309
+logit.routes.independent.extra.se[sd curvature],0.074946806546956513
+logit.routes.independent.extra.lower[sd curvature],0.17370494427392502
+logit.routes.independent.extra.upper[sd curvature],0.48031890076585532
+logit.routes.independent.extra.stat,38.497268714151915
+logit.routes.independent.extra.p,4.3694252550328258e-09
+logit.routes.independent.group[T01],-0.041054858022926972
+logit.routes.independent.group[T02],-0.20461656350896515
+logit.routes.independent.group[T03],0.087125558806401854
+logit.routes.independent.group[T04],-0.11438057205630146
+logit.routes.independent.group[T05],0.84787211597140166
+logit.routes.independent.slope.positive[curvature],0.61853168359151067
+logit.routes.independent.slope.group[curvature;T01],-0.032953887337839619
+logit.routes.independent.slope.group[curvature;T02],-0.27055361488137442
+logit.routes.independent.slope.group[curvature;T03],0.36169731665006044
+logit.routes.independent.slope.group[curvature;T04],0.031713265928056886
+logit.routes.independent.slope.group[curvature;T05],0.47735358497099251
+logit.routes.independent.ame[traffic_thousands],0.012049727214046622
+logit.routes.independent.ame.se[traffic_thousands],0.0050560953717561485
+logit.routes.independent.ame[curvature],0.020421047430523687
+logit.routes.independent.ame.se[curvature],0.013342881696691828
+logit.routes.independent.ame[surface=Fair],0.060939008886182484
+logit.routes.independent.ame.se[surface=Fair],0.042794376954969057
+logit.routes.independent.ame[surface=Poor],0.050716198648059506
+logit.routes.independent.ame.se[surface=Poor],0.0419745077163046
+logit.routes.independent.ame[median=Yes],-0.12458231940499219
+logit.routes.independent.ame.se[median=Yes],0.059338846901162833
+logit.routes.independent.auc,0.60829354553492487
+logit.routes.independent.predict,0.42566242821065975
+logit.routes.independent.predict.lower,0.31992197580140541
+logit.routes.independent.predict.upper,0.53866986111327098
+poisson.routes.alone.n,680
+poisson.routes.alone.loglik,-1470.9391424864764
+poisson.routes.alone.loglik.null,-2316.386762648845
+poisson.routes.alone.aic,2955.8782849729528
+poisson.routes.alone.bic,2987.532934560144
+poisson.routes.alone.overall.stat,1690.8952403247372
+poisson.routes.alone.overall.p,0
+poisson.routes.alone.coef[Constant],-0.64564857881792426
+poisson.routes.alone.se[Constant],0.10106950574227247
+poisson.routes.alone.stat[Constant],-6.3881640072954351
+poisson.routes.alone.p[Constant],1.6788922540699984e-10
+poisson.routes.alone.lower[Constant],-0.84374117000804238
+poisson.routes.alone.upper[Constant],-0.44755598762780613
+poisson.routes.alone.coef[traffic_thousands],0.072748715984591206
+poisson.routes.alone.se[traffic_thousands],0.0064888324482156564
+poisson.routes.alone.stat[traffic_thousands],11.211372240717379
+poisson.routes.alone.p[traffic_thousands],3.5859037096952877e-29
+poisson.routes.alone.lower[traffic_thousands],0.060030838084373657
+poisson.routes.alone.upper[traffic_thousands],0.085466593884808748
+poisson.routes.alone.coef[curvature],-0.034431772787310307
+poisson.routes.alone.se[curvature],0.045479899579829258
+poisson.routes.alone.stat[curvature],-0.75707671092970275
+poisson.routes.alone.p[curvature],0.44900390577281862
+poisson.routes.alone.lower[curvature],-0.12357073798427395
+poisson.routes.alone.upper[curvature],0.054707192409653348
+poisson.routes.alone.coef[surface=Fair],0.14723112143188877
+poisson.routes.alone.se[surface=Fair],0.067889737314414417
+poisson.routes.alone.stat[surface=Fair],2.1686800870951153
+poisson.routes.alone.p[surface=Fair],0.030106980202543557
+poisson.routes.alone.lower[surface=Fair],0.014169681375751531
+poisson.routes.alone.upper[surface=Fair],0.280292561488026
+poisson.routes.alone.coef[surface=Poor],0.50764890235682347
+poisson.routes.alone.se[surface=Poor],0.063127180357682874
+poisson.routes.alone.stat[surface=Poor],8.0416850472403567
+poisson.routes.alone.p[surface=Poor],8.8611404892055594e-16
+poisson.routes.alone.lower[surface=Poor],0.38392190241020074
+poisson.routes.alone.upper[surface=Poor],0.6313759023034462
+poisson.routes.alone.coef[median=Yes],-0.41872682244190679
+poisson.routes.alone.se[median=Yes],0.094761100992945616
+poisson.routes.alone.stat[median=Yes],-4.4187627418246063
+poisson.routes.alone.p[median=Yes],9.9267548747700308e-06
+poisson.routes.alone.lower[median=Yes],-0.60445516752344286
+poisson.routes.alone.upper[median=Yes],-0.23299847736037069
+poisson.routes.alone.test.stat[traffic_thousands],115.20295905086277
+poisson.routes.alone.test.p[traffic_thousands],7.1041516407883763e-27
+poisson.routes.alone.vif[traffic_thousands],1.0045972155584022
+poisson.routes.alone.test.stat[curvature],1364.7413161200325
+poisson.routes.alone.test.p[curvature],2.2826112101581059e-297
+poisson.routes.alone.vif[curvature],1.0044044495134061
+poisson.routes.alone.slope.stat[curvature],1204.9541846865072
+poisson.routes.alone.slope.p[curvature],2.5561623958663581e-264
+poisson.routes.alone.test.stat[surface],70.760930672633549
+poisson.routes.alone.test.p[surface],4.3098200503623153e-16
+poisson.routes.alone.vif[surface],1.0036968013102328
+poisson.routes.alone.test.stat[median],19.621773498062339
+poisson.routes.alone.test.p[median],9.4387410633194266e-06
+poisson.routes.alone.vif[median],1.0047009069128703
+poisson.routes.alone.extra[sd curvature],0.27187399787815841
+poisson.routes.alone.extra.se[sd curvature],0.032387546333490821
+poisson.routes.alone.extra.lower[sd curvature],0.21526159200392819
+poisson.routes.alone.extra.upper[sd curvature],0.34337510019392614
+poisson.routes.alone.extra.stat,1204.9541846865072
+poisson.routes.alone.extra.p,2.5561623958663581e-264
+poisson.routes.alone.slope.positive[curvature],0.44961026679496857
+poisson.routes.alone.slope.group[curvature;T01],-0.25288049857685763
+poisson.routes.alone.slope.group[curvature;T02],0.40025712643160921
+poisson.routes.alone.slope.group[curvature;T03],-0.37700527613550971
+poisson.routes.alone.slope.group[curvature;T04],-0.10847066346869547
+poisson.routes.alone.slope.group[curvature;T05],0.54157899777010354
+poisson.routes.alone.ame[traffic_thousands],0.19011348999974026
+poisson.routes.alone.ame.se[traffic_thousands],0.044983603103300615
+poisson.routes.alone.ame[curvature],0.5986526302780969
+poisson.routes.alone.ame.se[curvature],0.45764241581153969
+poisson.routes.alone.ame[surface=Fair],0.33582938722399691
+poisson.routes.alone.ame.se[surface=Fair],0.17385908273441236
+poisson.routes.alone.ame[surface=Poor],1.4002560717100516
+poisson.routes.alone.ame.se[surface=Poor],0.36736907622829251
+poisson.routes.alone.ame[median=Yes],-1.0586931240938438
+poisson.routes.alone.ame.se[median=Yes],0.32856472540921611
+poisson.routes.alone.count.share[0],0.29154051246513685
+poisson.routes.alone.count.share[1],0.24407160460136823
+poisson.routes.alone.count.share[2],0.16507639171788271
+poisson.routes.alone.count.share[3],0.10402044704774278
+poisson.routes.alone.predict,3.45122614883193
+poisson.routes.alone.predict.lower,2.558455043114662
+poisson.routes.alone.predict.upper,4.6555291102089784
+orderedLogit.routes.category.n,680
+orderedLogit.routes.category.loglik,-846.38665129591709
+orderedLogit.routes.category.loglik.null,-884.61019905343608
+orderedLogit.routes.category.aic,1720.7733025918342
+orderedLogit.routes.category.bic,1784.0826017662164
+orderedLogit.routes.category.overall.stat,76.447095515037972
+orderedLogit.routes.category.overall.p,2.485706219276288e-12
+orderedLogit.routes.category.coef[traffic_thousands],-0.11578704606943679
+orderedLogit.routes.category.se[traffic_thousands],0.023709060689584439
+orderedLogit.routes.category.stat[traffic_thousands],-4.8836623089122577
+orderedLogit.routes.category.p[traffic_thousands],1.0413335551593506e-06
+orderedLogit.routes.category.lower[traffic_thousands],-0.16225595112829666
+orderedLogit.routes.category.upper[traffic_thousands],-0.069318141010576928
+orderedLogit.routes.category.coef[curvature],-0.0051812388248479663
+orderedLogit.routes.category.se[curvature],0.048444507637924634
+orderedLogit.routes.category.stat[curvature],-0.1069520380632757
+orderedLogit.routes.category.p[curvature],0.91482702950232064
+orderedLogit.routes.category.lower[curvature],-0.10013072904395579
+orderedLogit.routes.category.upper[curvature],0.08976825139425984
+orderedLogit.routes.category.coef[surface=Fair],-0.32047449178086479
+orderedLogit.routes.category.se[surface=Fair],0.33903008288363984
+orderedLogit.routes.category.stat[surface=Fair],-0.94526859992791967
+orderedLogit.routes.category.p[surface=Fair],0.34452176483056229
+orderedLogit.routes.category.lower[surface=Fair],-0.9849612439084281
+orderedLogit.routes.category.upper[surface=Fair],0.34401226034669846
+orderedLogit.routes.category.coef[surface=Poor],-0.33576088321668535
+orderedLogit.routes.category.se[surface=Poor],0.28506255360092186
+orderedLogit.routes.category.stat[surface=Poor],-1.1778498402380113
+orderedLogit.routes.category.p[surface=Poor],0.23885647499323545
+orderedLogit.routes.category.lower[surface=Poor],-0.89447322161551068
+orderedLogit.routes.category.upper[surface=Poor],0.22295145518214005
+orderedLogit.routes.category.coef[median=Yes],-0.053664114538595306
+orderedLogit.routes.category.se[median=Yes],0.37815497330068654
+orderedLogit.routes.category.stat[median=Yes],-0.14191037624123687
+orderedLogit.routes.category.p[median=Yes],0.88715079821446197
+orderedLogit.routes.category.lower[median=Yes],-0.79483424278264636
+orderedLogit.routes.category.upper[median=Yes],0.68750601370545572
+orderedLogit.routes.category.test.stat[traffic_thousands],24.308028188314438
+orderedLogit.routes.category.test.p[traffic_thousands],8.2096184615353768e-07
+orderedLogit.routes.category.vif[traffic_thousands],1.0045972155584022
+orderedLogit.routes.category.test.stat[curvature],0.011440327169793818
+orderedLogit.routes.category.test.p[curvature],0.91482113739987336
+orderedLogit.routes.category.vif[curvature],1.0044044495134061
+orderedLogit.routes.category.test.stat[surface],54.196014304339769
+orderedLogit.routes.category.test.p[surface],2.1509968805291667e-09
+orderedLogit.routes.category.vif[surface],1.0036968013102328
+orderedLogit.routes.category.slope.stat[surface],46.050198895423364
+orderedLogit.routes.category.slope.p[surface],8.8708728778904032e-09
+orderedLogit.routes.category.test.stat[median],0.020148832335280531
+orderedLogit.routes.category.test.p[median],0.88712219915466439
+orderedLogit.routes.category.vif[median],1.0047009069128703
+orderedLogit.routes.category.extra[Low|Medium],-2.6855400244150234
+orderedLogit.routes.category.extra.se[Low|Medium],0.39204195016552162
+orderedLogit.routes.category.extra.lower[Low|Medium],-3.4539281271682922
+orderedLogit.routes.category.extra.upper[Low|Medium],-1.9171519216617545
+orderedLogit.routes.category.extra[Medium|High],-1.1352997844998221
+orderedLogit.routes.category.extra.se[Medium|High],0.37739338065627026
+orderedLogit.routes.category.extra.lower[Medium|High],-1.8749772185899265
+orderedLogit.routes.category.extra.upper[Medium|High],-0.39562235040971749
+orderedLogit.routes.category.extra[High|Very high],0.41278588280968787
+orderedLogit.routes.category.extra.se[High|Very high],0.37664055208179242
+orderedLogit.routes.category.extra.lower[High|Very high],-0.32541603438790756
+orderedLogit.routes.category.extra.upper[High|Very high],1.1509878000072833
+orderedLogit.routes.category.extra[groupDeviation],1.2162598995434719
+orderedLogit.routes.category.extra.se[groupDeviation],0.20366989665758875
+orderedLogit.routes.category.extra.lower[groupDeviation],0.87596684232042754
+orderedLogit.routes.category.extra.upper[groupDeviation],1.6887490162514334
+orderedLogit.routes.category.extra[sd surface=Fair],1.8189401962233409
+orderedLogit.routes.category.extra.se[sd surface=Fair],0.33904618486956634
+orderedLogit.routes.category.extra.lower[sd surface=Fair],1.2622821762013048
+orderedLogit.routes.category.extra.upper[sd surface=Fair],2.6210806900511683
+orderedLogit.routes.category.extra[sd surface=Poor],1.4461740825583054
+orderedLogit.routes.category.extra.se[sd surface=Poor],0.26931219876217638
+orderedLogit.routes.category.extra.lower[sd surface=Poor],1.003937069951427
+orderedLogit.routes.category.extra.upper[sd surface=Poor],2.083217703241643
+orderedLogit.routes.category.extra[cor intercept;surface=Fair],-0.33207529002548902
+orderedLogit.routes.category.extra.se[cor intercept;surface=Fair],0.2085329035085878
+orderedLogit.routes.category.extra.lower[cor intercept;surface=Fair],-0.66656331409665193
+orderedLogit.routes.category.extra.upper[cor intercept;surface=Fair],0.11372095880184982
+orderedLogit.routes.category.extra[cor intercept;surface=Poor],-0.43283299926028701
+orderedLogit.routes.category.extra.se[cor intercept;surface=Poor],0.19212981617425348
+orderedLogit.routes.category.extra.lower[cor intercept;surface=Poor],-0.72907809493493703
+orderedLogit.routes.category.extra.upper[cor intercept;surface=Poor],1.4356000436189917e-06
+orderedLogit.routes.category.extra[cor surface=Fair;surface=Poor],0.80973989110730726
+orderedLogit.routes.category.extra.se[cor surface=Fair;surface=Poor],0.11338104177419331
+orderedLogit.routes.category.extra.lower[cor surface=Fair;surface=Poor],0.44694775149609584
+orderedLogit.routes.category.extra.upper[cor surface=Fair;surface=Poor],0.94379181031754278
+orderedLogit.routes.category.extra.stat,168.43897414825301
+orderedLogit.routes.category.extra.p,9.6393805891350694e-34
+orderedLogit.routes.category.group[T01],0.52303489281289761
+orderedLogit.routes.category.group[T02],-1.2166546383991015
+orderedLogit.routes.category.group[T03],-0.06994178966998571
+orderedLogit.routes.category.group[T04],0.33896344441205845
+orderedLogit.routes.category.group[T05],-0.016052965519862943
+orderedLogit.routes.category.slope.positive[surface=Fair],0.43007332771549195
+orderedLogit.routes.category.slope.group[surface=Fair;T01],-1.1041972180151745
+orderedLogit.routes.category.slope.group[surface=Fair;T02],-0.2766836219123322
+orderedLogit.routes.category.slope.group[surface=Fair;T03],-2.0540607521863752
+orderedLogit.routes.category.slope.group[surface=Fair;T04],0.091554692410814376
+orderedLogit.routes.category.slope.group[surface=Fair;T05],-1.3395943776397929
+orderedLogit.routes.category.slope.positive[surface=Poor],0.40820227820885135
+orderedLogit.routes.category.slope.group[surface=Poor;T01],-0.60224926440089877
+orderedLogit.routes.category.slope.group[surface=Poor;T02],-0.32506948551714127
+orderedLogit.routes.category.slope.group[surface=Poor;T03],-1.2868129686996088
+orderedLogit.routes.category.slope.group[surface=Poor;T04],0.37986558586010449
+orderedLogit.routes.category.slope.group[surface=Poor;T05],-1.147644558182958
+orderedLogit.routes.category.ame[Low:traffic_thousands],0.016308739601893871
+orderedLogit.routes.category.ame.se[Low:traffic_thousands],0.0033738056437213229
+orderedLogit.routes.category.ame[Medium:traffic_thousands],0.0040057867884355225
+orderedLogit.routes.category.ame.se[Medium:traffic_thousands],0.00137236495867668
+orderedLogit.routes.category.ame[High:traffic_thousands],-0.0049973561904156413
+orderedLogit.routes.category.ame.se[High:traffic_thousands],0.0014641505471457775
+orderedLogit.routes.category.ame[Very high:traffic_thousands],-0.015317170199913769
+orderedLogit.routes.category.ame.se[Very high:traffic_thousands],0.0032286979130763975
+orderedLogit.routes.category.ame[Low:curvature],0.00072978349200765328
+orderedLogit.routes.category.ame.se[Low:curvature],0.0068232903479740793
+orderedLogit.routes.category.ame[Medium:curvature],0.00017925095022628537
+orderedLogit.routes.category.ame.se[Medium:curvature],0.001675573360105284
+orderedLogit.routes.category.ame[High:curvature],-0.00022362169857718746
+orderedLogit.routes.category.ame.se[High:curvature],0.0020911288538447712
+orderedLogit.routes.category.ame[Very high:curvature],-0.00068541274365674246
+orderedLogit.routes.category.ame.se[Very high:curvature],0.0064075946842487817
+orderedLogit.routes.category.ame[Low:surface=Fair],0.081120803890640719
+orderedLogit.routes.category.ame.se[Low:surface=Fair],0.050633380644809822
+orderedLogit.routes.category.ame[Medium:surface=Fair],-0.02807410722321722
+orderedLogit.routes.category.ame.se[Medium:surface=Fair],0.024766004294936111
+orderedLogit.routes.category.ame[High:surface=Fair],-0.049261113887237515
+orderedLogit.routes.category.ame.se[High:surface=Fair],0.023979733525498849
+orderedLogit.routes.category.ame[Very high:surface=Fair],-0.0037855827801860031
+orderedLogit.routes.category.ame.se[Very high:surface=Fair],0.049015797565681814
+orderedLogit.routes.category.ame[Low:surface=Poor],0.061561733979320993
+orderedLogit.routes.category.ame.se[Low:surface=Poor],0.044849967721231107
+orderedLogit.routes.category.ame[Medium:surface=Poor],-0.0010812168636755398
+orderedLogit.routes.category.ame.se[Medium:surface=Poor],0.021908897881278758
+orderedLogit.routes.category.ame[High:surface=Poor],-0.028938375226139273
+orderedLogit.routes.category.ame.se[High:surface=Poor],0.021983083655875965
+orderedLogit.routes.category.ame[Very high:surface=Poor],-0.031542141889506159
+orderedLogit.routes.category.ame.se[Very high:surface=Poor],0.042275313746937035
+orderedLogit.routes.category.ame[Low:median=Yes],0.0075605776050647862
+orderedLogit.routes.category.ame.se[Low:median=Yes],0.05326398912816431
+orderedLogit.routes.category.ame[Medium:median=Yes],0.0018554591265960282
+orderedLogit.routes.category.ame.se[Medium:median=Yes],0.013072268690893311
+orderedLogit.routes.category.ame[High:median=Yes],-0.0023181720016837793
+orderedLogit.routes.category.ame.se[High:median=Yes],0.01633282037084997
+orderedLogit.routes.category.ame[Very high:median=Yes],-0.007097864729977049
+orderedLogit.routes.category.ame.se[Very high:median=Yes],0.050001478706277004
+orderedLogit.routes.category.share.correct,0.31176470588235294
+orderedLogit.routes.category.predict[Low],0.34362233352347532
+orderedLogit.routes.category.predict.lower[Low],0.23444850514361742
+orderedLogit.routes.category.predict.upper[Low],0.45279616190333322
+orderedLogit.routes.category.predict[Medium],0.27354901766341583
+orderedLogit.routes.category.predict.lower[Medium],0.22635411004813294
+orderedLogit.routes.category.predict.upper[Medium],0.32074392527869872
+orderedLogit.routes.category.predict[High],0.22087932541272581
+orderedLogit.routes.category.predict.lower[High],0.16916023234599933
+orderedLogit.routes.category.predict.upper[High],0.27259841847945226
+orderedLogit.routes.category.predict[Very high],0.16194932340038304
+orderedLogit.routes.category.predict.lower[Very high],0.087086453238578776
+orderedLogit.routes.category.predict.upper[Very high],0.2368121935621873
+weibull.routes.three.n,680
+weibull.routes.three.loglik,-2650.7175275250911
+weibull.routes.three.loglik.null,-2707.6507080634842
+weibull.routes.three.aic,5321.4350550501822
+weibull.routes.three.bic,5366.6559830318838
+weibull.routes.three.overall.stat,113.86636107678623
+weibull.routes.three.overall.p,1.4461722144507718e-21
+weibull.routes.three.coef[Constant],2.5597099841459632
+weibull.routes.three.se[Constant],0.14892399563891426
+weibull.routes.three.stat[Constant],17.188029190086436
+weibull.routes.three.p[Constant],3.2644169228250439e-66
+weibull.routes.three.lower[Constant],2.2678243162598912
+weibull.routes.three.upper[Constant],2.8515956520320351
+weibull.routes.three.coef[traffic_thousands],0.035129563099481509
+weibull.routes.three.se[traffic_thousands],0.01219242310272332
+weibull.routes.three.stat[traffic_thousands],2.8812618134647008
+weibull.routes.three.p[traffic_thousands],0.0039608647736658906
+weibull.routes.three.lower[traffic_thousands],0.011232852933869709
+weibull.routes.three.upper[traffic_thousands],0.059026273265093313
+weibull.routes.three.coef[curvature],0.11179728851882965
+weibull.routes.three.se[curvature],0.030474033980562722
+weibull.routes.three.stat[curvature],3.6686081202815948
+weibull.routes.three.p[curvature],0.00024387455659452461
+weibull.routes.three.lower[curvature],0.052069279453276961
+weibull.routes.three.upper[curvature],0.17152529758438234
+weibull.routes.three.coef[surface=Fair],0.31896843611795272
+weibull.routes.three.se[surface=Fair],0.080263810968920837
+weibull.routes.three.stat[surface=Fair],3.9740006394844789
+weibull.routes.three.p[surface=Fair],7.0675372862389425e-05
+weibull.routes.three.lower[surface=Fair],0.161654257356937
+weibull.routes.three.upper[surface=Fair],0.47628261487896845
+weibull.routes.three.coef[surface=Poor],0.46653905354005948
+weibull.routes.three.se[surface=Poor],0.080564150437999804
+weibull.routes.three.stat[surface=Poor],5.7909014245622377
+weibull.routes.three.p[surface=Poor],7.0009659159592257e-09
+weibull.routes.three.lower[surface=Poor],0.3086362202365131
+weibull.routes.three.upper[surface=Poor],0.62444188684360591
+weibull.routes.three.coef[median=Yes],0.049894247662296401
+weibull.routes.three.se[median=Yes],0.16819228195265679
+weibull.routes.three.stat[median=Yes],0.29665004293324687
+weibull.routes.three.p[median=Yes],0.76673370088912096
+weibull.routes.three.lower[median=Yes],-0.27975656744251692
+weibull.routes.three.upper[median=Yes],0.3795450627671097
+weibull.routes.three.test.stat[traffic_thousands],38.55760248984825
+weibull.routes.three.test.p[traffic_thousands],2.3855972500526882e-09
+weibull.routes.three.vif[traffic_thousands],1.0045972155584022
+weibull.routes.three.slope.stat[traffic_thousands],20.32308589623608
+weibull.routes.three.slope.p[traffic_thousands],3.2703317547187274e-06
+weibull.routes.three.test.stat[curvature],56.73868023490013
+weibull.routes.three.test.p[curvature],2.6384570264726849e-13
+weibull.routes.three.vif[curvature],1.0044044495134061
+weibull.routes.three.slope.stat[curvature],19.768181461282438
+weibull.routes.three.slope.p[curvature],4.3713021550165598e-06
+weibull.routes.three.test.stat[surface],34.313995766561675
+weibull.routes.three.test.p[surface],3.5384290613507831e-08
+weibull.routes.three.vif[surface],1.0036968013102328
+weibull.routes.three.test.stat[median],0.087912080407477333
+weibull.routes.three.test.p[median],0.7668484853410138
+weibull.routes.three.vif[median],1.0047009069128703
+weibull.routes.three.extra[weibullShape],1.350591568426611
+weibull.routes.three.extra.se[weibullShape],0.046873972276513486
+weibull.routes.three.extra.lower[weibullShape],1.261775290421328
+weibull.routes.three.extra.upper[weibullShape],1.44565961827954
+weibull.routes.three.extra[groupDeviation],0.32668753762117886
+weibull.routes.three.extra.se[groupDeviation],0.096870728179871177
+weibull.routes.three.extra.lower[groupDeviation],0.18269673902911496
+weibull.routes.three.extra.upper[groupDeviation],0.58416339450909005
+weibull.routes.three.extra[sd traffic_thousands],0.04644508570710091
+weibull.routes.three.extra.se[sd traffic_thousands],0.0081691971956287766
+weibull.routes.three.extra.lower[sd traffic_thousands],0.032902012224895617
+weibull.routes.three.extra.upper[sd traffic_thousands],0.0655627373667962
+weibull.routes.three.extra[sd curvature],0.13948750198783161
+weibull.routes.three.extra.se[sd curvature],0.028272298569146332
+weibull.routes.three.extra.lower[sd curvature],0.093757892907396653
+weibull.routes.three.extra.upper[sd curvature],0.20752133615057342
+weibull.routes.three.extra.stat,211.17740126599529
+weibull.routes.three.extra.p,1.620749410961039e-45
+weibull.routes.three.group[T01],0.28311861626693569
+weibull.routes.three.group[T02],0.11812179856257082
+weibull.routes.three.group[T03],-0.072757651125812187
+weibull.routes.three.group[T04],0.096209499316541394
+weibull.routes.three.group[T05],-0.23210899418302511
+weibull.routes.three.slope.positive[traffic_thousands],0.77528561880142777
+weibull.routes.three.slope.group[traffic_thousands;T01],0.12338078330271518
+weibull.routes.three.slope.group[traffic_thousands;T02],0.021072127192396199
+weibull.routes.three.slope.group[traffic_thousands;T03],0.040160423425157306
+weibull.routes.three.slope.group[traffic_thousands;T04],0.040027874182401585
+weibull.routes.three.slope.group[traffic_thousands;T05],0.047509787987452534
+weibull.routes.three.slope.positive[curvature],0.7885748447621026
+weibull.routes.three.slope.group[curvature;T01],0.25648990632813617
+weibull.routes.three.slope.group[curvature;T02],0.12543142443901739
+weibull.routes.three.slope.group[curvature;T03],0.026334419383283889
+weibull.routes.three.slope.group[curvature;T04],0.052701871470278126
+weibull.routes.three.slope.group[curvature;T05],0.030124253864111966
+weibull.routes.three.km[10],0.74411764705882411
+weibull.routes.three.survival[10],0.74370163026809022
+weibull.routes.three.km[30],0.36563279873369903
+weibull.routes.three.survival[30],0.37762878580545023
+weibull.routes.three.km[60],0.16159563249701228
+weibull.routes.three.survival[60],0.16466593280306127
+weibull.routes.three.predict,32.970292978346158
+weibull.routes.three.predict.lower,24.213528802806568
+weibull.routes.three.predict.upper,44.893919755801313
+mixed.routes.n,680
+mixed.routes.loglik,-3290.2675869704894
+mixed.routes.loglik.null,-3373.9905116521554
+mixed.routes.aic,6600.5351739409789
+mixed.routes.bic,6645.7561019226805
+mixed.routes.overall.stat,167.44584936333194
+mixed.routes.overall.p,5.1188703444662771e-33
+mixed.routes.coef[Constant],2.5266520915677599
+mixed.routes.se[Constant],4.9530487657402329
+mixed.routes.stat[Constant],0.51012057645068465
+mixed.routes.p[Constant],0.60996699048966097
+mixed.routes.lower[Constant],-7.1811451029536606
+mixed.routes.upper[Constant],12.23444928608918
+mixed.routes.coef[traffic_thousands],1.4654401418505041
+mixed.routes.se[traffic_thousands],0.32478726257260726
+mixed.routes.stat[traffic_thousands],4.5120000404046019
+mixed.routes.p[traffic_thousands],6.4219176005636977e-06
+mixed.routes.lower[traffic_thousands],0.82886880457084022
+mixed.routes.upper[traffic_thousands],2.1020114791301681
+mixed.routes.coef[curvature],3.558113257635303
+mixed.routes.se[curvature],1.3054921481144528
+mixed.routes.stat[curvature],2.7254957165191334
+mixed.routes.p[curvature],0.0064205009541779892
+mixed.routes.lower[curvature],0.99939566523114642
+mixed.routes.upper[curvature],6.1168308500394595
+mixed.routes.coef[surface=Fair],9.45971441992892
+mixed.routes.se[surface=Fair],2.7239723438886516
+mixed.routes.stat[surface=Fair],3.472764487184385
+mixed.routes.p[surface=Fair],0.00051512717070824007
+mixed.routes.lower[surface=Fair],4.1208267310240103
+mixed.routes.upper[surface=Fair],14.79860210883383
+mixed.routes.coef[surface=Poor],13.520491680884252
+mixed.routes.se[surface=Poor],2.6886613741194623
+mixed.routes.stat[surface=Poor],5.0287075237625336
+mixed.routes.p[surface=Poor],4.9379690395598407e-07
+mixed.routes.lower[surface=Poor],8.2508122209861359
+mixed.routes.upper[surface=Poor],18.79017114078237
+mixed.routes.coef[median=Yes],-0.23103314148121532
+mixed.routes.se[median=Yes],5.060748275524209
+mixed.routes.stat[median=Yes],-0.045651972574605904
+mixed.routes.p[median=Yes],0.96358764419917564
+mixed.routes.lower[median=Yes],-10.149917496331849
+mixed.routes.upper[median=Yes],9.6878512133694166
+mixed.routes.test.stat[traffic_thousands],20.028918965579578
+mixed.routes.test.p[traffic_thousands],7.6279804939737414e-06
+mixed.routes.vif[traffic_thousands],1.0045972155584022
+mixed.routes.test.stat[curvature],131.31823104296382
+mixed.routes.test.p[curvature],1.5584980662313072e-28
+mixed.routes.vif[curvature],1.0044044495134061
+mixed.routes.slope.stat[curvature],91.653839877173596
+mixed.routes.slope.p[curvature],6.7764751221975287e-21
+mixed.routes.test.stat[surface],26.192795088599269
+mixed.routes.test.p[surface],2.0526117643775285e-06
+mixed.routes.vif[surface],1.0036968013102328
+mixed.routes.test.stat[median],0.002003045169658435
+mixed.routes.test.p[median],0.9643022809610553
+mixed.routes.vif[median],1.0047009069128703
+mixed.routes.extra.stat,245.30089953742663
+mixed.routes.extra.p,6.7941612412417093e-53
+mixed.routes.extra[groupDeviation],13.881500766770031
+mixed.routes.extra.se[groupDeviation],2.7626658673486184
+mixed.routes.extra.lower[groupDeviation],9.3979289059314226
+mixed.routes.extra.upper[groupDeviation],20.504098878234601
+mixed.routes.extra[sd curvature],7.414374218348188
+mixed.routes.extra.se[sd curvature],1.0640094691616231
+mixed.routes.extra.lower[sd curvature],5.5965670504107612
+mixed.routes.extra.upper[sd curvature],9.8226188580500544
+mixed.routes.extra[cor intercept;curvature],-0.23770465745726055
+mixed.routes.extra.se[cor intercept;curvature],0.22660251619451924
+mixed.routes.extra.lower[cor intercept;curvature],-0.61259871613931449
+mixed.routes.extra.upper[cor intercept;curvature],0.22450081889654894
+mixed.routes.extra[residualDeviation],27.626127534337627
+mixed.routes.extra.se[residualDeviation],0.80339890562991612
+mixed.routes.extra.lower[residualDeviation],26.09552945567647
+mixed.routes.extra.upper[residualDeviation],29.246500778602545
+mixed.routes.group[T01],33.499235906938686
+mixed.routes.group[T02],1.5739882480827867
+mixed.routes.group[T03],1.8640093084655533
+mixed.routes.group[T04],-0.060382234139141379
+mixed.routes.group[T05],-4.6480265951014239
+mixed.routes.slope.positive[curvature],0.68434859480914034
+mixed.routes.slope.group[curvature;T01],18.769145605582185
+mixed.routes.slope.group[curvature;T02],1.6837718592842061
+mixed.routes.slope.group[curvature;T03],0.077187992501351221
+mixed.routes.slope.group[curvature;T04],1.5690460448025241
+mixed.routes.slope.group[curvature;T05],0.90023729476828818
+mixed.routes.predict,44.075732106082761
+mixed.routes.predict.lower,34.614861421282363
+mixed.routes.predict.upper,53.536602790883158
+mixed.routes.independent.n,680
+mixed.routes.independent.loglik,-3290.7267224595957
+mixed.routes.independent.loglik.null,-3373.9905116521554
+mixed.routes.independent.aic,6599.4534449191915
+mixed.routes.independent.bic,6640.1522801027231
+mixed.routes.independent.overall.stat,166.52757838511934
+mixed.routes.independent.overall.p,1.4262262567005197e-33
+mixed.routes.independent.coef[Constant],2.2476279659916618
+mixed.routes.independent.se[Constant],4.8796550887041166
+mixed.routes.independent.stat[Constant],0.46061205661741994
+mixed.routes.independent.p[Constant],0.64507696001194115
+mixed.routes.independent.lower[Constant],-7.3163202648460057
+mixed.routes.independent.upper[Constant],11.811576196829328
+mixed.routes.independent.coef[traffic_thousands],1.4599966989094075
+mixed.routes.independent.se[traffic_thousands],0.325280891546601
+mixed.routes.independent.stat[traffic_thousands],4.4884182774082282
+mixed.routes.independent.p[traffic_thousands],7.1753939700405812e-06
+mixed.routes.independent.lower[traffic_thousands],0.82245786661899045
+mixed.routes.independent.upper[traffic_thousands],2.0975355311998247
+mixed.routes.independent.coef[curvature],3.5624930655209979
+mixed.routes.independent.se[curvature],1.245059943704925
+mixed.routes.independent.stat[curvature],2.8613024485552776
+mixed.routes.independent.p[curvature],0.0042190434999778712
+mixed.routes.independent.lower[curvature],1.1222204172658783
+mixed.routes.independent.upper[curvature],6.0027657137761175
+mixed.routes.independent.coef[surface=Fair],9.4259812987859419
+mixed.routes.independent.se[surface=Fair],2.7291960754549343
+mixed.routes.independent.stat[surface=Fair],3.4537574575746484
+mixed.routes.independent.p[surface=Fair],0.00055283433156856361
+mixed.routes.independent.lower[surface=Fair],4.0768552841462125
+mixed.routes.independent.upper[surface=Fair],14.775107313425671
+mixed.routes.independent.coef[surface=Poor],13.405863143531104
+mixed.routes.independent.se[surface=Poor],2.6890530981859904
+mixed.routes.independent.stat[surface=Poor],4.9853471292830074
+mixed.routes.independent.p[surface=Poor],6.1850665895227711e-07
+mixed.routes.independent.lower[surface=Poor],8.1354159185707147
+mixed.routes.independent.upper[surface=Poor],18.676310368491492
+mixed.routes.independent.coef[median=Yes],0.61330598037920014
+mixed.routes.independent.se[median=Yes],5.0838250726891232
+mixed.routes.independent.stat[median=Yes],0.12063868673883932
+mixed.routes.independent.p[median=Yes],0.90397722502347433
+mixed.routes.independent.lower[median=Yes],-9.3508080657931991
+mixed.routes.independent.upper[median=Yes],10.5774200265516
+mixed.routes.independent.test.stat[traffic_thousands],19.834299113796988
+mixed.routes.independent.test.p[traffic_thousands],8.4453565957842202e-06
+mixed.routes.independent.vif[traffic_thousands],1.0045972155584022
+mixed.routes.independent.test.stat[curvature],130.39996006475121
+mixed.routes.independent.test.p[curvature],2.5828394933092355e-29
+mixed.routes.independent.vif[curvature],1.0044044495134061
+mixed.routes.independent.slope.stat[curvature],90.735568898960992
+mixed.routes.independent.slope.p[curvature],8.2107283834194517e-22
+mixed.routes.independent.test.stat[surface],25.791585595236029
+mixed.routes.independent.test.p[surface],2.5085822686201662e-06
+mixed.routes.independent.vif[surface],1.0036968013102328
+mixed.routes.independent.test.stat[median],0.014400353892597195
+mixed.routes.independent.test.p[median],0.9044819798839886
+mixed.routes.independent.vif[median],1.0047009069128703
+mixed.routes.independent.extra.stat,244.38262855921403
+mixed.routes.independent.extra.p,8.57011149181255e-54
+mixed.routes.independent.extra[groupDeviation],12.572711573355059
+mixed.routes.independent.extra.se[groupDeviation],2.3356106980575833
+mixed.routes.independent.extra.lower[groupDeviation],8.7358008878197193
+mixed.routes.independent.extra.upper[groupDeviation],18.09485796856665
+mixed.routes.independent.extra[sd curvature],6.9536867407879361
+mixed.routes.independent.extra.se[sd curvature],0.90919189701801761
+mixed.routes.independent.extra.lower[sd curvature],5.3817168457851468
+mixed.routes.independent.extra.upper[sd curvature],8.9848203973941239
+mixed.routes.independent.extra[residualDeviation],27.721858069872866
+mixed.routes.independent.extra.se[residualDeviation],0.80395890744801379
+mixed.routes.independent.extra.lower[residualDeviation],26.190073823427415
+mixed.routes.independent.extra.upper[residualDeviation],29.343232097297083
+mixed.routes.independent.group[T01],33.509774966693897
+mixed.routes.independent.group[T02],0.69857586182959641
+mixed.routes.independent.group[T03],0.83496388565490465
+mixed.routes.independent.group[T04],-0.19040143583886363
+mixed.routes.independent.group[T05],-4.4668593760696043
+mixed.routes.independent.slope.positive[curvature],0.69578547244636957
+mixed.routes.independent.slope.group[curvature;T01],19.028327396721281
+mixed.routes.independent.slope.group[curvature;T02],1.8144613517784876
+mixed.routes.independent.slope.group[curvature;T03],0.27990720742320496
+mixed.routes.independent.slope.group[curvature;T04],1.695473425858387
+mixed.routes.independent.slope.group[curvature;T05],0.91979371650230846
+mixed.routes.independent.predict,44.474236673377852
+mixed.routes.independent.predict.lower,34.786391872805588
+mixed.routes.independent.predict.upper,54.162081473950117
+mixed.routes.alone.n,680
+mixed.routes.alone.loglik,-3301.3118588118141
+mixed.routes.alone.loglik.null,-3444.1915713234757
+mixed.routes.alone.aic,6618.6237176236282
+mixed.routes.alone.bic,6654.8004600089898
+mixed.routes.alone.overall.stat,285.75942502332327
+mixed.routes.alone.overall.p,5.1689887764440452e-59
+mixed.routes.alone.coef[Constant],3.3862178199474062
+mixed.routes.alone.se[Constant],4.2084589701531856
+mixed.routes.alone.stat[Constant],0.80462179718581162
+mixed.routes.alone.p[Constant],0.42103795985455245
+mixed.routes.alone.lower[Constant],-4.8622101919673604
+mixed.routes.alone.upper[Constant],11.634645831862173
+mixed.routes.alone.coef[traffic_thousands],1.522566972551362
+mixed.routes.alone.se[traffic_thousands],0.33421692673444836
+mixed.routes.alone.stat[traffic_thousands],4.5556249572036656
+mixed.routes.alone.p[traffic_thousands],5.2230054864562285e-06
+mixed.routes.alone.lower[traffic_thousands],0.86751383312818142
+mixed.routes.alone.upper[traffic_thousands],2.1776201119745426
+mixed.routes.alone.coef[curvature],3.1665792048662387
+mixed.routes.alone.se[curvature],1.305982464740115
+mixed.routes.alone.stat[curvature],2.4246720690054397
+mixed.routes.alone.p[curvature],0.015322220307165083
+mixed.routes.alone.lower[curvature],0.6069006095347631
+mixed.routes.alone.upper[curvature],5.7262578001977147
+mixed.routes.alone.coef[surface=Fair],8.3024004156645361
+mixed.routes.alone.se[surface=Fair],2.8067165521377566
+mixed.routes.alone.stat[surface=Fair],2.9580473344702196
+mixed.routes.alone.p[surface=Fair],0.0030959457949501436
+mixed.routes.alone.lower[surface=Fair],2.8013370586620985
+mixed.routes.alone.upper[surface=Fair],13.803463772666973
+mixed.routes.alone.coef[surface=Poor],12.325450696260409
+mixed.routes.alone.se[surface=Poor],2.7471198649111761
+mixed.routes.alone.stat[surface=Poor],4.4866810704886859
+mixed.routes.alone.p[surface=Poor],7.2341238824778451e-06
+mixed.routes.alone.lower[surface=Poor],6.9411946998199676
+mixed.routes.alone.upper[surface=Poor],17.709706692700852
+mixed.routes.alone.coef[median=Yes],1.0413381247573081
+mixed.routes.alone.se[median=Yes],3.5630011461689821
+mixed.routes.alone.stat[median=Yes],0.2922643249433074
+mixed.routes.alone.p[median=Yes],0.77008453314297443
+mixed.routes.alone.lower[median=Yes],-5.9420157986088276
+mixed.routes.alone.upper[median=Yes],8.0246920481234447
+mixed.routes.alone.test.stat[traffic_thousands],20.433003236712466
+mixed.routes.alone.test.p[traffic_thousands],6.1755572449247339e-06
+mixed.routes.alone.vif[traffic_thousands],1.0045972155584022
+mixed.routes.alone.test.stat[curvature],255.11388664050992
+mixed.routes.alone.test.p[curvature],2.1027310496591168e-56
+mixed.routes.alone.vif[curvature],1.0044044495134061
+mixed.routes.alone.slope.stat[curvature],223.21235585477734
+mixed.routes.alone.slope.p[curvature],9.0090583276660538e-51
+mixed.routes.alone.test.stat[surface],20.768109021961209
+mixed.routes.alone.test.p[surface],3.09216333384755e-05
+mixed.routes.alone.vif[surface],1.0036968013102328
+mixed.routes.alone.test.stat[median],0.084402145296735398
+mixed.routes.alone.test.p[median],0.7714180905712591
+mixed.routes.alone.vif[median],1.0047009069128703
+mixed.routes.alone.extra.stat,223.21235585477734
+mixed.routes.alone.extra.p,9.0090583276660538e-51
+mixed.routes.alone.extra[sd curvature],7.4611609979564282
+mixed.routes.alone.extra.se[sd curvature],0.8698505877844146
+mixed.routes.alone.extra.lower[sd curvature],5.9370415872765907
+mixed.routes.alone.extra.upper[sd curvature],9.3765426128608791
+mixed.routes.alone.extra[residualDeviation],28.846080889234297
+mixed.routes.alone.extra.se[residualDeviation],0.81006831926124967
+mixed.routes.alone.extra.lower[residualDeviation],27.301279506393069
+mixed.routes.alone.extra.upper[residualDeviation],30.478292509089119
+mixed.routes.alone.slope.positive[curvature],0.66436599254384376
+mixed.routes.alone.slope.group[curvature;T01],25.869332219612136
+mixed.routes.alone.slope.group[curvature;T02],1.5268001741885602
+mixed.routes.alone.slope.group[curvature;T03],0.038100177131433099
+mixed.routes.alone.slope.group[curvature;T04],1.3413448589065062
+mixed.routes.alone.slope.group[curvature;T05],-0.50473776620584809
+mixed.routes.alone.predict,44.523547926180186
+mixed.routes.alone.predict.lower,35.933208366232172
+mixed.routes.alone.predict.upper,53.113887486128199
+mixed.routes.three.n,680
+mixed.routes.three.loglik,-3276.3836400201271
+mixed.routes.three.loglik.null,-3444.1915713234757
+mixed.routes.three.aic,6578.7672800402543
+mixed.routes.three.bic,6637.5544864164658
+mixed.routes.three.overall.stat,335.61586260669719
+mixed.routes.three.overall.p,2.6697688550069789e-65
+mixed.routes.three.coef[Constant],2.7361999462066295
+mixed.routes.three.se[Constant],4.1812338630982193
+mixed.routes.three.stat[Constant],0.65440012106358347
+mixed.routes.three.p[Constant],0.51285405643370341
+mixed.routes.three.lower[Constant],-5.4588678364051573
+mixed.routes.three.upper[Constant],10.931267728818415
+mixed.routes.three.coef[traffic_thousands],1.4623173798780127
+mixed.routes.three.se[traffic_thousands],0.31740741994120825
+mixed.routes.three.stat[traffic_thousands],4.6070674092901491
+mixed.routes.three.p[traffic_thousands],4.0838764029801651e-06
+mixed.routes.three.lower[traffic_thousands],0.84021026836746415
+mixed.routes.three.upper[traffic_thousands],2.0844244913885612
+mixed.routes.three.coef[curvature],3.513227737163735
+mixed.routes.three.se[curvature],1.1001837094814515
+mixed.routes.three.stat[curvature],3.1933100871122888
+mixed.routes.three.p[curvature],0.0014065182074608693
+mixed.routes.three.lower[curvature],1.3569072902024129
+mixed.routes.three.upper[curvature],5.6695481841250572
+mixed.routes.three.coef[surface=Fair],8.5654227443507622
+mixed.routes.three.se[surface=Fair],3.6015660275042078
+mixed.routes.three.stat[surface=Fair],2.3782495389335896
+mixed.routes.three.p[surface=Fair],0.017395049667764211
+mixed.routes.three.lower[surface=Fair],1.5064830424995233
+mixed.routes.three.upper[surface=Fair],15.624362446202001
+mixed.routes.three.coef[surface=Poor],11.577450684048848
+mixed.routes.three.se[surface=Poor],3.3867032539943467
+mixed.routes.three.stat[surface=Poor],3.4185016565576474
+mixed.routes.three.p[surface=Poor],0.00062966934523890183
+mixed.routes.three.lower[surface=Poor],4.9396342798953246
+mixed.routes.three.upper[surface=Poor],18.215267088202374
+mixed.routes.three.coef[median=Yes],2.8451983788545836
+mixed.routes.three.se[median=Yes],4.0543545976952862
+mixed.routes.three.stat[median=Yes],0.70176357550766477
+mixed.routes.three.p[median=Yes],0.48282661777896957
+mixed.routes.three.lower[median=Yes],-5.1011906131825544
+mixed.routes.three.upper[median=Yes],10.791587370891722
+mixed.routes.three.test.stat[traffic_thousands],20.767340659571346
+mixed.routes.three.test.p[traffic_thousands],5.1859853511856627e-06
+mixed.routes.three.vif[traffic_thousands],1.0045972155584022
+mixed.routes.three.test.stat[curvature],159.05657366650667
+mixed.routes.three.test.p[curvature],1.311174018566511e-33
+mixed.routes.three.vif[curvature],1.0044044495134061
+mixed.routes.three.slope.stat[curvature],122.95351754667172
+mixed.routes.three.slope.p[curvature],9.9176050206755141e-27
+mixed.routes.three.test.stat[surface],70.624546605335127
+mixed.routes.three.test.p[surface],1.1047261799405576e-12
+mixed.routes.three.vif[surface],1.0036968013102328
+mixed.routes.three.slope.stat[surface],49.856437583373008
+mixed.routes.three.slope.p[surface],1.4827714611022404e-09
+mixed.routes.three.test.stat[median],0.47878341845444083
+mixed.routes.three.test.p[median],0.48897389542267472
+mixed.routes.three.vif[median],1.0047009069128703
+mixed.routes.three.extra.stat,273.06879343815126
+mixed.routes.three.extra.p,4.7827814008641288e-56
+mixed.routes.three.extra[sd curvature],5.9134008183558331
+mixed.routes.three.extra.se[sd curvature],0.78902767511193039
+mixed.routes.three.extra.lower[sd curvature],4.5526170479446781
+mixed.routes.three.extra.upper[sd curvature],7.6809248109981496
+mixed.routes.three.extra[sd surface=Fair],16.31286991718973
+mixed.routes.three.extra.se[sd surface=Fair],3.034445862235351
+mixed.routes.three.extra.lower[sd surface=Fair],11.329056264745962
+mixed.routes.three.extra.upper[sd surface=Fair],23.489134374170288
+mixed.routes.three.extra[sd surface=Poor],14.791895879528024
+mixed.routes.three.extra.se[sd surface=Poor],3.1358760634198988
+mixed.routes.three.extra.lower[sd surface=Poor],9.7626889263885825
+mixed.routes.three.extra.upper[sd surface=Poor],22.411877031068816
+mixed.routes.three.extra[cor curvature;surface=Fair],0.63356568495682075
+mixed.routes.three.extra.se[cor curvature;surface=Fair],0.23480735851485804
+mixed.routes.three.extra.lower[cor curvature;surface=Fair],-0.021470338901684333
+mixed.routes.three.extra.upper[cor curvature;surface=Fair],0.90802872392412715
+mixed.routes.three.extra[cor curvature;surface=Poor],0.48599801880214288
+mixed.routes.three.extra.se[cor curvature;surface=Poor],0.24276603810970279
+mixed.routes.three.extra.lower[cor curvature;surface=Poor],-0.091882452193695882
+mixed.routes.three.extra.upper[cor curvature;surface=Poor],0.81899490904805028
+mixed.routes.three.extra[cor surface=Fair;surface=Poor],0.89510016497469047
+mixed.routes.three.extra.se[cor surface=Fair;surface=Poor],0.15511351434179529
+mixed.routes.three.extra.lower[cor surface=Fair;surface=Poor],-0.082097477359265425
+mixed.routes.three.extra.upper[cor surface=Fair;surface=Poor],0.99481536538431448
+mixed.routes.three.extra[residualDeviation],27.017417944150004
+mixed.routes.three.extra.se[residualDeviation],0.81002636658053406
+mixed.routes.three.extra.lower[residualDeviation],25.475541678635
+mixed.routes.three.extra.upper[residualDeviation],28.652614400778052
+mixed.routes.three.slope.positive[curvature],0.72378169989419827
+mixed.routes.three.slope.group[curvature;T01],18.679080578674967
+mixed.routes.three.slope.group[curvature;T02],2.1304138809271569
+mixed.routes.three.slope.group[curvature;T03],0.22294127327966162
+mixed.routes.three.slope.group[curvature;T04],1.6972368867523062
+mixed.routes.three.slope.group[curvature;T05],1.0147146161509308
+mixed.routes.three.slope.positive[surface=Fair],0.70023324918653607
+mixed.routes.three.slope.group[surface=Fair;T01],74.359664580920224
+mixed.routes.three.slope.group[surface=Fair;T02],0.73733175015917585
+mixed.routes.three.slope.group[surface=Fair;T03],6.788746257567051
+mixed.routes.three.slope.group[surface=Fair;T04],5.8039408795108818
+mixed.routes.three.slope.group[surface=Fair;T05],2.3276252066889835
+mixed.routes.three.slope.positive[surface=Poor],0.78309504864268975
+mixed.routes.three.slope.group[surface=Poor;T01],69.619480265259511
+mixed.routes.three.slope.group[surface=Poor;T02],5.4578841432177621
+mixed.routes.three.slope.group[surface=Poor;T03],13.525961749034147
+mixed.routes.three.slope.group[surface=Poor;T04],13.740060273115645
+mixed.routes.three.slope.group[surface=Poor;T05],5.917396619994288
+mixed.routes.three.predict,45.246340779137419
+mixed.routes.three.predict.lower,35.283872764481821
+mixed.routes.three.predict.upper,55.208808793793018

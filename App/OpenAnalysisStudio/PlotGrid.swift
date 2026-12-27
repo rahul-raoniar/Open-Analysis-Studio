@@ -45,9 +45,10 @@ struct PlotGrid: View {
                 }
             }
         }
-        if !result.fit.groupEffects.isEmpty { GroupEffectPlot(effects: result.fit.groupEffects) }
+        if !result.fit.groupEffects.isEmpty { GroupEffectPlot(effects: result.fit.groupEffects, isWhereSlopesAreZero: !result.fit.randomSlopes.isEmpty) }
+        ForEach(result.fit.randomSlopes) { GroupEffectPlot(effects: $0.groups, slope: $0) }
         if result.isThinned {
-            Text("Showing \(result.residuals.count) of \(result.fit.observations) points.")
+            Text("Showing \(result.residuals.count.formatted()) of \(result.fit.observations.formatted()) points.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -175,8 +176,10 @@ struct SurvivalPlot: View {
 struct EffectPlot: View {
     let fit: FittedModel
     @State private var chosen: Int?
+    /// Calculated off the main thread, because averages over many draws can take a moment.
+    @State private var points: [Point] = []
 
-    private struct Point: Identifiable {
+    private struct Point: Identifiable, Sendable {
         let id: Int
         let x: Double
         let category: String
@@ -194,7 +197,7 @@ struct EffectPlot: View {
                     }
                     .fixedSize()
                 }
-                Chart(points(input, inputs)) { p in
+                Chart(points) { p in
                     LineMark(x: .value(input.term.name, p.x), y: .value("Probability", p.probability))
                         .foregroundStyle(by: .value("Outcome", p.category))
                 }
@@ -204,6 +207,10 @@ struct EffectPlot: View {
                 .chartXAxisLabel(LocalizedStringKey(input.term.name), alignment: .center)
                 .chartYAxisLabel("Probability")
                 .frame(height: 320)
+                .task(id: input.id) {
+                    let fit = fit, start = Dictionary(uniqueKeysWithValues: inputs.map { ($0.id, $0.start) }), id = input.id, range = input.range
+                    points = await Task.detached { Self.points(fit, along: id, over: range, start) }.value
+                }
                 PlotNote("Over the range in your data, with other numeric variables at their mean and categories at their reference.")
             } else {
                 Text("This plot needs a numeric explanatory variable.").foregroundStyle(.secondary)
@@ -211,12 +218,12 @@ struct EffectPlot: View {
         }
     }
 
-    private func points(_ input: PredictionForm.Input, _ inputs: [PredictionForm.Input]) -> [Point] {
-        var values = Dictionary(uniqueKeysWithValues: inputs.map { ($0.id, $0.start) })
+    private nonisolated static func points(_ fit: FittedModel, along id: Int, over range: ClosedRange<Double>, _ start: [Int: FittedModel.Value]) -> [Point] {
+        var values = start
         let steps = 60, categories = fit.design.categories.count
         return (0...steps).flatMap { i -> [Point] in
-            let x = input.range.lowerBound + (input.range.upperBound - input.range.lowerBound) * Double(i) / Double(steps)
-            values[input.id] = .number(x)
+            let x = range.lowerBound + (range.upperBound - range.lowerBound) * Double(i) / Double(steps)
+            values[id] = .number(x)
             let result = (try? fit.predict(values).categories) ?? []
             return result.enumerated().map {
                 Point(id: i * categories + $0, x: x, category: $1.category, probability: $1.value)
@@ -228,6 +235,9 @@ struct EffectPlot: View {
 /// The estimated group effects from lowest to highest.
 struct GroupEffectPlot: View {
     let effects: [GroupEffect]
+    /// Set when these are each group's own effect of a variable, and not its intercept.
+    var slope: RandomSlope?
+    var isWhereSlopesAreZero = false
     private static let maximum = 60
 
     var body: some View {
@@ -235,17 +245,28 @@ struct GroupEffectPlot: View {
         let sorted = effects.sorted { $0.value < $1.value }
         let half = Self.maximum / 2
         let shown = sorted.count > Self.maximum ? Array(sorted.prefix(half) + sorted.suffix(half)) : sorted
-        Card(title: "Group effects") {
-            Chart(shown) { effect in
-                BarMark(x: .value("Group", effect.name), y: .value("Effect", effect.value))
-                    .foregroundStyle(.tint)
+        Card(title: slope.map { "Effect of \($0.name) in each group" } ?? "Group effects") {
+            Chart {
+                ForEach(shown) { effect in
+                    if slope == nil {
+                        BarMark(x: .value("Group", effect.name), y: .value("Effect", effect.value)).foregroundStyle(.tint)
+                    } else {
+                        PointMark(x: .value("Group", effect.name), y: .value("Effect", effect.value)).foregroundStyle(.tint)
+                    }
+                }
+                if let slope {
+                    RuleMark(y: .value("Average", slope.mean)).foregroundStyle(.secondary).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                }
             }
             .chartXScale(domain: shown.map(\.name))
             .chartXAxis { AxisMarks { _ in AxisValueLabel(orientation: .vertical) } }
-            .chartYAxisLabel("Difference from the average group")
+            .chartYAxisLabel(slope == nil ? "Difference from the average group" : "Coefficient")
             .frame(height: 260)
-            PlotNote(sorted.count > Self.maximum
-                     ? "The \(half) lowest and \(half) highest of \(sorted.count) groups. Estimates for small groups are pulled towards zero."
+            if isWhereSlopesAreZero { PlotNote("These differences hold where the variables with random slopes are 0.") }
+            PlotNote(slope != nil
+                     ? "Each group's own coefficient. The dashed line is the average. Estimates for groups with little information are pulled towards it."
+                     : sorted.count > Self.maximum
+                     ? "The \(half) lowest and \(half) highest of \(sorted.count.formatted()) groups. Estimates for small groups are pulled towards zero."
                      : "How far each group lies from the average, given its explanatory variables. Estimates for small groups are pulled towards zero.")
         }
     }

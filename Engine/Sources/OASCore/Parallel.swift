@@ -1,4 +1,5 @@
 import Foundation
+public import Synchronization
 
 /// Spreads independent work over the processor cores, leaving some free for other programs.
 public enum Parallel {
@@ -20,14 +21,16 @@ public enum Parallel {
     @inlinable public static func map<T>(_ count: Int, cost: Int, _ body: (Int) -> T) -> [T] {
         let threads = min(workerCount, count)
         guard threads > 1, count * cost >= worthwhile else { return (0..<count).map(body) }
-        // Many small pieces dealt out in turn, so that slow stretches are shared.
-        let pieces = min(count, threads * 8)
+        // Many small pieces, each taken by the next thread that is free, so that slow stretches are shared.
+        let pieces = min(count, threads * 8), next = Atomic(0)
         return [T](unsafeUninitializedCapacity: count) { buffer, initialized in
             // Safe: every thread fills its own places, and `body` changes nothing shared.
             nonisolated(unsafe) let start = buffer.baseAddress!
             nonisolated(unsafe) let body = body
-            DispatchQueue.concurrentPerform(iterations: threads) { thread in
-                for piece in stride(from: thread, to: pieces, by: threads) {
+            DispatchQueue.concurrentPerform(iterations: threads) { _ in
+                while true {
+                    let piece = next.wrappingAdd(1, ordering: .relaxed).oldValue
+                    guard piece < pieces else { return }
                     for i in (piece * count / pieces)..<((piece + 1) * count / pieces) {
                         (start + i).initialize(to: body(i))
                     }
