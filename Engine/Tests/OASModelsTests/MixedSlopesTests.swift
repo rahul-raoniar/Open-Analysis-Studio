@@ -13,7 +13,10 @@ import Testing
     ])
     /// Seven groups of different size, the first with a single row.
     private static let groups = (0..<n).map { i in [0, 1, 5, 12, 21, 33, 45].lastIndex { $0 <= i }! }
-    private static let y = (0..<n).map { 0.4 * sin(Double($0 * $0)) + 0.6 * cos(Double(groups[$0]) * 2) * (1 + sin(Double($0) * 1.7)) }
+    private static let y = (0..<n).map { (i: Int) -> Double in
+        let group = cos(Double(groups[i]) * 2), row = 1 + sin(Double(i) * 1.7)
+        return 0.4 * sin(Double(i * i)) + 0.6 * group * row
+    }
     private let backend = LinearAlgebra.defaultBackend
     static let structures: [([Int], Bool, [Double])] = [
         ([0], true, [-0.2]), ([1], true, [0.1]), ([0, 1], true, [-0.3, 0.4, -0.9]), ([0, 2], false, [0.2, -1]),
@@ -47,7 +50,8 @@ import Testing
             }
             let l = try #require(backend.cholesky(v))
             let u = backend.solveTriangular(l, lower: true, transpose: false, Matrix(vector: e)).storage
-            exact -= 0.5 * (Double(own.count) * log(2 * .pi) + u.reduce(0) { $0 + $1 * $1 }) + own.indices.reduce(0) { $0 + log(l[$1, $1]) }
+            let squares: Double = u.reduce(0) { $0 + $1 * $1 }, logs: Double = own.indices.reduce(0) { $0 + log(l[$1, $1]) }
+            exact -= 0.5 * (Double(own.count) * log(2 * Double.pi) + squares) + logs
         }
         #expect(abs(model.value(at: b + [logError] + tail) - exact) < 1e-10)
     }

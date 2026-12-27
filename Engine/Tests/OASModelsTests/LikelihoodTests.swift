@@ -51,7 +51,10 @@ import Testing
     }
 
     @Test func negativeBinomialLindley() {
-        let y = (0..<Self.n).map { Double($0 * $0 % 6 * ($0 % 11 == 0 ? 90 : 1)) }
+        let y = (0..<Self.n).map { (i: Int) -> Double in
+            let size = i % 11 == 0 ? 90 : 1
+            return Double(i * i % 6 * size)
+        }
         for logAlpha in [-3.0, -0.5, 1] {
             check(IndexLikelihood(x: Self.x, offset: nil, rows: NegativeBinomialLindleyRows(y), backend: backend),
                   at: [0.4, 0.2, -0.1, logAlpha])
