@@ -61,4 +61,28 @@ done
 Rscript --vanilla validate_random.R data correlated > reference/r_correlated.csv
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_random.py data correlated > reference/python_correlated.csv
 "$PYTHON" compare.py reference/r_correlated.csv reference/python_correlated.csv "$@" || FAILED=1
+
+# The multinomial logit with random parameters.
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend multinomial > "$OUT/multinomial-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/multinomial-$method-$backend.csv"
+  done
+done
+Rscript --vanilla validate_multinomial.R data > reference/r_multinomial.csv
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_multinomial.py data > reference/python_multinomial.csv
+"$PYTHON" compare.py reference/r_multinomial.csv reference/python_multinomial.csv "$@" || FAILED=1
+
+# The numbers behind the plots, and the hypothesis tests. These take seconds.
+for part in plots tests series; do
+  set --
+  for backend in accelerate swift; do
+    "$BIN" data newton $backend $part > "$OUT/$part-$backend.csv"
+    set -- "$@" "$backend=$OUT/$part-$backend.csv"
+  done
+  Rscript --vanilla validate_$part.R data > reference/r_$part.csv
+  "$PYTHON" validate_$part.py data > reference/python_$part.csv
+  "$PYTHON" compare.py reference/r_$part.csv reference/python_$part.csv "$@" || FAILED=1
+done
 exit $FAILED

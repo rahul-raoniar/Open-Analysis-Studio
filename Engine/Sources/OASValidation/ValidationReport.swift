@@ -5,6 +5,12 @@ import OASModels
 
 /// The parts of the comparison, which can run side by side.
 public enum ValidationPart: CaseIterable, Sendable {
+    /// The numbers behind the plots of the data, in Validation/validate_plots.R and validate_plots.py.
+    case plots
+    /// The hypothesis tests, in Validation/validate_tests.R and validate_tests.py.
+    case tests
+    /// The time series tests, in Validation/validate_series.R and validate_series.py.
+    case series
     /// Written independently in Validation/validate.R and validate.py.
     case ordinary
     /// Models with random slopes, in Validation/validate_slopes.R and validate_slopes.py.
@@ -13,6 +19,8 @@ public enum ValidationPart: CaseIterable, Sendable {
     case randomParameters
     /// The same scripts with correlated coefficients.
     case correlatedParameters
+    /// The multinomial logit with random parameters, in Validation/validate_multinomial.R and validate_multinomial.py.
+    case multinomialParameters
 }
 
 /// Every engine quantity that is compared with R and Python, as key-value pairs.
@@ -25,11 +33,24 @@ public func validationReport(
         let workbook = try ExcelWorkbook(contentsOf: dataFolder.appending(path: name))
         return try DataTable(workbook: workbook, sheet: workbook.sheets[0])
     }
+    if part == .tests {
+        try testReport(TextTable.read(contentsOf: dataFolder.appending(path: "tests.csv")), out)
+        return results
+    }
+    if part == .series {
+        try seriesReport(TextTable.read(contentsOf: dataFolder.appending(path: "series.csv")), out)
+        return results
+    }
+    if part == .plots {
+        try plotReport(load("trips.xlsx"), out)
+        return results
+    }
     // Models
     func report(_ name: String, _ table: DataTable, _ family: ModelFamily, outcome: String, event: String? = nil,
                 order: [String] = [], base: String? = nil, status: String? = nil, group: String? = nil, effects: RandomEffects = .none,
                 slopes: [String] = [], intercept: Bool = true, isCorrelated: Bool = true, exposure: String? = nil,
-                random: [String: CoefficientDistribution] = [:], constant: CoefficientDistribution? = nil, panel: String? = nil, hasCorrelations: Bool = false, draws: Int = 500,
+                random: [String: CoefficientDistribution] = [:], constant: CoefficientDistribution? = nil,
+                byCategory: [(variable: String?, category: String, CoefficientDistribution)] = [], panel: String? = nil, hasCorrelations: Bool = false, draws: Int = 500,
                 second: [(name: String, reference: String?, at: FittedModel.Value)] = [],
                 _ predictors: [(name: String, reference: String?, at: FittedModel.Value)]) throws {
         // What has no value, such as the p-value of a lognormal coefficient, is not compared.
@@ -47,6 +68,9 @@ public func validationReport(
         spec.correlatesRandomEffects = isCorrelated
         spec.randomCoefficients = Dictionary(uniqueKeysWithValues: random.map { (table[$0]!.id, $1) })
         spec.randomConstant = constant
+        spec.randomCategoryCoefficients = Dictionary(uniqueKeysWithValues: byCategory.map {
+            (.init(variable: $0.variable.map { table[$0]!.id }, category: $0.category), $0.2)
+        })
         spec.panel = panel.map { table[$0]!.id }
         spec.draws = draws
         spec.correlatesRandomParameters = hasCorrelations
@@ -204,6 +228,28 @@ public func validationReport(
         return results
     }
 
+    if part == .multinomialParameters {
+        let commutes = try load("commutes.xlsx")
+        func commutesReport(_ name: String, _ random: [(variable: String?, category: String, CoefficientDistribution)], isCorrelated: Bool = false) throws {
+            let isMode = name.hasPrefix("mode")
+            try report("multinomial.\(name)", commutes, .multinomial, outcome: isMode ? "mode" : "road", base: isMode ? "Car" : "Highway", effects: .randomParameters,
+                       byCategory: random, panel: isMode ? "person" : nil, hasCorrelations: isCorrelated, [
+                ("distance_km", nil, .number(12)), ("income_thousands", nil, .number(40)),
+                ("weather", "Clear", .level("Snow")), ("travel_card", "No", .level("Yes")),
+            ])
+        }
+        try commutesReport("mode", [(nil, "Bus", .normal), (nil, "Train", .normal), ("distance_km", "Train", .normal)])
+        try commutesReport("mode.correlated", [(nil, "Bus", .normal), (nil, "Train", .normal)], isCorrelated: true)
+        try commutesReport("mode.correlated.three", [(nil, "Bus", .normal), ("distance_km", "Bus", .normal), ("distance_km", "Train", .normal)], isCorrelated: true)
+        try commutesReport("mode.correlated.lognormal", [(nil, "Bus", .normal), ("distance_km", "Train", .lognormal)], isCorrelated: true)
+        try commutesReport("mode.bounded", [(nil, "Bus", .uniform), (nil, "Train", .normal), ("distance_km", "Train", .triangular)])
+        try commutesReport("mode.category", [(nil, "Train", .normal), ("travel_card", "Bus", .normal)])
+        try commutesReport("road", [("distance_km", "Arterial", .normal), ("distance_km", "Local", .normal)])
+        try commutesReport("road.correlated", [("distance_km", "Arterial", .normal), ("distance_km", "Local", .normal)], isCorrelated: true)
+        try commutesReport("road.lognormal", [("distance_km", "Local", .negativeLognormal)])
+        return results
+    }
+
     if part == .randomParameters || part == .correlatedParameters {
         let hasCorrelations = part == .correlatedParameters
         let routes = try load("routes.xlsx"), trips = try load("trips.xlsx")
@@ -235,7 +281,7 @@ public func validationReport(
             ])
         }
         if hasCorrelations {
-            for family in ModelFamily.allCases where family.supports(.randomParameters) && family != .poisson { try routesReport(family, ".correlated") }
+            for family in ModelFamily.allCases where family.supports(.randomParameters) && family != .poisson && family != .multinomial { try routesReport(family, ".correlated") }
             try driversReport(".correlated")
             try tripsReport(.negativeBinomial, ".correlated")
             try tripsReport(.logit, ".correlated", ["curvature": .lognormal, "visibility": .negativeLognormal])
@@ -245,7 +291,7 @@ public func validationReport(
             try routesReport(.logLogistic, ".correlated.category", constant: nil, ["curvature": .normal, "surface": .normal])
             return results
         }
-        for family in ModelFamily.allCases where family.supports(.randomParameters) {
+        for family in ModelFamily.allCases where family.supports(.randomParameters) && family != .multinomial {
             // The counts of the routes have extra variation, for which the simulated likelihood of Poisson has many false peaks.
             if family != .poisson { try routesReport(family) }
             try tripsReport(family)
@@ -401,4 +447,155 @@ public func validationReport(
     try report("cmp.exposure", intersections, .cmp, outcome: "near_misses", exposure: "years", common + [signal])
     try report("hcmp.second", intersections, .heterogeneousCMP, outcome: "near_misses", second: [vehicles, signal], common + [signal])
     return results
+}
+
+private func plotReport(_ table: DataTable, _ out: (String, Double) -> Void) throws {
+    func numbers(_ name: String) -> [Double?] { table.columns.first { $0.name == name }!.numbers! }
+    for name in ["hours", "minutes", "curvature", "warnings"] {
+        let x = numbers(name).compactMap { $0 }, key = "plots.\(name)", bins = PlotStatistics.suggestedBins(x)
+        out("\(key).bins", Double(bins))
+        for (k, bin) in PlotStatistics.histogram(x, bins: 12).enumerated() { out("\(key).histogram[\(k)]", Double(bin.count)) }
+        let h = PlotStatistics.bandwidth(x)!, low = x.min()!, high = x.max()!, at = (0..<7).map { low + (high - low) * Double($0) / 6 }
+        out("\(key).bandwidth", h)
+        for (k, d) in PlotStatistics.density(x, bandwidth: h, at: at).enumerated() { out("\(key).density[\(k)]", d) }
+        let box = PlotStatistics.box(x)!, mean = PlotStatistics.mean(x)!
+        for (part, value) in [("q1", box.lowerQuartile), ("median", box.median), ("q3", box.upperQuartile), ("low", box.lowerWhisker), ("high", box.upperWhisker),
+                              ("outliers", Double(box.outliers.count)), ("outlier.sum", box.outliers.reduce(0, +)),
+                              ("mean", mean.value), ("mean.lower", mean.limits!.lowerBound), ("mean.upper", mean.limits!.upperBound)] { out("\(key).\(part)", value) }
+        let q = PlotStatistics.normalQuantiles(x)!
+        out("\(key).qq.intercept", q.intercept)
+        out("\(key).qq.slope", q.slope)
+        for k in [0, 99, 1000] {
+            out("\(key).qq.x[\(k)]", q.points[k].x)
+            out("\(key).qq.y[\(k)]", q.points[k].y)
+        }
+    }
+    for (a, b) in [("curvature", "minutes"), ("hours", "warnings"), ("visibility", "curvature")] {
+        let pairs = zip(numbers(a), numbers(b)).compactMap { x, y in x.flatMap { x in y.map { (x, $0) } } }, x = pairs.map(\.0), y = pairs.map(\.1)
+        let key = "plots.\(a).\(b)", trend = PlotStatistics.trend(x, y)!
+        for (part, value) in [("intercept", trend.intercept), ("slope", trend.slope), ("r2", trend.rSquared), ("p", trend.pValue),
+                              ("pearson", PlotStatistics.correlation(x, y)!),
+                              ("spearman", PlotStatistics.correlation(PlotStatistics.ranks(x), PlotStatistics.ranks(y))!)] { out("\(key).\(part)", value) }
+        for at in [0.5, 2] {
+            let line = trend.value(at: at)
+            out("\(key).line[\(at)]", line.value)
+            out("\(key).line.lower[\(at)]", line.lower)
+            out("\(key).line.upper[\(at)]", line.upper)
+        }
+        let smooth = PlotStatistics.smooth(x, y)
+        out("\(key).smooth.points", Double(smooth.count))
+        for k in stride(from: 0, to: smooth.count, by: 20) { out("\(key).smooth[\(k)]", smooth[k].y) }
+    }
+}
+
+private func seriesReport(_ table: DataTable, _ out: (String, Double) -> Void) throws {
+    for size in ["all", "small"] {
+        // The sheet is not in the order of time, so the time column has to order it.
+        let time = table.columns.first { $0.name == "month" }!.numbers!, rows = time.indices.filter { size == "all" || time[$0]! <= 40 }
+        let columns = table.columns.map { c in DataColumn(id: c.id, name: c.name, cells: rows.map { c.cells[$0] }) }
+        func at(_ name: String) -> Int { columns.first { $0.name == name }!.id }
+        func report(_ test: HypothesisTest, _ variable: String, _ second: String? = nil, lags: Int? = nil, trend: Bool = false) throws {
+            for (side, word) in [(Alternative.twoSided, "two.sided"), (.less, "less"), (.greater, "greater")] where side == .twoSided || test.hasDirection {
+                var c = TestChoice(test)
+                (c.variable, c.second, c.time, c.lags, c.hasTrend, c.alternative) = (at(variable), second.map(at), at("month"), lags, trend, side)
+                let result = try c.run(columns), base = "series.\(size).\(test.rawValue).\(variable)\(second.map { "." + $0 } ?? "").\(lags.map(String.init) ?? "auto")\(trend ? ".trend" : "")"
+                for (i, row) in result.rows.enumerated() {
+                    out("\(base)[\(word)].stat\(i)", row.value)
+                    for (j, df) in row.df.enumerated() { out("\(base)[\(word)].df\(i).\(j + 1)", df) }
+                    if let p = row.p { out("\(base)[\(word)].p\(i)", p) }
+                }
+                guard side == .twoSided else { continue }
+                for (i, e) in result.estimates.enumerated() { out("\(base).est\(i)", e.value) }
+            }
+        }
+        for v in ["walk", "stable", "rising", "bursts"] {
+            for trend in [false, true] { for lags in [nil, 0, 3] { for test in [HypothesisTest.dickeyFuller, .phillipsPerron, .kpss] { try report(test, v, lags: lags, trend: trend) } } }
+            for test in [HypothesisTest.mannKendall, .pettitt, .durbinWatson, .runs] { try report(test, v) }
+            for lags in [1, 5] { for test in [HypothesisTest.ljungBox, .archEffect] { try report(test, v, lags: lags) } }
+        }
+        try report(.mannKendall, "count")
+        try report(.pettitt, "count")
+        for (a, b) in [("walk", "follower"), ("stable", "effect"), ("rising", "walk")] {
+            for lags in [1, 3] { try report(.granger, a, b, lags: lags) }
+            for trend in [false, true] { for lags in [nil, 1] { try report(.cointegration, b, a, lags: lags, trend: trend) } }
+        }
+    }
+}
+
+private func testReport(_ table: DataTable, _ out: (String, Double) -> Void) throws {
+    for size in ["all", "small"] {
+        let columns = size == "all" ? table.columns : table.columns.map { DataColumn(id: $0.id, name: $0.name, cells: Array($0.cells.prefix(40))) }
+        func at(_ name: String) -> Int { columns.first { $0.name == name }!.id }
+        func report(_ test: HypothesisTest, _ name: String = "", _ change: (inout TestChoice) -> Void) throws {
+            for (side, word) in [(Alternative.twoSided, "two.sided"), (.less, "less"), (.greater, "greater")] where side == .twoSided || test.hasDirection {
+                var choice = TestChoice(test)
+                choice.alternative = side
+                change(&choice)
+                let result = try choice.run(columns), base = "tests.\(size).\(test.rawValue)\(name)", key = "\(base)[\(word)]"
+                for (i, row) in result.rows.enumerated() {
+                    out("\(key).stat\(i)", row.value)
+                    for (j, df) in row.df.enumerated() { out("\(key).df\(i).\(j + 1)", df) }
+                    if let p = row.p { out("\(key).p\(i)", p) }
+                }
+                guard side == .twoSided else { continue }
+                for (i, e) in result.estimates.enumerated() {
+                    out("\(base).est\(i)", e.value)
+                    if let lower = e.lower, let upper = e.upper {
+                        out("\(base).lower\(i)", lower)
+                        out("\(base).upper\(i)", upper)
+                    }
+                }
+                for (i, c) in result.comparisons.enumerated() {
+                    out("\(base).cmp\(i).diff", c.difference)
+                    out("\(base).cmp\(i).stat", c.statistic)
+                    out("\(base).cmp\(i).p", c.p)
+                    if let lower = c.lower, let upper = c.upper {
+                        out("\(base).cmp\(i).lower", lower)
+                        out("\(base).cmp\(i).upper", upper)
+                    }
+                }
+            }
+        }
+        for test in HypothesisTest.allCases where test.family != .timeSeries || test == .runs || test == .ljungBox {
+            try report(test) { c in
+                c.variable = at("after")
+                c.group = at("group")
+                if test == .ljungBox { c.lags = 5 }
+                switch test {
+                case .oneSampleZ, .oneSampleT, .oneSampleEquivalence, .signedRank, .signTest: (c.reference, c.knownDeviation, c.margin) = (53, 7, 3)
+                case .oneVariance: c.reference = 7
+                case .oneRate: (c.variable, c.reference) = (at("visits"), 1.6)
+                case .oneProportion, .binomial: (c.variable, c.level, c.reference) = (at("answer_1"), "Yes", 0.4)
+                case .goodnessOfFit: (c.variable, c.shares) = (at("site"), ["S1": 0.3, "S2": 0.3, "S3": 0.4])
+                case .twoSampleZ: (c.knownDeviation, c.secondDeviation) = (6, 7)
+                case .twoSampleEquivalence: c.margin = 3
+                case .twoRates: c.variable = at("visits")
+                case .pairedT, .pairedEquivalence, .pairedSignedRank, .pairedSign, .pearson, .spearman, .kendall: (c.variable, c.second, c.margin) = (at("before"), at("after"), 3)
+                case .partialCorrelation: (c.variable, c.second, c.columns) = (at("before"), at("after"), [at("other"), at("visits")])
+                case .twoProportions: (c.variable, c.group, c.firstGroup) = (at("answer_1"), at("sex"), "F")
+                case .severalProportions, .proportionTrend: c.variable = at("answer_1")
+                case .mcNemar: (c.variable, c.second) = (at("answer_1"), at("answer_2"))
+                case .kappa: (c.variable, c.second) = (at("rater_1"), at("rater_2"))
+                case .twoWayAnova: c.factor = at("sex")
+                case .repeatedAnova, .friedman, .quade, .page: c.columns = [at("before"), at("after"), at("later")]
+                case .cochranQ: c.columns = [at("answer_1"), at("answer_2"), at("answer_3")]
+                case .chiSquared, .gTest, .cramersV, .theilsU: c.variable = at("site")
+                case .fisherExact: (c.variable, c.group) = (at("sex"), at("answer_1"))
+                case .mantelHaenszel: (c.variable, c.group, c.factor) = (at("sex"), at("answer_1"), at("site"))
+                case .hotellingOne: (c.columns, c.references) = ([at("before"), at("after"), at("other")], [at("before"): 50, at("after"): 53, at("other"): 20])
+                case .hotellingTwo, .manova, .boxM, .bartlettSphericity: c.columns = [at("before"), at("after"), at("other")]
+                case .logRank: (c.variable, c.second) = (at("months"), at("relapse"))
+                default: break
+                }
+            }
+        }
+        // With equal values, or far from normal.
+        try report(.kendall, "Ties") { ($0.variable, $0.second) = (at("before"), at("visits")) }
+        try report(.kruskalWallis, "Ties") { ($0.variable, $0.group) = (at("visits"), at("group")) }
+        try report(.mannWhitney, "Ties") { ($0.variable, $0.group) = (at("visits"), at("group")) }
+        try report(.signedRank, "Ties") { ($0.variable, $0.reference) = (at("visits"), 1) }
+        try report(.mcNemar, "Bowker") { ($0.variable, $0.second) = (at("rater_1"), at("rater_2")) }
+        for test in [HypothesisTest.cramersV, .theilsU] { try report(test, "Strong") { ($0.variable, $0.group) = (at("rater_1"), at("rater_2")) } }
+        for test in [HypothesisTest.andersonDarling, .lilliefors, .jarqueBera, .dagostino] { try report(test, "Skewed") { $0.variable = at("months") } }
+    }
 }

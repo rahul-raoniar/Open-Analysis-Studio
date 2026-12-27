@@ -228,8 +228,8 @@ struct CoxLikelihood: Objective {
 }
 
 /// The share of durations still ongoing at each time.
-public struct SurvivalCurves: Sendable {
-    public struct Point: Sendable {
+public struct SurvivalCurves: Sendable, Codable {
+    public struct Point: Sendable, Codable {
         public let time: Double
         public let share: Double
     }

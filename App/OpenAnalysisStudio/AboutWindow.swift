@@ -38,7 +38,7 @@ struct AboutWindow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
             .background(.background.secondary, in: .rect(cornerRadius: 12))
-            Text("© 2026 Rahul Raoniar. Provided without warranty of any kind.").font(.caption).foregroundStyle(.secondary)
+            Text("© 2026 Rahul Raoniar. Provided without warranty of any kind.").font(.subheadline).foregroundStyle(.secondary)
         }
         .textSelection(.enabled)
         .padding(28)

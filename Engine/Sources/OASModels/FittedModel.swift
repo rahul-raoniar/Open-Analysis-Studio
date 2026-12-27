@@ -2,7 +2,7 @@ import Foundation
 import OASCore
 import OASData
 
-public struct Estimate: Sendable, Identifiable {
+public struct Estimate: Sendable, Codable, Identifiable {
     public let id: Int
     /// The outcome category this belongs to, in models with several.
     public let category: String?
@@ -21,8 +21,8 @@ public struct Estimate: Sendable, Identifiable {
     public let upper: Double
 }
 
-public struct SignificanceTest: Sendable {
-    public enum Kind: Sendable { case f, likelihoodRatio }
+public struct SignificanceTest: Sendable, Codable {
+    public enum Kind: Sendable, Codable { case f, likelihoodRatio }
     public let kind: Kind
     public let statistic: Double
     public let df: Int
@@ -30,7 +30,7 @@ public struct SignificanceTest: Sendable {
     public let residualDF: Int?
     public let pValue: Double
     /// What the statistic is compared with. Variances cannot be negative, which changes the usual distribution.
-    public enum Reference: Sendable {
+    public enum Reference: Sendable, Codable {
         case usual
         /// Half of the probability of `df` degrees of freedom and half of one fewer (Stram & Lee, 1994).
         case mixture
@@ -95,7 +95,7 @@ public struct SignificanceTest: Sendable {
 }
 
 /// What the whole variable adds, given the others.
-public struct VariableDiagnostics: Sendable, Identifiable {
+public struct VariableDiagnostics: Sendable, Codable, Identifiable {
     public let id: DataColumn.ID
     public let name: String
     /// Compares the model with and without this variable.
@@ -130,8 +130,8 @@ public struct Prediction: Sendable {
 }
 
 /// An estimated quantity other than a coefficient, such as the overdispersion.
-public struct ExtraParameter: Sendable, Identifiable {
-    public enum Kind: Hashable, Sendable {
+public struct ExtraParameter: Sendable, Codable, Identifiable {
+    public enum Kind: Hashable, Sendable, Codable {
         /// The boundary between two neighbouring categories of an ordered outcome.
         case cutpoint(below: String, above: String)
         /// α in Var(y) = μ + αμ².
@@ -196,7 +196,7 @@ public struct ExtraParameter: Sendable, Identifiable {
     }
 }
 
-public struct GroupEffect: Sendable, Identifiable {
+public struct GroupEffect: Sendable, Codable, Identifiable {
     public let name: String
     public let rows: Int
     public let value: Double
@@ -204,7 +204,7 @@ public struct GroupEffect: Sendable, Identifiable {
 }
 
 /// The effect of a variable, or of one of its categories, that differs between groups.
-public struct RandomSlope: Sendable, Identifiable {
+public struct RandomSlope: Sendable, Codable, Identifiable {
     /// The column of the design matrix.
     public let id: Int
     /// The variable, with its category if it has any.

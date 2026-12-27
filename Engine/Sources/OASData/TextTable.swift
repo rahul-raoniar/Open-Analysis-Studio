@@ -3,7 +3,12 @@ import Foundation
 /// A .csv or other delimited text file (RFC 4180), separated by commas, semicolons or tabs.
 public enum TextTable {
     public static func read(contentsOf url: URL) throws -> DataTable {
-        try DataTable(name: url.deletingPathExtension().lastPathComponent, grid: grid(Data(contentsOf: url)))
+        try read(Data(contentsOf: url), name: url.deletingPathExtension().lastPathComponent)
+    }
+
+    /// The contents of a file.
+    public static func read(_ data: Data, name: String) throws -> DataTable {
+        try DataTable(name: name, grid: grid(data))
     }
 
     /// Text files hold no types, so numbers, true/false and ISO dates are recognised here.

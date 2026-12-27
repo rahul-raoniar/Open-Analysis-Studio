@@ -1,5 +1,6 @@
 import Foundation
 import OASCore
+import OASData
 import OASModels
 
 /// A fitted model with the points its plots need, prepared off the main thread.
@@ -19,6 +20,8 @@ struct ModelResult: Identifiable, Sendable {
 
     let id = UUID()
     let fit: FittedModel
+    /// The data as they were read for this model, to fit it again.
+    let columns: [DataColumn]
     /// Linear and mixed models: fitted value against residual.
     private(set) var residuals: [Point] = []
     /// Linear and mixed models: normal quantile against standardised residual.
@@ -34,8 +37,9 @@ struct ModelResult: Identifiable, Sendable {
 
     private static let maximumPoints = 1500
 
-    init(_ fit: FittedModel) {
+    init(_ fit: FittedModel, columns: [DataColumn]) {
         self.fit = fit
+        self.columns = columns
         let n = fit.observations, y = fit.design.y, p = fit.fitted
         func thinned(_ points: [Point]) -> [Point] {
             guard points.count > Self.maximumPoints else { return points }

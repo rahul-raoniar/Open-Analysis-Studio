@@ -40,7 +40,7 @@ public struct NumericSummary: Sendable, Equatable {
 
     /// Linear interpolation between the two nearest values (type 7 of Hyndman & Fan, 1996),
     /// which is the default in R, NumPy and Excel.
-    private static func quantile(_ p: Double, _ sorted: [Double]) -> Double {
+    public static func quantile(_ p: Double, _ sorted: [Double]) -> Double {
         let position = p * Double(sorted.count - 1), below = Int(position)
         guard below + 1 < sorted.count else { return sorted[below] }
         return sorted[below] + (position - Double(below)) * (sorted[below + 1] - sorted[below])

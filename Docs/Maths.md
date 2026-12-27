@@ -1,6 +1,6 @@
 # Maths notes
 
-The equations behind the models with random effects, one section per model. Each was written before its code.
+The equations behind the models with random effects, one section per model, each written before its code. Sections 8 and 9 name the methods behind the plots and the hypothesis tests.
 
 - An equation number in brackets after a source, such as "eq. (5)", is that paper's own number.
 - The scripts in [Validation/maths](../Validation/maths) check the derivatives, symbolically with SymPy and
@@ -14,6 +14,9 @@ The equations behind the models with random effects, one section per model. Each
 | [4. Linear regression with a random intercept and slopes](#4-linear-regression-with-a-random-intercept-and-slopes) | In the app |
 | [5. Random parameters](#5-random-parameters) | In the app |
 | [6. Correlated random parameters](#6-correlated-random-parameters) | In the app |
+| [7. Multinomial logit with random parameters](#7-multinomial-logit-with-random-parameters) | In the app |
+| [8. Plots](#8-plots) | In the app |
+| [9. Hypothesis tests](#9-hypothesis-tests) | In the app |
 
 ## 1. Binary logit and probit with a random intercept
 
@@ -1318,8 +1321,10 @@ When the data say little about a correlation, the exact likelihood is almost fla
 | 5,000 draws | 0.49 | 0.30 | −2253.046 |
 | Exact, by section 3 | 0.46 | 0.49 | −2253.084 |
 
-The climb therefore starts from the independent model, from the ordinary model with standard deviations of 0.5 and 0.15, and then, from the best of these, with correlations of ±0.4 and ±0.8 (±0.6 for four or more coefficients) in every pattern of signs. For the reduced models of the tests, of which only the
+The climb therefore starts from the independent model, from the ordinary model with standard deviations of 0.5 and 0.15, and then, from the best of these, with correlations of ±0.4, ±0.8 and ±0.95 (±0.6 for four or more coefficients) in every pattern of signs. For the reduced models of the tests, of which only the
 value is needed, each $e^{\lambda_k}$ is also set to exactly 0, because a finite number of draws can place their highest point there. If a maximum within 1 of the highest log-likelihood has a correlation that differs by more than 0.1, the app gives the range and says not to rely on the value.
+
+Another peak can lie just inside a perfect correlation, where none of these climbs comes past. So each $e^{\lambda_k}$ is set to 0 in the full model too, and if the likelihood has a maximum there, the climb starts again with 0.95 and 0.8 times the correlations found there.
 
 The likelihood is the same for $e^{\lambda_k}$ and $-e^{\lambda_k}$, but with a finite number of draws only nearly so. All programs here keep to (105), where it is positive.
 
@@ -1428,3 +1433,306 @@ With 40 draws the correlations belong to the draws as much as to the data: two s
 ### References
 
 - Pinheiro & Bates (1996), Shapiro (1988) and Stram & Lee (1994) are listed in section 3, Sarrias (2016) and Train (2009) in section 5.
+
+## 7. Multinomial logit with random parameters
+
+Sections 5 and 6 cover models with one index per row. The multinomial logit has one for each outcome category except the base, so a variable has several coefficients, and each of them can be random. This model is usually called the mixed logit. The panel variable, the distributions, the draws (85) and (86), the
+effective number of draws (103) and the correlated coefficients of section 6 are used as they are. Only what is different is written here.
+
+**Sources.** Train (2009): the probability is his eq. (6.1), a panel unit (6.2) and (6.3), and the simulated log-likelihood is on p. 144. Haan & Uhlendorff (2006, pp. 230–231) write the model for variables that describe the person and not the alternatives, as here, with random constants and a panel. What the data can tell is studied by
+Walker, Ben-Akiva & Bolduc (2007) and Keane (1992).
+
+### Model
+
+The categories are $c = 0, \dots, C - 1$, and 0 is the base, chosen by the user. Random coefficient $k = 1, \dots, K$ belongs to a **pair**: a variable, whose value in row $i$ is $z_{ik}$, and a category $c_k \ge 1$. The user chooses the pairs.
+
+$$\eta_{i0} = 0, \qquad \eta_{ic} = x_{ic}'b_c + \sum_{k:\,c_k = c} z_{ik}\,\beta_k(w_u), \quad c = 1, \dots, C - 1 \tag{110}$$
+
+$$p_{ic} = \frac{e^{\eta_{ic}}}{\sum_{m=0}^{C-1}e^{\eta_{im}}}, \qquad \ell_i = \log p_{i,y_i} = \eta_{i,y_i} - \log\sum_{m=0}^{C-1}e^{\eta_{im}} \tag{111}$$
+
+| Symbol | Meaning |
+| --- | --- |
+| $y_i$ | The category of row $i$ |
+| $x_{ic}$, $b_c$ | The constant and variables whose coefficients for category $c$ are the same for everyone, and these coefficients |
+| $z_{ik}$, $c_k$ | The variable of random coefficient $k$ (1 for a constant) and the category it belongs to |
+| $\beta_k(w_u)$ | The coefficient of unit $u$: section 5 if independent, (104) if correlated |
+| $p_{ic}$ | Probability of category $c$, for given $w_u$ |
+
+**Parameters.** $\theta = (b, \lambda)$ or, if correlated, $(b, \lambda_1, \gamma_{21}, \lambda_2, \dots)$. $b$ holds all coefficients of category 1, then of category 2, and so on, with $b_k$ or $m_k$ in the place of a random one. There are no extra parameters $r$. All count in AIC and BIC. The random coefficients take the primes in the same
+order. The largest $\eta_{im}$ is taken out before the exponentials in (111), so that they cannot overflow.
+
+The likelihood is (83) with this $\ell_i$. With $C = 2$ the model is the binary logit of sections 5 and 6, with the same draws.
+
+### Gradient and Hessian
+
+With $d_{ic} = 1$ if $y_i = c$, otherwise 0, and $[\cdot]$ equal to 1 if the condition holds, otherwise 0:
+
+$$\frac{\partial\ell_i}{\partial\eta_{ic}} = d_{ic} - p_{ic}, \qquad \frac{\partial^2\ell_i}{\partial\eta_{ic}\,\partial\eta_{im}} = -p_{ic}\left([c = m] - p_{im}\right) \tag{112}$$
+
+Let $\omega_{ic}$ and $\Omega_{ic}$ be the first and second derivatives of $\eta_{ic}$ in $\theta$: $x_{ic}$ for $b_c$, (87) or (106) for the random coefficients of category $c$, and 0 in the places of every other category. With $\bar\omega_i = \sum_{c\ge1}p_{ic}\,\omega_{ic}$ a unit has for each draw
+
+$$s_{ur} = \sum_{i \in S_u}\sum_{c\ge1}(d_{ic} - p_{ic})\,\omega_{ic}, \qquad
+h_{ur} = \sum_{i \in S_u}\left[\sum_{c\ge1}\left((d_{ic} - p_{ic})\,\Omega_{ic} - p_{ic}\,\omega_{ic}\omega_{ic}'\right) + \bar\omega_i\bar\omega_i'\right] \tag{113}$$
+
+and (89) gives the gradient and Hessian of $\log\tilde L_u$ from them. With correlated coefficients of two categories, $\gamma_{kl}$ belongs to category $c_k$, the one whose index it moves.
+
+### Starting values
+
+The climb starts from the ordinary multinomial logit, with the standard deviations of section 5, or with those and the correlations of section 6. A model must fit at least as well as the simpler ones it contains; if not, it is reported as not converged. When a $\lambda_k$ goes towards $-\infty$, (90) holds with
+$S_{ur} = \sum_i(d_{i,c_k} - p_{i,c_k})z_{ik}$ and $T_{ur} = -\sum_ip_{i,c_k}(1 - p_{i,c_k})z_{ik}^2$, and the app acts as in sections 5 and 6.
+
+### The base category
+
+Taking the index of category $s$ away from all indices leaves every probability as it was. With $s$ as the base the coefficients of a unit are
+
+$$\tilde\beta_c = \beta_c - \beta_s, \qquad \beta_0 = 0, \qquad \tilde\Sigma = D\Sigma D' \tag{114}$$
+
+where $D$ is the matrix of these differences and $\Sigma$ holds the $C - 1$ coefficients of one variable. For $C = 3$ and category 2 as the new base,
+
+$$D = \begin{pmatrix} 0 & -1 \\ 1 & -1 \end{pmatrix}, \qquad \tilde\Sigma_{11} = \Sigma_{22}, \quad \tilde\Sigma_{22} = \Sigma_{11} - 2\Sigma_{12} + \Sigma_{22}, \quad \tilde\Sigma_{12} = \Sigma_{22} - \Sigma_{12}$$
+
+- **Correlated normal coefficients in all $C - 1$ categories**: another base gives the same model and the same fit, apart from the error of the draws. Standard deviations and correlations then describe other differences.
+- **In every other case the choice of the base changes the model.** Independent coefficients for one base are correlated for another, because $\tilde\Sigma_{12} = \Sigma_{22}$ is not 0. The same holds if a variable is random for some categories only, or is not normal.
+
+An ordinary multinomial logit does not depend on its base, so users will not expect this. The app says so next to the choices, and offers to make the chosen variables random in all categories, normal and correlated, if the limit of five allows it.
+
+### Limits of what the data can tell
+
+**When variances and covariances have no effect.** With normal coefficients a unit depends on $\Sigma$ only through the covariances of its indices. For rows $i$ and $j$ of the unit, or one row twice, and categories $c$ and $m$:
+
+$$\mathrm{Cov}(\eta_{ic}, \eta_{jm}) = \sum_k\Sigma_{kk}\,z_{ik}z_{jk}\,[c_k = c = m]
++ \sum_{k<l}\Sigma_{kl}\left(z_{ik}z_{jl}\,[c_k = c,\, c_l = m] + z_{il}z_{jk}\,[c_l = c,\, c_k = m]\right) \tag{115}$$
+
+This is (109) for several indices. The factors of the $\Sigma_{kl}$ that are estimated are written as columns, with one line for every pair of rows and categories. The app **refuses** the model if the columns are linearly dependent. A pair with a lognormal coefficient is treated as in section 6. This rule alone says, without a panel variable (random constants are refused there for another reason, below):
+
+| Random and correlated | |
+| --- | --- |
+| Constant and a number, same category | Not ruled out |
+| Constant and a 0/1 variable, same category | Refused |
+| Constant of one category, 0/1 variable of another | Not ruled out |
+| Two categories of one explanatory variable, for the same or for different outcome categories | Refused: no row has both |
+
+With a panel variable the two refused cases are possible if the variable varies within some unit, or if some unit has both categories.
+
+**More parameters than shares.** Without a panel variable, rows with the same values of all variables differ only in their outcome. If the data hold $G$ different combinations of values, all they can tell is $(C - 1)G$ shares. The app **refuses** a model with more parameters than that. This matters when every variable is a category.
+
+**Random constants without a panel variable.** Let all coefficients be large, $b_c = s\,\tilde b_c$ and $\Sigma = s^2\tilde\Sigma$. As $s \to \infty$ the errors of the logit no longer count, and
+
+$$P(y = c) \to P\left(\tilde\eta_c > \tilde\eta_m \text{ for all } m \ne c\right), \qquad \tilde\eta_0 = 0, \quad \tilde\eta_m \sim N(x'\tilde b_m, \tilde\Sigma) \tag{116}$$
+
+This is a multinomial probit, and (93) is the case $C = 2$. If the probit fits better, there is no finite estimate. A probit can tell at most $C(C - 1)/2 - 1$ variances and covariances of constants, because one number sets the scale (Walker et al. 2007, section 4.1). Correlated random constants in all categories have $C(C - 1)/2$, one too
+many. Even the number that is allowed says little in practice: Keane (1992, p. 193) finds identification of the multinomial probit "extremely tenuous" when no variable is left out of some category. Here none is, because every variable describes the row and not a category.
+
+(115), the rule on shares and (116) are derived here.
+
+With a panel all variances and covariances of the constants can be told, because rows of a unit share them while the errors of the logit differ from row to row (Walker et al. 2007, section 5.3).
+
+Fits to simulated data with $C = 3$, 2,400 rows and one number as variable. Two coefficients are random, the constants or those of the variable, one for each category. Every true standard deviation is 1, and the true correlation 0.5 where there is one. 20 data sets for each line, 500 draws:
+
+| Random | Rows per unit | Estimated standard deviations: middle half | Smallest and largest | Data sets with one outside 0.5 to 2 |
+| --- | --- | --- | --- | --- |
+| Constants, independent | 8 | 0.94 to 1.05 | 0.84, 1.18 | 0 |
+| Constants, correlated | 8 | 0.91 to 1.04 | 0.80, 1.19 | 0 |
+| Variable, independent | 8 | 0.92 to 1.08 | 0.75, 1.16 | 0 |
+| Variable, correlated | 8 | 0.92 to 1.04 | 0.79, 1.13 | 0 |
+| **Constants, independent** | 1 | **0.01 to 7.49** | 0.00, 67.8 | **19** |
+| **Constants, correlated** | 1 | **1.46 to 25.1** | 0.00, 147 | **18** |
+| Variable, independent | 1 | 0.67 to 1.22 | 0.00, 2.24 | 6 |
+| Variable, correlated | 1 | 0.71 to 1.17 | 0.10, 1.97 | 4 |
+
+The correlations had a root mean square error of 0.10 with eight rows per unit, and of 0.45 for the variable with one. More draws do not help: with 2,000 draws the independent constants were still outside 0.5 to 2 in 9 of 10 data sets. Only 5 of the 20 data sets with independent constants and 500 draws had a smallest eigenvalue below $10^{-6}$, so the check of
+section 5 would let most of these results through. Therefore:
+
+- **Without a panel variable the app refuses random constants**, and asks for one. A variable with a different value in every row is not accepted as a panel variable in any model. In section 5 it only warns for the binary and ordered logit; here the constants are more in number and the results worse.
+- **Without a panel variable, a random coefficient of a variable is allowed with a warning** that the spread is uncertain and needs a large sample, and the app proposes the stability check with $2R$ draws.
+
+**A category that never changes.** Suppose that a panel is used, the constant of category $c$ is random, and no unit has rows both in $c$ and in another category. Then the estimate of $\sigma$ grows without limit, as in section 1. The model splits into two parts,
+
+$$P(y = m) = P(y = m \mid y \ne c)\,P(y \ne c) \;\; (m \ne c), \qquad \log\frac{P(y = c)}{P(y \ne c)} = \eta_c - \log\sum_{m \ne c}e^{\eta_m} \tag{117}$$
+
+and the second is a binary logit with a random constant. The app checks this for every category with a random constant before the climb.
+
+**Few rows in a category.** A random coefficient of category $c$ is learned mostly from the rows in $c$. The results show how many rows and how many units have each category.
+
+The warnings of sections 5 and 6 on 0/1 variables without a panel, on variables that vary in few units, on where the zero of a variable lies, on standard errors, on correlations near ±1 and on several peaks apply here too.
+
+### How many draws
+
+Largest error of $\log\tilde L$ at the true parameters, in six simulated data sets of 600 rows for each line, normal independent coefficients, against 100,000 draws:
+
+| | $C$ | $K$ | $R = 200$ | 500 | 1,000 | 2,000 | 5,000 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 600 units with one row | 3 | 2 | 0.18 | 0.07 | 0.03 | 0.01 | 0.01 |
+| | 4 | 3 | 0.14 | 0.10 | 0.03 | 0.01 | 0.01 |
+| | 3 | 4 | 0.30 | 0.17 | 0.08 | 0.04 | 0.01 |
+| | 5 | 4 | 0.36 | 0.11 | 0.06 | 0.03 | 0.01 |
+| | 6 | 5 | 0.26 | 0.16 | 0.07 | 0.04 | 0.03 |
+| 60 units with ten rows | 3 | 2 | 0.18 | 0.07 | 0.11 | 0.06 | 0.02 |
+| | 4 | 3 | 0.80 | 0.24 | 0.16 | 0.06 | 0.02 |
+| | 3 | 4 | 1.12 | 0.47 | 0.11 | 0.09 | 0.04 |
+| | 5 | 4 | 0.70 | 0.41 | 0.15 | 0.09 | 0.13 |
+| | 6 | 5 | 0.44 | 0.42 | 0.17 | 0.12 | 0.06 |
+
+The errors are about as large as in sections 5 and 6 for the same number of random coefficients, so the default of 500 draws, the range of 200 to 5,000, the limit of **five random coefficients** and the warnings about few draws stay. Five places are used up quickly here: one variable that is random in every category takes $C - 1$ of them,
+so with more than six categories no variable can be random in all.
+
+### Tests
+
+$D$ is defined as in section 5, with the same rows, units and draws in both models. $q$ is the number of other random coefficients the tested one is correlated with, 0 if independent.
+
+| Question | Compared with |
+| --- | --- |
+| Does one random coefficient vary? | Equal mixture of $\chi^2_q$ and $\chi^2_{q+1}$ |
+| Are the coefficients correlated? | $\chi^2$ with one degree of freedom for each $\gamma$ removed |
+| Does a variable matter? Its coefficients in all $C - 1$ categories are removed, $f$ of them, together with one $\sigma$ | Equal mixture of $\chi^2_{f+q}$ and $\chi^2_{f+q+1}$ |
+| The same with two or more $\sigma$, or all random coefficients at once | (64), shown as "p at most" |
+| A variable with a lognormal coefficient in some category | $D$ is shown without a p-value |
+
+These are the tests of sections 5 and 6, with their sources. Only the count of ordinary coefficients is larger. For a number or a 0/1 variable $f = C - 1$.
+
+### What is reported
+
+**Each random coefficient**, named by variable and category: mean, standard deviation and share above zero, by (94) to (97). A coefficient above zero means that the variable makes $c$ more likely **compared with the base**. It does not mean that $c$ itself becomes more likely: that also depends on the other categories, see (119).
+
+**Ratios.** $e^{b}$ is the relative risk ratio, the ratio by which $p_c/p_0$ changes, for a unit with the average coefficient. It is not the ratio of the averaged probabilities.
+
+**Averaged probabilities**, with $D$ as in (98):
+
+$$M_{ic} = \frac{1}{\lvert D\rvert}\sum_{w \in D}p_{ic}(w), \qquad \frac{\partial M_{ic}}{\partial\theta} = \frac{1}{\lvert D\rvert}\sum_{w \in D}p_{ic}\left(\omega_{ic} - \bar\omega_i\right), \qquad \omega_{i0} = 0 \tag{118}$$
+
+In the ordinary multinomial logit $p_c/p_m$ does not depend on the other categories. The ratio $M_c/M_m$ does, because the sums in (111) do not cancel once they are averaged (Train 2009, section 6.4).
+
+**Average marginal effects.** Let $\beta_{c}(w)$ be the coefficient of variable $j$ in category $c$, random or not, with $\beta_0 = 0$, and $\bar\beta = \sum_cp_c\beta_c$. For one row and one draw
+
+$$\frac{\partial p_c}{\partial x_j} = p_c\left(\beta_c - \bar\beta\right) \tag{119}$$
+
+$$\frac{\partial}{\partial\theta}\left[p_c(\beta_c - \bar\beta)\right] = \frac{\partial p_c}{\partial\theta}\left(\beta_c - \bar\beta\right)
++ p_c\left(\frac{\partial\beta_c}{\partial\theta} - \sum_m\left[p_m\frac{\partial\beta_m}{\partial\theta} + \beta_m\frac{\partial p_m}{\partial\theta}\right]\right) \tag{120}$$
+
+with $\partial p_c/\partial\theta = p_c(\omega_c - \bar\omega)$. They are averaged over the draws and then over the rows. The effects on the $C$ categories add up to 0. For a category variable the effect is a difference of (118). Every average is finite, also with lognormal coefficients, because probabilities lie between 0 and 1.
+
+**Predictions** are (118) at the chosen values, with limits on the scale of the probability, as in the ordinary multinomial logit. The share of correctly predicted categories uses the largest $M_{ic}$. An intraclass correlation and the coefficients of single units are not reported.
+
+### Not part of this section
+
+- **Variables that differ between the alternatives**, such as the cost or time of each travel mode. They need another layout of the data.
+- **A random coefficient for the base category.** Its coefficients are 0. A random term of the base is a term shared by all other categories, which correlated coefficients include.
+- Random intercepts and slopes by group, integrated without draws.
+
+### Differences from published descriptions and from other software
+
+| Here | Elsewhere | Why |
+| --- | --- | --- |
+| $\lambda_k = \log\sigma_k$ and $\gamma_{kl}$ are estimated | Haan & Uhlendorff estimate $\log\sigma$ and $\mathrm{artanh}\,\rho$ (Table 3, p. 242) | One form for any number of coefficients; the model is the same |
+| Random constants without a panel variable are refused | Stata's `cmmixlogit` accepts them. In the example of its manual (example 4, one choice for each of 250 people) the default number of integration points did not converge, and the 95% limits of one standard deviation are 1.08 and 6.63. The manual of `Apollo` 0.2.4 (section 6.1.5) asks for special care and refers to Walker et al. | Those programs are mostly used with variables that differ between alternatives, which help to tell the constants apart. Here there are none |
+| All variables describe the row | Train writes the model with variables of each alternative | The data have one row for each choice |
+
+### Checks
+
+| Script | What it checks |
+| --- | --- |
+| [multinomial_parameters.py](../Validation/maths/multinomial_parameters.py) | SymPy, 30 checks: (110) to (112); (89) with (113) for three categories, two rows and two draws, with a normal and a lognormal coefficient that are correlated; (114), (115) and (117) to (120), and the table of what can be told |
+| [multinomial_parameters.R](../Validation/maths/multinomial_parameters.R) | numDeriv, 24 checks: the full gradient and Hessian for two, three and four categories, with single rows and with a panel, independent and correlated, with all four distributions; the smaller models it contains; the simulated likelihood against an exact integral; (114), (116) and (118) to (120) by calculation |
+| [multinomial_parameters_draws.py](../Validation/maths/multinomial_parameters_draws.py) | The tables in *Limits of what the data can tell* and *How many draws* |
+
+**The app.** It is checked by its unit tests and by `Validation/run.sh`, which compares nine fits with separate programs in R and Python ([validate_multinomial.R](../Validation/validate_multinomial.R) and [validate_multinomial.py](../Validation/validate_multinomial.py)) that use the same draws.
+Six have a panel of 200 people with six trips each and three have single rows. They cover independent and correlated coefficients, random constants, a number and a 0/1 variable, and every distribution. The simulated data are in [commutes.csv](../Validation/data/commutes.csv).
+
+**Simulation study.** Three categories, 500 draws, 200 data sets for each case (`oas-study multinomial`). The panels have 100 units with 5 to 15 rows; the single rows are 3,000. The averages are over the standard deviations of both categories:
+
+| Case | True $\sigma$ | Mean estimates | 95% limits cover | Fitted |
+| --- | --- | --- | --- | --- |
+| Panel, random constants, independent | 1.0 | 0.996, 0.974 | 95.5%, 98.0% | 200 |
+| Panel, random constants, correlated (0.5) | 1.0 | 0.977, 0.961 | 97.0%, 98.5% | 200 |
+| Panel, a random variable | 0.6 | 0.572, 0.584 | 97.5%, 98.0% | 198 |
+| Single rows, a random variable | 1.2 | 1.199, 1.204 | 98.0%, 98.5% | 199 |
+
+With correlated constants the mean estimate of the correlation was 0.486 (true 0.5), its 95% limits covered the truth in 97.5% of the data sets, and the test of independence rejected in 68.0%. With uncorrelated constants the mean estimate was −0.027, the limits covered 0 in 95.0%, and the test rejected in 7.0%, where 5% is expected.
+In about a quarter of the data sets with random constants the app warned that the draws may be too few or that there are several solutions.
+The 95% limits of the ordinary coefficients covered the truth in 92% to 98.5% of the data sets in every case. In the three data sets that were not fitted, a standard deviation was estimated as 0, and the app names the simpler model instead. When the constant did not differ at all, it did so in 97 of 200 data sets, and the test found a difference in 2.0%.
+With single rows the average is right but one data set says little: the estimates spread by 0.3 to 0.5 around a true 1.2.
+
+### References
+
+- Haan, P., & Uhlendorff, A. (2006). Estimation of multinomial logit models with unobserved heterogeneity using maximum simulated likelihood. *Stata Journal*, 6(2), 229–245.
+- StataCorp. *Stata choice models reference manual*: cmmixlogit. https://www.stata.com/manuals/cmcmmixlogit.pdf
+- Hess, S., & Palma, D. (2021). *Apollo* user manual, version 0.2.4. http://www.apollochoicemodelling.com
+- Keane, M. P. (1992). A note on identification in the multinomial probit model. *Journal of Business & Economic Statistics*, 10(2), 193–200.
+- Walker, J. L., Ben-Akiva, M., & Bolduc, D. (2007). Identification of parameters in normal error component logit-mixture (NECLM) models. *Journal of Applied Econometrics*, 22(6), 1095–1125.
+- Train (2009) is listed in section 5, Shapiro (1988) and Stram & Lee (1994) in section 3.
+
+## 8. Plots
+
+The Visualize screen calculates these numbers itself:
+
+| Plot | Method |
+| --- | --- |
+| Histogram | Bins of equal width. The suggested number follows Freedman & Diaconis (1981), or Sturges (1926) if the middle half of the values has no width |
+| Density, violin | Gaussian kernel. The bandwidth is Silverman's rule (1986, eq. 3.31), $0.9 \min(s, \mathrm{IQR}/1.34)\, n^{-1/5}$ |
+| Box plot | Quartiles as in R's type 7 (Hyndman & Fan, 1996). Whiskers reach the last value within 1.5 times the interquartile range (Tukey, 1977) |
+| Means | Mean with 95% limits from the t distribution |
+| Normal Q–Q | Values against normal quantiles of $(k - 0.5)/n$, with the line through the quartiles |
+| Straight trend | Least squares, with 95% limits of the mean |
+| Smooth trend | Lowess with three robust steps and a span of 2/3 (Cleveland, 1979) |
+| Correlations | Pearson, or Spearman with average ranks for equal values |
+| Cramér's V, Theil's U | As in section 9, for every pair of categorical variables |
+| Over time | The number of rows, the sum or the mean in each hour, day, week, month, quarter or year. Weeks start on Monday. A period without rows counts as 0 for numbers of rows and sums, and is left out for means. A moving average is the mean of a point and the ones before it |
+
+[validate_plots.R](../Validation/validate_plots.R) and [validate_plots.py](../Validation/validate_plots.py) compare them with R and Python. The unit tests compare the periods and the moving average with values from pandas.
+
+## 9. Hypothesis tests
+
+Every test and its options are described in the app's Help. This table gives the source of each formula and the choices where programs differ.
+
+| Tests | Source and choices |
+| --- | --- |
+| z and t tests, paired t test, F test of two variances, chi-squared test of one variance | The standard formulas. Without equal variances, the degrees of freedom of Welch (1947) |
+| Equivalence of means | Two one-sided t tests (Schuirmann, 1987), with 90% limits |
+| One proportion | Score test with the limits of Wilson (1927); exact binomial test with those of Clopper & Pearson (1934). An exact two-sided p-value adds the chances of all results that are no more likely than the observed one |
+| Two proportions | z test with a pooled standard error, without a continuity correction |
+| Rates of counts | Exact Poisson test with the limits of Garwood (1936); two rates given their total (Przyborowski & Wilenski, 1940) |
+| Wilcoxon signed-rank (1945), Mann–Whitney (1947) | Exact for small samples without equal values, otherwise normal with a continuity correction, as in R. Differences of 0 are left out |
+| Brunner–Munzel (2000), Kolmogorov–Smirnov, Ansari–Bradley (1960), Mood's test of scale (1954) | Kolmogorov–Smirnov is exact for small samples. Equal values share the average score in the tests of scale |
+| ANOVA, Welch's ANOVA (1951) | Comparisons of Tukey and Kramer, and of Games & Howell (1976) |
+| Two-way ANOVA | Sums of squares of type II |
+| Repeated-measures ANOVA | Corrected with the $\varepsilon$ of Greenhouse & Geisser (1959). Mauchly's test (1940) of sphericity |
+| Kruskal–Wallis (1952), median test, Jonckheere–Terpstra (1952, 1954) | Corrected for equal values. Comparisons of Dunn (1964) with the adjustment of Holm (1979) |
+| Friedman (1937), Quade (1979), Page (1963), Cochran's Q (1950) | Rows with a missing value are left out |
+| Trend in proportions | Cochran (1954) and Armitage (1955) |
+| Equal variances | Levene (1960) about the means, Brown & Forsythe (1974) about the medians, Bartlett (1937), Fligner & Killeen (1976) as advised by Conover, Johnson & Johnson (1981) |
+| Pearson, partial, Spearman, Kendall | Limits with Fisher's transformation (1921). Kendall's $\tau_b$ (1945) |
+| Independence of categories | Pearson's chi-squared (1900) and the likelihood ratio G, without a continuity correction; Fisher's exact test (1935). Odds ratios with the limits of Woolf (1955) |
+| Cramér's V (1946) | $\sqrt{\chi^2 / (n \min(r - 1, c - 1))}$, also with the correction of Bergsma (2013) |
+| Theil's U (1970) | $(H(X) + H(Y) - H(X, Y)) / H(X)$ with entropies $H$, in both directions, and $2(H(X) + H(Y) - H(X, Y)) / (H(X) + H(Y))$. Limits from its asymptotic variance (Goodman & Kruskal, 1972) |
+| McNemar (1947) | With a continuity correction, and exact; Bowker (1948) for more than two categories |
+| Cochran–Mantel–Haenszel | Mantel & Haenszel (1959), with the limits of Robins, Breslow & Greenland (1986) |
+| Cohen's kappa (1960) | Standard errors of Fleiss, Cohen & Everitt (1969) |
+| Normal distribution | Shapiro & Wilk (1965) with Royston (1995); Anderson & Darling (1954) with the p-values of D'Agostino & Stephens (1986); Lilliefors (1967) with Dallal & Wilkinson (1986), up to 0.1; D'Agostino & Pearson (1973); Jarque & Bera (1980) |
+| Several outcomes | Hotelling's $T^2$ (1931); MANOVA with Wilks' lambda and the F of Rao (1951), and Pillai's trace (1955); Box's M (1949); Bartlett's sphericity (1951) |
+| Log-rank | Mantel (1966) |
+
+[validate_tests.R](../Validation/validate_tests.R) and [validate_tests.py](../Validation/validate_tests.py) compare the tests with R and Python on simulated data ([tests.csv](../Validation/data/tests.csv)). Where neither has a test, the script calculates it from the published formula.
+
+### Time series
+
+The rows are sorted by the time variable, or taken in the order of the file if there is none. Each time may occur once, and the steps are taken as equal, except in the slope of Sen, which uses the times themselves. $n$ is the number of rows. The user can set the number of lags; the table gives the usual one.
+
+| Tests | Source and choices |
+| --- | --- |
+| Augmented Dickey–Fuller | Dickey & Fuller (1979), Said & Dickey (1984), about a level or a straight trend. Lags with the lowest AIC, compared over the same rows, up to $12 (n/100)^{1/4}$ rounded up. The approximate p-value of MacKinnon (1994) with his coefficients of 2010 |
+| Phillips–Perron (1988) | The $Z(\tau)$ statistic, with the variance of Newey & West (1987) over $4 ((n-1)/100)^{1/4}$ lags rounded down, and the same p-value |
+| KPSS | Kwiatkowski, Phillips, Schmidt & Shin (1992), with the variance of Newey & West over $4 (n/100)^{1/4}$ lags rounded down. The p-value comes from their table, so it is given only between 0.01 and 0.1 |
+| Mann–Kendall | Mann (1945), Kendall (1975), corrected for equal values, with a continuity correction. The slope is that of Sen (1968). It assumes that the values do not depend on each other |
+| Change point | Pettitt (1979), with his approximate p-value |
+| Runs | Wald & Wolfowitz (1940) |
+| Ljung–Box (1978) | 10 lags |
+| Durbin–Watson (1950) | For the distances from the mean. The exact p-value for normal values, by the integral of Rice (1980) |
+| ARCH effects | Engle (1982), 5 lags |
+| Granger (1969) | F test in both directions, 2 lags |
+| Cointegration | Engle & Granger (1987), with the lags chosen by AIC and MacKinnon's p-value for two series |
+
+[validate_series.R](../Validation/validate_series.R) and [validate_series.py](../Validation/validate_series.py) compare these tests with R and Python on simulated data ([series.csv](../Validation/data/series.csv)), once with all rows and once with the first 40.
+
+### Not included
+
+Dunnett's comparisons with a control, the tests of Barnard and Boschloo, and calculations of power.

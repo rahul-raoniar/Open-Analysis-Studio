@@ -37,7 +37,7 @@ struct PredictionForm: View {
                     }
                 }
                 Text("Numeric variables start at their mean and categories at their reference.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(.secondary)
             }
             Card(title: "Prediction") {
                 switch outcome {
@@ -148,7 +148,7 @@ struct PredictionSummary: View {
                         }
                         ProgressView(value: min(1, max(0, c.value)))
                         Text("95% confidence interval: \(Format.percent(max(0, c.lower))) to \(Format.percent(min(1, c.upper)))")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.subheadline).foregroundStyle(.secondary)
                     }
                     .padding(.bottom, 4)
                 }

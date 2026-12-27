@@ -8,40 +8,46 @@ struct PlotGrid: View {
     var body: some View {
         HStack(alignment: .top, spacing: 18) {
             if result.fit.family.isBinary {
-                Card(title: "ROC curve") {
-                    CurvePlot(points: result.roc, showsPoints: false,
-                              x: "False positive rate", y: "True positive rate")
+                PlotCard(title: "ROC curve", fileName: String(localized: "ROC curve"),
+                         plot: CurvePlot(points: result.roc, showsPoints: false, x: "False positive rate", y: "True positive rate")) {
                     PlotNote("Further above the dashed line is better. The area is \(Format.number(result.fit.areaUnderROC ?? .nan)).")
                 }
-                Card(title: "Predicted and observed") {
-                    CurvePlot(points: result.calibration, showsPoints: true,
-                              x: "Mean predicted probability", y: "Observed share")
+                PlotCard(title: "Predicted and observed", fileName: String(localized: "Predicted and observed"),
+                         plot: CurvePlot(points: result.calibration, showsPoints: true, x: "Mean predicted probability", y: "Observed share")) {
                     PlotNote("Rows in ten equal groups by predicted probability. Points near the dashed line mean good calibration.")
                 }
             } else if result.fit.family.isCount {
-                Card(title: "Observed and fitted counts") {
-                    CountPlot(shares: result.countShares)
+                PlotCard(title: "Observed and fitted counts", fileName: String(localized: "Observed and fitted counts"),
+                         plot: CountPlot(shares: result.countShares)) {
                     PlotNote("The share of rows with each count. Bars of similar height mean the model fits. A Poisson model often predicts too few zeros and too few large counts.")
                 }
             } else if result.fit.family.isCategorical {
                 EffectPlot(fit: result.fit)
             } else if let curves = result.fit.survival {
-                Card(title: "Share still ongoing") {
-                    let isCox = result.fit.family == .cox
-                    SurvivalPlot(curves: curves, fittedInSteps: isCox)
+                let isCox = result.fit.family == .cox
+                PlotCard(title: "Share still ongoing", fileName: String(localized: "Share still ongoing"),
+                         plot: SurvivalPlot(curves: curves, fittedInSteps: isCox)) {
                     PlotNote(isCox
                              ? "Observed is the Kaplan–Meier estimate. Fitted is the model, averaged over the rows. Cox takes its shape over time from the data, so the lines are close even when the model is poor."
                              : "Observed is the Kaplan–Meier estimate. Fitted is the model, averaged over the rows. Close lines mean this model's shape over time suits the data.")
                 }
             } else {
-                Card(title: "Residuals and fitted values") {
-                    ScatterPlot(points: result.residuals, line: .zero, x: "Fitted value", y: "Residual")
+                PlotCard(title: "Residuals and fitted values", fileName: String(localized: "Residuals and fitted values"),
+                         plot: ScatterPlot(points: result.residuals, line: .zero, x: "Fitted value", y: "Residual")) {
                     PlotNote("Look for an even band around zero. A curve or funnel suggests a problem.")
                 }
-                Card(title: "Normal Q–Q") {
-                    ScatterPlot(points: result.quantiles, line: .diagonal,
-                                x: "Normal quantile", y: "Standardised residual")
+                PlotCard(title: "Normal Q–Q", fileName: String(localized: "Normal Q–Q"),
+                         plot: ScatterPlot(points: result.quantiles, line: .diagonal, x: "Normal quantile", y: "Standardised residual")) {
                     PlotNote("Points near the dashed line mean the residuals are close to normal.")
+                }
+            }
+        }
+        if !result.fit.randomCoefficients.isEmpty {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 380), spacing: 18, alignment: .top)], spacing: 18) {
+                ForEach(result.fit.randomCoefficients) { c in
+                    PlotCard(title: "How the coefficient of \(c.name) differs", fileName: String(localized: "Coefficient of \(c.name)"), plot: DistributionPlot(coefficient: c)) {
+                        PlotNote("\(Text(c.distribution.title)) distribution, as estimated, over the \(result.fit.design.panelVariable == nil ? "rows" : "units"). The dashed line is the mean.")
+                    }
                 }
             }
         }
@@ -49,7 +55,7 @@ struct PlotGrid: View {
         ForEach(result.fit.randomSlopes) { GroupEffectPlot(effects: $0.groups, slope: $0) }
         if result.isThinned {
             Text("Showing \(result.residuals.count.formatted()) of \(result.fit.observations.formatted()) points.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(.secondary)
         }
     }
 }
@@ -59,15 +65,15 @@ struct PlotNote: View {
     init(_ text: LocalizedStringKey) { self.text = text }
 
     var body: some View {
-        Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        Text(text).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 }
 
 struct CurvePlot: View {
     let points: [ModelResult.Point]
     let showsPoints: Bool
-    let x: LocalizedStringKey
-    let y: LocalizedStringKey
+    let x: LocalizedStringResource
+    let y: LocalizedStringResource
 
     var body: some View {
         Chart {
@@ -84,9 +90,7 @@ struct CurvePlot: View {
         }
         .chartXScale(domain: 0...1)
         .chartYScale(domain: 0...1)
-        .chartXAxisLabel(x, alignment: .center)
-        .chartYAxisLabel(y)
-        .frame(height: 280)
+        .plotAxes(x: x, y: y, height: 280)
     }
 }
 
@@ -95,8 +99,8 @@ struct ScatterPlot: View {
 
     let points: [ModelResult.Point]
     let line: Line
-    let x: LocalizedStringKey
-    let y: LocalizedStringKey
+    let x: LocalizedStringResource
+    let y: LocalizedStringResource
 
     var body: some View {
         Chart {
@@ -113,9 +117,7 @@ struct ScatterPlot: View {
             }
         }
         .chartXScale(domain: .automatic(includesZero: false))
-        .chartXAxisLabel(x, alignment: .center)
-        .chartYAxisLabel(y)
-        .frame(height: 280)
+        .plotAxes(x: x, y: y, height: 280)
     }
 }
 
@@ -130,9 +132,7 @@ struct CountPlot: View {
                 .position(by: .value("Series", series))
         }
         .chartForegroundStyleScale(range: [Color.secondary.opacity(0.5), Color.accentColor])
-        .chartXAxisLabel("Count", alignment: .center)
-        .chartYAxisLabel("Share of rows")
-        .frame(height: 300)
+        .plotAxes(x: "Count", y: "Share of rows", height: 300, ticks: .categories)
     }
 }
 
@@ -166,9 +166,7 @@ struct SurvivalPlot: View {
         }
         .chartForegroundStyleScale([observed: Color.secondary, fitted: Color.accentColor])
         .chartYScale(domain: 0...1)
-        .chartXAxisLabel("Duration", alignment: .center)
-        .chartYAxisLabel("Share still ongoing")
-        .frame(height: 320)
+        .plotAxes(x: "Duration", y: "Share still ongoing", height: 320)
     }
 }
 
@@ -189,33 +187,37 @@ struct EffectPlot: View {
     var body: some View {
         let inputs = fit.design.terms.map { PredictionForm.Input($0, fit.design.x) }
         let numeric = inputs.filter(\.term.isNumeric)
-        Card(title: "Predicted probabilities") {
-            if let input = numeric.first(where: { $0.id == chosen }) ?? numeric.first {
+        if let input = numeric.first(where: { $0.id == chosen }) ?? numeric.first {
+            PlotCard(title: "Predicted probabilities", fileName: String(localized: "Predicted probabilities, \(input.term.name)"), plot: plot(input)) {
                 if numeric.count > 1 {
                     Picker("Along", selection: Binding(get: { input.id }, set: { chosen = $0 })) {
                         ForEach(numeric) { Text($0.term.name).tag($0.id) }
                     }
                     .fixedSize()
                 }
-                Chart(points) { p in
-                    LineMark(x: .value(input.term.name, p.x), y: .value("Probability", p.probability))
-                        .foregroundStyle(by: .value("Outcome", p.category))
-                }
-                .chartForegroundStyleScale(domain: fit.design.categories)
-                .chartXScale(domain: input.range)
-                .chartYScale(domain: 0...1)
-                .chartXAxisLabel(LocalizedStringKey(input.term.name), alignment: .center)
-                .chartYAxisLabel("Probability")
-                .frame(height: 320)
-                .task(id: input.id) {
-                    let fit = fit, start = Dictionary(uniqueKeysWithValues: inputs.map { ($0.id, $0.start) }), id = input.id, range = input.range
-                    points = await Task.detached { Self.points(fit, along: id, over: range, start) }.value
-                }
+            } below: {
                 PlotNote("Over the range in your data, with other numeric variables at their mean and categories at their reference.")
-            } else {
+            }
+            .task(id: input.id) {
+                let fit = fit, start = Dictionary(uniqueKeysWithValues: inputs.map { ($0.id, $0.start) }), id = input.id, range = input.range
+                points = await Task.detached { Self.points(fit, along: id, over: range, start) }.value
+            }
+        } else {
+            Card(title: "Predicted probabilities") {
                 Text("This plot needs a numeric explanatory variable.").foregroundStyle(.secondary)
             }
         }
+    }
+
+    private func plot(_ input: PredictionForm.Input) -> some View {
+        Chart(points) { p in
+            LineMark(x: .value(input.term.name, p.x), y: .value("Probability", p.probability))
+                .foregroundStyle(by: .value("Outcome", p.category))
+        }
+        .chartForegroundStyleScale(domain: fit.design.categories)
+        .chartXScale(domain: input.range)
+        .chartYScale(domain: 0...1)
+        .plotAxes(x: "\(input.term.name)", y: "Probability", height: 320)
     }
 
     private nonisolated static func points(_ fit: FittedModel, along id: Int, over range: ClosedRange<Double>, _ start: [Int: FittedModel.Value]) -> [Point] {
@@ -245,23 +247,8 @@ struct GroupEffectPlot: View {
         let sorted = effects.sorted { $0.value < $1.value }
         let half = Self.maximum / 2
         let shown = sorted.count > Self.maximum ? Array(sorted.prefix(half) + sorted.suffix(half)) : sorted
-        Card(title: slope.map { "Effect of \($0.name) in each group" } ?? "Group effects") {
-            Chart {
-                ForEach(shown) { effect in
-                    if slope == nil {
-                        BarMark(x: .value("Group", effect.name), y: .value("Effect", effect.value)).foregroundStyle(.tint)
-                    } else {
-                        PointMark(x: .value("Group", effect.name), y: .value("Effect", effect.value)).foregroundStyle(.tint)
-                    }
-                }
-                if let slope {
-                    RuleMark(y: .value("Average", slope.mean)).foregroundStyle(.secondary).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                }
-            }
-            .chartXScale(domain: shown.map(\.name))
-            .chartXAxis { AxisMarks { _ in AxisValueLabel(orientation: .vertical) } }
-            .chartYAxisLabel(slope == nil ? "Difference from the average group" : "Coefficient")
-            .frame(height: 260)
+        PlotCard(title: slope.map { "Effect of \($0.name) in each group" } ?? "Group effects",
+                 fileName: slope.map { String(localized: "Effect of \($0.name) in each group") } ?? String(localized: "Group effects"), plot: plot(shown)) {
             if isWhereSlopesAreZero { PlotNote("These differences hold where the variables with random slopes are 0.") }
             PlotNote(slope != nil
                      ? "Each group's own coefficient. The dashed line is the average. Estimates for groups with little information are pulled towards it."
@@ -269,5 +256,22 @@ struct GroupEffectPlot: View {
                      ? "The \(half) lowest and \(half) highest of \(sorted.count.formatted()) groups. Estimates for small groups are pulled towards zero."
                      : "How far each group lies from the average, given its explanatory variables. Estimates for small groups are pulled towards zero.")
         }
+    }
+
+    private func plot(_ shown: [GroupEffect]) -> some View {
+        Chart {
+            ForEach(shown) { effect in
+                if slope == nil {
+                    BarMark(x: .value("Group", effect.name), y: .value("Effect", effect.value)).foregroundStyle(.tint)
+                } else {
+                    PointMark(x: .value("Group", effect.name), y: .value("Effect", effect.value)).foregroundStyle(.tint)
+                }
+            }
+            if let slope {
+                RuleMark(y: .value("Average", slope.mean)).foregroundStyle(.secondary).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            }
+        }
+        .chartXScale(domain: shown.map(\.name))
+        .plotAxes(x: "", y: slope == nil ? "Difference from the average group" : "Coefficient", height: 260, ticks: .names)
     }
 }

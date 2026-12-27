@@ -34,7 +34,7 @@ extension FittedModel {
             }
         }
         // The multinomial model has a set of coefficients for each category but the base.
-        let equations = spec.family == .multinomial ? design.categories.count - 1 : 1
+        let equations = design.equations
         let slopes = (design.x.columns - 1) * equations
 
         if !spec.family.isLeastSquares {
@@ -52,9 +52,9 @@ extension FittedModel {
                 let dropped = Set(dropped.map { $0 - first })
                 return p.indices.filter { !dropped.contains($0) }.map { p[$0] }
             }
+            let all = design.places(of: 1..<design.x.columns)
             let null = slopes == 0 || spec.skipsVariableTests ? result
-                : try estimator.fit(Matrix(columns: [design.x.column(0)]), isReduced: true, near: remaining(1..<(slopes + 1)),
-                                    dropped: 1..<(slopes + 1))
+                : try estimator.fit(Matrix(columns: [design.x.column(0)]), isReduced: true, near: remaining(all), dropped: all)
             /// The number of covariances that go with the random coefficients of these columns.
             func covariances(_ structure: RandomParameterStructure, without columns: some Sequence<Int>) -> Int {
                 let kept = structure.without(columns)
@@ -64,7 +64,7 @@ extension FittedModel {
             func test(_ value: Double, without columns: Range<Int>) -> SignificanceTest {
                 let ratio = 2 * (result.value - value), df = columns.count * equations
                 if let structure = design.randomParameters {
-                    let removed = structure.entries.filter { columns.contains($0.column) }
+                    let columns = design.places(of: columns), removed = structure.entries.filter { columns.contains($0.column) }
                     // Without a lognormal coefficient m is infinite and σ has no meaning, so the usual results do not apply.
                     if removed.contains(where: \.distribution.isLognormal) { return SignificanceTest(unknownLikelihoodRatio: ratio, df: df + removed.count) }
                     return SignificanceTest(likelihoodRatio: ratio, others: df + covariances(structure, without: columns), effects: removed.count)
@@ -98,8 +98,9 @@ extension FittedModel {
             // Models whose rows are not computed in parallel have their tests done side by side.
             let cost = spec.family.computesRowsInParallel || spec.effects != .none ? 0 : design.x.rows * design.x.columns
             let reduced = Parallel.map(design.terms.count, cost: cost) { k in
-                Swift.Result { try spec.skipsVariableTests ? result.value : estimator.fit(design.matrix(without: design.terms[k]), isReduced: true, near: remaining(design.terms[k].columns),
-                                                        dropped: design.terms[k].columns).value }
+                let dropped = design.places(of: design.terms[k].columns)
+                return Swift.Result { try spec.skipsVariableTests ? result.value : estimator.fit(design.matrix(without: design.terms[k]), isReduced: true, near: remaining(dropped),
+                                                        dropped: dropped).value }
             }
             self.diagnostics = try diagnostics { term in
                 let value = try reduced[design.terms.firstIndex { $0.id == term.id }!].get()
@@ -159,11 +160,11 @@ extension FittedModel {
             }
             var constantTest: SignificanceTest?
             if let structure {
-                for columns in design.terms.map({ Set($0.columns) }) + [[0]] {
+                for (k, columns) in estimator.coefficientsByTerm.enumerated() {
                     let removed = structure.columns.intersection(columns).count
                     guard removed > 0, let value = result.valuesByEffects[structure.columns.subtracting(columns)] else { continue }
                     let test = SignificanceTest(likelihoodRatio: 2 * (result.value - value), others: covariances(structure, without: columns), effects: removed)
-                    if columns == [0] { constantTest = test } else { ownTests[design.terms.first { Set($0.columns) == columns }!.id] = test }
+                    if k == design.terms.count { constantTest = test } else { ownTests[design.terms[k].id] = test }
                 }
             }
             randomConstantTest = constantTest
@@ -190,10 +191,10 @@ extension FittedModel {
                 shareCorrect = nil
             } else if let averages, !spec.family.isSurvival {
                 let values = averages.fitted(design)
-                fitted = spec.family.isOrdered || averages.endlessVariable != nil ? [] : values[0]
-                categoryProbabilities = spec.family.isOrdered ? values : []
+                fitted = spec.family.isCategorical || averages.endlessVariable != nil ? [] : values[0]
+                categoryProbabilities = spec.family.isCategorical ? values : []
                 marginalEffects = try averages.marginalEffects(design, v, isCancelled: isCancelled)
-                shareCorrect = spec.family.isOrdered ? Double(design.y.indices.count { i in
+                shareCorrect = spec.family.isCategorical ? Double(design.y.indices.count { i in
                     values.allSatisfy { $0[i] <= values[Int(design.y[i])][i] }
                 }) / n : nil
             } else if let response = SingleResponse(spec.family) {

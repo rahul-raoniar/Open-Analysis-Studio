@@ -70,18 +70,18 @@ struct VariableCard: View {
                 Spacer()
                 if column.missingCount > 0 { Text("\(column.missingCount.formatted()) missing").foregroundStyle(.orange) }
             }
-            .font(.caption)
+            .font(.subheadline)
             .foregroundStyle(.secondary)
             ForEach(column.hints, id: \.self) { hint in
                 Label(hint.message, systemImage: hint.symbol)
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if column.kind != column.detectedKind {
                 Button("Changed by you. Reset to \(Text(column.detectedKind.title))") { setKind(column.detectedKind) }
                     .buttonStyle(.link)
-                    .font(.caption)
+                    .font(.subheadline)
             }
         }
         .padding(12)

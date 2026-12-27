@@ -14,8 +14,11 @@ struct OpenAnalysisStudioApp: App {
         .defaultSize(width: 1240, height: 780)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("Open Data File…") { model.isChoosingFile = true }
+                Button("Open Data File or Saved Models…") { model.isChoosingFile = true }
                     .keyboardShortcut("o")
+                Button("Save Fitted Models…") { model.save(model.fitted) }
+                    .keyboardShortcut("s")
+                    .disabled(model.fitted.isEmpty)
                 Button("Remove Data", action: model.askToRemoveData)
                     .disabled(model.file == nil)
             }

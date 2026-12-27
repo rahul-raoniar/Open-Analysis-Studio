@@ -38,6 +38,10 @@ extension Estimator {
 
     /// The likelihood of a model with the columns `columns` of the design matrix and these random coefficients.
     func simulated(_ columns: [Int], _ structure: RandomParameterStructure, draws: Int) -> any DrawObjective {
+        if family == .multinomial {
+            return SimulatedMultinomial(x: design.x, y: design.y, places: columns, equations: design.equations, structure, members: design.unitRows,
+                                        source: haltonDraws!, draws: draws)
+        }
         let used = family.isOrdered ? columns.filter { $0 != 0 } : columns, y = design.y
         let x = Matrix(rows: design.x.rows, columns: used.count, columnMajor: used.flatMap(design.x.column))
         let z = Matrix(rows: design.x.rows, columns: structure.entries.count, columnMajor: structure.entries.flatMap { design.x.column($0.column) })
@@ -58,6 +62,12 @@ extension Estimator {
         }
     }
 
+    /// The variables of the ordinary model with these coefficients. In the multinomial model a variable is dropped for all categories.
+    func ordinaryMatrix(_ columns: [Int]) -> Matrix { Matrix(columns: columns.filter { $0 < design.x.columns }.map(design.x.column)) }
+
+    /// The coefficients of each variable, and those that are constants.
+    var coefficientsByTerm: [Set<Int>] { design.terms.map { design.places(of: $0.columns) } + [design.places(of: [0])] }
+
     /// The mean and the standard deviation of a coefficient; (96).
     static func moments(_ distribution: CoefficientDistribution, _ b: Double, _ sigma: Double) -> (mean: Double, deviation: Double) {
         guard distribution.isLognormal else { return (b, sigma) }
@@ -67,16 +77,16 @@ extension Estimator {
 
     /// The root mean square of a column, which turns a coefficient into its effect on the index of a typical row.
     func size(ofColumn j: Int) -> Double {
-        let column = design.x.column(j)
+        let column = design.x.column(j % design.x.columns)
         return (column.reduce(0) { $0 + $1 * $1 } / Double(column.count)).squareRoot()
     }
 
     /// `near` holds the parameters of the full model without those of the dropped columns, but with every log σ.
     /// `isThorough` searches for a reduced model as for a full one, because more depends on it than a test.
     func fitRandomParameters(_ full: RandomParameterStructure, isReduced: Bool, near: [Double]?, dropped: Set<Int>, isThorough: Bool = false) throws -> Result {
-        let columns = (0..<design.x.columns).filter { !dropped.contains($0) }, structure = full.without(dropped)
+        let columns = (0..<design.coefficientCount).filter { !dropped.contains($0) }, structure = full.without(dropped)
         let first = family.isOrdered ? 1 : 0, coefficients = columns.count - first
-        let x = Matrix(columns: columns.map(design.x.column))
+        let x = ordinaryMatrix(columns)
         let ordinary = try fit(x, as: family, isReduced: isReduced)
         guard !structure.entries.isEmpty else { return ordinary }
 
@@ -172,7 +182,7 @@ extension Estimator {
                 if case .failed = peak.kind { throw ModelError.didNotConverge }
                 return Result(parameters: [], value: peak.value, covariance: Matrix(rows: 0, columns: 0), iterations: peak.iterations)
             }
-            func names(_ columns: Set<Int>) -> [String] { columns.sorted().map { $0 == 0 ? "constant" : design.label($0) } }
+            func names(_ columns: Set<Int>) -> [String] { columns.sorted().map { design.name(ofPlace: $0, inSentence: true) } }
             switch peak.kind {
             case .zero(let columns): throw ModelError.randomParametersAreFixed(names(columns), useInstead: columns == structure.columns ? family : nil)
             case .endless(let columns): throw ModelError.randomParametersAreEndless(names(columns))
@@ -186,7 +196,7 @@ extension Estimator {
         guard !isReduced else { return result }
         result.shortUnits = simulated(columns, structure, draws: full.draws).effectiveDraws(at: peak.parameters).filter { $0 < Self.enoughDraws }
         // The models in which one variable, or the constant, has the same coefficient for everyone.
-        for columns in design.terms.map({ Set($0.columns) }) + [[0]] where !columns.isDisjoint(with: structure.columns) {
+        for columns in coefficientsByTerm where !columns.isDisjoint(with: structure.columns) {
             let kept = structure.columns.subtracting(columns), simpler = try best(kept)
             if case .failed = simpler.kind { continue }
             // A lognormal coefficient has a sign, which the fixed one must share for this to be a simpler model.
@@ -213,7 +223,7 @@ extension Estimator {
     /// One climb with more draws, from the estimates. For the stability check.
     func climbAgain(_ structure: RandomParameterStructure, from p: [Double]) throws -> Result {
         if structure.isCorrelated { return try climbCorrelatedAgain(structure, from: p) }
-        let columns = Array(0..<design.x.columns), first = family.isOrdered ? 1 : 0
+        let columns = Array(0..<design.coefficientCount), first = family.isOrdered ? 1 : 0
         let unit = DurationDistribution(family)?.hasShape == true ? exp(-p[columns.count - first]) : 1
         let sizes = Dictionary(uniqueKeysWithValues: structure.entries.map { ($0.column, size(ofColumn: $0.column) / unit) })
         let peak = try finish(simulated(columns, structure, draws: structure.draws), structure, columns, from: p, sizes: sizes)
@@ -304,7 +314,7 @@ extension Estimator {
             let sigma = exp(spread.log), mean = Self.moments(distribution, e.value, sigma).mean
             let error = deltaError([(e.id, 1)] + spread.weights.map { ($0, $1 * sigma * sigma) }, result.covariance), margin = Distributions.normalQuantile(0.975) * error
             let ends = [mean * exp(-margin), mean * exp(margin)]
-            return Estimate(id: e.id, category: nil, variable: e.variable, isConstant: false, level: e.level, reference: e.reference,
+            return Estimate(id: e.id, category: e.category, variable: e.variable, isConstant: false, level: e.level, reference: e.reference,
                             value: mean, standardError: abs(mean) * error, statistic: .nan, pValue: .nan,
                             lower: min(ends[0], ends[1]), upper: max(ends[0], ends[1]))
         }
@@ -330,7 +340,7 @@ extension Estimator {
             quadraticForm([Double](repeating: 0, count: first) + byEntry, result.covariance).squareRoot()
         }
         return structure.covariance.entries.filter { $0.row != $0.column }.flatMap { l, k -> [ExtraParameter] in
-            let names = (design.label(structure.entries[k].column), design.label(structure.entries[l].column)), rho = spread.correlation(k, l)
+            let names = (design.name(ofPlace: structure.entries[k].column), design.name(ofPlace: structure.entries[l].column)), rho = spread.correlation(k, l)
             let own = [k, l].map { (distribution: structure.entries[$0].distribution, sigma: spread.deviation($0)) }
             let logs = own.filter(\.distribution.isLognormal)
             guard !logs.isEmpty else { return [ExtraParameter(.coefficientCorrelation(names.0, names.1), correlation: rho.value, standardError: error(rho.byEntry))] }
@@ -368,7 +378,7 @@ extension Estimator {
         var coefficients: [RandomCoefficient] = [], extra: [ExtraParameter] = []
         for (a, e) in structure.entries.enumerated() {
             let spread = spread(structure, result, a), sigma = exp(spread.log), s2 = sigma * sigma
-            let place = e.column >= first ? e.column - first : nil, name = design.label(e.column)
+            let place = e.column >= first ? e.column - first : nil, name = design.name(ofPlace: e.column)
             let (mean, deviation) = Self.moments(e.distribution, place.map { p[$0] } ?? 0, sigma)
             coefficients.append(RandomCoefficient(id: e.column, name: name, distribution: e.distribution, mean: mean, deviation: deviation,
                                                   sharePositive: e.distribution.sharePositive(mean: mean, deviation: deviation),
@@ -389,8 +399,9 @@ extension Estimator {
     func warnings(_ structure: RandomParameterStructure, _ result: Result, _ coefficients: [RandomCoefficient]) -> [RandomParameterWarning] {
         var warnings: [RandomParameterWarning] = []
         let hasPanel = design.panelVariable != nil, first = family.isOrdered ? 1 : 0
+        if family == .multinomial, !hasPanel { warnings.append(.weakSpreads) }
         if structure.columns.contains(0), !hasPanel, family.absorbsRandomConstant { warnings.append(.weakConstant) }
-        for term in design.terms where !structure.columns.isDisjoint(with: term.columns) {
+        for term in design.terms where !structure.columns.isDisjoint(with: design.places(of: term.columns)) {
             if hasPanel, let units = design.groupsWithVariation[term.id], units < 20 { warnings.append(.rarelyVaries(term.name, units: units)) }
             if !hasPanel, term.columns.allSatisfy({ Set(design.x.column($0)).count == 2 }) { warnings.append(.twoValues(term.name)) }
         }
@@ -418,10 +429,10 @@ extension Estimator {
             }
         }
         if result.covariance.storage.contains(where: \.isNaN) {
-            let h = simulated(Array(0..<design.x.columns), structure, draws: structure.draws).hessian(at: result.parameters)
+            let h = simulated(Array(0..<design.coefficientCount), structure, draws: structure.draws).hessian(at: result.parameters)
             let k = Self.scaledEigen(Matrix(rows: h.rows, columns: h.columns, columnMajor: h.storage.map { -$0 }), backend)?.parameter
             let entries = structure.covariance.entries, spreads = result.parameters.count - entries.count
-            let name = k.map { $0 >= spreads ? coefficients[entries[$0 - spreads].row].name : $0 + first < design.x.columns ? design.label($0 + first) : "" } ?? ""
+            let name = k.map { $0 >= spreads ? coefficients[entries[$0 - spreads].row].name : $0 + first < design.coefficientCount ? design.name(ofPlace: $0 + first) : "" } ?? ""
             warnings.append(.noStandardErrors(name))
         }
         return warnings

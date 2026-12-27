@@ -1,0 +1,114 @@
+import Foundation
+import OASData
+import OASModels
+
+/// Every table of a fitted model with all its digits, to save as a file.
+enum ResultTables {
+    typealias Value = ExportTable.Value
+
+    static func all(_ fit: FittedModel, name: String) -> [ExportTable] {
+        var tables = [summary(fit, name: name), estimates(fit.coefficients, title: String(localized: "Coefficients"), fit, ratio: fit.family.ratioName.map { String(localized: $0) })]
+        if !fit.secondCoefficients.isEmpty {
+            tables.append(estimates(fit.secondCoefficients, title: fit.family.isZeroInflated ? String(localized: "Extra zeros") : String(localized: "Dispersion"),
+                                    fit, ratio: fit.family.isZeroInflated ? String(localized: "Odds ratio") : String(localized: "Ratio of ν")))
+        }
+        if !fit.randomCoefficients.isEmpty {
+            tables.append(ExportTable(
+                title: String(localized: "Random parameters"),
+                headers: [String(localized: "Coefficient"), String(localized: "Distribution"), String(localized: "Mean"), String(localized: "Std. deviation"), String(localized: "Share above 0")],
+                rows: fit.randomCoefficients.map { [.text($0.name), .text(String(localized: $0.distribution.title)), .number($0.mean), .number($0.deviation), .number($0.sharePositive)] }))
+        }
+        if !fit.randomSlopes.isEmpty {
+            tables.append(ExportTable(
+                title: String(localized: "Random slopes"), headers: [String(localized: "Variable"), String(localized: "Average"), String(localized: "Std. deviation"), String(localized: "Share above 0")],
+                rows: fit.randomSlopes.map { [.text($0.name), .number($0.mean), .number($0.deviation), .number($0.sharePositive)] }))
+        }
+        if !fit.extraParameters.isEmpty {
+            tables.append(ExportTable(
+                title: String(localized: "Other parameters"),
+                headers: [String(localized: "Parameter"), String(localized: "Estimate"), String(localized: "Std. error"), String(localized: "95% low"), String(localized: "95% high")],
+                rows: fit.extraParameters.map { [.text($0.kind.title), .number($0.value), .number($0.standardError), .number($0.lower), .number($0.upper)] }))
+        }
+        tables.append(tests(fit))
+        if !fit.marginalEffects.isEmpty { tables.append(estimates(fit.marginalEffects, title: String(localized: "Average marginal effects"), fit, ratio: nil)) }
+        let groups = (fit.groupEffects.isEmpty ? [] : [(name: String(localized: "Intercept"), effects: fit.groupEffects)]) + fit.randomSlopes.map { (name: $0.name, effects: $0.groups) }
+        if !groups.isEmpty {
+            tables.append(ExportTable(
+                title: String(localized: "Group effects"), headers: [String(localized: "Effect"), String(localized: "Group"), String(localized: "Rows"), String(localized: "Value")],
+                rows: groups.flatMap { group in group.effects.map { [.text(group.name), .text($0.name), .number(Double($0.rows)), .number($0.value)] } }))
+        }
+        return tables
+    }
+
+    private static func summary(_ fit: FittedModel, name: String) -> ExportTable {
+        let spec = fit.specification
+        var rows: [[Value]] = [[.text(String(localized: "Name")), .text(name)], [.text(String(localized: "Model")), .text(String(localized: fit.family.title))],
+                               [.text(String(localized: "Outcome")), .text(fit.outcomeName)]]
+        func add(_ title: String, _ value: Double?) { if let value { rows.append([.text(title), .number(value)]) } }
+        func add(_ title: String, _ value: String?) { if let value { rows.append([.text(title), .text(value)]) } }
+        if fit.family.isBinary { add(String(localized: "Probability of"), spec.event) }
+        if fit.family == .multinomial { add(String(localized: "Base category"), fit.design.categories.first) }
+        add(String(localized: "Exposure"), fit.design.exposureName)
+        add(String(localized: "Groups"), fit.design.groupVariable)
+        add(String(localized: "Panel"), fit.design.panelVariable)
+        if spec.effects == .randomParameters {
+            add(String(localized: "Halton draws"), Double(spec.draws))
+            add(String(localized: "Random parameters are"), fit.correlationTest == nil ? String(localized: "Independent") : String(localized: "Correlated"))
+        }
+        add(String(localized: "Rows used"), Double(fit.observations))
+        add(String(localized: "Rows left out"), Double(fit.design.droppedRows))
+        add(String(localized: "Parameters"), Double(fit.parameterCount))
+        add(spec.effects == .randomParameters ? String(localized: "Simulated log-likelihood") : String(localized: "Log-likelihood"), fit.logLikelihood)
+        add("AIC", fit.aic)
+        add("BIC", fit.bic)
+        add("R²", fit.rSquared)
+        add(String(localized: "Adjusted R²"), fit.adjustedRSquared)
+        add(String(localized: "Residual std. error"), fit.residualStandardError)
+        add("McFadden R²", fit.pseudoRSquared)
+        add(String(localized: "ROC area"), fit.areaUnderROC)
+        add(String(localized: "Share correct"), fit.shareCorrect)
+        add(String(localized: "Pearson χ²/df"), fit.pearsonDispersion)
+        add(String(localized: "Extra zeros"), fit.extraZeroShare)
+        add(String(localized: "Intraclass correlation"), fit.intraclassCorrelation)
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        return ExportTable(title: String(localized: "Model"), headers: [String(localized: "Item"), String(localized: "Value")], rows: rows,
+                           notes: fit.design.notes + [String(localized: "Open Analysis Studio \(version)")])
+    }
+
+    private static func estimates(_ estimates: [Estimate], title: String, _ fit: FittedModel, ratio: String?) -> ExportTable {
+        let hasCategory = estimates.contains { $0.category != nil }
+        let statistic = fit.family.isLeastSquares ? "t" : "z"
+        let headers = (hasCategory ? [String(localized: "Outcome category")] : [])
+            + [String(localized: "Variable"), String(localized: "Category"), String(localized: "Compared with"), String(localized: "Estimate"), String(localized: "Std. error"),
+               statistic, String(localized: "p-value"), String(localized: "95% low"), String(localized: "95% high")] + (ratio.map { [$0] } ?? [])
+        return ExportTable(title: title, headers: headers, rows: estimates.map { e in
+            let names: [Value] = (hasCategory ? [.text(e.category ?? "")] : []) + [.text(e.variable), .text(e.level ?? ""), .text(e.reference ?? "")]
+            let numbers: [Value] = [e.value, e.standardError, e.statistic, e.pValue, e.lower, e.upper].map(Value.number)
+            return names + numbers + (ratio == nil ? [] : [e.isConstant ? .text("") : .number(exp(e.value))])
+        })
+    }
+
+    private static func tests(_ fit: FittedModel) -> ExportTable {
+        var rows: [[Value]] = []
+        func add(_ name: String, _ test: SignificanceTest?, vif: Double? = nil) {
+            guard let test else { return }
+            let note = switch test.reference {
+            case .upperBound: String(localized: "The p-value is the largest possible one")
+            case .unknown: String(localized: "The distribution of this statistic is not known")
+            default: ""
+            }
+            rows.append([.text(name), .text(test.kind == .f ? "F" : "LR χ²"), .number(test.statistic), .number(Double(test.df)), test.residualDF.map { .number(Double($0)) } ?? .text(""),
+                         .number(test.pValue), vif.map(Value.number) ?? .text(""), .text(note)])
+        }
+        add(String(localized: "Whole model"), fit.overallTest)
+        add(fit.specification.effects == .randomParameters ? String(localized: "All random parameters")
+            : fit.specification.effects == .mixed || fit.family == .mixed ? String(localized: "All random effects") : String(localized: "Compared with the simpler model"), fit.extraTest)
+        add(String(localized: "Correlations"), fit.correlationTest)
+        add(String(localized: "Random constant"), fit.randomConstantTest)
+        for d in fit.diagnostics { add(d.name, d.test, vif: d.vif) }
+        for d in fit.diagnostics { add(String(localized: "Random coefficient of \(d.name)"), fit.slopeTests[d.id]) }
+        for d in fit.secondDiagnostics { add(fit.family.isZeroInflated ? String(localized: "\(d.name), extra zeros") : String(localized: "\(d.name), dispersion"), d.test) }
+        return ExportTable(title: String(localized: "Tests"), headers: [String(localized: "Tested"), String(localized: "Test"), String(localized: "Statistic"), "df", String(localized: "Residual df"),
+                                                                       String(localized: "p-value"), "VIF", String(localized: "Note")], rows: rows)
+    }
+}

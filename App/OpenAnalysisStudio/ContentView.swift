@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum Step: String, CaseIterable, Identifiable {
-    case data, types, statistics, model, results
+    case data, types, statistics, tests, visualize, model, results, fitted
 
     var id: Self { self }
 
@@ -11,8 +11,11 @@ enum Step: String, CaseIterable, Identifiable {
         case .data: "Data"
         case .types: "Data Types"
         case .statistics: "Descriptive Statistics"
+        case .tests: "Hypothesis Tests"
+        case .visualize: "Visualize"
         case .model: "Model"
         case .results: "Results"
+        case .fitted: "Fitted Models"
         }
     }
 
@@ -21,8 +24,11 @@ enum Step: String, CaseIterable, Identifiable {
         case .data: "tablecells"
         case .types: "slider.horizontal.3"
         case .statistics: "sum"
+        case .tests: "checkmark.seal"
+        case .visualize: "chart.xyaxis.line"
         case .model: "function"
         case .results: "chart.bar.xaxis"
+        case .fitted: "square.stack"
         }
     }
 
@@ -31,8 +37,10 @@ enum Step: String, CaseIterable, Identifiable {
         switch self {
         case .data: .start
         case .types, .statistics: .data
+        case .tests: .tests
+        case .visualize: .plots
         case .model: .models
-        case .results: .results
+        case .results, .fitted: .results
         }
     }
 }
@@ -78,6 +86,7 @@ struct ContentView: View {
         NavigationSplitView {
             List(Step.allCases, selection: $model.step) { step in
                 Label { Text(step.title) } icon: { Image(systemName: step.symbol) }
+                    .badge(step == .fitted ? model.fitted.count : 0)
             }
             .safeAreaInset(edge: .top, spacing: 0) { AppHeader() }
             .safeAreaInset(edge: .bottom, spacing: 0) { AboutButton() }
@@ -87,8 +96,11 @@ struct ContentView: View {
             case .data: DataScreen(model: model)
             case .types: DataTypesScreen(model: model)
             case .statistics: StatisticsScreen(model: model)
+            case .tests: TestScreen(model: model, help: $help)
+            case .visualize: VisualizeScreen(model: model)
             case .model: ModelScreen(model: model)
             case .results: ResultsScreen(model: model)
+            case .fitted: FittedModelsScreen(model: model)
             }
         }
         .toolbar {
@@ -100,7 +112,7 @@ struct ContentView: View {
                 .help("Open Help for this screen")
             }
         }
-        .fileImporter(isPresented: $model.isChoosingFile, allowedContentTypes: [.xlsx, .commaSeparatedText, .tabSeparatedText, .plainText]) { result in
+        .fileImporter(isPresented: $model.isChoosingFile, allowedContentTypes: [.xlsx, .commaSeparatedText, .tabSeparatedText, .plainText, .savedModels]) { result in
             switch result {
             case .success(let url): model.open(url)
             case .failure(let error): model.errorMessage = error.localizedDescription
@@ -115,11 +127,16 @@ struct ContentView: View {
         } message: {
             Text(model.errorMessage ?? "")
         }
+        .alert("The models could not be saved", isPresented: Binding($model.saveError)) {
+        } message: {
+            Text(model.saveError ?? "")
+        }
     }
 }
 
 extension UTType {
     static let xlsx = UTType("org.openxmlformats.spreadsheetml.sheet") ?? .spreadsheet
+    static let savedModels = UTType(exportedAs: "org.openanalysisstudio.models")
 }
 
 extension Binding where Value == Bool {

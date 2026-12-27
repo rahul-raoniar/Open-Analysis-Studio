@@ -2,7 +2,7 @@ import Foundation
 import OASCore
 import OASData
 
-public enum ModelFamily: String, CaseIterable, Sendable {
+public enum ModelFamily: String, CaseIterable, Sendable, Codable {
     case linear, mixed, logit, probit
     case poisson, negativeBinomial, poissonLindley, negativeBinomialLindley, zeroInflatedPoisson, zeroInflatedNegativeBinomial
     /// Conway–Maxwell–Poisson, with one dispersion or with dispersion that varies between rows.
@@ -31,7 +31,7 @@ public enum ModelFamily: String, CaseIterable, Sendable {
 }
 
 /// Effects that vary between groups, added to a model that has none of its own.
-public enum RandomEffects: String, CaseIterable, Sendable {
+public enum RandomEffects: String, CaseIterable, Sendable, Codable {
     case none
     /// A random intercept, random slopes or both for each group.
     case mixed
@@ -48,14 +48,26 @@ extension ModelFamily {
         switch effects {
         case .none: true
         case .mixed: isBinary || self == .poisson || self == .negativeBinomial || self == .poissonLindley || isOrdered || isAcceleratedTime
-        case .randomParameters: supports(.mixed)
+        case .randomParameters: supports(.mixed) || self == .multinomial
         }
     }
 }
 
+/// One coefficient of a multinomial model: that of a variable, or of the constant, for one outcome category.
+public struct CategoryCoefficient: Hashable, Sendable, Codable {
+    /// Nil for the constant.
+    public let variable: DataColumn.ID?
+    public let category: String
+
+    public init(variable: DataColumn.ID?, category: String) {
+        self.variable = variable
+        self.category = category
+    }
+}
+
 /// Everything the user chose, by column id.
-public struct ModelSpecification: Equatable, Sendable {
-    public struct Predictor: Equatable, Sendable {
+public struct ModelSpecification: Equatable, Sendable, Codable {
+    public struct Predictor: Equatable, Sendable, Codable {
         public var column: DataColumn.ID
         /// The category others are compared with. Required for binary and
         /// categorical columns; the engine never picks one.
@@ -94,6 +106,9 @@ public struct ModelSpecification: Equatable, Sendable {
     public var randomCoefficients: [DataColumn.ID: CoefficientDistribution] = [:]
     /// For models with random parameters: the distribution of the constant, if it differs between rows. Not lognormal.
     public var randomConstant: CoefficientDistribution?
+    /// For the multinomial model with random parameters, in place of the two above: the coefficients that differ between rows. Never one
+    /// of the base category. The constants are not lognormal.
+    public var randomCategoryCoefficients: [CategoryCoefficient: CoefficientDistribution] = [:]
     /// For models with random parameters: whether the normal and lognormal coefficients may be correlated with each other.
     public var correlatesRandomParameters = false
     /// For models with random parameters: the column that says which rows share their coefficients. Without it every row has its own.
@@ -185,6 +200,14 @@ public enum ModelError: LocalizedError, Equatable {
     case randomParametersOverlap
     /// Different covariances of these coefficients give exactly the same likelihood.
     case inseparableCorrelations([String])
+    /// Different standard deviations of these coefficients give exactly the same likelihood.
+    case inseparableSpreads([String])
+    /// A multinomial model has random constants but no panel variable.
+    case randomConstantsNeedPanel
+    /// Without a panel variable, the data hold fewer different shares of the outcome categories than the model has parameters.
+    case moreParametersThanShares(parameters: Int, shares: Int)
+    /// The constant of this category is random, but no panel unit has rows both in it and in another one.
+    case categoryNeverChanges(panel: String, outcome: String, category: String)
     case lognormalSignDoesNotFit([String])
     case noOverdispersionLeft
     case noExpectedCount(String)
@@ -264,7 +287,7 @@ public enum ModelError: LocalizedError, Equatable {
         case .needsRandomParameter:
             "Choose at least one coefficient that differs between rows."
         case .tooManyRandomParameters(let count):
-            "This model would have \(count) random parameters, and the most is \(ModelSpecification.mostRandomParameters). A category variable uses one for each category but the reference."
+            "This model would have \(count) random parameters, and the most is \(ModelSpecification.mostRandomParameters). A category variable uses one for each category but the reference. In a multinomial logit each outcome category counts separately."
         case .inseparableRandomParameters(let names):
             "Without a panel variable, the spread of these coefficients cannot be told apart from the error of the model: \(names.joined(separator: ", ")). Leave them fixed, or choose a panel variable."
         case .randomParametersAreFixed(let names, let family):
@@ -276,6 +299,14 @@ public enum ModelError: LocalizedError, Equatable {
             "The random parameters are perfectly correlated, so the data cannot tell them apart. Choose independent random parameters, or leave one fixed."
         case .inseparableCorrelations(let names):
             "These data cannot show how the coefficients of \(names.joined(separator: ", ")) are correlated: different answers fit exactly equally well. Choose independent random parameters, leave one of them fixed, or choose a panel variable in which they vary."
+        case .inseparableSpreads(let names):
+            "These data cannot tell the spreads of \(names.joined(separator: ", ")) apart: different answers fit exactly equally well. Leave one of them fixed, or choose a panel variable in which they vary."
+        case .randomConstantsNeedPanel:
+            "In a multinomial logit, random constants need a panel variable. With a single row for each person or site the data say almost nothing about their spread, and the estimates can be far off. Choose a panel variable, or leave the constants fixed."
+        case .moreParametersThanShares(let parameters, let shares):
+            "The rows have so few different combinations of values that they can determine only \(shares) numbers, but this model has \(parameters) parameters. Leave some coefficients fixed, or choose a panel variable."
+        case .categoryNeverChanges(let panel, let outcome, let category):
+            "No unit of “\(panel)” has rows both with \(outcome) = \(category) and with another category, so the spread of that constant has no finite estimate. Leave the constant of \(category) fixed, or choose another panel variable."
         case .lognormalSignDoesNotFit(let names):
             "The data do not support a coefficient with the chosen sign for \(names.joined(separator: ", ")). Choose the other sign or another distribution."
         case .noOverdispersionLeft:

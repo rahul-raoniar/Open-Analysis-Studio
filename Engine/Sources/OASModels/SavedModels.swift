@@ -1,0 +1,213 @@
+import Foundation
+import OASCore
+import OASData
+
+/// Fitted models with their data, as a file that opens again without fitting anything. The file is JSON, so other programs can read it too.
+/// It holds the data and every result. The design matrix and the draws are made again from the data and the choices, which always gives the same ones.
+public struct SavedModels: Sendable {
+    public struct Model: Sendable {
+        public let name: String
+        public let fit: FittedModel
+        /// The data as they were read for this model.
+        public let columns: [DataColumn]
+
+        public init(name: String, fit: FittedModel, columns: [DataColumn]) {
+            self.name = name
+            self.fit = fit
+            self.columns = columns
+        }
+    }
+
+    public enum Problem: LocalizedError, Equatable {
+        case notSavedModels, newerVersion, damaged
+
+        public var errorDescription: String? {
+            switch self {
+            case .notSavedModels: "This is not a file of saved models."
+            case .newerVersion: "This file was saved by a newer version of the app. Update the app to open it."
+            case .damaged: "This file is damaged, so its models cannot be opened."
+            }
+        }
+    }
+
+    public static let fileExtension = "oasmodel"
+    private static let format = "Open Analysis Studio models", version = 1
+
+    public let dataName: String
+    public let models: [Model]
+
+    /// All models must have been fitted to the same data. The types of its variables may differ.
+    public init(dataName: String, models: [Model]) {
+        self.dataName = dataName
+        self.models = models
+    }
+
+    public func encoded() throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        encoder.nonConformingFloatEncodingStrategy = .convertToString(positiveInfinity: "Infinity", negativeInfinity: "-Infinity", nan: "NaN")
+        return try encoder.encode(File(
+            format: Self.format, version: Self.version, dataName: dataName,
+            variables: (models.first?.columns ?? []).map { .init(name: $0.name, cells: $0.cells) },
+            models: models.map { .init(name: $0.name, types: $0.columns.map(\.kind), fit: StoredFit($0.fit)) }))
+    }
+
+    public init(_ data: Data) throws {
+        let decoder = JSONDecoder()
+        decoder.nonConformingFloatDecodingStrategy = .convertFromString(positiveInfinity: "Infinity", negativeInfinity: "-Infinity", nan: "NaN")
+        guard let header = try? decoder.decode(Header.self, from: data), header.format == Self.format else { throw Problem.notSavedModels }
+        guard header.version <= Self.version else { throw Problem.newerVersion }
+        guard let file = try? decoder.decode(File.self, from: data), let rows = file.variables.first?.cells.count, !file.models.isEmpty,
+              file.variables.allSatisfy({ $0.cells.count == rows }) else { throw Problem.damaged }
+        let plain = file.variables.enumerated().map { DataColumn(id: $0, name: $1.name, cells: $1.cells) }
+        dataName = file.dataName
+        models = try file.models.map { model in
+            var columns = plain
+            guard model.types.count == columns.count else { throw Problem.damaged }
+            for i in columns.indices { guard columns[i].setKind(model.types[i]) else { throw Problem.damaged } }
+            return Model(name: model.name, fit: try FittedModel(model.fit, columns: columns), columns: columns)
+        }
+    }
+
+    private struct Header: Decodable {
+        let format: String, version: Int
+    }
+
+    private struct File: Codable {
+        struct Variable: Codable {
+            let name: String, cells: [Cell]
+        }
+        struct Model: Codable {
+            let name: String, types: [ColumnKind], fit: StoredFit
+        }
+        let format: String, version: Int, dataName: String, variables: [Variable], models: [Model]
+    }
+}
+
+/// The parts of a fitted model that cannot be made again quickly.
+struct StoredFit: Codable {
+    let specification: ModelSpecification
+    let coefficients, secondCoefficients: [Estimate]
+    let extraParameters: [ExtraParameter]
+    let parameters: [Double]
+    let covariance: Matrix
+    let logLikelihood, nullLogLikelihood: Double
+    let parameterCount: Int
+    let overallTest: SignificanceTest?
+    let diagnostics, secondDiagnostics: [VariableDiagnostics]
+    let extraTest: SignificanceTest?
+    let marginalEffects: [Estimate]
+    let rSquared, adjustedRSquared, residualStandardError, areaUnderROC, pearsonDispersion, shareCorrect, extraZeroShare: Double?
+    let categoryProbabilities: [[Double]]
+    let groupEffects: [GroupEffect]
+    let randomSlopes: [RandomSlope]
+    let slopeTests: [DataColumn.ID: SignificanceTest]
+    let survival: SurvivalCurves?
+    let fitted, firstIndex, secondIndex, rowDeviations: [Double]
+    let iterations: Int
+    let randomCoefficients: [RandomCoefficient]
+    let randomConstantTest, correlationTest: SignificanceTest?
+    let warnings: [RandomParameterWarning]
+
+    init(_ fit: FittedModel) {
+        specification = fit.specification
+        coefficients = fit.coefficients
+        secondCoefficients = fit.secondCoefficients
+        extraParameters = fit.extraParameters
+        parameters = fit.parameters
+        covariance = fit.covariance
+        logLikelihood = fit.logLikelihood
+        nullLogLikelihood = fit.nullLogLikelihood
+        parameterCount = fit.parameterCount
+        overallTest = fit.overallTest
+        diagnostics = fit.diagnostics
+        secondDiagnostics = fit.secondDiagnostics
+        extraTest = fit.extraTest
+        marginalEffects = fit.marginalEffects
+        rSquared = fit.rSquared
+        adjustedRSquared = fit.adjustedRSquared
+        residualStandardError = fit.residualStandardError
+        areaUnderROC = fit.areaUnderROC
+        pearsonDispersion = fit.pearsonDispersion
+        shareCorrect = fit.shareCorrect
+        extraZeroShare = fit.extraZeroShare
+        categoryProbabilities = fit.categoryProbabilities
+        groupEffects = fit.groupEffects
+        randomSlopes = fit.randomSlopes
+        slopeTests = fit.slopeTests
+        survival = fit.survival
+        fitted = fit.fitted
+        firstIndex = fit.countIndex.first
+        secondIndex = fit.countIndex.second
+        rowDeviations = fit.rowDeviations
+        iterations = fit.iterations
+        randomCoefficients = fit.randomCoefficients
+        randomConstantTest = fit.randomConstantTest
+        correlationTest = fit.correlationTest
+        warnings = fit.warnings
+    }
+}
+
+extension FittedModel {
+    /// Throws `SavedModels.Problem.damaged` if the results cannot belong to these data.
+    init(_ stored: StoredFit, columns: [DataColumn]) throws {
+        let damaged = SavedModels.Problem.damaged, spec = stored.specification
+        let used = [spec.outcome] + [spec.status, spec.group, spec.exposure, spec.panel].compactMap { $0 }
+            + (spec.predictors + spec.secondPredictors).map(\.column) + spec.alsoComplete + spec.randomSlopes
+            + spec.randomCoefficients.keys + spec.randomCategoryCoefficients.keys.compactMap(\.variable)
+        guard used.allSatisfy(columns.indices.contains), spec.effects != .randomParameters || ModelSpecification.drawRange.contains(spec.draws),
+              let design = try? Design(spec, columns: columns) else { throw damaged }
+        let n = design.y.count, count = stored.parameters.count
+        let first = spec.family.isOrdered || spec.family == .cox ? 1 : 0
+        func fits(_ rows: [Double]) -> Bool { rows.isEmpty || rows.count == n }
+        guard stored.covariance.rows == count, stored.covariance.columns == count,
+              count >= design.x.columns * design.equations - first + (design.second?.x.columns ?? 0),
+              stored.coefficients.count == design.x.columns * design.equations - first,
+              stored.secondCoefficients.count == design.second?.x.columns ?? 0,
+              stored.diagnostics.count == design.terms.count,
+              fits(stored.fitted), fits(stored.firstIndex), fits(stored.secondIndex), fits(stored.rowDeviations),
+              spec.family.isCategorical ? stored.categoryProbabilities.count == design.categories.count && stored.categoryProbabilities.allSatisfy({ $0.count == n })
+                  : stored.categoryProbabilities.isEmpty,
+              !spec.family.isCount || stored.firstIndex.count == n, !spec.family.isBinary || stored.fitted.count == n,
+              stored.randomCoefficients.isEmpty == (design.randomParameters == nil),
+              design.randomParameters.map({ count >= $0.covariance.entries.count }) ?? true else { throw damaged }
+
+        specification = spec
+        outcomeName = columns[spec.outcome].name
+        self.design = design
+        averages = design.randomParameters.map { DrawAverages(design, spec.family, $0, stored.parameters, HaltonDraws($0, units: design.unitCount)) }
+        coefficients = stored.coefficients
+        secondCoefficients = stored.secondCoefficients
+        extraParameters = stored.extraParameters
+        parameters = stored.parameters
+        covariance = stored.covariance
+        logLikelihood = stored.logLikelihood
+        nullLogLikelihood = stored.nullLogLikelihood
+        parameterCount = stored.parameterCount
+        overallTest = stored.overallTest
+        diagnostics = stored.diagnostics
+        secondDiagnostics = stored.secondDiagnostics
+        extraTest = stored.extraTest
+        marginalEffects = stored.marginalEffects
+        rSquared = stored.rSquared
+        adjustedRSquared = stored.adjustedRSquared
+        residualStandardError = stored.residualStandardError
+        areaUnderROC = stored.areaUnderROC
+        pearsonDispersion = stored.pearsonDispersion
+        shareCorrect = stored.shareCorrect
+        extraZeroShare = stored.extraZeroShare
+        categoryProbabilities = stored.categoryProbabilities
+        groupEffects = stored.groupEffects
+        randomSlopes = stored.randomSlopes
+        slopeTests = stored.slopeTests
+        survival = stored.survival
+        fitted = stored.fitted
+        countIndex = (stored.firstIndex, stored.secondIndex)
+        rowDeviations = stored.rowDeviations
+        iterations = stored.iterations
+        randomCoefficients = stored.randomCoefficients
+        randomConstantTest = stored.randomConstantTest
+        correlationTest = stored.correlationTest
+        warnings = stored.warnings
+    }
+}

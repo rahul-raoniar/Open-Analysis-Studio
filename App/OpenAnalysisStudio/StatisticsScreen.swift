@@ -68,7 +68,7 @@ struct FrequencyTable: View {
             ? Array(levels.indices)
             : Array(levels.indices.sorted { (counts[$0], $1) > (counts[$1], $0) }.prefix(Self.limit))
         Card(title: "\(variable.column.name)") {
-            Text(variable.countText).font(.caption).foregroundStyle(.secondary)
+            Text(variable.countText).font(.subheadline).foregroundStyle(.secondary)
             Grid(alignment: .trailing, horizontalSpacing: 22, verticalSpacing: 0) {
                 GridRow {
                     Text("Category").gridColumnAlignment(.leading)
@@ -76,7 +76,7 @@ struct FrequencyTable: View {
                     Text("Rows")
                     Text("Percent")
                 }
-                .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                 .padding(.bottom, 8)
                 ForEach(shown, id: \.self) { i in
                     let share = Double(counts[i]) / total
@@ -92,9 +92,12 @@ struct FrequencyTable: View {
                 }
             }
             .textSelection(.enabled)
+            .preference(key: CopyableTables.self, value: [TableText(
+                headers: [variable.column.name, String(localized: "Rows"), String(localized: "Percent")],
+                rows: shown.map { [levels[$0], counts[$0].formatted(), Format.percent(Double(counts[$0]) / total)] })])
             if shown.count < levels.count {
                 Text("The \(shown.count) most common of \(levels.count.formatted()) categories.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(.secondary)
             }
         }
     }

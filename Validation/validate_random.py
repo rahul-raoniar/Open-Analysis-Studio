@@ -170,13 +170,13 @@ class Simulated(Model):
         return (H + H.T) / 2
 
     def other_correlations(self, p, columns, random, size, unit):
-        """The same standard deviations with correlations of 0.4 and 0.8, or 0.6 if there are many, in every pattern of signs."""
+        """The same standard deviations with correlations of 0.4, 0.8 and 0.95, or 0.6 if there are many, in every pattern of signs."""
         tied, entries, at = [j for j in random if j in self.tied], self.entries(random), len(p) - len(self.entries(random))
         G = self.factor(p[at:], random)
         D = {j: np.sqrt(sum(g ** 2 for (k, _), g in G.items() if k == j)) for j in random}
         signed = [self.kind[j] in ("positive", "negative") for j in random]
         D = {j: d if d > 0.01 * (s or size[j] * unit) else 0.3 * (s or size[j] * unit) for (j, d), s in zip(D.items(), signed)}
-        for r in (0.4, 0.8) if len(tied) < 4 else (0.6,):
+        for r in (0.4, 0.8, 0.95) if len(tied) < 4 else (0.6,):
             for signs in itertools.product([1, -1], repeat=len(tied) - 1):
                 s = np.array([1, *signs]) * np.sqrt(r)
                 L = np.linalg.cholesky(np.outer(s, s) + (1 - r) * np.eye(len(tied)))

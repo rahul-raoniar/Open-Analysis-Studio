@@ -5,22 +5,24 @@
 <p align="center">A free, open-source Mac app that brings statistical models together in one place, for any field of research.</p>
 
 <p align="center">
-  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.3.0 for Mac"></a>
+  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.4.0 for Mac"></a>
 </p>
 
 <p align="center">
-  <b>Version 0.3.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
-  <sub>OpenAnalysisStudio.dmg, 4.5 MB, notarised by Apple</sub>
+  <b>Version 0.4.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
+  <sub>OpenAnalysisStudio.dmg, 6.6 MB, notarised by Apple</sub>
 </p>
 
 <p align="center">
   <a href="#models">Models</a> ·
+  <a href="#hypothesis-tests">Hypothesis tests</a> ·
+  <a href="#plots">Plots</a> ·
   <a href="#how-the-results-were-checked">How the results were checked</a> ·
   <a href="#cite-this-software">Cite</a>
 </p>
 
-Open an Excel or CSV file, check how each variable was read, look at the descriptive statistics, choose a
-model and read the results. No code is needed, and your data never leave your Mac.
+Open an Excel or CSV file, check how each variable was read, look at the descriptive statistics, draw plots, run
+hypothesis tests, fit a model and read the results. No code is needed, and your data never leave your Mac.
 
 ## Why I built it
 
@@ -35,11 +37,19 @@ possible for me to build it.
 
 <p align="center"><img src="Images/models.png" width="760" alt="The Model page, with 20 models in six coloured groups"></p>
 
+**Test a hypothesis.** Each test says what it is for, what it assumes and whether it is parametric.
+
+<p align="center"><img src="Images/tests.png" width="760" alt="The Hypothesis Tests page, with the tests in coloured groups"></p>
+
+**Draw and adjust a plot.** Point at a plot, or drag over a part of it, to read its values.
+
+<p align="center"><img src="Images/visualize.png" width="760" alt="The Visualize page, with a plot and its options"></p>
+
 **Compare models.** Fit several models of a group to the same rows and rank them.
 
 <p align="center"><img src="Images/comparison.png" alt="The model comparison page, with six count models ranked by AIC"></p>
 
-*The comparison uses the simulated test data in this repository.*
+*The screenshots use the simulated test data in this repository.*
 
 ## Install
 
@@ -59,25 +69,62 @@ It needs macOS 15 or later and runs on Apple silicon and Intel Macs. The app is 
 | Unordered categories | Multinomial logit |
 | Durations | Exponential, Weibull, log-normal, log-logistic, Cox; all with censoring |
 
-Eleven of these models can also have random effects: binary logit and probit, Poisson, negative binomial,
-Poisson–Lindley, ordered logit and probit, exponential, Weibull, log-normal and log-logistic.
+Twelve of these models can also have random effects:
+
+| Models | Random intercept and slopes by group | Random parameters |
+| --- | :---: | :---: |
+| Binary logit and probit; ordered logit and probit | ✓ | ✓ |
+| Poisson, negative binomial, Poisson–Lindley | ✓ | ✓ |
+| Exponential, Weibull, log-normal, log-logistic | ✓ | ✓ |
+| Multinomial logit | – | ✓ |
+| Mixed effects (linear) | ✓ | – |
+| Linear, negative binomial–Lindley, zero-inflated Poisson and negative binomial, CMP, heterogeneous CMP, Cox | – | – |
 
 - **Random intercept and slopes.** When several rows come from the same person, site or other group, each group can have
   its own intercept, and the effects of variables can differ between groups. Correlated or independent.
 - **Random parameters.** Coefficients differ between rows, or between the units of a panel. Choose a normal, uniform,
   triangular or lognormal distribution for each, up to five, independent or correlated. They are estimated by simulation
   with Halton draws, and you choose how many. The app warns when there are too few, and when the data say little about a
-  correlation. Poisson with random parameters can need 5,000 draws; random intercept and slopes need none.
+  correlation. In the multinomial logit, each category has its own random coefficients, and random constants need a
+  panel, because single rows say too little about them. Poisson with random parameters can need 5,000 draws; random intercept and slopes need none.
 
 - **Compare models.** Fit several models of one group to the same rows and rank them by AIC, BIC or log-likelihood.
 - **Read the results.** Coefficients, likelihood ratio or F tests, VIF, plots and predictions, with average
   marginal effects for probability and count models.
+- **Keep your work.** Save the fitted models to a file and open it later for tables, plots and predictions. The file
+  also holds the data the models were fitted to. Reports go to Word or PDF, tables to Excel or CSV.
+- **Learn as you go.** Help has a step-by-step guide for every model and test, with an example data sheet.
 - **No hidden choices.** You set the order of outcome categories and the reference category, and the app says
   how many rows were left out and why. If a model has no valid estimate for your data, it explains the reason.
 
+## Hypothesis tests
+
+77 tests, most of them labelled parametric or nonparametric:
+
+| Group | Tests |
+| --- | --- |
+| One sample | z, t, equivalence, Wilcoxon signed-rank, sign, proportion, exact binomial, goodness of fit, variance, Poisson rate |
+| Two samples | z, t, Welch, equivalence, Mann–Whitney, Brunner–Munzel, Kolmogorov–Smirnov, paired tests, two proportions, McNemar, F, Ansari–Bradley, Mood, two rates |
+| More than two samples | ANOVA (one-way, Welch, two-way, repeated measures), Kruskal–Wallis, median, Jonckheere–Terpstra, Friedman, Quade, Page, Cochran's Q, proportions and their trend, Levene, Brown–Forsythe, Bartlett, Fligner–Killeen |
+| Relationships | Pearson, partial, Spearman, Kendall, chi-squared, G, Fisher's exact, Cramér's V, Theil's U, Cochran–Mantel–Haenszel, Cohen's kappa |
+| Checks of the data | Shapiro–Wilk, Anderson–Darling, Lilliefors, D'Agostino–Pearson, Jarque–Bera |
+| Time series | Augmented Dickey–Fuller, Phillips–Perron, KPSS, Mann–Kendall, Pettitt, runs, Ljung–Box, Durbin–Watson, ARCH effects, Granger causality, Engle–Granger cointegration |
+| Several outcomes and survival | Hotelling's T² (one and two samples), MANOVA, Box's M, Bartlett's sphericity, log-rank |
+
+## Plots
+
+- **One variable:** histogram, density, cumulative share, normal Q–Q, box, violin, strip, bar and pie.
+- **Two or more:** scatter with a trend, bubble, line, means with limits, heat map, and colour matrices of correlations,
+  Cramér's V and Theil's U.
+- **Over time:** counts, sums or means by hour, day, week, month, quarter or year, with a moving average.
+
+Colours, titles, axes and the numbers on bars can be changed. For publication, set the size, the resolution and the size
+of the labels when saving.
+
 ## Future plans
 
-- Multinomial logit with random parameters and with random intercepts and slopes
+- Multinomial logit with random intercepts and slopes
+- More than five random coefficients in one model
 - Multinomial probit, with random parameters and with random intercepts and slopes
 - A Windows app, in the near future
 
@@ -85,7 +132,7 @@ Poisson–Lindley, ordered logit and probit, exponential, Weibull, log-normal an
 
 The same data go through R, Python and the app's own engine, and a script compares every number.
 
-**Latest run: 10,265 quantities, 0 mismatches.** Two numbers count as equal only if they differ by no more than
+**Latest run: 14,103 quantities, 0 mismatches.** Two numbers count as equal only if they differ by no more than
 0.000001 (relative to their size for values above 1 or below 0.001).
 
 The quantities include coefficients, standard errors, confidence intervals, p-values, log-likelihoods, AIC, BIC,
@@ -114,6 +161,8 @@ The full table, with the Python column, is in
 | Mixed effects | `nlme` (`lme`) |
 | Models with a random intercept or slopes | `lme4`, `nlme` and `glmmTMB` where they have the model; for all of them, separately written likelihoods in R and Python |
 | Models with random parameters | Separately written simulated likelihoods in R and Python, with exactly the same draws |
+| Multinomial logit with random parameters | Separately written simulated likelihoods in R and Python, with exactly the same draws |
+| Hypothesis tests, numbers behind the plots | The functions of R, SciPy and statsmodels where they have the test, otherwise the published formula, written separately in R and Python |
 | Poisson–Lindley, negative binomial–Lindley | No package used here has them, so R and Python each use a separately written likelihood |
 
 Some R functions stop early or use another kind of standard error. For those models, `validate.R` starts from the
@@ -130,19 +179,29 @@ To run the check yourself:
 
     ./Validation/run.sh
 
-It takes several hours, mostly for random slopes and random parameters. It needs R with the `glmmTMB` package, and Python with NumPy, SciPy, statsmodels, scikit-learn and openpyxl. It
+It takes several hours, mostly for random slopes and random parameters. It needs R with the packages `glmmTMB`, `lme4`, `urca` and `lmtest`, and Python with NumPy, SciPy, statsmodels, scikit-learn and openpyxl. It
 prints the table and fails if any number differs. The engine's own tests repeat the comparison against the saved
 R and Python results, so they need neither installed:
 
     cd Engine && swift test -c release -Xswiftc -enable-testing
 
+GitHub runs these tests on every push and pull request, without the slowest ones, on models with random parameters.
+Those, and the full comparison with R and Python, are run by hand before each release.
+
 If you find a result that does not match, please [open an issue](https://github.com/rahul-raoniar/Open-Analysis-Studio/issues).
+
+## Use of AI tools
+
+AI tools have been utilised for the implementation of this software. The author chose the models, reviewed the equations
+and is responsible for the software. Results are checked against independent R and Python code, established packages where
+available, and simulation studies. The scripts and results are in the [Validation](Validation) folder. If you find a result
+that does not match, please open an issue.
 
 ## Cite this software
 
 If you use Open Analysis Studio in your work, please credit it with this citation:
 
-> Raoniar, R. (2026). *Open Analysis Studio* (version 0.3.0) [Computer software].
+> Raoniar, R. (2026). *Open Analysis Studio* (version 0.4.0) [Computer software].
 > https://github.com/rahul-raoniar/Open-Analysis-Studio
 
 ```bibtex
@@ -150,7 +209,7 @@ If you use Open Analysis Studio in your work, please credit it with this citatio
   author  = {Raoniar, Rahul},
   title   = {{Open Analysis Studio}},
   year    = {2026},
-  version = {0.3.0},
+  version = {0.4.0},
   url     = {https://github.com/rahul-raoniar/Open-Analysis-Studio}
 }
 ```
@@ -168,7 +227,7 @@ GitHub's **Cite this repository** button gives the same details.
   - `OASModels` – the statistical models.
   - `OASValidation` – every quantity compared with R and Python, used by the tests and `oas-validate`.
 - `Validation/` – test data (simulated, not real crashes) and the R and Python scripts.
-- `Docs/` – the equations of the models with random effects, with their sources.
+- `Docs/` – the equations of the models with random effects, and the methods behind the plots and tests, with their sources.
 
 ## Build it yourself
 
@@ -204,6 +263,10 @@ bit however many are used. `OAS_WORKERS=1` turns this off for comparison.
 - Models with a random intercept or slopes integrate over the groups numerically and to full accuracy. Programs that use the
   Laplace approximation or few quadrature points give slightly different results. Predictions and marginal effects are
   averages over the groups.
+- Models with random parameters are simulated, so their log-likelihood depends a little on the number of draws. Compare
+  such models only with the same rows and the same draws.
+- Hypothesis tests: the choices where programs differ, such as continuity corrections and exact p-values, are listed in
+  [Docs/Maths.md](Docs/Maths.md#9-hypothesis-tests).
 - Rows with a missing value in any chosen variable are left out, and the app says how many.
 
 ## Contributing models

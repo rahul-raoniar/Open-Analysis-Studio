@@ -1,7 +1,7 @@
 import Foundation
 
 /// One spreadsheet cell, before any interpretation of its column.
-public enum Cell: Equatable, Sendable {
+public enum Cell: Equatable, Sendable, Codable {
     case empty
     case number(Double)
     case text(String)
@@ -12,8 +12,10 @@ public enum Cell: Equatable, Sendable {
 }
 
 /// A date held as Excel's day count in the 1900 system.
-public struct ExcelDate: Hashable, Comparable, Sendable, CustomStringConvertible {
+public struct ExcelDate: Hashable, Comparable, Sendable, Codable, CustomStringConvertible {
     public let serial: Double
+
+    public init(serial: Double) { self.serial = serial }
 
     public static func < (a: ExcelDate, b: ExcelDate) -> Bool { a.serial < b.serial }
 

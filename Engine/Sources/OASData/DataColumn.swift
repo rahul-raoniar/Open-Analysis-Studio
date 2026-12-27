@@ -1,6 +1,6 @@
 import Foundation
 
-public enum ColumnKind: String, CaseIterable, Sendable {
+public enum ColumnKind: String, CaseIterable, Sendable, Codable {
     case numeric, binary, categorical, date, empty
 }
 

@@ -145,11 +145,11 @@ report <- function(name, source, model, kinds, isCorrelated = FALSE) {
     }
     for (start in starts) climb(start)
     if (length(random) && !free) {
-      # Data often say little about a correlation, so several are tried from the best place: 0.4 and 0.8, or 0.6 if there are many, in every pattern of signs.
+      # Data often say little about a correlation, so several are tried from the best place: 0.4, 0.8 and 0.95, or 0.6 if there are many, in every pattern of signs.
       top <- best$par; G <- split(top, columns, random)$G; rate <- ifelse(isLog[random], 1, size[random] * per)
       spread <- sqrt(rowSums(G[random, , drop = FALSE]^2)); spread <- ifelse(spread > 0.01 * rate, spread, 0.3 * rate); own <- random %in% tied
       signs <- as.matrix(expand.grid(c(list(1), rep(list(c(1, -1)), sum(own) - 1))))
-      for (size0 in if (sum(own) < 4) c(0.4, 0.8) else 0.6) for (row in seq_len(nrow(signs))) {
+      for (size0 in if (sum(own) < 4) c(0.4, 0.8, 0.95) else 0.6) for (row in seq_len(nrow(signs))) {
         S <- diag(length(random)); S[own, own] <- size0 * outer(signs[row, ], signs[row, ]); diag(S) <- 1
         L <- t(chol(S)) * spread; v <- L[cbind(match(entries[, 1], random), match(entries[, 2], random))]; v[diagonal] <- log(v[diagonal])
         climb(c(top[seq_len(k + q)], v))

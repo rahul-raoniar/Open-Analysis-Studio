@@ -52,7 +52,7 @@ extension Estimator {
     /// `near` holds the parameters of the full model without those of the dropped columns, but with all entries of Γ.
     func fitCorrelatedParameters(_ full: RandomParameterStructure, isReduced: Bool, near: [Double]?, dropped: Set<Int>) throws -> Result {
         let entries = full.covariance.entries, structure = full.without(dropped), first = family.isOrdered ? 1 : 0
-        let columns = (0..<design.x.columns).filter { !dropped.contains($0) }
+        let columns = (0..<design.coefficientCount).filter { !dropped.contains($0) }
         let spread = near.map { RandomSpread(columns: full.entries.map(\.column), full.covariance, Array($0.suffix(entries.count))) }
         // The same model with independent coefficients: it gives a starting point, and the test of all correlations.
         let nearby = near.map { p in Array(p.dropLast(entries.count)) + full.entries.indices.map { log(spread!.deviation($0).value) } }
@@ -66,7 +66,7 @@ extension Estimator {
             guard let result = try independent(full) else { throw ModelError.didNotConverge }
             return result
         }
-        let x = Matrix(columns: columns.map(design.x.column)), ordinary = try fit(x, as: family, isReduced: true)
+        let x = ordinaryMatrix(columns), ordinary = try fit(x, as: family, isReduced: true)
         let extraCount = simulated(columns, structure, draws: 1).parameterCount - (columns.count - first) - structure.covariance.entries.count
         let shape = (ordinary.parameters.isEmpty ? near.map { Array($0.dropLast(entries.count)) } : ordinary.parameters)?.last
         let unit = DurationDistribution(family)?.hasShape == true ? exp(-(shape ?? 0)) : 1
@@ -158,18 +158,26 @@ extension Estimator {
             }
             // Data often say little about a correlation. The likelihood is then flat in it, and draws add peaks of their own.
             if let top = ends.filter(\.isMaximum).max(by: { $0.value < $1.value }) {
+                let others = Array(top.parameters.dropLast(part.covariance.entries.count))
                 for matrix in otherCorrelations(top.covariance, slope) {
-                    var p = top.parameters
-                    p.replaceSubrange((p.count - part.covariance.entries.count)..., with: part.covariance.parameters(covariance: matrix))
-                    ends.append(try finish(exact, slope, from: p))
+                    ends.append(try finish(exact, slope, from: others + part.covariance.parameters(covariance: matrix)))
                 }
-                // Only the value of a reduced model matters, so perfect correlations count too. A full model has no use for them.
-                if isReduced || !isFull {
-                    let entries = part.covariance.entries
-                    for e in entries.indices where entries[e].row == entries[e].column {
-                        guard var p = ends.filter(\.isMaximum).max(by: { $0.value < $1.value })?.parameters else { break }
-                        p[p.count - entries.count + e] = -.infinity
-                        ends.append(try finish(exact, slope, from: p))
+                let entries = part.covariance.entries
+                for e in entries.indices where entries[e].row == entries[e].column {
+                    guard var p = ends.filter(\.isMaximum).max(by: { $0.value < $1.value })?.parameters else { break }
+                    p[p.count - entries.count + e] = -.infinity
+                    let edge = try finish(exact, slope, from: p)
+                    // Only the value of a reduced model matters, so perfect correlations count too. A full model has no use for them.
+                    if isReduced || !isFull { ends.append(edge) }
+                    // Another peak can lie just inside a perfect correlation, where no other climb comes past.
+                    guard edge.isMaximum, !edge.isInterior else { continue }
+                    let others = Array(edge.parameters.dropLast(entries.count))
+                    for share in [0.95, 0.8] {
+                        let matrix = part.entries.map { i in part.entries.map { j in
+                            let v = edge.covariance(i.column, j.column)
+                            return i.column == j.column ? max(v, pow(0.02 / slope.scale(i), 2)) : share * v
+                        } }
+                        ends.append(try finish(exact, slope, from: others + part.covariance.parameters(covariance: matrix)))
                     }
                 }
             }
@@ -208,7 +216,7 @@ extension Estimator {
                 if case .failed = top.kind { throw ModelError.didNotConverge }
                 return Result(parameters: [], value: top.value, covariance: Matrix(rows: 0, columns: 0), iterations: top.iterations)
             }
-            func names(_ columns: some Sequence<Int>) -> [String] { columns.sorted().map { $0 == 0 ? "constant" : design.label($0) } }
+            func names(_ columns: some Sequence<Int>) -> [String] { columns.sorted().map { design.name(ofPlace: $0, inSentence: true) } }
             switch top.kind {
             case .boundary:
                 let slope = Slope(part: structure, columns: columns, sizes: sizes, first: first, extraCount: extraCount)
@@ -228,7 +236,7 @@ extension Estimator {
         result.independentValue = independentValue
         result.shortUnits = simulated(columns, structure, draws: full.draws).effectiveDraws(at: top.parameters).filter { $0 < Self.enoughDraws }
         // The models in which one variable, or the constant, has the same coefficient for everyone.
-        for columns in design.terms.map({ Set($0.columns) }) + [[0]] where !columns.isDisjoint(with: structure.columns) {
+        for columns in coefficientsByTerm where !columns.isDisjoint(with: structure.columns) {
             let kept = structure.columns.subtracting(columns), simpler = try best(kept)
             if case .failed = simpler.kind { continue }
             if agrees(structure, columns, simpler) { result.valuesByEffects[kept] = simpler.value }
@@ -244,7 +252,7 @@ extension Estimator {
 
     /// For the stability check.
     func climbCorrelatedAgain(_ structure: RandomParameterStructure, from p: [Double]) throws -> Result {
-        let columns = Array(0..<design.x.columns), first = family.isOrdered ? 1 : 0
+        let columns = Array(0..<design.coefficientCount), first = family.isOrdered ? 1 : 0
         let extraCount = p.count - (columns.count - first) - structure.covariance.entries.count
         let unit = DurationDistribution(family)?.hasShape == true ? exp(-p[columns.count - first]) : 1
         let sizes = Dictionary(uniqueKeysWithValues: structure.entries.map { ($0.column, size(ofColumn: $0.column) / unit) })
@@ -269,7 +277,7 @@ extension Estimator {
         return !endless.isEmpty ? .endless(endless) : !wrong.isEmpty ? .wrongSign(wrong) : nil
     }
 
-    /// Σ with the same standard deviations and correlations of ±0.4 and ±0.8, in every pattern of signs that is possible.
+    /// Σ with the same standard deviations and correlations of ±0.4, ±0.8 and ±0.95, in every pattern of signs that is possible.
     private func otherCorrelations(_ covariance: [[Int]: Double], _ slope: Slope) -> [[[Double]]] {
         let entries = slope.part.entries, tied = entries.indices.filter { entries[$0].distribution.canBeCorrelated }
         let deviations = entries.map { e -> Double in
@@ -277,7 +285,7 @@ extension Estimator {
             return variance.squareRoot() * slope.scale(e) > 0.01 ? variance.squareRoot() : 0.3 / slope.scale(e)
         }
         // More than three coefficients have many patterns, so one size has to do.
-        return (tied.count > 3 ? [0.6] : [0.4, 0.8]).flatMap { size in
+        return (tied.count > 3 ? [0.6] : [0.4, 0.8, 0.95]).flatMap { size in
             (0..<(1 << (tied.count - 1))).map { pattern in
                 func sign(_ a: Int) -> Double { tied.firstIndex(of: a).map { $0 > 0 && pattern >> ($0 - 1) & 1 == 1 ? -1 : 1 } ?? 0 }
                 return entries.indices.map { a in

@@ -5,6 +5,63 @@ protocol DrawObjective: Objective {
     func effectiveDraws(at p: [Double]) -> [Double]
 }
 
+/// A log-likelihood with its derivatives, or the part of it from some units.
+struct SimulatedSums {
+    var value = 0.0, gradient: [Double] = [], hessian: [Double] = []
+}
+
+/// The work of one thread on units, one after another.
+protocol UnitWork: AnyObject {
+    var sums: SimulatedSums { get }
+    /// Of the unit added last, without derivatives.
+    var effectiveDraws: Double { get }
+    func add(_ unit: Int, needsDerivatives: Bool)
+}
+
+/// Adds up the units on several threads. The gradient and the Hessian are asked for one after another, and share nearly all
+/// their work, so the last result is kept.
+final class UnitSums: @unchecked Sendable {
+    /// Pieces of a fixed size, added up in order, so that the result does not depend on the number of cores.
+    static let size = 16
+    private let lock = NSLock()
+    private var parameters: [Double] = [], recent = SimulatedSums()
+
+    /// `cost` is that of one piece. Without `make`, the parameters are impossible.
+    func sums(_ p: [Double], units: Int, needsDerivatives: Bool, cost: Int, _ make: (() -> any UnitWork)?) -> SimulatedSums {
+        if needsDerivatives, let known = lock.withLock({ p == parameters && !p.isEmpty ? recent : nil }) { return known }
+        let n = p.count, size = Self.size
+        guard let make else { return SimulatedSums(value: -.infinity, gradient: p.map { _ in .nan }, hessian: [Double](repeating: .nan, count: n * n)) }
+        var total = SimulatedSums()
+        if needsDerivatives {
+            total.gradient = [Double](repeating: 0, count: n)
+            total.hessian = [Double](repeating: 0, count: n * n)
+        }
+        for piece in Parallel.map((units + size - 1) / size, cost: cost, { piece in
+            let work = make()
+            for u in (piece * size)..<min(units, (piece + 1) * size) { work.add(u, needsDerivatives: needsDerivatives) }
+            return work.sums
+        }) {
+            total.value += piece.value
+            guard needsDerivatives else { continue }
+            for i in 0..<n { total.gradient[i] += piece.gradient[i] }
+            for i in 0..<(n * n) { total.hessian[i] += piece.hessian[i] }
+        }
+        if needsDerivatives { lock.withLock { (parameters, recent) = (p, total) } }
+        return total
+    }
+
+    static func effectiveDraws(units: Int, cost: Int, _ make: () -> any UnitWork) -> [Double] {
+        let pieces = (units + size - 1) / size
+        return Parallel.map(pieces, cost: cost / pieces) { piece in
+            let work = make()
+            return (piece * size..<min(units, (piece + 1) * size)).map { u in
+                work.add(u, needsDerivatives: false)
+                return work.effectiveDraws
+            }
+        }.flatMap { $0 }
+    }
+}
+
 /// The simulated log-likelihood of any row model in which some coefficients differ between units:
 /// single rows or the members of a panel. Docs/Maths.md, section 5, (83) to (89), and section 6 if they are correlated. Parameters are b, with the mean or
 /// m of each random coefficient in the place of its variable, then the extra ones of the row model, then log σ
@@ -20,7 +77,7 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
     private let layout: DrawLayout
     /// Row after row: the variables of all coefficients, and once more those of the random ones for each entry of Γ.
     private let loads: [Double]
-    private let recent = Recent()
+    private let units = UnitSums()
 
     /// `x` lacks the columns that are not in the model, and the constant in ordered models. `places` says where
     /// each random coefficient has its mean in it, and `z` holds their variables.
@@ -48,63 +105,24 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
     func effectiveDraws(at p: [Double]) -> [Double] {
         let k = layout.columns, q = rows.extraCount
         guard let evaluator = rows.evaluator(Array(p[k..<(k + q)])) else { return members.map { _ in .nan } }
-        let size = 16, pieces = (members.count + size - 1) / size
-        return Parallel.map(pieces, cost: 2 * draws * loads.count / layout.loadCount / pieces) { piece in
-            let work = Work(self, evaluator, DrawnCoefficients(layout, Array(p.prefix(k)), Array(p.suffix(layout.spreads.count)), source, draws: draws))
-            return (piece * size..<min(members.count, (piece + 1) * size)).map { u in
-                work.add(u, needsDerivatives: false)
-                return work.effectiveDraws
-            }
-        }.flatMap { $0 }
+        return UnitSums.effectiveDraws(units: members.count, cost: 2 * draws * loads.count / layout.loadCount) {
+            Work(self, evaluator, DrawnCoefficients(layout, Array(p.prefix(k)), Array(p.suffix(layout.spreads.count)), source, draws: draws))
+        }
     }
 
-    // MARK: Sums over units
-
-    private struct Sums {
-        var value = 0.0, gradient: [Double] = [], hessian: [Double] = []
-    }
-
-    /// The gradient and the Hessian are asked for one after another, and share nearly all their work.
-    private final class Recent: @unchecked Sendable {
-        private let lock = NSLock()
-        private var parameters: [Double] = [], sums = Sums()
-        func get(_ p: [Double]) -> Sums? { lock.withLock { p == parameters && !p.isEmpty ? sums : nil } }
-        func set(_ p: [Double], _ new: Sums) { lock.withLock { (parameters, sums) = (p, new) } }
-    }
-
-    private func sums(_ p: [Double], needsDerivatives: Bool) -> Sums {
-        if needsDerivatives, let known = recent.get(p) { return known }
-        let k = layout.columns, q = rows.extraCount, n = parameterCount
-        var total = Sums()
-        guard let evaluator = rows.evaluator(Array(p[k..<(k + q)])) else {
-            return Sums(value: -.infinity, gradient: p.map { _ in .nan }, hessian: [Double](repeating: .nan, count: n * n))
-        }
-        let b = Array(p.prefix(k)), logs = Array(p.suffix(layout.spreads.count))
-        // Pieces of a fixed size, added up in order, so that the result does not depend on the number of cores.
-        let size = 16, pieces = (members.count + size - 1) / size
-        let cost = draws * size * max(1, loads.count / layout.loadCount / max(1, members.count)) * (needsDerivatives ? 6 : 2)
-        if needsDerivatives {
-            total.gradient = [Double](repeating: 0, count: n)
-            total.hessian = [Double](repeating: 0, count: n * n)
-        }
-        for piece in Parallel.map(pieces, cost: cost, { piece in
-            let work = Work(self, evaluator, DrawnCoefficients(layout, b, logs, source, draws: draws))
-            for u in (piece * size)..<min(members.count, (piece + 1) * size) { work.add(u, needsDerivatives: needsDerivatives) }
-            return work.sums
-        }) {
-            total.value += piece.value
-            guard needsDerivatives else { continue }
-            for i in 0..<n { total.gradient[i] += piece.gradient[i] }
-            for i in 0..<(n * n) { total.hessian[i] += piece.hessian[i] }
-        }
-        if needsDerivatives { recent.set(p, total) }
-        return total
+    private func sums(_ p: [Double], needsDerivatives: Bool) -> SimulatedSums {
+        let k = layout.columns, q = rows.extraCount
+        let evaluator = rows.evaluator(Array(p[k..<(k + q)])), b = Array(p.prefix(k)), logs = Array(p.suffix(layout.spreads.count))
+        let cost = draws * UnitSums.size * max(1, loads.count / layout.loadCount / max(1, members.count)) * (needsDerivatives ? 6 : 2)
+        return units.sums(p, units: members.count, needsDerivatives: needsDerivatives, cost: cost, evaluator.map { evaluator in
+            { Work(self, evaluator, DrawnCoefficients(layout, b, logs, source, draws: draws)) }
+        })
     }
 
     /// The work of one thread.
-    private final class Work {
+    private final class Work: UnitWork {
         let model: SimulatedLikelihood, evaluator: Rows.Evaluator, coefficients: DrawnCoefficients
-        var sums = Sums()
+        var sums = SimulatedSums()
         private let r: Int, f: Int, m: Int, q: Int, k: Int
         /// The log-likelihood of the unit for each draw, then the weight π of the draw.
         private var weights: [Double]
@@ -456,6 +474,13 @@ final class DrawnCoefficients {
             for d in 0..<count { shifts[d] += z * part[d] }
         }
         return body(shifts)
+    }
+
+    /// Adds the random part of one coefficient times its variable, for every draw.
+    func add(_ a: Int, times z: Double, to total: UnsafeMutablePointer<Double>) {
+        guard z != 0 else { return }
+        let part = parts + a * count
+        for d in 0..<count { total[d] += z * part[d] }
     }
 
     /// The coefficient of the variable in column `j` for one draw.

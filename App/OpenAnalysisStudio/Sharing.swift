@@ -1,0 +1,131 @@
+import AppKit
+import OASData
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// A table as it is shown, for the pasteboard.
+struct TableText: Equatable {
+    let headers: [String]
+    let rows: [[String]]
+
+    var tabbed: String {
+        ([headers] + rows).map { $0.map { $0.replacing(/[\t\r\n]+/, with: " ") }.joined(separator: "\t") }.joined(separator: "\n")
+    }
+
+    /// Word and Excel paste this as a real table.
+    var html: String {
+        func escape(_ text: String) -> String {
+            text.replacing("&", with: "&amp;").replacing("<", with: "&lt;").replacing(">", with: "&gt;")
+        }
+        func row(_ cells: [String], _ tag: String) -> String {
+            "<tr>" + cells.enumerated().map { "<\(tag) align=\"\($0 == 0 ? "left" : "right")\">\(escape($1))</\(tag)>" }.joined() + "</tr>"
+        }
+        return "<html><head><meta charset=\"utf-8\"></head><body><table>" + row(headers, "th") + rows.map { row($0, "td") }.joined() + "</table></body></html>"
+    }
+}
+
+/// The tables inside a card, which its Copy button puts on the pasteboard.
+struct CopyableTables: PreferenceKey {
+    static let defaultValue: [TableText] = []
+    static func reduce(value: inout [TableText], nextValue: () -> [TableText]) { value += nextValue() }
+}
+
+struct CopyTableButton: View {
+    let tables: [TableText]
+    @State private var copies = 0
+    @State private var isDone = false
+
+    var body: some View {
+        Button {
+            let board = NSPasteboard.general
+            board.clearContents()
+            board.setString(tables.map(\.html).joined(separator: "<br>"), forType: .html)
+            board.setString(tables.map(\.tabbed).joined(separator: "\n\n"), forType: .string)
+            isDone = true
+            copies += 1
+        } label: {
+            Label(isDone ? "Copied" : "Copy Table", systemImage: isDone ? "checkmark" : "doc.on.doc")
+        }
+        .buttonStyle(.borderless)
+        .help("Copy this table to paste into Word, Excel or another program")
+        .task(id: copies) {
+            guard isDone else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            isDone = false
+        }
+    }
+}
+
+/// A card with one plot, which can be saved or copied.
+struct PlotCard<Plot: View, Above: View, Below: View>: View {
+    let title: LocalizedStringKey
+    /// Suggested when the plot is saved.
+    let fileName: String
+    let plot: Plot
+    var symbol: String?
+    var tint: Color?
+    @ViewBuilder var above: Above
+    @ViewBuilder var below: Below
+    @State private var labels = PlotLabels()
+    @State private var isSaving = false
+
+    var body: some View {
+        Card(title: title, symbol: symbol, tint: tint) {
+            above
+            plot
+            below
+        }
+        .onPreferenceChange(PlotLabels.self) { labels = $0 }
+        .overlay(alignment: .topTrailing) {
+            Button("Save Plot…", systemImage: "square.and.arrow.down") { isSaving = true }
+                .buttonStyle(.borderless)
+                .help("Choose the size, resolution and axis labels, and save or copy this plot")
+                .padding(16)
+        }
+        .sheet(isPresented: $isSaving) { PlotSaveSheet(plot: plot, fileName: fileName, labels: labels) }
+    }
+}
+
+extension PlotCard where Above == EmptyView {
+    init(title: LocalizedStringKey, fileName: String, plot: Plot, symbol: String? = nil, tint: Color? = nil, @ViewBuilder below: () -> Below) {
+        self.init(title: title, fileName: fileName, plot: plot, symbol: symbol, tint: tint, above: { EmptyView() }, below: below)
+    }
+}
+
+@MainActor
+enum SavePanel {
+    static func choose(name: String, type: UTType, message: String? = nil) -> URL? {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [type]
+        panel.nameFieldStringValue = name.replacing(/[\/:]/, with: "-")
+        if let message { panel.message = message }
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
+    static func save(_ data: Data?, name: String, type: UTType) {
+        guard let url = choose(name: name, type: type) else { return }
+        do {
+            guard let data else { throw CocoaError(.fileWriteUnknown) }
+            try data.write(to: url, options: .atomic)
+        } catch {
+            NSAlert(error: error).runModal()
+        }
+    }
+}
+
+/// Saves a model to open again, or every table of it with all digits.
+struct ExportMenu: View {
+    let name: String
+    let tables: () -> [ExportTable]
+    let document: () -> ReportDocument
+    let saveModel: () -> Void
+
+    var body: some View {
+        Menu("Save", systemImage: "square.and.arrow.down") {
+            Button("Save Model to Open Later…", action: saveModel)
+            Divider()
+            ReportButtons(name: name, document: document, tables: tables)
+        }
+        .help("Save this model to open it again later, or its results for Word, PDF, Excel or other programs")
+    }
+}

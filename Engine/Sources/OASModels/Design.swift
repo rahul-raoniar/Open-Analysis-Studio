@@ -23,6 +23,8 @@ public struct Design: Sendable {
     /// Outcome categories that occur in the rows used: in order for ordered models, and
     /// with the base first for the multinomial model. Empty for other models.
     public let categories: [String]
+    /// The number of indices of a row: one for each category but the base in the multinomial model, otherwise one.
+    public let equations: Int
     /// Models with a random intercept: the names of the groups, and the position of each row's group.
     public let groupNames: [String]
     /// The variable that forms the groups.
@@ -256,6 +258,7 @@ public struct Design: Sendable {
         }
         guard y.contains(where: { $0 != first }) else { throw ModelError.constantOutcome(outcome.name) }
 
+        let equations = spec.family == .multinomial ? categories.count - 1 : 1
         var varying: [DataColumn.ID: Int] = [:]
         let slopes = terms.filter { spec.usesGroups && spec.randomSlopes.contains($0.id) }
         // The linear mixed-effects model with a random intercept alone has its own, simpler form.
@@ -280,23 +283,48 @@ public struct Design: Sendable {
         } else { random = nil }
         if spec.effects == .randomParameters {
             var entries: [RandomParameterStructure.Entry] = []
-            if let distribution = spec.randomConstant {
-                precondition(!distribution.isLognormal, "the constant cannot be lognormal")
-                entries.append(.init(column: 0, distribution: distribution, position: 0))
-            }
-            for term in terms {
-                guard let distribution = spec.randomCoefficients[term.id] else { continue }
-                for j in term.columns { entries.append(.init(column: j, distribution: distribution, position: entries.count)) }
-                varying[term.id] = unitRows.count { own in term.columns.contains { j in own.contains { data[j][$0] != data[j][own[0]] } } }
+            for e in 0..<equations {
+                /// How the coefficient of a variable, or of the constant, differs in this equation.
+                func distribution(_ variable: DataColumn.ID?) -> CoefficientDistribution? {
+                    if spec.family == .multinomial { return spec.randomCategoryCoefficients[.init(variable: variable, category: categories[e + 1])] }
+                    return variable.map { spec.randomCoefficients[$0] } ?? spec.randomConstant
+                }
+                func add(_ column: Int, _ distribution: CoefficientDistribution) {
+                    entries.append(.init(column: e * data.count + column, distribution: distribution, position: entries.count))
+                }
+                if let distribution = distribution(nil) {
+                    precondition(!distribution.isLognormal, "the constant cannot be lognormal")
+                    add(0, distribution)
+                }
+                for term in terms {
+                    guard let distribution = distribution(term.id) else { continue }
+                    for j in term.columns { add(j, distribution) }
+                    varying[term.id] = unitRows.count { own in term.columns.contains { j in own.contains { data[j][$0] != data[j][own[0]] } } }
+                }
             }
             guard !entries.isEmpty else { throw ModelError.needsRandomParameter }
             guard entries.count <= ModelSpecification.mostRandomParameters else { throw ModelError.tooManyRandomParameters(entries.count) }
             let structure = RandomParameterStructure(entries: entries, draws: spec.draws, allowsCorrelation: spec.correlatesRandomParameters)
-            if panelColumn == nil, spec.family.hasNormalError, let columns = Self.inseparable(structure, data) {
-                throw ModelError.inseparableRandomParameters(columns.map { $0 == 0 ? "constant" : Self.label($0, terms) })
+            func names(_ columns: [Int]) -> [String] { columns.map { Self.name(ofPlace: $0, terms, data.count, categories, equations, inSentence: true) } }
+            if spec.family == .multinomial {
+                try Self.checkMultinomial(structure, data, y, unitRows, categories, outcome: outcome.name, panel: panelColumn?.name)
+                // Rows and categories together behave as the rows of a model with one index; Docs/Maths.md, (115).
+                let columns = entries.map { entry in
+                    y.indices.flatMap { i in (0..<equations).map { $0 == entry.column / data.count ? data[entry.column % data.count][i] : 0 } }
+                }
+                let units = unitRows.map { own in own.flatMap { i in (0..<equations).map { i * equations + $0 } } }
+                let local = RandomParameterStructure(entries: entries.enumerated().map { .init(column: $0, distribution: $1.distribution, position: $1.position) },
+                                                     draws: structure.draws, allowsCorrelation: structure.allowsCorrelation)
+                if !structure.isCorrelated, let alike = Self.withoutSpread(local, columns, units) { throw ModelError.inseparableSpreads(names(alike.map { entries[$0].column })) }
+                if structure.isCorrelated, let alike = Self.withoutCorrelation(local, columns, units, hasNormalError: false) {
+                    throw ModelError.inseparableCorrelations(names(alike.map { entries[$0].column }))
+                }
             }
-            if structure.isCorrelated, let columns = Self.withoutCorrelation(structure, data, unitRows, hasNormalError: spec.family.hasNormalError) {
-                throw ModelError.inseparableCorrelations(columns.map { $0 == 0 ? "constant" : Self.label($0, terms) })
+            if panelColumn == nil, spec.family.hasNormalError, let columns = Self.inseparable(structure, data) {
+                throw ModelError.inseparableRandomParameters(names(columns))
+            }
+            if spec.family != .multinomial, structure.isCorrelated, let columns = Self.withoutCorrelation(structure, data, unitRows, hasNormalError: spec.family.hasNormalError) {
+                throw ModelError.inseparableCorrelations(names(columns))
             }
             randomParameters = structure
         } else { randomParameters = nil }
@@ -304,6 +332,7 @@ public struct Design: Sendable {
         self.x = Matrix(columns: data)
         self.y = y
         self.categories = categories
+        self.equations = equations
         self.events = events
         self.exposure = exposure
         exposureName = exposure == nil ? nil : spec.exposure.map { column($0).name }
@@ -332,6 +361,47 @@ public struct Design: Sendable {
             return Array(columns.prefix(count))
         }
         return nil
+    }
+
+    /// What a multinomial model with random parameters needs; Docs/Maths.md, section 7, *Limits of what the data can tell*.
+    private static func checkMultinomial(_ structure: RandomParameterStructure, _ data: [[Double]], _ y: [Double], _ units: [[Int]], _ categories: [String],
+                                         outcome: String, panel: String?) throws {
+        let constants = structure.entries.filter { $0.column % data.count == 0 }, equations = categories.count - 1
+        guard let panel else {
+            guard constants.isEmpty else { throw ModelError.randomConstantsNeedPanel }
+            let parameters = data.count * equations + structure.covariance.entries.count
+            var combinations = Set<[Double]>()
+            for i in y.indices where combinations.count * equations < parameters { combinations.insert(data.map { $0[i] }) }
+            guard combinations.count * equations >= parameters else {
+                throw ModelError.moreParametersThanShares(parameters: parameters, shares: combinations.count * equations)
+            }
+            return
+        }
+        // With correlated normal constants for all categories the base has the same part as any other; (114).
+        let includesBase = structure.isCorrelated && constants.count == equations && constants.allSatisfy { $0.distribution == .normal }
+        for c in (includesBase ? [0] : []) + constants.map({ $0.column / data.count + 1 }) {
+            let changes = units.contains { own in own.contains { y[$0] == Double(c) } && own.contains { y[$0] != Double(c) } }
+            guard changes else { throw ModelError.categoryNeverChanges(panel: panel, outcome: outcome, category: categories[c]) }
+        }
+    }
+
+    /// The columns of independent normal coefficients whose variances have no effect of their own on the likelihood; Docs/Maths.md, (115).
+    private static func withoutSpread(_ structure: RandomParameterStructure, _ data: [[Double]], _ units: [[Int]]) -> [Int]? {
+        let columns = structure.entries.filter { $0.distribution == .normal }.map(\.column)
+        guard columns.count > 1 else { return nil }
+        // Scaled, so that the units of the variables do not matter.
+        let z = columns.map { j in
+            let largest = data[j].reduce(0) { max($0, abs($1)) }
+            return data[j].map { $0 / largest }
+        }
+        var found = RowSpace(dimension: columns.count)
+        for own in units {
+            for (j, b) in own.enumerated() {
+                for a in own.prefix(j + 1) { found.add(z.map { $0[a] * $0[b] }) }
+                if found.isFull { return nil }
+            }
+        }
+        return columns
     }
 
     /// The columns of correlated coefficients whose covariances have no effect of their own on the likelihood;
@@ -418,6 +488,26 @@ public struct Design: Sendable {
     static func label(_ column: Int, _ terms: [Term]) -> String {
         guard let term = terms.first(where: { $0.columns.contains(column) }) else { return "Constant" }
         return term.isNumeric ? term.name : "\(term.name) = \(term.levels[column - term.columns.lowerBound])"
+    }
+
+    /// Coefficients are counted over the columns of the design matrix, once for each equation.
+    var coefficientCount: Int { x.columns * equations }
+    /// The coefficients of these columns in all equations.
+    func places(of columns: some Sequence<Int>) -> Set<Int> { Set(columns.flatMap { j in (0..<equations).map { $0 * x.columns + j } }) }
+    /// "speed_limit", or "bus: speed_limit" for the coefficient of an outcome category.
+    func name(ofPlace place: Int, inSentence: Bool = false) -> String {
+        Self.name(ofPlace: place, terms, x.columns, categories, equations, inSentence: inSentence)
+    }
+    private static func name(ofPlace place: Int, _ terms: [Term], _ width: Int, _ categories: [String], _ equations: Int, inSentence: Bool) -> String {
+        let j = place % width, name = inSentence && j == 0 ? "constant" : label(j, terms)
+        return equations == 1 ? name : "\(categories[place / width + 1]): \(name)"
+    }
+
+    /// The rows and the panel units, or rows again without a panel, that have each outcome category.
+    public var categoryCounts: [(category: String, rows: Int, units: Int)] {
+        categories.enumerated().map { c, name in
+            (name, y.count { $0 == Double(c) }, unitRows.count { own in own.contains { y[$0] == Double(c) } })
+        }
     }
 
     /// The design matrix without one term, for testing that term.

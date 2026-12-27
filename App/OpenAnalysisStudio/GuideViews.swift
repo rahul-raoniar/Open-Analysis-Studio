@@ -1,0 +1,372 @@
+import OASData
+import OASModels
+import SwiftUI
+import UniformTypeIdentifiers
+
+// The step-by-step guides in Help: one for each model, and one for each kind of random effects.
+
+enum Guide: Hashable, Identifiable {
+    case model(ModelFamily), groups, parameters
+
+    var id: Self { self }
+
+    static let effects: [Guide] = [.groups, .parameters]
+    static let all = OutcomeType.allCases.flatMap(\.families).map(Guide.model) + effects
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .model(let family): family.title
+        case .groups: "Random intercept and slopes"
+        case .parameters: "Random parameters"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .model(let family): family.symbol
+        case .groups: "square.stack.3d.up"
+        case .parameters: "shuffle"
+        }
+    }
+
+    var sheet: ExampleSheet {
+        switch self {
+        case .model(let family): .example(family)
+        case .groups: .clinics()
+        case .parameters: .purchases()
+        }
+    }
+
+    var purpose: LocalizedStringResource {
+        switch self {
+        case .model(let family): family.advice
+        case .groups: "For rows that come in groups, such as patients of the same clinic or pupils of the same school. Each group gets its own intercept, and the effect of a variable can differ between groups. This guide adds them to a binary logit. The steps are the same for every model whose card on the Model screen says that it allows them."
+        case .parameters: "For effects that differ from one row, or one person, to the next for reasons that were not measured. This guide adds them to a binary logit. The steps are the same for every model whose card on the Model screen says that it allows them; the multinomial logit asks for each outcome category."
+        }
+    }
+
+    /// How the data must be laid out, beyond one row for each observation.
+    var layout: LocalizedStringResource {
+        switch self {
+        case .groups: "One row for each observation, not one for each group. A column names the group, and its value is repeated in every row of that group. Each group needs several rows, and 20 or more groups are best."
+        case .parameters: "One row for each observation. If the same person or site has several rows, a column names it, and its value is repeated in each of those rows. Values that belong to the person, such as income, are repeated too."
+        case .model(.mixed): "One row for each measurement, not one column for each week. A column names the person or site, and its value is repeated in every row of that person or site."
+        case .model(let family) where family.isSurvival: "One row for each duration. The duration is a number above 0, in any unit. If some had not ended when recording stopped, add a column with two values that says which ones ended."
+        case .model(let family) where family.isCount: "One row for each unit that was counted, such as a person, a site or an hour. The counts are whole numbers from 0. Keep the rows with 0: the model needs them."
+        case .model(let family) where family.isOrdered: "One row for each observation. The outcome is one column with the name or number of the category. If the categories are numbers, such as 1, 2 and 3, change the type of that column to Categorical."
+        case .model(.multinomial): "One row for each choice, with the chosen category in one column. The other columns describe the person or the situation. Variables that differ between the alternatives, such as the price of each, cannot be used yet."
+        case .model(let family) where family.isBinary: "One row for each observation. The outcome is one column with exactly two values, such as Yes and No, or 1 and 0."
+        case .model: "One row for each observation. The outcome is one column of numbers, without units in the cells."
+        }
+    }
+
+    /// For search.
+    var entry: HelpEntry { HelpEntry(title, purpose) }
+}
+
+/// One choice on the Model screen.
+private struct GuideInput: Identifiable {
+    enum Need { case required, optional, ifNeeded }
+
+    let id: String
+    let name: LocalizedStringResource
+    let need: Need
+    let use: LocalizedStringResource
+
+    init(_ id: String, _ name: LocalizedStringResource, _ need: Need, _ use: LocalizedStringResource) {
+        self.id = id
+        self.name = name
+        self.need = need
+        self.use = use
+    }
+}
+
+private extension Guide {
+    /// Every choice the Model screen offers for this model, from top to bottom.
+    func inputs(_ family: ModelFamily) -> [GuideInput] {
+        var list = [GuideInput("outcome", "Outcome", .required, family.outcomeAdvice)]
+        if family.isBinary { list.append(.init("event", "Predict the probability of", .required, "Which of the two values the results describe. Choosing the other one reverses every sign.")) }
+        if family.isOrdered { list.append(.init("order", "Order of the categories", .required, "Click them from lowest to highest. The app never guesses the order.")) }
+        if family == .multinomial { list.append(.init("base", "Compare other outcomes with", .required, "The base category. Every coefficient compares another category with it. The first category is chosen until you change it.")) }
+        if family.isCount { list.append(.init("exposure", "Exposure", .optional, "A number above 0, such as time observed, area or population. Use it when some rows had more opportunity for events than others. The expected count is proportional to it.")) }
+        if family.isSurvival {
+            list.append(.init("status", "Did each duration end?", .optional, "A column with two values. Without it, every duration counts as ended. If some were still running, leaving this out makes the results wrong."))
+            list.append(.init("ended", "Ended when the value is", .ifNeeded, "Shown after you choose the column above. It says which value means that the duration ended."))
+        }
+        if family == .mixed { list.append(.init("group", "Groups", .required, "The variable that names the person, site or other group of each row.")) }
+        list.append(.init("predictors", "Explanatory variables", .required, "The variables that may explain the outcome. Tick one or more. Leave out names and row numbers."))
+        list.append(.init("reference", "Compare with", .ifNeeded, "Shown for each variable with categories. The others are compared with this reference category. The first one is chosen until you change it."))
+        if family.isZeroInflated { list.append(.init("second", "Variables for the extra zeros", .optional, "Variables that may explain why some rows are zero for a separate reason. With none, that chance is the same in every row.")) }
+        if family == .heterogeneousCMP { list.append(.init("second", "Variables for the dispersion", .required, "Variables that may explain why some counts are steadier than others. They can be the same variables as above.")) }
+        if family == .mixed {
+            list.append(.init("intercept", "Random intercept", .optional, "On from the start. Every group gets its own level. Leave it on unless you have a clear reason."))
+            list += Self.slopes
+        }
+        switch self {
+        case .groups:
+            list.append(.init("effects", "Random intercept and slopes", .required, "Select it under Random effects."))
+            list.append(.init("group", "Groups", .required, "The variable that names the group of each row."))
+            list.append(.init("intercept", "Random intercept", .optional, "On from the start. Every group gets its own level. Leave it on unless you have a clear reason."))
+            list += Self.slopes
+        case .parameters:
+            list.append(.init("effects", "Random parameters", .required, "Select it under Random effects."))
+            list.append(.init("panel", "Panel variable", .optional, "The variable that names the person or site, if it has several rows. Those rows then share their coefficients. Use it whenever you can, because it makes the results much more reliable."))
+            list.append(.init("distribution", "Distribution of each coefficient", .required, "Fixed means the same for everyone. Choose Normal, Uniform, Triangular or Lognormal for at least one coefficient, and for five at most."))
+            list.append(.init("correlated", "Independent or correlated", .optional, "Starts as Independent. Correlated also estimates whether two random coefficients go together. It needs two of them, and much data."))
+            list.append(.init("draws", "Halton draws", .optional, "Starts at 500. More draws are more precise and take longer. The results say if there were too few."))
+        case .model:
+            if family != .mixed, family.supports(.randomParameters) {
+                list.append(.init("effects", "Random effects", .optional, family.supports(.mixed)
+                                  ? "For rows that come in groups, or effects that differ between rows. See the two guides at the end of the list. Without them, every row is independent."
+                                  : "Random parameters, for effects that differ between rows. See their guide at the end of the list. Without them, every row is independent."))
+            }
+        }
+        return list
+    }
+
+    static let slopes = [
+        GuideInput("slopes", "Effects that differ between groups", .optional, "Tick a variable to give it a random slope. It must vary within the groups. Up to three random effects in all, counting the intercept."),
+        GuideInput("correlated", "Correlated or independent", .optional, "Starts as Correlated, which is the usual choice. It matters only with two or more random effects."),
+    ]
+
+    func steps(_ sheet: ExampleSheet, _ data: [DataColumn]) -> [LocalizedStringResource] {
+        func names(_ list: [String]) -> String { list.map { "**\($0)**" }.formatted(.list(type: .and)) }
+        func column(_ name: String) -> DataColumn? { data.first { $0.name == name } }
+        let family = sheet.family
+        let type = String(localized: OutcomeType.allCases.first { $0.families.contains(family) }!.title), title = String(localized: family.title)
+        var steps: [LocalizedStringResource] = [
+            "Choose **File > Open Data File or Saved Models** (⌘O) and open your Excel or CSV file. To practise, save the example above and open that.",
+            "Open **Data Types** and check each column. Here \(names([sheet.outcome])) should be **\(column(sheet.outcome).map { String(localized: $0.kind.title) } ?? "")**. Change a type that is wrong.",
+            "Open **Model**, click **+** beside **\(type)**, and select **\(title)**.",
+            "Under **Outcome**, choose \(names([sheet.outcome])).",
+        ]
+        if family.isBinary, let event = sheet.event { steps.append("At **Predict the probability of**, choose **\(event)**.") }
+        if family.isOrdered { steps.append("Click the categories from lowest to highest: \(names(sheet.order)).") }
+        if let base = sheet.base { steps.append("At **Compare other outcomes with**, choose the base category, here **\(base)**.") }
+        if let exposure = sheet.exposure { steps.append("Under **Exposure (optional)**, choose **\(exposure)**. Leave it at **None** if every row had the same opportunity for events.") }
+        if let status = sheet.status, let event = sheet.event { steps.append("Under **Did each duration end?**, choose **\(status)**, and then **\(event)** as the value that means it ended. Leave it at **All durations ended** if that is true of your data.") }
+        if family == .mixed, let group = sheet.group { steps.append("Under **Groups**, choose **\(group)**.") }
+        steps.append("Under **Explanatory variables**, tick \(names(sheet.predictors)).")
+        let references = (sheet.predictors + sheet.second).filter { column($0)?.kind != .numeric }
+        if let first = references.first, let level = column(first)?.levels.first {
+            steps.append("Check the reference category at **Compare with**. For **\(first)** it is **\(level)**, so the results say how the others differ from it.")
+        }
+        if family.isZeroInflated { steps.append("Under **Variables for the extra zeros (optional)**, tick \(names(sheet.second)).") }
+        if family == .heterogeneousCMP { steps.append("Under **Variables for the dispersion**, tick \(names(sheet.second)).") }
+        if let differing = sheet.differing, let group = sheet.group {
+            if sheet.effects == .randomParameters {
+                steps.append("Under **Random effects (optional)**, select **Random parameters**, and choose **\(group)** as the **Panel variable**.")
+                steps.append("Beside **\(differing)**, choose **Normal**. Leave the others at **Fixed**, and the draws at 500.")
+            } else {
+                if sheet.effects == .mixed { steps.append("Under **Random effects (optional)**, select **Random intercept and slopes**, and choose **\(group)** at **Groups**.") }
+                steps.append("Leave **Random intercept** on. If the effect of a variable may differ between groups, tick it under **Effects that differ between groups**, here **\(differing)**. This is optional.")
+            }
+        }
+        steps.append("Click **Fit Model**. If something is missing, the bar at the bottom says what.")
+        steps.append(family.readingAdvice)
+        if sheet.effects == .randomParameters {
+            steps.append("Look at **Coefficients that differ between units**: the standard deviation shows how much they differ, and “Above 0” for how many the effect is positive. If the app says that there were too few draws, click the button beside the warning.")
+        } else if sheet.differing != nil {
+            steps.append("Look at the standard deviations of the random effects: they show how much the groups differ. If one is 0, the app says so and names the simpler model.")
+        }
+        return steps
+    }
+}
+
+private extension ModelFamily {
+    var outcomeAdvice: LocalizedStringResource {
+        switch self {
+        case .linear, .mixed: "What you want to explain. A numeric variable, such as a price or a blood pressure."
+        case _ where isBinary: "What you want to explain. A variable with exactly two values."
+        case _ where isCount: "What you want to explain. Whole numbers from 0, such as the number of visits."
+        case _ where isOrdered: "What you want to explain. Categories that have an order, three or more."
+        case .multinomial: "What you want to explain. Categories without an order, three or more."
+        default: "What you want to explain. How long something lasted, always above 0."
+        }
+    }
+
+    var readingAdvice: LocalizedStringResource {
+        switch self {
+        case .linear, .mixed: "On **Results**, a coefficient is the change in the outcome, in its own units, for one unit more of a variable or for another category than the reference."
+        case .logit: "On **Results**, an odds ratio above 1 means that the event is more likely, and below 1 less likely. **Marginal effects** give the change in the probability, which is easier to report."
+        case .probit: "On **Results**, the sign of a coefficient gives the direction. Its size has no direct meaning, so report the **Marginal effects**, which give the change in the probability."
+        case _ where isZeroInflated: "On **Results**, the first table explains the counts: a rate ratio of 1.20 means 20% more. The second explains the extra zeros: an odds ratio above 1 there means that a zero is more likely."
+        case .heterogeneousCMP: "On **Results**, the first table explains the counts: a rate ratio of 1.20 means 20% more. The second explains the dispersion: a positive coefficient there means steadier counts."
+        case _ where isCount: "On **Results**, a rate ratio of 1.20 means 20% more events, and 0.80 means 20% fewer. **Marginal effects** give the change in the count itself."
+        case _ where isOrdered: "On **Results**, a positive coefficient means that higher categories are more likely. **Marginal effects** show the change in the probability of each category."
+        case .multinomial: "On **Results**, each category has its own coefficients, compared with the base. **Marginal effects** show the change in the probability of every category, and are the clearest to report."
+        case .cox: "On **Results**, a hazard ratio above 1 means that the duration tends to end sooner, and below 1 later."
+        default: "On **Results**, a time ratio of 1.20 means durations that are 20% longer, and 0.80 means 20% shorter. The **Predict** tab gives a median duration."
+        }
+    }
+}
+
+struct GuidePage: View {
+    let guide: Guide
+    private let sheet: ExampleSheet
+    private let data: [DataColumn]
+    @State private var isShowingSheet = false
+
+    init(guide: Guide) {
+        self.guide = guide
+        sheet = guide.sheet
+        data = (try? sheet.data) ?? []
+    }
+
+    var body: some View {
+        Text(guide.title).font(.largeTitle.bold())
+        section("What it is for") { paragraph(guide.purpose) }
+        section("How to lay out your data") {
+            paragraph(guide.layout)
+            paragraph("The first row holds the names of the variables. Your own names can be anything. Leave a cell empty if its value is missing.")
+        }
+        section("Example data sheet") {
+            Text(sheet.story)
+            ExampleWarning()
+            Button { isShowingSheet = true } label: { ExamplePreview(sheet: sheet) }
+                .buttonStyle(.plain)
+                .help("Click to see the whole sheet")
+                .accessibilityLabel("View the whole example sheet")
+            HStack {
+                Button("View All \(sheet.rows.count) Rows", systemImage: "tablecells") { isShowingSheet = true }
+                ExampleSaveMenu(sheet: sheet)
+            }
+            Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 6) {
+                ForEach(sheet.columns, id: \.name) { column in
+                    GridRow {
+                        Text(column.name).fontWeight(.medium)
+                        Text(column.meaning).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+        section("Step by step") {
+            let steps = guide.steps(sheet, data)
+            Grid(alignment: .topLeading, horizontalSpacing: 10, verticalSpacing: 10) {
+                ForEach(steps.indices, id: \.self) { i in
+                    GridRow {
+                        Text("\(i + 1).").monospacedDigit().fontWeight(.semibold).foregroundStyle(.tint)
+                        paragraph(steps[i])
+                    }
+                }
+            }
+        }
+        section("What each input does") {
+            Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 10) {
+                ForEach(guide.inputs(sheet.family)) { input in
+                    GridRow {
+                        Text(input.name).fontWeight(.medium).frame(width: 150, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                        NeedLabel(need: input.need)
+                        paragraph(input.use)
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $isShowingSheet) { ExampleWindow(sheet: sheet, data: data) }
+    }
+
+    private func section(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            content()
+        }
+    }
+
+    private func paragraph(_ text: LocalizedStringResource) -> some View {
+        Text(text).lineSpacing(3).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct NeedLabel: View {
+    let need: GuideInput.Need
+
+    var body: some View {
+        let (text, color): (LocalizedStringKey, Color) = switch need {
+        case .required: ("Required", .orange)
+        case .optional: ("Optional", .green)
+        case .ifNeeded: ("If shown", .secondary)
+        }
+        Text(text).font(.subheadline.weight(.medium)).foregroundStyle(color).fixedSize()
+    }
+}
+
+struct ExampleWarning: View {
+    var body: some View {
+        Label("Example only. These data are made up to show how to lay out a file. Do not use them, or any result from them, for research or decisions. Use your own data.",
+              systemImage: "exclamationmark.triangle.fill")
+            .foregroundStyle(.orange)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.orange.opacity(0.1), in: .rect(cornerRadius: 8))
+    }
+}
+
+private extension ExportTable.Value {
+    var shown: String {
+        switch self {
+        case .text(let text): text
+        case .number(let x): x.formatted(.number.grouping(.never))
+        }
+    }
+}
+
+/// The top of the sheet, as it looks in Excel.
+struct ExamplePreview: View {
+    let sheet: ExampleSheet
+
+    var body: some View {
+        Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+            GridRow { ForEach(sheet.columns, id: \.name) { cell(Text($0.name).fontWeight(.semibold)).background(.quaternary) } }
+            ForEach(0..<min(6, sheet.rows.count), id: \.self) { i in
+                GridRow { ForEach(sheet.columns.indices, id: \.self) { cell(Text(sheet.rows[i][$0].shown)) } }
+            }
+        }
+        .font(.callout).monospacedDigit()
+        .border(.separator)
+        .contentShape(.rect)
+    }
+
+    private func cell(_ text: Text) -> some View {
+        text.lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 8).padding(.vertical, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .border(.separator.opacity(0.5), width: 0.5)
+    }
+}
+
+struct ExampleWindow: View {
+    let sheet: ExampleSheet
+    let data: [DataColumn]
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Example data sheet").font(.title2.bold())
+            Text(sheet.story)
+            ExampleWarning()
+            DataGrid(rows: sheet.rows.indices.map(DataRow.init), variables: data.map(Variable.init))
+            HStack {
+                ExampleSaveMenu(sheet: sheet)
+                Spacer()
+                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 720, height: 560)
+    }
+}
+
+struct ExampleSaveMenu: View {
+    let sheet: ExampleSheet
+
+    var body: some View {
+        Menu("Save Example", systemImage: "square.and.arrow.down") {
+            Button("As Excel…") { SavePanel.save(TableExport.excel([sheet.table]), name: name, type: .xlsx) }
+            Button("As CSV…") { SavePanel.save(TableExport.csv([sheet.table], hasTitles: false), name: name, type: .commaSeparatedText) }
+        }
+        .fixedSize()
+    }
+
+    /// The warning goes with the file in its name, so that the sheet itself stays a clean template.
+    private var name: String { String(localized: "\(sheet.fileName) (made-up data)") }
+}

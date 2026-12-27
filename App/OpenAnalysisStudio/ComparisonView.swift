@@ -27,7 +27,7 @@ struct ComparisonResult: Identifiable, Sendable {
 }
 
 extension ModelComparison.Criterion {
-    var title: LocalizedStringKey {
+    var title: LocalizedStringResource {
         switch self {
         case .aic: "AIC"
         case .bic: "BIC"
@@ -91,7 +91,7 @@ struct ComparisonView: View {
                     .pickerStyle(.segmented)
                     .fixedSize()
                     RankingTable(ranked: ranked, criteria: criteria, criterion: criterion, open: open)
-                    Text(criterion.note).font(.caption).foregroundStyle(.secondary)
+                    Text(criterion.note).font(.subheadline).foregroundStyle(.secondary)
                 }
                 NotRanked(entries: comparison.entries.filter { $0.result == nil || !ModelComparison.canRank($0.family) }, open: open)
             }
@@ -121,7 +121,7 @@ struct RankingTable: View {
                 Text("From best")
                 Color.clear.frame(width: 1, height: 1)
             }
-            .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             .padding(.bottom, 8)
             ForEach(Array(ranked.enumerated()), id: \.element.id) { place, result in
                 let fit = result.fit
@@ -131,7 +131,7 @@ struct RankingTable: View {
                     HStack(spacing: 8) {
                         Text(fit.family.title)
                         if place == 0 {
-                            Text("Best").font(.caption.weight(.semibold)).foregroundStyle(.green)
+                            Text("Best").font(.subheadline.weight(.semibold)).foregroundStyle(.green)
                                 .padding(.horizontal, 7).padding(.vertical, 2)
                                 .background(.green.opacity(0.15), in: .capsule)
                         }
@@ -152,6 +152,13 @@ struct RankingTable: View {
             }
         }
         .animation(.snappy, value: criterion)
+        .preference(key: CopyableTables.self, value: [TableText(
+            headers: [String(localized: "Rank"), String(localized: "Model"), String(localized: "Parameters")] + criteria.map { String(localized: $0.title) } + [String(localized: "From best")],
+            rows: ranked.enumerated().map { place, result in
+                ["\(place + 1)", String(localized: result.fit.family.title), result.fit.parameterCount.formatted()]
+                    + criteria.map { c in c.value(result.fit).map(c.text) ?? "–" }
+                    + [best.flatMap { b in criterion.value(result.fit).map { criterion.text(abs($0 - b)) } } ?? "–"]
+            })])
     }
 }
 

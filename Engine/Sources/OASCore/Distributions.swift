@@ -80,7 +80,59 @@ public enum Distributions {
         return x.isFinite ? upperGamma(a: df / 2, x: x / 2) : 0
     }
 
-    /// Finds x ≥ 0 where a decreasing upper tail equals p (0 < p ≤ 0.5), by bisection.
+    /// The x with P(χ² > x) = p.
+    public static func chiSquaredUpperQuantile(_ p: Double, df: Double) -> Double { upperQuantile(p) { chiSquaredUpperP($0, df: df) } }
+
+    /// The f with P(F > f) = p.
+    public static func fUpperQuantile(_ p: Double, df1: Double, df2: Double) -> Double { upperQuantile(p) { fUpperP($0, df1: df1, df2: df2) } }
+
+    /// P(X ≤ x) of a beta variable, for x from 0 to 1.
+    public static func betaLowerP(_ x: Double, a: Double, b: Double) -> Double { regularizedBeta(x, complement: 1 - x, a: a, b: b) }
+
+    /// P(Q > q) of the studentised range of `groups` means. Both integrals of its definition are smooth and vanish at the ends,
+    /// where the trapezoidal rule converges very fast.
+    public static func studentizedRangeUpperP(_ q: Double, groups: Int, df: Double) -> Double {
+        guard q > 0 else { return 1 }
+        let k = groups
+        // The same range of normal variables whose standard deviation is known: k ∫ φ(z) [Φ(z)ᵏ⁻¹ − (Φ(z) − Φ(z − w))ᵏ⁻¹] dz.
+        func tail(_ w: Double) -> Double {
+            let step = 0.125
+            var sum = 0.0
+            for i in -80...104 {
+                let z = Double(i) * step, a = normalCDF(z), c = normalCDF(z - w), b = a - c
+                var powers = 0.0
+                for j in 0..<(k - 1) { powers += pow(a, Double(j)) * pow(b, Double(k - 2 - j)) }
+                sum += normalDensity(z) * c * powers
+            }
+            return Double(k) * step * sum
+        }
+        guard df.isFinite, df < 1e7 else { return min(1, tail(q)) }
+        // Over the logarithm u of the estimated standard deviation, whose density is largest at 0.
+        let step = 0.2 / (2 * df).squareRoot(), top = log(2) + df / 2 * log(df / 2) - lgamma(df / 2) - df / 2
+        var sum = 0.0
+        for side in [1.0, -1.0] {
+            var i = side > 0 ? 0.0 : 1.0
+            while true {
+                let u = side * i * step, exponent = df * (u - expm1(2 * u) / 2)
+                if exponent < -45 { break }
+                sum += exp(top + exponent) * tail(q * exp(u))
+                i += 1
+            }
+        }
+        return min(1, step * sum)
+    }
+
+    public static func studentizedRangeQuantile(_ p: Double, groups: Int, df: Double) -> Double {
+        var low = 0.0, high = 4.0
+        while studentizedRangeUpperP(high, groups: groups, df: df) > p, high < 1e6 { low = high; high *= 2 }
+        while high - low > 1e-10 * high {
+            let middle = (low + high) / 2
+            if studentizedRangeUpperP(middle, groups: groups, df: df) > p { low = middle } else { high = middle }
+        }
+        return (low + high) / 2
+    }
+
+    /// Finds x ≥ 0 where a decreasing upper tail equals p (0 < p < 1), by bisection.
     private static func upperQuantile(_ p: Double, tail: (Double) -> Double) -> Double {
         guard p > 0 else { return .infinity }
         var low = 0.0, high = 1.0

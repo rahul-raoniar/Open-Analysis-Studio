@@ -128,7 +128,7 @@ struct Statistic: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(value, format: .number).font(.title2.weight(.semibold)).monospacedDigit()
-            Text(label).font(.caption).foregroundStyle(.secondary)
+            Text(label).font(.subheadline).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
     }
@@ -142,7 +142,7 @@ struct DataGrid: View {
         Table(rows) {
             TableColumn("") { row in
                 Text(row.id + 1, format: .number.grouping(.never))
-                    .font(.caption).monospacedDigit().foregroundStyle(.tertiary)
+                    .font(.subheadline).monospacedDigit().foregroundStyle(.tertiary)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .width(min: 36, ideal: 44, max: 64)

@@ -10,16 +10,24 @@ final class AppModel {
     var isChoosingFile = false
     var isConfirmingRemoval = false
     var errorMessage: String?
+    var saveError: String?
     private(set) var isLoading = false
     private(set) var file: LoadedFile?
 
     var step: Step? = .data
+    /// The choices on the Visualize screen.
+    var plot = PlotDesign()
+    /// The choices on the Hypothesis Tests screen.
+    var test = TestChoice(.oneSampleT)
     var draft = ModelDraft()
     private(set) var isFitting = false
     private(set) var fitError: String?
     private(set) var result: ModelResult?
     /// Kept while one of its models is open in `result`.
     private(set) var comparison: ComparisonResult?
+    /// Every model fitted to the open data, oldest first.
+    var fitted: [FittedEntry] = []
+    @ObservationIgnored private var fittedCount = 0
     /// How the comparison is sorted.
     var criterion = ModelComparison.Criterion.aic
     /// How far a comparison has come.
@@ -33,6 +41,12 @@ final class AppModel {
         load {
             let isScoped = url.startAccessingSecurityScopedResource()
             defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
+            if url.pathExtension.lowercased() == SavedModels.fileExtension {
+                let saved = try SavedModels(Data(contentsOf: url))
+                // The data are shown as the newest model read them.
+                let columns = saved.models.last!.columns
+                return LoadedFile(name: saved.dataName, columns: columns, saved: saved.models.map { .init(name: $0.name, result: ModelResult($0.fit, columns: $0.columns)) })
+            }
             if ["csv", "tsv", "txt"].contains(url.pathExtension.lowercased()) {
                 return LoadedFile(name: url.lastPathComponent, table: try TextTable.read(contentsOf: url))
             }
@@ -49,7 +63,7 @@ final class AppModel {
 
     /// Asks first if a model would be lost with the data.
     func askToRemoveData() {
-        if result != nil || comparison != nil || draft.outcome != nil { isConfirmingRemoval = true } else { removeData() }
+        if result != nil || comparison != nil || !fitted.isEmpty || draft.outcome != nil { isConfirmingRemoval = true } else { removeData() }
     }
 
     /// Clears the app only. The file on disk is not touched.
@@ -57,28 +71,43 @@ final class AppModel {
         loading?.cancel()
         isLoading = false
         file = nil
+        plot = PlotDesign()
+        test = TestChoice(.oneSampleT)
         forgetModel()
         step = .data
     }
 
     func setKind(_ kind: ColumnKind, of variable: Variable.ID) {
         file?.variables[variable].setKind(kind)
+        plot.makeSuitable(file?.variables ?? [])
+        test.makeSuitable(file?.variables ?? [])
         draft.removeUnsuitable(file?.variables ?? [])
     }
 
     func fit() {
         guard let file, let specification = draft.specification(file.variables) else { return }
-        let columns = file.variables.map(\.column)
+        fit(specification, file.variables.map(\.column))
+    }
+
+    /// Fits a model with random parameters again to the same data, with more draws.
+    func refit(_ old: ModelResult, draws: Int) {
+        var specification = old.fit.specification
+        specification.draws = draws
+        fit(specification, old.columns)
+    }
+
+    private func fit(_ specification: ModelSpecification, _ columns: [DataColumn]) {
         let signal = startFitting()
         fitting = Task {
             let outcome = await Task.detached(priority: .userInitiated) {
-                Result { ModelResult(try FittedModel(specification, columns: columns, isCancelled: { signal.isSet })) }
+                Result { ModelResult(try FittedModel(specification, columns: columns, isCancelled: { signal.isSet }), columns: columns) }
             }.value
             guard !Task.isCancelled else { return }
             isFitting = false
             switch outcome {
-            case .success(let fitted):
-                result = fitted
+            case .success(let new):
+                remember(new)
+                result = new
                 comparison = nil
                 step = .results
             case .failure(let error): fitError = error.localizedDescription
@@ -96,7 +125,7 @@ final class AppModel {
             for (i, specification) in specifications.enumerated() {
                 progress = FittingProgress(family: specification.family, position: i + 1, count: specifications.count)
                 let outcome = await Task.detached(priority: .userInitiated) {
-                    Result { ModelResult(try FittedModel(specification, columns: columns, isCancelled: { signal.isSet })) }
+                    Result { ModelResult(try FittedModel(specification, columns: columns, isCancelled: { signal.isSet }), columns: columns) }
                 }.value
                 guard !Task.isCancelled else { return }
                 entries.append(.init(family: specification.family, outcome: outcome.mapError { .init(message: $0.localizedDescription) }))
@@ -108,6 +137,7 @@ final class AppModel {
                 fitError = compared.commonProblem ?? String(localized: "None of the models could be fitted.")
                 return
             }
+            compared.fits.forEach(remember)
             comparison = compared
             criterion = .aic
             result = nil
@@ -117,6 +147,36 @@ final class AppModel {
 
     /// Shows one model of the comparison, or the comparison again if nil.
     func open(_ compared: ModelResult?) { result = compared }
+
+    /// Opens a model from the list of fitted models.
+    func show(_ old: ModelResult) {
+        result = old
+        if comparison?.fits.contains(where: { $0.id == old.id }) != true { comparison = nil }
+        step = .results
+    }
+
+    func removeFitted(_ id: FittedEntry.ID) { fitted.removeAll { $0.id == id } }
+
+    func name(of result: ModelResult) -> String {
+        fitted.first { $0.result.id == result.id }?.name ?? String(localized: result.fit.family.title)
+    }
+
+    /// Asks for a place and saves the models with their data, to open later without fitting them again.
+    func save(_ entries: [FittedEntry]) {
+        guard let first = entries.first, let file,
+              let url = SavePanel.choose(name: entries.count == 1 ? first.name : String(localized: "\((file.name as NSString).deletingPathExtension) models"), type: .savedModels,
+                                         message: String(localized: "The file will contain your data as well as the results. Share it only with people who may see the data.")) else { return }
+        let saved = SavedModels(dataName: file.name, models: entries.map { .init(name: $0.name, fit: $0.result.fit, columns: $0.result.columns) })
+        Task {
+            let outcome = await Task.detached(priority: .userInitiated) { Result { try saved.encoded().write(to: url, options: .atomic) } }.value
+            if case .failure(let error) = outcome { saveError = error.localizedDescription }
+        }
+    }
+
+    private func remember(_ new: ModelResult) {
+        fittedCount += 1
+        fitted.append(FittedEntry(id: fittedCount, name: "\(fittedCount). \(String(localized: new.fit.family.title))", result: new))
+    }
 
     /// Ends the calculation and leaves everything else as it was before it started.
     func stopFitting() {
@@ -138,6 +198,8 @@ final class AppModel {
         stopFitting()
         fitError = nil
         draft = ModelDraft()
+        fitted = []
+        fittedCount = 0
         result = nil
         comparison = nil
     }
@@ -155,8 +217,15 @@ final class AppModel {
             switch result {
             case .success(let loaded):
                 file = loaded
+                plot = PlotDesign()
+                test = TestChoice(.oneSampleT)
                 forgetModel()
                 step = .data
+                for saved in loaded.saved {
+                    fittedCount += 1
+                    fitted.append(FittedEntry(id: fittedCount, name: saved.name, result: saved.result))
+                }
+                if fitted.count == 1 { show(fitted[0].result) } else if !fitted.isEmpty { step = .fitted }
             case .failure(let error): errorMessage = error.localizedDescription
             }
         }
@@ -177,6 +246,12 @@ final class StopSignal: Sendable {
 }
 
 struct LoadedFile: Sendable {
+    /// A model that was saved with the data.
+    struct Saved: Sendable {
+        let name: String
+        let result: ModelResult
+    }
+
     let name: String
     /// Nil for a text file, which holds a single table.
     let workbook: ExcelWorkbook?
@@ -186,6 +261,19 @@ struct LoadedFile: Sendable {
     let warnings: [String]
     let rows: [DataRow]
     var variables: [Variable]
+    var saved: [Saved] = []
+
+    init(name: String, columns: [DataColumn], saved: [Saved]) {
+        self.name = name
+        self.saved = saved
+        workbook = nil
+        sheet = nil
+        rowCount = columns.first?.cells.count ?? 0
+        missingCount = columns.reduce(0) { $0 + $1.missingCount }
+        warnings = []
+        rows = (0..<rowCount).map(DataRow.init)
+        variables = columns.map(Variable.init)
+    }
 
     init(name: String, workbook: ExcelWorkbook, sheet: ExcelWorkbook.Sheet) throws {
         self.init(name: name, table: try DataTable(workbook: workbook, sheet: sheet), workbook: workbook, sheet: sheet)

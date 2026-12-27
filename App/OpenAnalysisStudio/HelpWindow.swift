@@ -2,7 +2,7 @@ import OASModels
 import SwiftUI
 
 enum HelpTopic: String, CaseIterable, Identifiable {
-    case start, data, models, results, otherSoftware
+    case start, data, plots, tests, models, results, otherSoftware
 
     var id: Self { self }
 
@@ -10,8 +10,10 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         switch self {
         case .start: "Getting started"
         case .data: "Preparing your data"
+        case .plots: "Making a plot"
+        case .tests: "Choosing a test"
         case .models: "Choosing a model"
-        case .results: "Reading the results"
+        case .results: "Reading a model’s results"
         case .otherSoftware: "Other software"
         }
     }
@@ -20,6 +22,8 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         switch self {
         case .start: "play.circle"
         case .data: "tablecells"
+        case .plots: "chart.xyaxis.line"
+        case .tests: "checkmark.seal"
         case .models: "function"
         case .results: "chart.bar.xaxis"
         case .otherSoftware: "arrow.left.arrow.right"
@@ -27,14 +31,37 @@ enum HelpTopic: String, CaseIterable, Identifiable {
     }
 }
 
+/// A page of the Help window.
+enum HelpDestination: Hashable {
+    case topic(HelpTopic), guide(Guide), test(HypothesisTest)
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .topic(let topic): topic.title
+        case .guide(let guide): guide.title
+        case .test(let test): test.info.title
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .topic(let topic): topic.symbol
+        case .guide(let guide): guide.symbol
+        case .test(let test): test.family.symbol
+        }
+    }
+}
+
 /// What the Help window shows. Every way of opening it goes through `show`.
 struct HelpState {
-    private(set) var topic = HelpTopic.start
+    private(set) var page = HelpDestination.topic(.start)
     /// Changes each time a page is asked for, even the page already shown, so that a search ends.
     private(set) var requests = 0
 
-    mutating func show(_ topic: HelpTopic) {
-        self.topic = topic
+    mutating func show(_ topic: HelpTopic) { show(.topic(topic)) }
+
+    mutating func show(_ page: HelpDestination) {
+        self.page = page
         requests += 1
     }
 }
@@ -44,30 +71,60 @@ struct HelpWindow: View {
     @Binding var state: HelpState
     /// Kept here because a redraw of the whole app at each letter would lose fast typing.
     @State private var query = ""
+    /// The groups in the sidebar that were opened by hand.
+    @State private var opened: Set<[HelpDestination]> = []
 
     private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
         NavigationSplitView {
-            List(HelpTopic.allCases, selection: Binding(
-                get: { isSearching ? nil : state.topic },
-                set: { if let topic = $0 { state.show(topic) } })) { topic in
-                Label { Text(topic.title) } icon: { Image(systemName: topic.symbol) }
+            List(selection: Binding(
+                get: { isSearching ? nil : state.page },
+                set: { if let page = $0 { state.show(page) } })) {
+                Section("General") { ForEach([HelpTopic.start, .data, .otherSoftware]) { row(.topic($0)) } }
+                Section("Plots") { row(.topic(.plots)) }
+                Section("Hypothesis tests") {
+                    row(.topic(.tests))
+                    ForEach(HypothesisTest.Family.allCases, id: \.self) { family in
+                        group("\(Text(family.title))", family.symbol, HypothesisTest.allCases.filter { $0.family == family }.map(HelpDestination.test))
+                    }
+                }
+                Section("Models") {
+                    ForEach([HelpTopic.models, .results]) { row(.topic($0)) }
+                    ForEach(OutcomeType.allCases, id: \.self) { type in group("\(Text(type.title))", "function", type.families.map { .guide(.model($0)) }) }
+                    group("Random effects", "square.stack.3d.up", Guide.effects.map(HelpDestination.guide))
+                }
             }
-            .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
+            .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 320)
         } detail: {
             if isSearching {
                 HelpResults(matches: HelpEntry.matches(query), query: query) { state.show($0) }
             } else {
                 HelpScroll {
-                    Text(state.topic.title).font(.largeTitle.bold())
-                    HelpPage(topic: state.topic)
+                    switch state.page {
+                    case .topic(let topic):
+                        Text(topic.title).font(.largeTitle.bold())
+                        HelpPage(topic: topic)
+                    case .guide(let guide): GuidePage(guide: guide)
+                    case .test(let test): TestGuidePage(test: test) { state.show(.test($0)) }
+                    }
                 }
-                .id(state.topic)
+                .id(state.page)
             }
         }
         .searchable(text: $query, placement: .sidebar, prompt: "Search Help")
         .onChange(of: state.requests) { query = "" }
+    }
+
+    /// The pages of one group, open while one of them is shown.
+    private func group(_ title: LocalizedStringKey, _ symbol: String, _ pages: [HelpDestination]) -> some View {
+        DisclosureGroup(isExpanded: Binding { opened.contains(pages) || pages.contains(state.page) } set: { if $0 { opened.insert(pages) } else { opened.remove(pages) } }) {
+            ForEach(pages, id: \.self) { row($0) }
+        } label: { Label(title, systemImage: symbol) }
+    }
+
+    private func row(_ page: HelpDestination) -> some View {
+        Label { Text(page.title) } icon: { Image(systemName: page.symbol) }.tag(page)
     }
 }
 
@@ -88,7 +145,7 @@ private struct HelpScroll<Content: View>: View {
 private struct HelpResults: View {
     let matches: [HelpEntry.Match]
     let query: String
-    let show: (HelpTopic) -> Void
+    let show: (HelpDestination) -> Void
 
     var body: some View {
         if matches.isEmpty {
@@ -99,8 +156,8 @@ private struct HelpResults: View {
                 ForEach(matches) { match in
                     VStack(alignment: .leading, spacing: 6) {
                         HelpSection(entry: match.entry)
-                        Button { show(match.topic) } label: {
-                            Label { Text(match.topic.title) } icon: { Image(systemName: match.topic.symbol) }
+                        Button { show(match.page) } label: {
+                            Label { Text(match.page.title) } icon: { Image(systemName: match.page.symbol) }
                         }
                         .buttonStyle(.link)
                         .font(.callout)
@@ -134,7 +191,7 @@ struct HelpCommands: View {
 struct HelpEntry {
     struct Match: Identifiable {
         let id: Int
-        let topic: HelpTopic
+        let page: HelpDestination
         let entry: HelpEntry
     }
 
@@ -150,10 +207,10 @@ struct HelpEntry {
     static func matches(_ query: String) -> [Match] {
         let words = query.split(whereSeparator: \.isWhitespace)
         func holds(_ text: String) -> Bool { words.allSatisfy { text.localizedStandardContains($0) } }
-        let found = HelpTopic.allCases.flatMap { topic in topic.searchEntries.map { (topic, $0) } }.enumerated().compactMap { i, item in
+        let found = (HelpTopic.allCases.flatMap { topic in topic.entries.map { (HelpDestination.topic(topic), $0) } } + HypothesisTest.allCases.map { (.test($0), HelpEntry($0.info.title, $0.info.use)) } + Guide.all.map { (.guide($0), $0.entry) }).enumerated().compactMap { i, item in
             let title = String(localized: item.1.title)
             let text = String(localized: item.1.text).replacing("**", with: "")
-            return holds(title + " " + text) ? (match: Match(id: i, topic: item.0, entry: item.1), isInTitle: holds(title)) : nil
+            return holds(title + " " + text) ? (match: Match(id: i, page: item.0, entry: item.1), isInTitle: holds(title)) : nil
         }
         return (found.filter(\.isInTitle) + found.filter { !$0.isInTitle }).map(\.match)
     }
@@ -165,18 +222,11 @@ private extension HelpTopic {
         switch self {
         case .start: HelpEntry.start
         case .data: HelpEntry.data
+        case .plots: HelpEntry.plots
+        case .tests: HelpEntry.tests
         case .models: HelpEntry.models
         case .results: HelpEntry.results
         case .otherSoftware: HelpEntry.otherSoftware
-        }
-    }
-
-    /// Also the parts of a page that are laid out in their own way.
-    var searchEntries: [HelpEntry] {
-        switch self {
-        case .models:
-            entries + OutcomeType.allCases.flatMap(\.families).map { HelpEntry($0.title, $0.advice) }
-        default: entries
         }
     }
 }
@@ -187,6 +237,7 @@ private struct HelpPage: View {
     var body: some View {
         ForEach(topic.entries.indices, id: \.self) { HelpSection(entry: topic.entries[$0]) }
         if topic == .models { ModelAdvice() }
+        if topic == .plots { PlotAdvice() }
     }
 }
 
@@ -204,11 +255,15 @@ private struct HelpSection: View {
 private extension HelpEntry {
     static let start = [
         HelpEntry("For every field of research", "The app brings many statistical models together in one place: for measurements, yes or no outcomes, counts, ordered and unordered categories, and durations. They are used in health, engineering, economics, ecology, the social sciences and many other fields. Any table of data will do."),
-        HelpEntry("1. Open your data", "Choose **File > Open Data File** (⌘O) and pick an Excel .xlsx or a CSV file. The first row must hold the variable names, with one observation in each row below. To use other data, click **Change File** above the table, or **Remove** to start again. Both clear the current model, and neither changes the file on your Mac."),
+        HelpEntry("1. Open your data", "Choose **File > Open Data File or Saved Models** (⌘O) and pick an Excel .xlsx or a CSV file. The first row must hold the variable names, with one observation in each row below. To use other data, click **Change File** above the table, or **Remove** to start again. Both clear the current model, and neither changes the file on your Mac."),
         HelpEntry("2. Check the variable types", "The Data Types screen shows what each column was read as. Change any type that is wrong, such as a severity code of 1, 2, 3 that was read as a number."),
         HelpEntry("3. Look at the numbers", "The Descriptive Statistics screen summarises every variable. Look for impossible values, such as a speed of 999, before you fit a model."),
-        HelpEntry("4. Fit a model", "On the Model screen, open a group with **+** and select a model. Then choose the outcome and the explanatory variables, and click **Fit Model**. Select several models of the group to compare them. If something is missing, the bar at the bottom says what. **Stop** ends a fit that takes too long."),
+        HelpEntry("4. Test or plot, if you like", "**Hypothesis Tests** compares groups and checks relationships, and **Visualize** draws plots. Neither is needed for a model."),
+        HelpEntry("5. Fit a model", "Every model has its own guide under **Models** in this window, with an example data sheet. On the Model screen, open a group with **+** and select a model. Then choose the outcome and the explanatory variables, and click **Fit Model**. Select several models of the group to compare them. If something is missing, the bar at the bottom says what. **Stop** ends a fit that takes too long."),
         HelpEntry("5. Read the results", "The Results screen has the coefficients, tests, marginal effects where they apply, plots, and a form for predictions. After a comparison it shows the ranking first. Click **Open** to see one model, and **Back to Comparison** to return."),
+        HelpEntry("6. Go back to earlier models", "Every model you fit is kept on the **Fitted Models** screen until you open other data or quit. Click a name to change it, and **Open** to see the results again. Tick two or more to see their coefficients side by side."),
+        HelpEntry("7. Use the results elsewhere", "**Copy Table** puts a table on the clipboard as it is shown, ready for Word or Excel. The **Save** menu at the top right of the Results screen saves every table of the model to Excel or CSV with all digits. **Save Plot** first asks for the size, the resolution (DPI), the size of the axis labels and tick labels and the words on the axes, shows the result, and then saves a PDF or a PNG image on a white background."),
+        HelpEntry("8. Save a model to open later", "Choose **Save Model to Open Later** in the **Save** menu of the Results screen, or **File > Save Fitted Models** (⌘S) for all of them. Open the .oasmodel file like a data file, or double-click it: the summary, tables, plots and predictions are there at once, without fitting again. The file contains your data as well, so share it only with people who may see the data."),
         HelpEntry("Finding help", "Click the **?** icon at the top right of the main window to open the page for the screen you are on, or press ⌘?. To look something up, type in **Search Help** at the top of this window. Model names work too."),
         HelpEntry("Your file is safe", "The app only reads your file. It never changes it, and your data stays on this Mac."),
     ]
@@ -224,21 +279,45 @@ private extension HelpEntry {
         HelpEntry("Missing values", "Leave the cell empty. Rows with a missing value in any variable the model uses are left out, and the Results screen shows how many rows were used."),
     ]
 
+    static let plots = [
+        HelpEntry("Read values from a plot", "Point at a bar, a point, a line, a box or a cell to see its values, and click to keep them. Drag across a part of the plot to count its rows and see their averages. **Show values on hover** turns this off. Saved images never show it."),
+        HelpEntry("Time series", "Choose a date at **Date or time**. The rows are grouped by hour, day, week, month, quarter or year, and weeks start on Monday. Without **Values** the plot counts rows; with a variable there it can also show its sum or mean. Counts and sums are 0 in periods without rows, and means leave them out. **Moving average** adds a thicker line that smooths the ups and downs."),
+        HelpEntry("Numbers on bars", "**Bar labels** puts the count, the proportion or both on each bar of a bar chart or histogram, and **Label position** sets them above the bar, inside at the top, in the middle or at the base. Above stacked bars stands the total of the stack."),
+        HelpEntry("Draw a plot", "Open **Visualize**, click a kind of plot and choose its variables. The plot changes at once. Fields marked optional can stay empty."),
+        HelpEntry("Compare groups", "Choose a variable at **Color by** to draw each category in its own color, or at **One panel per** to give each category a panel of its own."),
+        HelpEntry("Save a plot for a paper", "Click **Save** on the plot. You can set the width, the height, the resolution (DPI), the size of the text and the labels of both axes. Journals often ask for 300 DPI or more. PDF stays sharp at every size."),
+        HelpEntry("Plots of a model", "Plots that belong to a fitted model, such as residuals or the ROC curve, are on the **Results** screen."),
+    ]
+
+    static let tests = [
+        HelpEntry("What a test does", "A test starts from a null hypothesis, such as “both groups have the same mean”, and asks how surprising the data would be if it were true. The p-value is that chance. A small one, usually below 0.05, speaks against the null hypothesis. A large one does not prove that it is true."),
+        HelpEntry("Find the right test", "Count the samples first: one sample against a value you name, two samples, or more than two. Then ask what you compare: means, medians, proportions or variances. The screen and this window list the tests in that order. Tests of relationships, checks of the data, and tests of several outcomes have groups of their own."),
+        HelpEntry("Parametric or nonparametric", "**Parametric** tests assume a kind of distribution for the values, usually the normal one. They find a difference more easily when that is about right. **Nonparametric** tests mostly use ranks or counts, and suit few rows, skewed values and extreme values. Each test names its alternative of the other kind."),
+        HelpEntry("z-test or t-test", "The difference is not the size of the sample. A z-test needs the standard deviation of the whole population, known from elsewhere. If it comes from your data, as nearly always, use the t-test for small and large samples alike."),
+        HelpEntry("Two samples or pairs", "Use a test for pairs if both values come from the same rows, such as one person before and after. Use a two-sample test if they come from different people or things."),
+        HelpEntry("More than two groups", "Do not run many t-tests. Use one test for all groups, such as Welch’s ANOVA. The table of comparisons below its result shows which groups differ, and is already corrected for making many comparisons."),
+        HelpEntry("One-sided or two-sided", "At **Alternative**, keep **Different** unless you decided before seeing the data that only one direction matters."),
+        HelpEntry("Effect size", "The p-value does not say how large a difference is. Report the estimate with its confidence interval, or an effect size such as Cohen’s d, too."),
+        HelpEntry("Many tests", "One test in twenty gives a p-value below 0.05 by chance alone. Decide on your tests before you look, and report all of them."),
+        HelpEntry("Save the result", "**Copy Summary** copies the answer in one sentence. **Save** writes a report for Word or PDF, or all tables with every digit for Excel or CSV."),
+    ]
+
     static let models = [
         HelpEntry("Start from the outcome", "The kind of outcome you want to explain decides which models fit."),
         HelpEntry("Compare models", "Select two or more models in a group, choose the outcome and variables once, and click **Compare**. Each model is fitted and ranked, and a progress bar shows how many are done. Only one group can be used at a time, because models of different kinds of outcome cannot be compared. Click **Clear** to use another group. Zero-inflated models and heterogeneous CMP have a second list of variables: for the extra zeros, and for the dispersion. A row with a missing value in any chosen variable is left out of every model, so that the ranking is fair."),
         HelpEntry("Random effects", "Use a random intercept when several rows come from the same site, person or other group. Rows of one group are alike, and ignoring that usually makes standard errors too small. Open **Random effects** on the Model screen, select **Random intercept and slopes**, and choose the variable that names the groups. For the linear mixed-effects model, choose the groups under **Groups** instead. It is available for that model and for logit, probit, Poisson, negative binomial, Poisson–Lindley, ordered logit, ordered probit, exponential, Weibull, log-normal and log-logistic models. The groups need several rows each, and with fewer than about 20 groups the results are less reliable. If the groups do not differ, the app tells you to use the model without random effects."),
         HelpEntry("Random slopes", "Use a random slope when the effect of a variable may differ between groups, such as a treatment working better at some clinics than at others. Tick the variable under **Effects that differ between groups**. The variable must vary within the groups, preferably in 20 or more of them. A group can have up to three random effects, counting the intercept, because data can rarely tell more apart. In the linear mixed-effects model a fit takes a moment. In the other models each further effect multiplies the calculation time: a fit with two takes about a second for a few hundred rows; with three it can take half a minute or more, and **Stop** ends it."),
         HelpEntry("Correlated or independent", "Correlated random effects are the usual choice: groups with a higher intercept may also have a stronger or weaker slope. With independent effects the results depend on where a variable has its zero, so choose them only when the correlations cannot be estimated. If a variance is estimated as zero, or a correlation as 1 or −1, the app says which part to leave out."),
-        HelpEntry("Random parameters", "Use random parameters when the effect of a variable may differ from one row to the next for reasons that were not measured, such as price mattering more to some people than to others. Open **Random effects** on the Model screen, select **Random parameters**, and choose a distribution for each coefficient that differs. They are available for logit, probit, Poisson, negative binomial, Poisson–Lindley, ordered logit, ordered probit, exponential, Weibull, log-normal and log-logistic models."),
+        HelpEntry("Random parameters", "Use random parameters when the effect of a variable may differ from one row to the next for reasons that were not measured, such as price mattering more to some people than to others. Open **Random effects** on the Model screen, select **Random parameters**, and choose a distribution for each coefficient that differs. They are available for logit, probit, Poisson, negative binomial, Poisson–Lindley, ordered logit, ordered probit, multinomial logit, exponential, Weibull, log-normal and log-logistic models. In the multinomial logit you choose the coefficients for each outcome category, and random constants need a panel variable."),
         HelpEntry("Correlated random parameters", "With **Independent**, the random parameters vary separately. The results then depend on where a variable has its zero, or which category is the reference. With **Correlated**, those on whom one variable has a strong effect may also react more, or less, to another. All normal and lognormal coefficients are then correlated with each other; uniform and triangular ones stay independent. Correlations need much data and many units with several rows. Compare both choices: the Tests section shows whether the correlations improve the model. Some correlations can never be estimated, such as that of the constant and a yes-or-no variable without a panel variable, and the app then says so."),
         HelpEntry("Panel variable", "If the same person or site appears in several rows, choose the variable that names it. Its rows then share their random coefficients, which makes them much easier to estimate. Without a panel variable, a random constant and random coefficients of variables with two values are hard to tell apart from the error of the model: the app warns, and it refuses a normal constant in probit, ordered probit and log-normal models, where it cannot be done at all."),
         HelpEntry("Choosing a distribution", "**Normal** is the usual choice. **Uniform** and **triangular** keep every coefficient within limits. **Lognormal** gives everyone a coefficient of the same sign, which suits effects such as cost; choose the sign yourself. The app always reports the mean and the standard deviation. Some programs report the half-width of uniform and triangular distributions instead, which is 1.73 and 2.45 times the standard deviation. In count models a lognormal coefficient can make the expected count infinite; the app then leaves out marginal effects and predictions and says why."),
-        HelpEntry("Halton draws", "These models are fitted by simulation: the likelihood is averaged over many draws of the random coefficients. Halton draws spread evenly and are not random numbers, so the same choices always give the same results, on any Mac. More draws are more precise and take longer. Under the coefficients, **Check** fits the model again with twice the draws and shows how much each result changes."),
+        HelpEntry("Halton draws", "These models are fitted by simulation: the likelihood is averaged over many draws of the random coefficients. Halton draws spread evenly and are not random numbers, so the same choices always give the same results, on any Mac. More draws are more precise and take longer. Under the coefficients, **Check** fits the model again with twice the draws and shows how much each result changes. If there are too few, a button above the results fits the model again with more."),
         HelpEntry("Models that are not ranked", "A model that does not suit the data is listed below the ranking with the reason. Cox is always listed there, because its likelihood is on a different scale. CMP and heterogeneous CMP often are: they cannot describe counts that vary much more than Poisson, and then they have no estimate at all. Negative binomial can."),
     ]
 
     static let results = [
+        HelpEntry("In plain words", "The clearest results in sentences, strongest first. They cover coefficients with a p-value below 0.05 and list the others, for which the data are not clear. Use the tables for the full picture."),
         HelpEntry("Coefficient", "The change in the model's scale for a one-unit increase in a numeric variable, or for moving from the reference category to the one shown. The sign gives the direction. For most models the size is easier to read from the ratio or the marginal effect."),
         HelpEntry("Ratios", "Odds, rate, time and hazard ratios multiply. 1.20 means 20% higher and 0.80 means 20% lower, with the other variables held fixed."),
         HelpEntry("p-value and 95% interval", "A small p-value means the data would be surprising if the variable had no effect. It does not say that the effect is large or important. The interval shows the range of effects that fit the data."),
@@ -252,6 +331,7 @@ private extension HelpEntry {
         HelpEntry("Extra zeros and dispersion", "Zero-inflated models have a second table for the chance that a row is zero for a separate reason. Heterogeneous CMP has one for the dispersion. A variable can appear in both parts. Marginal effects and predictions combine them."),
         HelpEntry("AIC and BIC", "Use them to compare models of the same outcome on the same rows. Lower is better."),
         HelpEntry("Comparing models", "A comparison fits every selected model with the same variables and the same rows, then ranks them. AIC and BIC reward fit and penalise extra parameters, BIC more strongly. The log-likelihood has no penalty, so it favours models with more parameters. An AIC difference below about 2 is too small to prefer one model. A better rank does not make a model right: check that its results and plots make sense too."),
+        HelpEntry("Side by side", "The Fitted Models screen shows several models in one table. It says when their AIC cannot be compared, because the outcome or the rows differ. Models with different variables often have different rows, because of missing values."),
         HelpEntry("Each variable", "A likelihood ratio test (F test in linear regression) of the whole variable, with all its categories together. Use it, not single categories, to decide whether a categorical variable matters."),
         HelpEntry("VIF", "How much a variable overlaps with the others. Above 5 to 10, its coefficient is hard to separate from theirs."),
         HelpEntry("Association, not cause", "In observational data, an effect may come from something that was not measured."),
@@ -289,7 +369,7 @@ private struct ModelAdvice: View {
     }
 }
 
-private extension ModelFamily {
+extension ModelFamily {
     var advice: LocalizedStringResource {
         switch self {
         case .linear: "For a measurement such as speed or cost, when each row is independent of the others."

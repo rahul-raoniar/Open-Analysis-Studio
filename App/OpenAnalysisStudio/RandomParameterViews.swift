@@ -27,12 +27,56 @@ struct RandomParameterChooser: View {
             [.numeric, .binary, .categorical].contains($0.column.kind) && $0.id != draft.outcome
         }, selection: draft.panel) { draft.setPanel($0) }
         caption("If the same person, site or household appears in several rows, choose the variable that names it. Those rows then share their coefficients.")
+        if draft.family == .multinomial {
+            CategoryCoefficientChooser(draft: $draft, variables: variables)
+        } else {
+            coefficients(most, count, hasPanel)
+        }
+        if draft.predictors.isEmpty { caption("Choose explanatory variables to see them here.") }
+        caption("Up to \(most) random parameters: \(count) chosen. A categorical variable uses one for each category except the reference. A lognormal coefficient has the same sign for everyone; the others can be positive for some and negative for others.")
+        let correlated = draft.correlatedParameterCount(variables)
+        let isCorrelated = draft.correlatesRandomParameters && correlated > 1
+        Picker("Random parameters are", selection: Binding(get: { isCorrelated }, set: { draft.correlatesRandomParameters = $0 })) {
+            Text("Independent").tag(false)
+            Text("Correlated").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .disabled(correlated < 2)
+        caption(correlated < 2 ? "Correlation needs at least two normal or lognormal coefficients."
+                : isCorrelated
+                ? "Those on whom one variable has a strong effect may also react more, or less, to another. The correlations to estimate (\(correlated * (correlated - 1) / 2) here) need a lot of data: with 100 units each can easily be off by 0.2. Only normal and lognormal coefficients are correlated."
+                : draft.family == .multinomial ? "The coefficients vary separately. The results then depend on which category is the base."
+                : "The coefficients vary separately. With a random constant, the results then depend on where each variable has its zero.")
+        if isCorrelated, !hasPanel {
+            warning("Without a panel variable, correlations are hard to estimate. The result may be very uncertain.")
+        }
+        if draft.hasConstantWithoutPanel(variables) {
+            warning("Without a panel variable, random constants of a multinomial logit cannot be estimated reliably, even from thousands of rows. Choose a panel variable, or leave the constants fixed.")
+        } else if draft.family == .multinomial, !hasPanel, count > 0 {
+            warning("Without a panel variable, the spread of a coefficient is hard to estimate in a multinomial logit and needs a large sample. Check the results with more draws.")
+        }
+        if draft.isRandomConstantBlocked {
+            warning("Without a panel variable, a normal constant cannot be told apart from the error of a probit, ordered probit or log-normal model. Choose Fixed, or a panel variable.")
+        } else if draft.randomConstant != nil, !hasPanel, draft.families.contains(where: \.absorbsRandomConstant) {
+            warning("Without a panel variable, a random constant is hard to tell apart from the variation these models already have. The result may be very uncertain.")
+        }
+        let chosenIDs = draft.family == .multinomial ? Set(draft.randomCategoryCoefficients(variables).keys.compactMap(\.variable)) : Set(draft.randomCoefficients.keys)
+        let twoValued = variables.filter { chosenIDs.contains($0.id) && $0.column.levels.count <= 2 }.map(\.column.name)
+        if !twoValued.isEmpty, !hasPanel {
+            warning("Without a panel variable, the random coefficient of a variable with two values is hard to estimate: \(twoValued.formatted(.list(type: .and))).")
+        }
+        DrawsField(hasPanel: hasPanel, draws: $draft.draws)
+        caption("More draws are more precise and take longer. 500 is often enough, but counts, durations and units with many rows can need 2,000 or more. The results say so if too few draws fit the data. The same choices always give the same results, but sorting the file differently changes them slightly.")
+    }
+
+    private func coefficients(_ most: Int, _ count: Int, _ hasPanel: Bool) -> some View {
         Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 8) {
             GridRow {
                 Text("Coefficient of")
                 Text("Differs between \(hasPanel ? "units" : "rows")")
             }
-            .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             GridRow {
                 Text("Constant")
                 DistributionPicker(name: "Constant", choices: [.normal, .uniform, .triangular], selection: $draft.randomConstant)
@@ -53,41 +97,84 @@ struct RandomParameterChooser: View {
                 }
             }
         }
-        if draft.predictors.isEmpty { caption("Choose explanatory variables to see them here.") }
-        caption("Up to \(most) random parameters: \(count) chosen. A categorical variable uses one for each category except the reference. A lognormal coefficient has the same sign for everyone; the others can be positive for some and negative for others.")
-        let correlated = draft.correlatedParameterCount(variables)
-        if correlated > 1 {
-            Picker("Random parameters are", selection: $draft.correlatesRandomParameters) {
-                Text("Independent").tag(false)
-                Text("Correlated").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .fixedSize()
-            caption(draft.correlatesRandomParameters
-                    ? "Those on whom one variable has a strong effect may also react more, or less, to another. The correlations to estimate (\(correlated * (correlated - 1) / 2) here) need a lot of data: with 100 units each can easily be off by 0.2. Only normal and lognormal coefficients are correlated."
-                    : "The coefficients vary separately. With a random constant, the results then depend on where each variable has its zero.")
-            if draft.correlatesRandomParameters, !hasPanel {
-                warning("Without a panel variable, correlations are hard to estimate. The result may be very uncertain.")
-            }
-        }
-        if draft.isRandomConstantBlocked {
-            warning("Without a panel variable, a normal constant cannot be told apart from the error of a probit, ordered probit or log-normal model. Choose Fixed, or a panel variable.")
-        } else if draft.randomConstant != nil, !hasPanel, draft.families.contains(where: \.absorbsRandomConstant) {
-            warning("Without a panel variable, a random constant is hard to tell apart from the variation these models already have. The result may be very uncertain.")
-        }
-        let twoValued = variables.filter { draft.randomCoefficients[$0.id] != nil && $0.column.levels.count <= 2 }.map(\.column.name)
-        if !twoValued.isEmpty, !hasPanel {
-            warning("Without a panel variable, the random coefficient of a variable with two values is hard to estimate: \(twoValued.formatted(.list(type: .and))).")
-        }
-        DrawsField(hasPanel: hasPanel, draws: $draft.draws)
-        caption("More draws are more precise and take longer. 500 is often enough, but counts, durations and units with many rows can need 2,000 or more. The results say so if too few draws fit the data. The same choices always give the same results, but sorting the file differently changes them slightly.")
     }
 
     private func caption(_ text: LocalizedStringKey) -> some View {
-        Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        Text(text).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
     private func warning(_ text: LocalizedStringKey) -> some View {
         Label(text, systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.callout)
+    }
+}
+
+/// The multinomial logit has a coefficient of every variable for each outcome category but the base, and each can be random.
+private struct CategoryCoefficientChooser: View {
+    @Binding var draft: ModelDraft
+    let variables: [Variable]
+
+    var body: some View {
+        let categories = draft.comparedCategories(variables), base = draft.baseOutcome(variables) ?? ""
+        let chosen = draft.randomCategoryCoefficients(variables)
+        if categories.isEmpty {
+            caption("Choose an outcome to see its categories here.")
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                row(nil, name: String(localized: "Constant"), categories, chosen)
+                ForEach(variables.filter { draft.predictors.contains($0.id) }) { row($0, name: $0.column.name, categories, chosen) }
+            }
+            caption("Each choice is for one outcome category compared with \(base). Its coefficients are learned mostly from the rows with that outcome, so a rare one needs more data.")
+            if draft.panel == nil { caption("Random constants need a panel variable. Without one, even thousands of rows cannot tell how much they differ.") }
+            if !chosen.isEmpty, !isFreeOfBase(chosen, categories) {
+                Label("With these choices, the results depend on \(base) being the base. Normal coefficients in every category, correlated with each other, give the same model with any base.",
+                      systemImage: "info.circle").foregroundStyle(.secondary).font(.callout)
+                if categories.count > 1, let changed = proposal(chosen, categories) {
+                    Button("Make Them Normal in Every Category and Correlated") { draft = changed }
+                }
+            }
+        }
+    }
+
+    private func row(_ variable: Variable?, name: String, _ categories: [String], _ chosen: [CategoryCoefficient: CoefficientDistribution]) -> some View {
+        let needed = variable.map(ModelDraft.randomEffects) ?? 1, most = ModelSpecification.mostRandomParameters, count = draft.randomParameterCount(variables)
+        let isAnyRandom = categories.contains { chosen[.init(variable: variable?.id, category: $0)] != nil }
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Text(name).fontWeight(.medium)
+                if needed > 1 { caption("each uses \(needed)") }
+                if isAnyRandom, let variable, let panel = draft.panel { VariationWarning(variable: variable, group: variables[panel], isPanel: true) }
+            }
+            FlowRow(spacing: 14) {
+                ForEach(categories, id: \.self) { category in
+                    let key = CategoryCoefficient(variable: variable?.id, category: category)
+                    HStack(spacing: 6) {
+                        Text(category).foregroundStyle(.secondary)
+                        DistributionPicker(name: "\(name), \(category)", choices: variable == nil ? [.normal, .uniform, .triangular] : CoefficientDistribution.allCases,
+                                           selection: Binding(get: { chosen[key] }, set: { draft.setRandomCoefficient($0, of: key) }))
+                            .disabled(chosen[key] == nil && (count + needed > most || variable == nil && draft.panel == nil))
+                    }
+                }
+            }
+        }
+    }
+
+    /// Whether another base gives the same model. Docs/Maths.md, (114).
+    private func isFreeOfBase(_ chosen: [CategoryCoefficient: CoefficientDistribution], _ categories: [String]) -> Bool {
+        categories.count == 1 || draft.correlatesRandomParameters && chosen.values.allSatisfy { $0 == .normal }
+            && Set(chosen.keys.map(\.variable)).allSatisfy { v in categories.allSatisfy { chosen[.init(variable: v, category: $0)] != nil } }
+    }
+
+    /// The same random variables in a model that does not depend on the base, if the limit allows it.
+    private func proposal(_ chosen: [CategoryCoefficient: CoefficientDistribution], _ categories: [String]) -> ModelDraft? {
+        var new = draft
+        for variable in Set(chosen.keys.map(\.variable)) {
+            for category in categories { new.setRandomCoefficient(.normal, of: .init(variable: variable, category: category)) }
+        }
+        new.correlatesRandomParameters = true
+        return new.randomParameterCount(variables) <= ModelSpecification.mostRandomParameters ? new : nil
+    }
+
+    private func caption(_ text: LocalizedStringKey) -> some View {
+        Text(text).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -132,7 +219,7 @@ struct RandomParametersNote: View {
 private extension FittedModel {
     /// Whether a model with random intercept and slopes describes the same, so that no draws are needed.
     var couldUseRandomEffects: Bool {
-        design.panelVariable != nil && randomCoefficients.count <= ModelSpecification.mostRandomEffects
+        family != .multinomial && design.panelVariable != nil && randomCoefficients.count <= ModelSpecification.mostRandomEffects
             && randomCoefficients.allSatisfy { $0.distribution == .normal }
     }
 }
@@ -142,6 +229,8 @@ private extension RandomParameterWarning {
         switch self {
         case .weakConstant:
             "Without a panel variable, the random constant is hard to tell apart from the variation this model already has. Treat its standard deviation with care."
+        case .weakSpreads:
+            "Without a panel variable, the spread of a coefficient is hard to estimate in a multinomial logit. Treat the standard deviations with care, and check the results with more draws."
         case .twoValues(let name):
             "\(name) has two values and there is no panel variable, so its random coefficient rests only on one group of rows varying more than the other."
         case .rarelyVaries(let name, let units):
@@ -185,9 +274,23 @@ struct RandomParameterTable: View {
                     ])
                 })
             Text("“Above 0” is the share of \(isPanel ? "units" : "rows") whose coefficient is positive, according to the chosen distribution. The standard deviations have their intervals under Other parameters.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(.secondary)
+            if fit.family == .multinomial {
+                Text("A positive coefficient makes that category more likely compared with \(fit.design.categories[0]). It can still become less likely overall, if another category gains more; the marginal effects show this.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
             if fit.family.isOrdered, fit.randomCoefficients.contains(where: { $0.id == 0 }) {
-                Text("An ordered model has cut-points instead of a constant, so the random constant varies around 0.").font(.caption).foregroundStyle(.secondary)
+                Text("An ordered model has cut-points instead of a constant, so the random constant varies around 0.").font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        if fit.family == .multinomial {
+            Card(title: "Rows in each outcome category") {
+                NumberTable(name: "Category", headers: isPanel ? ["Rows", "Units"] : ["Rows"], rows: fit.design.categoryCounts.enumerated().map { i, c in
+                    .init(id: i, name: c.category, values: [c.rows.formatted()] + (isPanel ? [c.units.formatted()] : []))
+                })
+                Text(isPanel ? "Units counts those that have the category at least once. The coefficients of a category are learned mostly from its own rows, so be careful with a rare one."
+                     : "The coefficients of a category are learned mostly from its own rows, so be careful with a rare one.")
+                    .font(.subheadline).foregroundStyle(.secondary)
             }
         }
     }
@@ -219,7 +322,7 @@ private struct DrawsField: View {
         }
         if !range.contains(draws) {
             Label("Enter a whole number from \(range.lowerBound) to \(range.upperBound).", systemImage: "exclamationmark.triangle")
-                .font(.caption).foregroundStyle(.orange)
+                .font(.subheadline).foregroundStyle(.orange)
         }
     }
 }

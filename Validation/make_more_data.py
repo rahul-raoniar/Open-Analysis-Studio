@@ -217,3 +217,36 @@ for i in range(n):
 for i in rng.choice(np.arange(1, n + 1), 5, replace=False):
     rows[i][6] = None
 save("trips", rows)
+
+# Six trips each of 200 commuters, who chose a car, a bus or a train, with constants and an effect of distance that differ between
+# commuters. For the choice of road, every trip has coefficients of its own. For the multinomial logit with random parameters.
+rng = np.random.default_rng(97)
+people, n = 200, 1200
+person = np.repeat(np.arange(people), 6)
+distance = np.round(rng.gamma(3, 3, n), 1)
+income = np.round(rng.normal(45, 12, people), 1)[person]
+weather = rng.choice(["Clear", "Rain", "Snow"], n, p=[0.5, 0.3, 0.2])
+card = rng.choice(["Yes", "No"], people, p=[0.4, 0.6])[person]
+own = rng.normal(size=(3, people))[:, person]
+
+
+def choose(names, first, second):
+    """The category with the highest utility, where the utility of the base has no fixed part."""
+    noise = rng.gumbel(size=(3, n))
+    return np.array(names)[np.argmax(np.stack([noise[0], first + noise[1], second + noise[2]]), axis=0)]
+
+
+mode = choose(["Car", "Bus", "Train"],
+              1.2 + 1.1 * own[0] - 0.05 * distance - 0.03 * income + 0.4 * (weather == "Rain") + 0.7 * (weather == "Snow") + 1.0 * (card == "Yes"),
+              -0.9 + 1.2 * (0.5 * own[0] + 0.87 * own[1]) + (0.09 + 0.12 * own[2]) * distance - 0.01 * income
+              + 0.3 * (weather == "Rain") + 1.0 * (weather == "Snow") + 0.8 * (card == "Yes"))
+each = rng.normal(size=(2, n))
+road = choose(["Highway", "Arterial", "Local"],
+              0.8 + (-0.12 + 0.3 * each[0]) * distance + 0.01 * income + 0.5 * (weather == "Snow") - 0.2 * (card == "Yes"),
+              1.3 + (-0.25 + 0.3 * (0.6 * each[0] + 0.8 * each[1])) * distance - 0.01 * income + 0.4 * (weather == "Rain") + 0.2 * (card == "Yes"))
+rows = [["person", "mode", "road", "distance_km", "income_thousands", "weather", "travel_card"]]
+for i in range(n):
+    rows.append([f"P{person[i] + 1:03d}", str(mode[i]), str(road[i]), float(distance[i]), float(income[i]), str(weather[i]), str(card[i])])
+for i in rng.choice(np.arange(1, n + 1), 5, replace=False):
+    rows[i][3] = None
+save("commutes", rows)

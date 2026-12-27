@@ -5,7 +5,7 @@ import OASData
 /// How a coefficient differs between rows or panel units: β = b + σw, or β = ±exp(m + σw) for the
 /// lognormal ones. w has mean 0 and variance 1, so σ is the standard deviation of β in the first three and that of
 /// log|β| in the last two. Docs/Maths.md, section 5.
-public enum CoefficientDistribution: String, CaseIterable, Sendable {
+public enum CoefficientDistribution: String, CaseIterable, Sendable, Codable {
     case normal, uniform, triangular
     /// Above zero for everyone, and below zero for everyone.
     case lognormal, negativeLognormal
@@ -41,7 +41,8 @@ public enum CoefficientDistribution: String, CaseIterable, Sendable {
 /// The coefficients of a model that differ between units.
 struct RandomParameterStructure: Sendable {
     struct Entry: Sendable {
-        /// The column of the design matrix; 0 is the constant.
+        /// The column of the design matrix; 0 is the constant. In the multinomial model the place among the coefficients of all
+        /// categories, as in `Design.places`.
         let column: Int
         let distribution: CoefficientDistribution
         /// The place among all random coefficients of the full model, which sets the prime number and so the draws.
@@ -118,10 +119,10 @@ final class HaltonDraws: Sendable {
 }
 
 /// A coefficient that differs between rows or panel units, as estimated.
-public struct RandomCoefficient: Sendable, Identifiable {
-    /// The column of the design matrix; 0 is the constant.
+public struct RandomCoefficient: Sendable, Codable, Identifiable {
+    /// The column of the design matrix; 0 is the constant. In the multinomial model the id of its estimate.
     public let id: Int
-    /// The variable, with its category if it has any. "Constant" for the constant.
+    /// The variable, with its category if it has any. "Constant" for the constant. The multinomial model has the outcome category first.
     public let name: String
     public let distribution: CoefficientDistribution
     /// Of the coefficient itself, whatever the distribution. An ordered model has no constant; its mean is 0.
@@ -133,9 +134,11 @@ public struct RandomCoefficient: Sendable, Identifiable {
 }
 
 /// What the user should know about a model with random parameters. Docs/Maths.md, section 5, *Limits*.
-public enum RandomParameterWarning: Hashable, Sendable {
+public enum RandomParameterWarning: Hashable, Sendable, Codable {
     /// Without a panel variable a random constant is hard to tell from the error of the row.
     case weakConstant
+    /// Multinomial model without a panel variable: the spreads are uncertain, also in large samples.
+    case weakSpreads
     /// Without a panel variable, the random coefficient of a two-valued variable only changes the variance of some rows.
     case twoValues(String)
     /// The variable changes within only a few units of the panel.

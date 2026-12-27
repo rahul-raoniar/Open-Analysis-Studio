@@ -1,0 +1,25 @@
+name: Engine tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        working-directory: Engine
+        run: swift build --build-tests -c release -Xswiftc -enable-testing
+      # The comparisons of models with random parameters take too long here. They are run by hand before each release.
+      - name: Test
+        working-directory: Engine
+        run: >
+          swift test --skip-build -c release -Xswiftc -enable-testing
+          --skip randomParametersMatch --skip correlatedParametersMatch --skip multinomialParametersMatch

@@ -32,6 +32,7 @@ struct ModelScreen: View {
                 let count = model.draft.families.count
                 FitBar(title: count > 1 ? "Compare \(count) Models" : "Fit Model",
                        isReady: model.draft.specification(file.variables) != nil,
+                       summary: model.draft.summary(file.variables),
                        hint: model.draft.missingChoice(file.variables)
                            ?? "Rows with a missing value in any chosen variable are left out.",
                        error: model.fitError, isFitting: model.isFitting, progress: model.progress,
@@ -59,7 +60,7 @@ struct SecondPartCard: View {
                      : !zeros
                      ? "These explain how much counts vary around their expected value. They can be the same variables as above."
                      : "The zero-inflated models use these for the extra zeros, and heterogeneous CMP for the dispersion. They can be the same variables as above.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(.secondary)
                 PredictorChooser(draft: $draft, variables: variables, isSecond: true)
             }
         }
@@ -68,17 +69,31 @@ struct SecondPartCard: View {
 
 struct Card<Content: View>: View {
     let title: LocalizedStringKey
+    var symbol: String?
+    /// Sets the section apart with a coloured heading, border and background.
+    var tint: Color?
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.headline)
+            if let tint {
+                HStack(spacing: 10) {
+                    if let symbol {
+                        Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white).frame(width: 30, height: 30)
+                            .background(tint.gradient, in: .rect(cornerRadius: 8)).accessibilityHidden(true)
+                    }
+                    Text(title).font(.system(size: 19, weight: .semibold))
+                }
+            } else { Text(title).font(.headline) }
             content
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.background.secondary, in: .rect(cornerRadius: 18))
-        .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(.separator.opacity(0.5)) }
+        .background(tint.map { AnyShapeStyle($0.opacity(0.055)) } ?? AnyShapeStyle(.background.secondary), in: .rect(cornerRadius: 18))
+        .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(tint.map { AnyShapeStyle($0.opacity(0.4)) } ?? AnyShapeStyle(.separator.opacity(0.5)), lineWidth: tint == nil ? 1 : 1.5) }
+        .overlayPreferenceValue(CopyableTables.self, alignment: .topTrailing) { tables in
+            if !tables.isEmpty { CopyTableButton(tables: tables).padding(16) }
+        }
     }
 }
 
@@ -88,6 +103,8 @@ struct FamilyChooser: View {
     @Binding var draft: ModelDraft
     let variables: [Variable]
     @State private var open: Set<OutcomeType>
+    /// Shows every model again after an outcome was chosen.
+    @State private var isChanging = false
 
     init(draft: Binding<ModelDraft>, variables: [Variable]) {
         _draft = draft
@@ -96,6 +113,24 @@ struct FamilyChooser: View {
     }
 
     var body: some View {
+        if let type = draft.type, draft.outcome != nil, !isChanging {
+            HStack(spacing: 10) {
+                Circle().fill(type.color).frame(width: 9, height: 9).accessibilityHidden(true)
+                Text(type.families.filter(draft.families.contains).map { String(localized: $0.title) }.formatted(.list(type: .and)))
+                    .fontWeight(.semibold)
+                Text(type.title).foregroundStyle(.secondary)
+                Spacer()
+                Button("Change") { withAnimation(.snappy) { isChanging = true } }
+            }
+        } else {
+            chooser
+            if draft.type != nil, draft.outcome != nil {
+                Button("Done") { withAnimation(.snappy) { isChanging = false } }
+            }
+        }
+    }
+
+    @ViewBuilder private var chooser: some View {
         Text(draft.type == nil
              ? "Open a group, then select one model to fit or several to compare."
              : "Select more models to compare them. To use another group, clear the selection first.")
@@ -144,7 +179,7 @@ struct FamilyGroup: View {
                             .font(.title3).foregroundStyle(type.color)
                             .contentTransition(.symbolEffect(.replace))
                         Text(type.title).font(.body.weight(.semibold)).fixedSize()
-                        if !isOpen { Text(names).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                        if !isOpen { Text(names).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
                         Spacer(minLength: 0)
                     }
                     .contentShape(.rect)
@@ -152,7 +187,7 @@ struct FamilyGroup: View {
                 .buttonStyle(.plain)
                 .accessibilityValue(isOpen ? Text("Open") : Text("Closed"))
                 if !selected.isEmpty {
-                    Text("\(selected.count) selected").font(.caption.weight(.medium)).foregroundStyle(type.color)
+                    Text("\(selected.count) selected").font(.subheadline.weight(.medium)).foregroundStyle(type.color)
                 }
                 if isOpen, type.families.count > 1, selected.count < type.families.count {
                     Button("Select all", action: selectAll).buttonStyle(.link)
@@ -169,9 +204,9 @@ struct FamilyGroup: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(Text(family.title))
-                        .accessibilityHint(Text(family.explanation))
+                        .accessibilityHint(Text("\(Text(family.explanation)). \(Text(family.randomEffectsLabel))"))
                         .accessibilityAddTraits(isSelected ? .isSelected : [])
-                        .frame(height: 100)
+                        .frame(height: 146)
                     }
                 }
                 .padding(.bottom, 4)
@@ -208,7 +243,11 @@ struct FamilyTile: View {
             }
             .frame(height: 22)  // icons differ in height, and the titles should line up
             Text(family.title).font(.body.weight(.semibold))
-            Text(family.explanation).font(.caption).foregroundStyle(.secondary)
+            Text(family.explanation).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Label { Text(family.randomEffectsLabel) } icon: { Image(systemName: "shuffle") }
+                .font(.subheadline).foregroundStyle(family.supports(.mixed) || family.supports(.randomParameters) || family == .mixed ? AnyShapeStyle(color) : AnyShapeStyle(.secondary))
+                .lineLimit(2).fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -369,7 +408,7 @@ struct RoleCard: View {
     }
 
     private func note(_ text: LocalizedStringKey) -> some View {
-        Text(text).font(.caption).foregroundStyle(.secondary)
+        Text(text).font(.subheadline).foregroundStyle(.secondary)
     }
 }
 
@@ -448,17 +487,17 @@ private struct RandomSlopeChooser: View {
             Label("Without a random intercept, all groups are assumed to be equal where these variables are 0. That is seldom true.",
                   systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.callout)
         }
-        if count > 1 {
-            Picker("Random effects of a group are", selection: $draft.correlatesRandomEffects) {
-                Text("Correlated").tag(true)
-                Text("Independent").tag(false)
-            }
-            .pickerStyle(.segmented)
-            .fixedSize()
-            note(draft.correlatesRandomEffects
-                 ? "Groups with a higher intercept may also have stronger or weaker slopes. This is the usual choice."
-                 : "Simpler, but the results then depend on where each variable has its zero. Use it when the correlations cannot be estimated.")
+        Picker("Random effects of a group are", selection: Binding(get: { count > 1 && draft.correlatesRandomEffects }, set: { draft.correlatesRandomEffects = $0 })) {
+            Text("Correlated").tag(true)
+            Text("Independent").tag(false)
         }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .disabled(count < 2)
+        note(count < 2 ? "Correlation needs at least two random effects: tick a variable above, or the random intercept as well."
+             : draft.correlatesRandomEffects
+             ? "Groups with a higher intercept may also have stronger or weaker slopes. This is the usual choice."
+             : "Simpler, but the results then depend on where each variable has its zero. Use it when the correlations cannot be estimated.")
     }
 }
 
@@ -478,7 +517,7 @@ struct VariationWarning: View {
                 Label(isPanel ? "Varies within only \(varying) units, so this is hard to estimate."
                       : varying == 0 ? "Never varies within a group, so its random slope is poorly identified."
                       : "Varies within only \(varying) groups. Fewer than 20 give an unreliable random slope.",
-                      systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.caption)
+                      systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.subheadline)
             }
         }
         .task(id: Choice(variable: variable.id, group: group.id)) {
@@ -500,7 +539,7 @@ private nonisolated func groupsWithVariation(_ values: [Int?], _ groups: [Int?])
 }
 
 private func note(_ text: LocalizedStringKey) -> some View {
-    Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    Text(text).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 }
 
 private struct RandomEffectsRow: View {
@@ -518,7 +557,7 @@ private struct RandomEffectsRow: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(effects.title)
                     Text(isAvailable ? effects.explanation : hasSeveralModels ? "Not every selected model has this yet." : "Not available for this model yet.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(.secondary)
                 }
             }
             .contentShape(.rect)
@@ -601,10 +640,10 @@ struct PredictorRow: View {
                         .accessibilityHidden(true)
                     Text(column.name)
                     if column.hints.contains(.looksLikeIdentifier) {
-                        Text("Looks like an ID").font(.caption).foregroundStyle(.orange)
+                        Text("Looks like an ID").font(.subheadline).foregroundStyle(.orange)
                     }
                     if column.missingCount > 0 {
-                        Text("\(column.missingCount.formatted()) missing").font(.caption).foregroundStyle(.secondary)
+                        Text("\(column.missingCount.formatted()) missing").font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -626,6 +665,8 @@ struct PredictorRow: View {
 struct FitBar: View {
     let title: LocalizedStringKey
     let isReady: Bool
+    /// What will be fitted.
+    let summary: String?
     let hint: LocalizedStringResource
     let error: String?
     let isFitting: Bool
@@ -644,7 +685,10 @@ struct FitBar: View {
                     // that height pushes the whole window's content out of place.
                     .frame(minWidth: 360, alignment: .leading)
             } else {
-                Text(hint).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    if let summary { Text(summary).fontWeight(.medium).lineLimit(2).help(summary) }
+                    Text(hint).foregroundStyle(.secondary).lineLimit(2)
+                }
             }
             Spacer()
             if isFitting {

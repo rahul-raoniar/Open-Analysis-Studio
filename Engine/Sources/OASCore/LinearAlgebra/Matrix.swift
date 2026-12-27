@@ -59,3 +59,17 @@ public struct Matrix: Equatable, Sendable {
         return t
     }
 }
+
+extension Matrix: Codable {
+    private enum CodingKeys: CodingKey { case rows, columns, storage }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let rows = try values.decode(Int.self, forKey: .rows), columns = try values.decode(Int.self, forKey: .columns), storage = try values.decode([Double].self, forKey: .storage)
+        let size = rows.multipliedReportingOverflow(by: columns)
+        guard rows >= 0, columns >= 0, !size.overflow, storage.count == size.partialValue else {
+            throw DecodingError.dataCorruptedError(forKey: .storage, in: values, debugDescription: "The numbers do not match the size of the matrix.")
+        }
+        self.init(rows: rows, columns: columns, columnMajor: storage)
+    }
+}

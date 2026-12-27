@@ -52,8 +52,8 @@ logit.routes.correlated.slope.p[curvature],9.7470412925822631e-05
 logit.routes.correlated.test.stat[surface],2.3222337298391267
 logit.routes.correlated.test.p[surface],0.31313625461097272
 logit.routes.correlated.vif[surface],1.0036968013102328
-logit.routes.correlated.test.stat[median],4.2397436354948468
-logit.routes.correlated.test.p[median],0.039488129344259812
+logit.routes.correlated.test.stat[median],4.2397436354949605
+logit.routes.correlated.test.p[median],0.03948812934425705
 logit.routes.correlated.vif[median],1.0047009069128703
 logit.routes.correlated.slope.stat[Constant],13.124688012964725
 logit.routes.correlated.slope.p[Constant],0.00085200031786231731
@@ -144,11 +144,11 @@ probit.routes.correlated.test.p[curvature],6.3353698196488432e-05
 probit.routes.correlated.vif[curvature],1.0044044495134061
 probit.routes.correlated.slope.stat[curvature],17.641272647568599
 probit.routes.correlated.slope.p[curvature],8.7164008980108264e-05
-probit.routes.correlated.test.stat[surface],2.3000496143810096
-probit.routes.correlated.test.p[surface],0.31662891460782222
+probit.routes.correlated.test.stat[surface],2.3000496143808959
+probit.routes.correlated.test.p[surface],0.31662891460784021
 probit.routes.correlated.vif[surface],1.0036968013102328
-probit.routes.correlated.test.stat[median],4.2367546967740282
-probit.routes.correlated.test.p[median],0.03955771340794114
+probit.routes.correlated.test.stat[median],4.2367546967741418
+probit.routes.correlated.test.p[median],0.039557713407938462
 probit.routes.correlated.vif[median],1.0047009069128703
 probit.routes.correlated.slope.stat[Constant],13.077858911210001
 probit.routes.correlated.slope.p[Constant],0.00087242126249924832
@@ -239,8 +239,8 @@ negativeBinomial.routes.correlated.test.p[curvature],5.7290367738824454e-10
 negativeBinomial.routes.correlated.vif[curvature],1.0044044495134061
 negativeBinomial.routes.correlated.slope.stat[curvature],27.020827310773711
 negativeBinomial.routes.correlated.slope.p[curvature],7.7901574861071968e-07
-negativeBinomial.routes.correlated.test.stat[surface],18.954862573564242
-negativeBinomial.routes.correlated.test.p[surface],7.6560346361090984e-05
+negativeBinomial.routes.correlated.test.stat[surface],18.954862573564697
+negativeBinomial.routes.correlated.test.p[surface],7.6560346361073569e-05
 negativeBinomial.routes.correlated.vif[surface],1.0036968013102328
 negativeBinomial.routes.correlated.test.stat[median],2.0845839230551064
 negativeBinomial.routes.correlated.test.p[median],0.14879275891318453
@@ -711,8 +711,8 @@ exponential.routes.correlated.stat[median=Yes],-0.23383154214853555
 exponential.routes.correlated.p[median=Yes],0.8151157612014891
 exponential.routes.correlated.lower[median=Yes],-0.39258752914278666
 exponential.routes.correlated.upper[median=Yes],0.30889755325309481
-exponential.routes.correlated.test.stat[traffic_thousands],12.770257750672499
-exponential.routes.correlated.test.p[traffic_thousands],0.00035217430634467908
+exponential.routes.correlated.test.stat[traffic_thousands],12.77025775067068
+exponential.routes.correlated.test.p[traffic_thousands],0.00035217430634502126
 exponential.routes.correlated.vif[traffic_thousands],1.0045972155584022
 exponential.routes.correlated.test.stat[curvature],33.528820898523009
 exponential.routes.correlated.test.p[curvature],1.5074926435160081e-07
@@ -853,99 +853,99 @@ weibull.routes.correlated.predict,33.057162862879139
 weibull.routes.correlated.predict.lower,24.597496067712733
 weibull.routes.correlated.predict.upper,44.426311260897812
 logNormal.routes.correlated.n,680
-logNormal.routes.correlated.loglik,-2678.8389631586124
+logNormal.routes.correlated.loglik,-2678.8389631586128
 logNormal.routes.correlated.loglik.null,-2719.9383926411588
-logNormal.routes.correlated.aic,5377.6779263172248
-logNormal.routes.correlated.bic,5422.8988542989264
-logNormal.routes.correlated.overall.stat,82.198858965092768
-logNormal.routes.correlated.overall.p,3.0780182568620239e-15
-logNormal.routes.correlated.coef[Constant],2.0549782586298133
-logNormal.routes.correlated.se[Constant],0.17272881642012528
-logNormal.routes.correlated.stat[Constant],11.897136223243294
-logNormal.routes.correlated.p[Constant],1.2247838072370507e-32
-logNormal.routes.correlated.lower[Constant],1.7164359993541372
-logNormal.routes.correlated.upper[Constant],2.3935205179054897
-logNormal.routes.correlated.coef[traffic_thousands],0.03766475844266521
-logNormal.routes.correlated.se[traffic_thousands],0.011378731594005745
-logNormal.routes.correlated.stat[traffic_thousands],3.3101016691971892
-logNormal.routes.correlated.p[traffic_thousands],0.000932620891858689
-logNormal.routes.correlated.lower[traffic_thousands],0.015362854328665916
-logNormal.routes.correlated.upper[traffic_thousands],0.059966662556664503
-logNormal.routes.correlated.coef[curvature],0.13757138252880693
-logNormal.routes.correlated.se[curvature],0.034790360083787497
-logNormal.routes.correlated.stat[curvature],3.9542960233089386
-logNormal.routes.correlated.p[curvature],7.6760325215332044e-05
-logNormal.routes.correlated.lower[curvature],0.069383529755403572
-logNormal.routes.correlated.upper[curvature],0.2057592353022103
-logNormal.routes.correlated.coef[surface=Fair],0.34102223843264456
-logNormal.routes.correlated.se[surface=Fair],0.094489097920400597
-logNormal.routes.correlated.stat[surface=Fair],3.6091173049395406
-logNormal.routes.correlated.p[surface=Fair],0.000307240663305666
-logNormal.routes.correlated.lower[surface=Fair],0.15582700957698095
-logNormal.routes.correlated.upper[surface=Fair],0.5262174672883082
+logNormal.routes.correlated.aic,5377.6779263172257
+logNormal.routes.correlated.bic,5422.8988542989273
+logNormal.routes.correlated.overall.stat,82.198858965091858
+logNormal.routes.correlated.overall.p,3.0780182568633445e-15
+logNormal.routes.correlated.coef[Constant],2.0549782586297867
+logNormal.routes.correlated.se[Constant],0.17272881642038118
+logNormal.routes.correlated.stat[Constant],11.897136223225512
+logNormal.routes.correlated.p[Constant],1.2247838074979557e-32
+logNormal.routes.correlated.lower[Constant],1.7164359993536089
+logNormal.routes.correlated.upper[Constant],2.3935205179059644
+logNormal.routes.correlated.coef[traffic_thousands],0.037664758442664002
+logNormal.routes.correlated.se[traffic_thousands],0.011378731594005556
+logNormal.routes.correlated.stat[traffic_thousands],3.3101016691971381
+logNormal.routes.correlated.p[traffic_thousands],0.00093262089185885922
+logNormal.routes.correlated.lower[traffic_thousands],0.01536285432866508
+logNormal.routes.correlated.upper[traffic_thousands],0.059966662556662928
+logNormal.routes.correlated.coef[curvature],0.13757138252881493
+logNormal.routes.correlated.se[curvature],0.034790360083782126
+logNormal.routes.correlated.stat[curvature],3.9542960233097788
+logNormal.routes.correlated.p[curvature],7.6760325215062322e-05
+logNormal.routes.correlated.lower[curvature],0.069383529755422085
+logNormal.routes.correlated.upper[curvature],0.20575923530220777
+logNormal.routes.correlated.coef[surface=Fair],0.34102223843265839
+logNormal.routes.correlated.se[surface=Fair],0.094489097920498186
+logNormal.routes.correlated.stat[surface=Fair],3.6091173049359595
+logNormal.routes.correlated.p[surface=Fair],0.00030724066330990691
+logNormal.routes.correlated.lower[surface=Fair],0.15582700957680348
+logNormal.routes.correlated.upper[surface=Fair],0.52621746728851326
 logNormal.routes.correlated.coef[surface=Poor],0.53421309133319128
-logNormal.routes.correlated.se[surface=Poor],0.093761878582248243
-logNormal.routes.correlated.stat[surface=Poor],5.6975510667118057
-logNormal.routes.correlated.p[surface=Poor],1.21540582959064e-08
-logNormal.routes.correlated.lower[surface=Poor],0.35044318618916731
-logNormal.routes.correlated.upper[surface=Poor],0.71798299647721531
-logNormal.routes.correlated.coef[median=Yes],0.061605659844864533
-logNormal.routes.correlated.se[median=Yes],0.17503138219468689
-logNormal.routes.correlated.stat[median=Yes],0.35196922444650947
-logNormal.routes.correlated.p[median=Yes],0.72486134285086112
-logNormal.routes.correlated.lower[median=Yes],-0.28144954542098694
-logNormal.routes.correlated.upper[median=Yes],0.40466086511071603
-logNormal.routes.correlated.test.stat[traffic_thousands],10.916370496604031
-logNormal.routes.correlated.test.p[traffic_thousands],0.00095318173500952372
+logNormal.routes.correlated.se[surface=Poor],0.093761878582328637
+logNormal.routes.correlated.stat[surface=Poor],5.6975510667069207
+logNormal.routes.correlated.p[surface=Poor],1.2154058296254537e-08
+logNormal.routes.correlated.lower[surface=Poor],0.35044318618900971
+logNormal.routes.correlated.upper[surface=Poor],0.71798299647737285
+logNormal.routes.correlated.coef[median=Yes],0.061605659844856553
+logNormal.routes.correlated.se[median=Yes],0.1750313821950725
+logNormal.routes.correlated.stat[median=Yes],0.35196922444568846
+logNormal.routes.correlated.p[median=Yes],0.72486134285147696
+logNormal.routes.correlated.lower[median=Yes],-0.28144954542175071
+logNormal.routes.correlated.upper[median=Yes],0.40466086511146382
+logNormal.routes.correlated.test.stat[traffic_thousands],10.916370496603122
+logNormal.routes.correlated.test.p[traffic_thousands],0.00095318173500999156
 logNormal.routes.correlated.vif[traffic_thousands],1.0045972155584022
-logNormal.routes.correlated.test.stat[curvature],43.61614847630517
-logNormal.routes.correlated.test.p[curvature],1.0794053528870533e-09
+logNormal.routes.correlated.test.stat[curvature],43.616148476304261
+logNormal.routes.correlated.test.p[curvature],1.079405352887535e-09
 logNormal.routes.correlated.vif[curvature],1.0044044495134061
-logNormal.routes.correlated.slope.stat[curvature],14.730668500628781
-logNormal.routes.correlated.slope.p[curvature],0.00037841320477038541
-logNormal.routes.correlated.test.stat[surface],32.925613937168237
-logNormal.routes.correlated.test.p[surface],7.0842483371439828e-08
+logNormal.routes.correlated.slope.stat[curvature],14.730668500627871
+logNormal.routes.correlated.slope.p[curvature],0.0003784132047705592
+logNormal.routes.correlated.test.stat[surface],32.925613937167327
+logNormal.routes.correlated.test.p[surface],7.0842483371472055e-08
 logNormal.routes.correlated.vif[surface],1.0036968013102328
-logNormal.routes.correlated.test.stat[median],0.12337234410915698
-logNormal.routes.correlated.test.p[median],0.72540530678049875
+logNormal.routes.correlated.test.stat[median],0.12337234410824749
+logNormal.routes.correlated.test.p[median],0.72540530678146997
 logNormal.routes.correlated.vif[median],1.0047009069128703
-logNormal.routes.correlated.slope.stat[Constant],31.166103266607934
-logNormal.routes.correlated.slope.p[Constant],9.7219481795545404e-08
-logNormal.routes.correlated.extra.stat,113.31461229714932
-logNormal.routes.correlated.extra.p,2.1228081833079099e-24
-logNormal.routes.correlated.extra[durationScale],0.94718588381634738
-logNormal.routes.correlated.extra.se[durationScale],0.029117427285856451
-logNormal.routes.correlated.extra.lower[durationScale],0.89180200192866987
-logNormal.routes.correlated.extra.upper[durationScale],1.0060092896861583
-logNormal.routes.correlated.extra[sd Constant],0.53059167230527782
-logNormal.routes.correlated.extra.se[sd Constant],0.096917380299804359
-logNormal.routes.correlated.extra.lower[sd Constant],0.37092042516627111
-logNormal.routes.correlated.extra.upper[sd Constant],0.75899708837417634
-logNormal.routes.correlated.random.mean[Constant],2.0549782586298133
-logNormal.routes.correlated.random.sd[Constant],0.53059167230527782
-logNormal.routes.correlated.random.positive[Constant],0.99994624671881183
-logNormal.routes.correlated.extra[sd curvature],0.16399811322151542
-logNormal.routes.correlated.extra.se[sd curvature],0.037956937171678848
-logNormal.routes.correlated.extra.lower[sd curvature],0.10419106234171933
-logNormal.routes.correlated.extra.upper[sd curvature],0.25813520407352419
-logNormal.routes.correlated.random.mean[curvature],0.13757138252880693
-logNormal.routes.correlated.random.sd[curvature],0.16399811322151542
-logNormal.routes.correlated.random.positive[curvature],0.79922593392981023
-logNormal.routes.correlated.correlation.stat,1.0820109625356054
-logNormal.routes.correlated.correlation.p,0.29824812518759741
-logNormal.routes.correlated.extra[cor Constant;curvature],-0.28039494841651552
-logNormal.routes.correlated.extra.se[cor Constant;curvature],0.24912367334425659
-logNormal.routes.correlated.extra.lower[cor Constant;curvature],-0.67400631919012832
-logNormal.routes.correlated.extra.upper[cor Constant;curvature],0.23722084713551866
+logNormal.routes.correlated.slope.stat[Constant],31.166103266607024
+logNormal.routes.correlated.slope.p[Constant],9.7219481795589794e-08
+logNormal.routes.correlated.extra.stat,113.31461229714841
+logNormal.routes.correlated.extra.p,2.1228081833088672e-24
+logNormal.routes.correlated.extra[durationScale],0.9471858838163506
+logNormal.routes.correlated.extra.se[durationScale],0.029117427285877386
+logNormal.routes.correlated.extra.lower[durationScale],0.89180200192863435
+logNormal.routes.correlated.extra.upper[durationScale],1.0060092896862052
+logNormal.routes.correlated.extra[sd Constant],0.53059167230530524
+logNormal.routes.correlated.extra.se[sd Constant],0.096917380300135927
+logNormal.routes.correlated.extra.lower[sd Constant],0.37092042516584284
+logNormal.routes.correlated.extra.upper[sd Constant],0.75899708837513113
+logNormal.routes.correlated.random.mean[Constant],2.0549782586297867
+logNormal.routes.correlated.random.sd[Constant],0.53059167230530524
+logNormal.routes.correlated.random.positive[Constant],0.99994624671881172
+logNormal.routes.correlated.extra[sd curvature],0.16399811322153071
+logNormal.routes.correlated.extra.se[sd curvature],0.037956937171872845
+logNormal.routes.correlated.extra.lower[sd curvature],0.10419106234149186
+logNormal.routes.correlated.extra.upper[sd curvature],0.25813520407413582
+logNormal.routes.correlated.random.mean[curvature],0.13757138252881493
+logNormal.routes.correlated.random.sd[curvature],0.16399811322153071
+logNormal.routes.correlated.random.positive[curvature],0.7992259339298019
+logNormal.routes.correlated.correlation.stat,1.0820109625346959
+logNormal.routes.correlated.correlation.p,0.29824812518780047
+logNormal.routes.correlated.extra[cor Constant;curvature],-0.28039494841663021
+logNormal.routes.correlated.extra.se[cor Constant;curvature],0.24912367334636723
+logNormal.routes.correlated.extra.lower[cor Constant;curvature],-0.67400631919266663
+logNormal.routes.correlated.extra.upper[cor Constant;curvature],0.23722084713967334
 logNormal.routes.correlated.km[10],0.74411764705882411
-logNormal.routes.correlated.survival[10],0.72953054981626153
+logNormal.routes.correlated.survival[10],0.7295305498162552
 logNormal.routes.correlated.km[30],0.36563279873369903
-logNormal.routes.correlated.survival[30],0.37040343119276559
+logNormal.routes.correlated.survival[30],0.3704034311927602
 logNormal.routes.correlated.km[60],0.16159563249701228
-logNormal.routes.correlated.survival[60],0.18037638829760916
-logNormal.routes.correlated.predict,33.626043975162482
-logNormal.routes.correlated.predict.lower,25.029261872385899
-logNormal.routes.correlated.predict.upper,45.175556482032881
+logNormal.routes.correlated.survival[60],0.18037638829760633
+logNormal.routes.correlated.predict,33.626043975161629
+logNormal.routes.correlated.predict.lower,25.029261872376782
+logNormal.routes.correlated.predict.upper,45.175556482047043
 logLogistic.routes.correlated.n,680
 logLogistic.routes.correlated.loglik,-2672.0029802425088
 logLogistic.routes.correlated.loglik.null,-2712.7233161401273
@@ -1282,8 +1282,8 @@ logit.trips.correlated.test.stat[curvature],79.126256737643416
 logit.trips.correlated.vif[curvature],1.0017441837113643
 logit.trips.correlated.slope.stat[curvature],2.9400479120267846
 logit.trips.correlated.slope.p[curvature],0.15816407352737963
-logit.trips.correlated.test.stat[grade],11.900582747624867
-logit.trips.correlated.test.p[grade],0.00056116385274812639
+logit.trips.correlated.test.stat[grade],11.900582768172171
+logit.trips.correlated.test.p[grade],0.00056116384655796299
 logit.trips.correlated.vif[grade],1.0043967716478968
 logit.trips.correlated.test.stat[visibility],79.314458705543075
 logit.trips.correlated.vif[visibility],1.0019637841263724
@@ -1500,8 +1500,8 @@ weibull.routes.correlated.three.upper[median=Yes],0.29786381891259822
 weibull.routes.correlated.three.test.stat[traffic_thousands],42.982859801352788
 weibull.routes.correlated.three.test.p[traffic_thousands],6.4573365299779974e-09
 weibull.routes.correlated.three.vif[traffic_thousands],1.0045972155584022
-weibull.routes.correlated.three.slope.stat[traffic_thousands],24.640449828735655
-weibull.routes.correlated.three.slope.p[traffic_thousands],1.1409152656005813e-05
+weibull.routes.correlated.three.slope.stat[traffic_thousands],24.640449828737474
+weibull.routes.correlated.three.slope.p[traffic_thousands],1.140915265599575e-05
 weibull.routes.correlated.three.test.stat[curvature],63.558894594200865
 weibull.routes.correlated.three.test.p[curvature],3.0977762632844662e-13
 weibull.routes.correlated.three.vif[curvature],1.0044044495134061
