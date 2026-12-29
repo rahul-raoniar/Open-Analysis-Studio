@@ -26,7 +26,7 @@ hypothesis tests, fit a model and read the results. No code is needed, and your 
 
 ## Why I built it
 
-I am a transportation researcher. The models used in transportation engineering are spread over many packages, and each
+I am a transportation researcher. The models used in transportation research are spread over many packages, and each
 wants the data in its own format. I was curious whether all of them could work in one free, open-source app, where one
 Excel or CSV file is enough and the results are as accurate as possible. The fast development of AI tools made it
 possible for me to build it.
