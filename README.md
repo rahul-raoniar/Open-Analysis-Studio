@@ -127,6 +127,12 @@ of the labels when saving.
 
 ## Future plans
 
+- Random effects for zero-inflated counts and for Conway–Maxwell–Poisson counts
+- Random effects for the negative binomial–Lindley model
+- A Cox model with shared frailty, for durations in groups
+- Random parameters for the zero-inflated and Conway–Maxwell–Poisson models
+- Mixed effects for continuous outcomes as an option of linear regression, as in the other models
+- Simpler choices for random effects in the app, with more help on when to use which
 - A Windows app, in the near future
 
 ## How the results were checked
