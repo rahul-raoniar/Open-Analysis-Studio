@@ -6,7 +6,8 @@ import OASCore
 struct DrawAverages: Sendable {
     let family: ModelFamily
     let parameters: [Double]
-    let source: HaltonDraws
+    /// Draws of the population, which are never placed.
+    let source: any DrawSource
     let layout: DrawLayout
     /// Of the multinomial model only.
     let multinomial: MultinomialLayout?
@@ -20,14 +21,14 @@ struct DrawAverages: Sendable {
     /// The variable whose lognormal coefficient makes some expected counts infinite; (100).
     let endlessVariable: String?
 
-    init(_ design: Design, _ family: ModelFamily, _ structure: RandomParameterStructure, _ p: [Double], _ source: HaltonDraws) {
+    init(_ design: Design, _ family: ModelFamily, _ structure: RandomParameterStructure, _ p: [Double], _ source: any DrawSource) {
         self.family = family
         parameters = p
         self.source = source
         first = family.isOrdered ? 1 : 0
         let columns = design.coefficientCount - first, first = first
-        multinomial = family == .multinomial
-            ? MultinomialLayout(places: Array(0..<columns), width: design.x.columns, equations: design.equations, structure) : nil
+        multinomial = family.isMultinomial
+            ? MultinomialLayout(places: Array(0..<columns), width: design.x.columns, equations: design.equations, isProbit: family == .multinomialProbit, structure) : nil
         layout = DrawLayout(columns: columns, places: structure.entries.map { $0.column >= first ? $0.column - first : nil }, structure)
         scales = layout.scales(layout.covariance.factor(p.suffix(layout.spreads.count)))
         extraCount = p.count - layout.loadCount
@@ -146,14 +147,15 @@ struct DrawAverages: Sendable {
     }
 
     /// Average marginal effects on the probability of the event, the expected count or the probability of each category.
-    func marginalEffects(_ design: Design, _ v: Matrix, isCancelled: () -> Bool) throws -> [Estimate] {
-        if let multinomial { return try marginalEffects(design, multinomial, v, isCancelled: isCancelled) }
+    func marginalEffects(_ design: Design, _ v: Matrix, _ progress: FitProgress? = nil, isCancelled: () -> Bool) throws -> [Estimate] {
+        if let multinomial { return try marginalEffects(design, multinomial, v, progress, isCancelled: isCancelled) }
         guard endlessVariable == nil else { return [] }
         let n = design.x.rows, draws = source.count, link = family.isOrdered ? BinaryLink(family) : nil
         let cuts = link == nil ? [] : cuts, limits = max(1, cuts.count)
         return try design.terms.flatMap { term in
             try term.columns.flatMap { column -> [Estimate] in
                 if isCancelled() { throw CancellationError() }
+                defer { progress?.finish(.effects) }
                 let j = column - first
                 // For ordered models the effect on the chance of being at or below each cut-point.
                 let size = 64, pieces = (n + size - 1) / size
@@ -344,7 +346,7 @@ struct DrawAverages: Sendable {
     }
 }
 
-/// The multinomial logit. Docs/Maths.md, section 7.
+/// The multinomial logit and probit. Docs/Maths.md, sections 7 and 12.
 extension DrawAverages {
     /// Sums over draws of the probabilities of the categories and, for the slopes in one variable, of (119), with their derivatives
     /// by pairs of a category and a factor.
@@ -370,11 +372,28 @@ extension DrawAverages {
 
     /// Adds the draws of the unit where `drawn` is. `variable` is a column of the design matrix.
     private func add(_ loads: [Double], _ drawn: DrawnProbabilities, _ own: MultinomialLayout, draws: Int, slopeIn variable: Int? = nil, to sums: inout CategorySums) {
-        loads.withUnsafeBufferPointer { drawn.setProbabilities($0.baseAddress!) }
+        loads.withUnsafeBufferPointer { drawn.choice == nil ? drawn.setProbabilities($0.baseAddress!) : drawn.setIndices($0.baseAddress!) }
         let f = layout.factorCount, count = own.equations + 1, width = layout.columns / own.equations, slots = own.slots
         var p = [Double](repeating: 0, count: count), beta = p
         for d in 0..<draws {
             let c = drawn.coefficients.factors + d * f
+            if let choice = drawn.choice {
+                let equations = own.equations
+                choice.setShares(drawn.indices(d))
+                for a in 0..<count { sums.values[a] += choice.shares[a] }
+                for (s, slot) in slots.enumerated() { for a in 0..<count { sums.slopes[a][s] += choice.first[a * equations + slot.equation] * c[slot.factor] } }
+                guard let variable else { continue }
+                for e in 0..<equations { beta[e] = drawn.coefficients.coefficient(e * width + variable, d, parameters) }
+                for a in 0..<count {
+                    for e in 0..<equations { sums.effects[a] += choice.first[a * equations + e] * beta[e] }
+                    for (s, slot) in slots.enumerated() {
+                        var bend = 0.0
+                        for m in 0..<equations { bend += choice.second[(a * equations + slot.equation) * equations + m] * beta[m] }
+                        sums.effectSlopes[a][s] += bend * c[slot.factor]
+                    }
+                }
+                continue
+            }
             p[0] = 1
             for e in 1..<count {
                 p[e] = drawn.p[(e - 1) * draws + d]
@@ -418,7 +437,7 @@ extension DrawAverages {
 
     private func fitted(_ design: Design, _ own: MultinomialLayout) -> [[Double]] {
         let n = design.x.rows, draws = source.count, size = 16
-        let rows = Parallel.map((n + size - 1) / size, cost: size * draws * own.equations * 6) { piece in
+        let rows = Parallel.map((n + size - 1) / size, cost: size * draws * own.equations * 6 * own.workOfRow) { piece in
             let drawn = probabilities(own, draws: draws)
             return (piece * size..<min(n, (piece + 1) * size)).map { i -> [Double] in
                 drawn.coefficients.move(to: unitOf[i])
@@ -430,12 +449,13 @@ extension DrawAverages {
         return design.categories.indices.map { c in rows.map { $0[c] } }
     }
 
-    private func marginalEffects(_ design: Design, _ own: MultinomialLayout, _ v: Matrix, isCancelled: () -> Bool) throws -> [Estimate] {
+    private func marginalEffects(_ design: Design, _ own: MultinomialLayout, _ v: Matrix, _ progress: FitProgress? = nil, isCancelled: () -> Bool) throws -> [Estimate] {
         let n = design.x.rows, draws = source.count, count = design.categories.count, size = 64
         return try design.terms.flatMap { term in
             try term.columns.flatMap { column -> [Estimate] in
                 if isCancelled() { throw CancellationError() }
-                let pieces = Parallel.map((n + size - 1) / size, cost: size * draws * own.slots.count * count) { piece -> (effects: [Double], gradients: [[Double]]) in
+                defer { progress?.finish(.effects) }
+                let pieces = Parallel.map((n + size - 1) / size, cost: size * draws * own.slots.count * count * own.workOfRow) { piece -> (effects: [Double], gradients: [[Double]]) in
                     var effects = [Double](repeating: 0, count: count), gradients = [[Double]](repeating: [Double](repeating: 0, count: parameters.count), count: count)
                     let drawn = probabilities(own, draws: draws)
                     func add(_ c: Int, _ effect: Double, _ gradient: [Double]) {
@@ -479,7 +499,7 @@ extension DrawAverages {
     private func predict(_ x: [Double], _ own: MultinomialLayout, _ covariance: Matrix, _ design: Design) -> Prediction {
         let loads = own.loads { x[$0] }, draws = source.count, size = 16
         var sums = CategorySums(own)
-        for part in Parallel.map((source.units + size - 1) / size, cost: 6 * size * draws * own.equations, { piece in
+        for part in Parallel.map((source.units + size - 1) / size, cost: 6 * size * draws * own.equations * own.workOfRow, { piece in
             let drawn = probabilities(own, draws: draws)
             var part = CategorySums(own)
             for u in (piece * size)..<min(source.units, (piece + 1) * size) {
@@ -517,9 +537,9 @@ public struct StabilityCheck: Sendable {
 
     public init(_ fit: FittedModel, isCancelled: @escaping @Sendable () -> Bool = { false }) throws {
         guard let old = fit.design.randomParameters else { preconditionFailure("the model has no random parameters") }
-        let structure = RandomParameterStructure(entries: old.entries, draws: 2 * old.draws, allowsCorrelation: old.allowsCorrelation), backend = LinearAlgebra.defaultBackend
+        let structure = RandomParameterStructure(entries: old.entries, draws: 2 * old.draws, kind: old.kind, allowsCorrelation: old.allowsCorrelation), backend = LinearAlgebra.defaultBackend
         let estimator = Estimator(family: fit.family, design: fit.design, groupName: "", outcomeName: fit.outcomeName, backend: backend,
-                                  method: .newtonRaphson, isCancelled: isCancelled, haltonDraws: HaltonDraws(structure, units: fit.design.unitCount))
+                                  method: .newtonRaphson, isCancelled: isCancelled, drawSource: drawSource(structure, units: fit.design.unitCount))
         let result = try estimator.climbAgain(structure, from: fit.parameters)
         let coefficients = estimator.estimates(structure, result, ordinary: fit.coefficients.map { e in
             Estimate(id: e.id, category: e.category, variable: e.variable, isConstant: e.isConstant, level: e.level, reference: e.reference,

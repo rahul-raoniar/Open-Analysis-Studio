@@ -3,11 +3,15 @@ import OASCore
 
 /// The random effects of a model: which columns of the design matrix have an effect that differs between groups.
 struct RandomStructure: Sendable {
-    /// Column 0, the constant, stands for the random intercept.
+    /// Column 0, the constant, stands for the random intercept. In the multinomial model the columns are counted once for each category
+    /// but the base, as the coefficients are.
     var columns: [Int]
     let isCorrelated: Bool
+    /// Of the multinomial model only: the number of columns of the design matrix.
+    var width: Int?
 
-    var isIntercept: Bool { columns == [0] }
+    /// A random intercept alone, in a model with one index.
+    var isIntercept: Bool { width == nil && columns == [0] }
     var covariance: RandomCovariance { RandomCovariance(size: columns.count, isCorrelated: isCorrelated) }
 }
 

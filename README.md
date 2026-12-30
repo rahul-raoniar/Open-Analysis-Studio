@@ -5,12 +5,12 @@
 <p align="center">A free, open-source Mac app that brings statistical models together in one place, for any field of research.</p>
 
 <p align="center">
-  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.4.0 for Mac"></a>
+  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.5.0 for Mac"></a>
 </p>
 
 <p align="center">
-  <b>Version 0.4.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
-  <sub>OpenAnalysisStudio.dmg, 6.6 MB, notarised by Apple</sub>
+  <b>Version 0.5.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
+  <sub>OpenAnalysisStudio.dmg, 7.2 MB, notarised by Apple</sub>
 </p>
 
 <p align="center">
@@ -35,7 +35,7 @@ possible for me to build it.
 
 **Choose a model.** Each kind of outcome has its own group and colour.
 
-<p align="center"><img src="Images/models.png" width="760" alt="The Model page, with 20 models in six coloured groups"></p>
+<p align="center"><img src="Images/models.png" width="760" alt="The Model page, with 21 models in six coloured groups"></p>
 
 **Test a hypothesis.** Each test says what it is for, what it assumes and whether it is parametric.
 
@@ -66,34 +66,38 @@ It needs macOS 15 or later and runs on Apple silicon and Intel Macs. The app is 
 | Yes or no | Binary logit, binary probit |
 | Counts | Poisson, negative binomial (NB2), Poisson–Lindley, negative binomial–Lindley, zero-inflated Poisson and negative binomial, Conway–Maxwell–Poisson (CMP) with constant or varying dispersion; all with optional exposure |
 | Ordered categories | Ordered logit, ordered probit |
-| Unordered categories | Multinomial logit |
+| Unordered categories | Multinomial logit, multinomial probit |
 | Durations | Exponential, Weibull, log-normal, log-logistic, Cox; all with censoring |
 
-Twelve of these models can also have random effects:
+Thirteen of these models can also have random effects:
 
 | Models | Random intercept and slopes by group | Random parameters |
 | --- | :---: | :---: |
 | Binary logit and probit; ordered logit and probit | ✓ | ✓ |
 | Poisson, negative binomial, Poisson–Lindley | ✓ | ✓ |
 | Exponential, Weibull, log-normal, log-logistic | ✓ | ✓ |
-| Multinomial logit | – | ✓ |
+| Multinomial logit and probit | ✓ | ✓ |
 | Mixed effects (linear) | ✓ | – |
 | Linear, negative binomial–Lindley, zero-inflated Poisson and negative binomial, CMP, heterogeneous CMP, Cox | – | – |
 
 - **Random intercept and slopes.** When several rows come from the same person, site or other group, each group can have
-  its own intercept, and the effects of variables can differ between groups. Correlated or independent.
+  its own intercept, and the effects of variables can differ between groups. Correlated or independent. In the multinomial
+  models you choose them for each outcome category.
 - **Random parameters.** Coefficients differ between rows, or between the units of a panel. Choose a normal, uniform,
-  triangular or lognormal distribution for each, up to five, independent or correlated. They are estimated by simulation
-  with Halton draws, and you choose how many. The app warns when there are too few, and when the data say little about a
-  correlation. In the multinomial logit, each category has its own random coefficients, and random constants need a
-  panel, because single rows say too little about them. Poisson with random parameters can need 5,000 draws; random intercept and slopes need none.
+  triangular or lognormal distribution for each, up to five, or ten with a panel, independent or correlated. They are
+  estimated by simulation, and you choose how many draws. Halton draws are the usual choice; placed draws, which lie around
+  the values that fit each unit, need fewer. The app warns when there are too few, and when the data say little about a
+  correlation. In the multinomial models, each category has its own random coefficients, and random constants need a
+  panel, because single rows say too little about them. Poisson with random parameters can need 5,000 Halton draws, or
+  placed draws; random intercept and slopes need none.
 
 - **Compare models.** Fit several models of one group to the same rows and rank them by AIC, BIC or log-likelihood.
 - **Read the results.** Coefficients, likelihood ratio or F tests, VIF, plots and predictions, with average
-  marginal effects for probability and count models.
+  marginal effects, as tables and as a plot, for probability and count models.
 - **Keep your work.** Save the fitted models to a file and open it later for tables, plots and predictions. The file
   also holds the data the models were fitted to. Reports go to Word or PDF, tables to Excel or CSV.
-- **Learn as you go.** Help has a step-by-step guide for every model and test, with an example data sheet.
+- **Learn as you go.** Help has a step-by-step guide for every model, test and plot, with an example data sheet. **Try This
+  Example** opens it in the app with all choices filled in.
 - **No hidden choices.** You set the order of outcome categories and the reference category, and the app says
   how many rows were left out and why. If a model has no valid estimate for your data, it explains the reason.
 
@@ -123,16 +127,13 @@ of the labels when saving.
 
 ## Future plans
 
-- Multinomial logit with random intercepts and slopes
-- More than five random coefficients in one model
-- Multinomial probit, with random parameters and with random intercepts and slopes
 - A Windows app, in the near future
 
 ## How the results were checked
 
 The same data go through R, Python and the app's own engine, and a script compares every number.
 
-**Latest run: 14,103 quantities, 0 mismatches.** Two numbers count as equal only if they differ by no more than
+**Latest run: 18,476 quantities, 0 mismatches.** Two numbers count as equal only if they differ by no more than
 0.000001 (relative to their size for values above 1 or below 0.001).
 
 The quantities include coefficients, standard errors, confidence intervals, p-values, log-likelihoods, AIC, BIC,
@@ -156,11 +157,13 @@ The full table, with the Python column, is in
 | Linear regression, logit, probit, Poisson | `lm`, `glm` |
 | Negative binomial, ordered logit and probit | `MASS` (`glm.nb`, `polr`) |
 | Multinomial logit | `nnet` (`multinom`) |
+| Multinomial probit, also with random effects or parameters | Separately written likelihoods in R and Python, each with its own way of computing the probabilities |
 | Zero-inflated models, CMP, heterogeneous CMP | `glmmTMB` |
 | Duration models, Cox | `survival` (`survreg`, `coxph`) |
 | Mixed effects | `nlme` (`lme`) |
 | Models with a random intercept or slopes | `lme4`, `nlme` and `glmmTMB` where they have the model; for all of them, separately written likelihoods in R and Python |
 | Models with random parameters | Separately written simulated likelihoods in R and Python, with exactly the same draws |
+| Multinomial logit with random intercepts and slopes | Separately written likelihoods in R and Python |
 | Multinomial logit with random parameters | Separately written simulated likelihoods in R and Python, with exactly the same draws |
 | Hypothesis tests, numbers behind the plots | The functions of R, SciPy and statsmodels where they have the test, otherwise the published formula, written separately in R and Python |
 | Poisson–Lindley, negative binomial–Lindley | No package used here has them, so R and Python each use a separately written likelihood |
@@ -201,7 +204,7 @@ that does not match, please open an issue.
 
 If you use Open Analysis Studio in your work, please credit it with this citation:
 
-> Raoniar, R. (2026). *Open Analysis Studio* (version 0.4.0) [Computer software].
+> Raoniar, R. (2026). *Open Analysis Studio* (version 0.5.0) [Computer software].
 > https://github.com/rahul-raoniar/Open-Analysis-Studio
 
 ```bibtex
@@ -209,7 +212,7 @@ If you use Open Analysis Studio in your work, please credit it with this citatio
   author  = {Raoniar, Rahul},
   title   = {{Open Analysis Studio}},
   year    = {2026},
-  version = {0.4.0},
+  version = {0.5.0},
   url     = {https://github.com/rahul-raoniar/Open-Analysis-Studio}
 }
 ```

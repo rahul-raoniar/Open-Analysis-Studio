@@ -35,9 +35,12 @@ public struct SavedModels: Sendable {
 
     public let dataName: String
     public let models: [Model]
+    /// The data are made up, as in the examples in Help.
+    public let isExample: Bool
 
     /// All models must have been fitted to the same data. The types of its variables may differ.
-    public init(dataName: String, models: [Model]) {
+    public init(dataName: String, models: [Model], isExample: Bool = false) {
+        self.isExample = isExample
         self.dataName = dataName
         self.models = models
     }
@@ -49,7 +52,7 @@ public struct SavedModels: Sendable {
         return try encoder.encode(File(
             format: Self.format, version: Self.version, dataName: dataName,
             variables: (models.first?.columns ?? []).map { .init(name: $0.name, cells: $0.cells) },
-            models: models.map { .init(name: $0.name, types: $0.columns.map(\.kind), fit: StoredFit($0.fit)) }))
+            models: models.map { .init(name: $0.name, types: $0.columns.map(\.kind), fit: StoredFit($0.fit)) }, isExample: isExample ? true : nil))
     }
 
     public init(_ data: Data) throws {
@@ -61,6 +64,7 @@ public struct SavedModels: Sendable {
               file.variables.allSatisfy({ $0.cells.count == rows }) else { throw Problem.damaged }
         let plain = file.variables.enumerated().map { DataColumn(id: $0, name: $1.name, cells: $1.cells) }
         dataName = file.dataName
+        isExample = file.isExample ?? false
         models = try file.models.map { model in
             var columns = plain
             guard model.types.count == columns.count else { throw Problem.damaged }
@@ -81,6 +85,8 @@ public struct SavedModels: Sendable {
             let name: String, types: [ColumnKind], fit: StoredFit
         }
         let format: String, version: Int, dataName: String, variables: [Variable], models: [Model]
+        /// Only in files of examples.
+        let isExample: Bool?
     }
 }
 
@@ -108,6 +114,8 @@ struct StoredFit: Codable {
     let randomCoefficients: [RandomCoefficient]
     let randomConstantTest, correlationTest: SignificanceTest?
     let warnings: [RandomParameterWarning]
+    /// Missing in files of earlier versions.
+    let categoryEffects: [CategoryEffect]?
 
     init(_ fit: FittedModel) {
         specification = fit.specification
@@ -145,6 +153,7 @@ struct StoredFit: Codable {
         randomConstantTest = fit.randomConstantTest
         correlationTest = fit.correlationTest
         warnings = fit.warnings
+        categoryEffects = fit.categoryEffects.isEmpty ? nil : fit.categoryEffects
     }
 }
 
@@ -155,7 +164,8 @@ extension FittedModel {
         let used = [spec.outcome] + [spec.status, spec.group, spec.exposure, spec.panel].compactMap { $0 }
             + (spec.predictors + spec.secondPredictors).map(\.column) + spec.alsoComplete + spec.randomSlopes
             + spec.randomCoefficients.keys + spec.randomCategoryCoefficients.keys.compactMap(\.variable)
-        guard used.allSatisfy(columns.indices.contains), spec.effects != .randomParameters || ModelSpecification.drawRange.contains(spec.draws),
+            + spec.randomCategoryEffects.compactMap(\.variable)
+        guard used.allSatisfy(columns.indices.contains), spec.effects != .randomParameters || spec.hasValidDraws,
               let design = try? Design(spec, columns: columns) else { throw damaged }
         let n = design.y.count, count = stored.parameters.count
         let first = spec.family.isOrdered || spec.family == .cox ? 1 : 0
@@ -169,13 +179,15 @@ extension FittedModel {
               spec.family.isCategorical ? stored.categoryProbabilities.count == design.categories.count && stored.categoryProbabilities.allSatisfy({ $0.count == n })
                   : stored.categoryProbabilities.isEmpty,
               !spec.family.isCount || stored.firstIndex.count == n, !spec.family.isBinary || stored.fitted.count == n,
+              stored.categoryEffects?.count ?? 0 == (design.random?.width == nil ? 0 : design.random!.columns.count),
+              design.random.map({ count >= $0.covariance.entries.count }) ?? true,
               stored.randomCoefficients.isEmpty == (design.randomParameters == nil),
               design.randomParameters.map({ count >= $0.covariance.entries.count }) ?? true else { throw damaged }
 
         specification = spec
         outcomeName = columns[spec.outcome].name
         self.design = design
-        averages = design.randomParameters.map { DrawAverages(design, spec.family, $0, stored.parameters, HaltonDraws($0, units: design.unitCount)) }
+        averages = design.randomParameters.map { DrawAverages(design, spec.family, $0, stored.parameters, drawSource($0, units: design.unitCount)) }
         coefficients = stored.coefficients
         secondCoefficients = stored.secondCoefficients
         extraParameters = stored.extraParameters
@@ -209,5 +221,6 @@ extension FittedModel {
         randomConstantTest = stored.randomConstantTest
         correlationTest = stored.correlationTest
         warnings = stored.warnings
+        categoryEffects = stored.categoryEffects ?? []
     }
 }

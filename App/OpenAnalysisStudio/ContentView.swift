@@ -92,15 +92,24 @@ struct ContentView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) { AboutButton() }
             .navigationSplitViewColumnWidth(min: 200, ideal: 210, max: 260)
         } detail: {
-            switch model.step ?? .data {
-            case .data: DataScreen(model: model)
-            case .types: DataTypesScreen(model: model)
-            case .statistics: StatisticsScreen(model: model)
-            case .tests: TestScreen(model: model, help: $help)
-            case .visualize: VisualizeScreen(model: model)
-            case .model: ModelScreen(model: model)
-            case .results: ResultsScreen(model: model)
-            case .fitted: FittedModelsScreen(model: model)
+            VStack(spacing: 0) {
+                if model.file?.isExample == true { ExampleBanner(model: model, help: $help) }
+                Group {
+                    switch model.step ?? .data {
+                    case .data: DataScreen(model: model)
+                    case .types: DataTypesScreen(model: model)
+                    case .statistics: StatisticsScreen(model: model)
+                    case .tests: TestScreen(model: model, help: $help)
+                    case .visualize: VisualizeScreen(model: model)
+                    case .model: ModelScreen(model: model)
+                    case .results: ResultsScreen(model: model)
+                    case .fitted: FittedModelsScreen(model: model)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // Other data start the screens afresh.
+                .id(model.file?.id)
+                .environment(\.isExampleData, model.file?.isExample == true)
             }
         }
         .toolbar {
@@ -122,6 +131,14 @@ struct ContentView: View {
             Button("Remove Data", role: .destructive, action: model.removeData)
         } message: {
             Text("The model and its results are cleared too. The file on your Mac is not changed.")
+        }
+        .confirmationDialog("Open the example in place of your data?", isPresented: Binding($model.pendingExample), presenting: model.pendingExample) { example in
+            if !model.fitted.isEmpty { Button("Save Fitted Models First…") { model.saveModels(thenOpen: example) } }
+            Button("Open Example") { model.openExample(example) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text(model.fitted.isEmpty ? "Your data and choices are cleared from the app. The file on your Mac is not changed."
+                 : "Your data, choices and fitted models are cleared from the app. The file on your Mac is not changed.")
         }
         .alert("The file could not be opened", isPresented: Binding($model.errorMessage)) {
         } message: {

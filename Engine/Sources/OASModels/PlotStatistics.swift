@@ -17,6 +17,15 @@ public enum PlotStatistics {
         return Int(max(1, min(bins, 1e6)))
     }
 
+    /// Bins for whole numbers, with their edges halfway between them, so that every bar stands over its numbers and covers equally many.
+    /// Up to 30 numbers get a bin each unless `chosen` asks for fewer bins. There can be fewer than asked for, never more. Nil if a value is not whole.
+    public static func wholeNumberBins(_ values: [Double], suggested: Int, chosen: Int? = nil) -> (bins: Int, range: ClosedRange<Double>)? {
+        guard let low = values.min(), let high = values.max(), max(abs(low), abs(high)) < 1e15, values.allSatisfy({ $0 == $0.rounded() }) else { return nil }
+        let count = high - low + 1
+        let width = chosen == nil && count <= 30 ? 1 : (count / Double(max(1, chosen ?? suggested))).rounded(.up), bins = (count / width).rounded(.up)
+        return (Int(bins), (low - 0.5)...(low - 0.5 + bins * width))
+    }
+
     /// Bins of equal width. A value on an edge belongs to the bin above it, and the largest value to the last bin.
     public static func histogram(_ values: [Double], bins: Int, over range: ClosedRange<Double>? = nil) -> [Bin] {
         guard bins > 0, let low = range?.lowerBound ?? values.min(), let high = range?.upperBound ?? values.max() else { return [] }

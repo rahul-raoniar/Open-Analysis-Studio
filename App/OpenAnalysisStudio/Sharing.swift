@@ -68,6 +68,7 @@ struct PlotCard<Plot: View, Above: View, Below: View>: View {
     @ViewBuilder var below: Below
     @State private var labels = PlotLabels()
     @State private var isSaving = false
+    @Environment(\.isExampleData) private var isExample
 
     var body: some View {
         Card(title: title, symbol: symbol, tint: tint) {
@@ -82,7 +83,7 @@ struct PlotCard<Plot: View, Above: View, Below: View>: View {
                 .help("Choose the size, resolution and axis labels, and save or copy this plot")
                 .padding(16)
         }
-        .sheet(isPresented: $isSaving) { PlotSaveSheet(plot: plot, fileName: fileName, labels: labels) }
+        .sheet(isPresented: $isSaving) { PlotSaveSheet(plot: plot, fileName: isExample ? Example.fileName(fileName) : fileName, labels: labels, isExample: isExample) }
     }
 }
 
@@ -116,6 +117,7 @@ enum SavePanel {
 /// Saves a model to open again, or every table of it with all digits.
 struct ExportMenu: View {
     let name: String
+    let isExample: Bool
     let tables: () -> [ExportTable]
     let document: () -> ReportDocument
     let saveModel: () -> Void
@@ -124,7 +126,7 @@ struct ExportMenu: View {
         Menu("Save", systemImage: "square.and.arrow.down") {
             Button("Save Model to Open Later…", action: saveModel)
             Divider()
-            ReportButtons(name: name, document: document, tables: tables)
+            ReportButtons(name: name, isExample: isExample, document: document, tables: tables)
         }
         .help("Save this model to open it again later, or its results for Word, PDF, Excel or other programs")
     }

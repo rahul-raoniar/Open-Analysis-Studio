@@ -136,3 +136,20 @@ legendre <- function(pieces, reach = 9, n = 10) {
   centres <- -reach + half * (2 * seq_len(pieces) - 1)
   list(v = as.vector(outer(e$values * half, centres, `+`)), w = rep(2 * e$vectors[1, ]^2 * half, pieces))
 }
+
+# The multinomial probit (Docs/Maths.md, section 12), in probit_rows.c. `eta` holds a matrix of indices for each category but the base, y the
+# category of each row from 0. Gives log P, its first derivatives and, if asked, its second ones in the indices.
+probitRows <- function(eta, y, second = FALSE) {
+  if (!is.loaded("probit_rows")) {
+    file <- file.path(tempdir(), "probit_rows.c"); file.copy(file.path(here, "probit_rows.c"), file)
+    system2(file.path(R.home("bin"), "R"), c("CMD", "SHLIB", shQuote(file)), stdout = FALSE); dyn.load(sub("c$", "so", file))
+  }
+  E <- length(eta); size <- dim(eta[[1]]); n <- prod(size); shape <- function(x) array(x, size)
+  # A trial value so extreme that an index overflows has no likelihood, and the search turns back from it.
+  if (!all(is.finite(unlist(eta)))) { none <- shape(rep(NaN, n)); return(list(log = none, g = rep(list(none), E), H = if (second) matrix(rep(list(none), E * E), E))) }
+  a <- .C("probit_rows", as.double(unlist(eta)), as.integer(rep(y, length.out = n)), as.integer(n), E, as.integer(second), log = double(n), g = double(n * E),
+          H = double(if (second) n * E * E else 0))[c("log", "g", "H")]
+  at <- function(x, k) shape(x[(k - 1) * n + seq_len(n)])
+  list(log = shape(a$log), g = lapply(seq_len(E), function(c) at(a$g, c)),
+       H = if (second) matrix(lapply(seq_len(E * E), function(k) at(a$H, k)), E))
+}

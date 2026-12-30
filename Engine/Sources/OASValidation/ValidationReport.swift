@@ -21,6 +21,12 @@ public enum ValidationPart: CaseIterable, Sendable {
     case correlatedParameters
     /// The multinomial logit with random parameters, in Validation/validate_multinomial.R and validate_multinomial.py.
     case multinomialParameters
+    /// The multinomial logit with random intercepts and slopes, in Validation/validate_multinomial_groups.R and validate_multinomial_groups.py.
+    case multinomialGroups
+    /// Placed draws and more than five random parameters, in Validation/validate_placed.R and validate_placed.py.
+    case placedDraws
+    /// The multinomial probit with random parameters or groups: the models named probit in the scripts of the multinomial logit.
+    case multinomialProbit
 }
 
 /// Every engine quantity that is compared with R and Python, as key-value pairs.
@@ -50,7 +56,7 @@ public func validationReport(
                 order: [String] = [], base: String? = nil, status: String? = nil, group: String? = nil, effects: RandomEffects = .none,
                 slopes: [String] = [], intercept: Bool = true, isCorrelated: Bool = true, exposure: String? = nil,
                 random: [String: CoefficientDistribution] = [:], constant: CoefficientDistribution? = nil,
-                byCategory: [(variable: String?, category: String, CoefficientDistribution)] = [], panel: String? = nil, hasCorrelations: Bool = false, draws: Int = 500,
+                byCategory: [(variable: String?, category: String, CoefficientDistribution)] = [], groupEffects: [(variable: String?, category: String)] = [], panel: String? = nil, hasCorrelations: Bool = false, draws: Int = 500, kind: DrawKind = .halton,
                 second: [(name: String, reference: String?, at: FittedModel.Value)] = [],
                 _ predictors: [(name: String, reference: String?, at: FittedModel.Value)]) throws {
         // What has no value, such as the p-value of a lognormal coefficient, is not compared.
@@ -71,8 +77,10 @@ public func validationReport(
         spec.randomCategoryCoefficients = Dictionary(uniqueKeysWithValues: byCategory.map {
             (.init(variable: $0.variable.map { table[$0]!.id }, category: $0.category), $0.2)
         })
+        spec.randomCategoryEffects = Set(groupEffects.map { .init(variable: $0.variable.map { table[$0]!.id }, category: $0.category) })
         spec.panel = panel.map { table[$0]!.id }
         spec.draws = draws
+        spec.drawKind = kind
         spec.correlatesRandomParameters = hasCorrelations
         let fit = try FittedModel(spec, columns: table.columns, backend: backend, method: method)
         put("n", Double(fit.observations))
@@ -147,6 +155,20 @@ public func validationReport(
             put("slope.positive[\(plain(slope.name))]", slope.sharePositive)
             for g in slope.groups.prefix(5) { put("slope.group[\(plain(slope.name));\(g.name)]", g.value) }
         }
+        for e in fit.categoryEffects {
+            let name = plain(e.name)
+            if e.variable != nil { put("effect.positive[\(name)]", e.sharePositive) }
+            if let test = e.test {
+                put("effect.stat[\(name)]", test.statistic)
+                put("effect.p[\(name)]", test.pValue)
+            }
+            if let share = e.intraclass {
+                put("icc[\(name)]", share.value)
+                put("icc.lower[\(name)]", share.lower)
+                put("icc.upper[\(name)]", share.upper)
+            }
+            for g in e.groups.prefix(5) { put("effect.group[\(name);\(g.name)]", g.value) }
+        }
         for c in fit.randomCoefficients {
             put("random.mean[\(plain(c.name))]", c.mean)
             put("random.sd[\(plain(c.name))]", c.deviation)
@@ -209,7 +231,7 @@ public func validationReport(
                 ("surface", "Good", .level("Poor")), ("median", "No", .level("Yes")),
             ])
         }
-        for family in ModelFamily.allCases where family.supports(.mixed) { try routesReport(family) }
+        for family in ModelFamily.allCases where family.supports(.mixed) && !family.isMultinomial { try routesReport(family) }
         try routesReport(.logit, ".independent", isCorrelated: false)
         try routesReport(.poisson, ".alone", intercept: false)
         try routesReport(.orderedLogit, ".category", slopes: ["surface"])
@@ -225,6 +247,112 @@ public func validationReport(
                 ("surface", "Good", .level("Poor")), ("median", "No", .level("Yes")),
             ])
         }
+        return results
+    }
+
+    if part == .placedDraws {
+        let visits = try TextTable.read(contentsOf: dataFolder.appending(path: "visits.csv"))
+        let six = ["price_change", "distance_km", "wait_10min", "discount", "crowding"], ten = six + ["temperature", "music", "light", "noise"]
+        let at: [String: Double] = ["price_change": 0.5, "distance_km": 1, "wait_10min": 0.5, "discount": 1, "crowding": -0.5, "temperature": 0.5, "music": 1, "light": -1, "noise": 0.5]
+        func visitsReport(_ name: String, _ family: ModelFamily, _ variables: [String], draws: Int = 512, count: String = "items",
+                          random: [String: CoefficientDistribution]? = nil, byCategory: [(variable: String?, category: String, CoefficientDistribution)] = [],
+                          isCorrelated: Bool = false) throws {
+            guard name.isWanted else { return }
+            var predictors: [(name: String, reference: String?, at: FittedModel.Value)] = variables.map { ($0, nil, .number(at[$0]!)) }
+            if variables.count < 6 { predictors.append(("weekend", "No", .level("Yes"))) }
+            let isChoice = family == .multinomial
+            let normal = Dictionary(uniqueKeysWithValues: variables.map { ($0, CoefficientDistribution.normal) })
+            try report(name, visits, family, outcome: family.isBinary ? "bought" : family.isCount ? count : family.isOrdered ? "comfort" : isChoice ? "paid" : "minutes",
+                       event: "Yes", order: ["Low", "Medium", "High", "Very high"], base: isChoice ? "Till" : nil, status: "finished", effects: .randomParameters,
+                       exposure: family.isCount ? "hours" : nil, random: isChoice ? [:] : random ?? normal, constant: isChoice ? nil : .normal, byCategory: byCategory,
+                       panel: "customer", hasCorrelations: isCorrelated, draws: draws, kind: .placed, predictors)
+        }
+        try visitsReport("logit.visits.six", .logit, six)
+        try visitsReport("logit.visits.ten", .logit, ten)
+        try visitsReport("poisson.visits.correlated", .poisson, six, isCorrelated: true)
+        try visitsReport("negativeBinomial.visits.six", .negativeBinomial, six, count: "messages")
+        try visitsReport("orderedLogit.visits.six", .orderedLogit, six)
+        try visitsReport("weibull.visits.mixed", .weibull, six, random: [
+            "price_change": .triangular, "distance_km": .negativeLognormal, "wait_10min": .uniform, "discount": .normal, "crowding": .normal,
+        ], isCorrelated: true)
+        try visitsReport("multinomial.paid.six", .multinomial, six, byCategory: ["Phone", "Kiosk"].flatMap { c in
+            [nil, "price_change", "discount"].map { ($0, c, .normal) }
+        })
+        guard "probit.trips.placed".isWanted else { return results }
+        try report("probit.trips.placed", load("trips.xlsx"), .probit, outcome: "braked", event: "Yes", effects: .randomParameters,
+                   random: ["curvature": .normal, "grade": .normal], draws: 1024, kind: .placed, [
+            ("curvature", nil, .number(3)), ("grade", nil, .number(-1.5)), ("visibility", nil, .number(2)), ("weather", "Clear", .level("Fog")),
+        ])
+        return results
+    }
+
+    if part == .multinomialProbit {
+        typealias Choice = (name: String, reference: String?, at: FittedModel.Value)
+        let commutes = try load("commutes.xlsx"), family = ModelFamily.multinomialProbit
+        let trip: [Choice] = [("distance_km", nil, .number(12)), ("income_thousands", nil, .number(40)),
+                              ("weather", "Clear", .level("Snow")), ("travel_card", "No", .level("Yes"))]
+        func parameters(_ name: String, _ random: [(variable: String?, category: String, CoefficientDistribution)], isCorrelated: Bool = false) throws {
+            guard name.isWanted else { return }
+            let isMode = name.hasPrefix("probit.mode")
+            try report("multinomial.\(name)", commutes, family, outcome: isMode ? "mode" : "road", base: isMode ? "Car" : "Highway", effects: .randomParameters,
+                       byCategory: random, panel: isMode ? "person" : nil, hasCorrelations: isCorrelated, draws: 200, trip)
+        }
+        try parameters("probit.mode", [(nil, "Bus", .normal), (nil, "Train", .normal), ("distance_km", "Train", .normal)])
+        try parameters("probit.mode.correlated", [(nil, "Bus", .normal), (nil, "Train", .normal)], isCorrelated: true)
+        try parameters("probit.mode.correlated.lognormal", [(nil, "Bus", .normal), ("distance_km", "Train", .lognormal)], isCorrelated: true)
+        try parameters("probit.mode.bounded", [(nil, "Bus", .uniform), (nil, "Train", .normal), ("distance_km", "Train", .triangular)])
+        try parameters("probit.road", [("distance_km", "Arterial", .normal), ("distance_km", "Local", .normal)])
+        if "probit.paid".isWanted {
+            let visits = try TextTable.read(contentsOf: dataFolder.appending(path: "visits.csv"))
+            try report("multinomial.probit.paid", visits, family, outcome: "paid", base: "Till", effects: .randomParameters,
+                       byCategory: [(nil, "Kiosk", .normal), (nil, "Phone", .normal), ("price_change", "Phone", .normal)],
+                       panel: "customer", draws: 512, kind: .placed, [
+                ("price_change", nil, .number(0.5)), ("discount", nil, .number(1)), ("weekend", "No", .level("Yes")),
+            ])
+        }
+        func groups(_ name: String, _ random: [(variable: String?, category: String)], isCorrelated: Bool = true) throws {
+            guard name.isWanted else { return }
+            try report("multinomial.\(name)", commutes, family, outcome: "mode", base: "Car", group: "person", effects: .mixed,
+                       isCorrelated: isCorrelated, groupEffects: random, trip)
+        }
+        try groups("probit.groups", [(nil, "Bus"), (nil, "Train")])
+        try groups("probit.groups.one", [(nil, "Train")])
+        try groups("probit.groups.slopes", [("distance_km", "Bus"), ("distance_km", "Train")], isCorrelated: false)
+        try groups("probit.groups.category", [(nil, "Train"), ("travel_card", "Bus")], isCorrelated: false)
+        guard "probit.groups.four".isWanted else { return results }
+        let clinics = try TextTable.read(contentsOf: dataFolder.appending(path: "clinics.csv"))
+        try report("multinomial.probit.groups.four", clinics, family, outcome: "treatment", base: "Advice", group: "clinic", effects: .mixed,
+                   isCorrelated: true, groupEffects: [(nil, "Exercise"), (nil, "Surgery")], [
+            ("severity", nil, .number(0.5)), ("age", nil, .number(45)), ("insured", "No", .level("Yes")),
+        ])
+        return results
+    }
+
+    if part == .multinomialGroups {
+        let commutes = try load("commutes.xlsx")
+        func commutesReport(_ name: String, _ random: [(variable: String?, category: String)], isCorrelated: Bool = true) throws {
+            guard name.isWanted else { return }
+            try report("multinomial.\(name)", commutes, .multinomial, outcome: "mode", base: "Car", group: "person", effects: .mixed,
+                       isCorrelated: isCorrelated, groupEffects: random, [
+                ("distance_km", nil, .number(12)), ("income_thousands", nil, .number(40)),
+                ("weather", "Clear", .level("Snow")), ("travel_card", "No", .level("Yes")),
+            ])
+        }
+        try commutesReport("groups", [(nil, "Bus"), (nil, "Train")])
+        try commutesReport("groups.independent", [(nil, "Bus"), (nil, "Train")], isCorrelated: false)
+        try commutesReport("groups.one", [(nil, "Train")])
+        try commutesReport("groups.slopes", [("distance_km", "Bus"), ("distance_km", "Train")], isCorrelated: false)
+        try commutesReport("groups.category", [(nil, "Train"), ("travel_card", "Bus")], isCorrelated: false)
+        let clinics = try TextTable.read(contentsOf: dataFolder.appending(path: "clinics.csv"))
+        func clinicsReport(_ name: String, _ random: [(variable: String?, category: String)], isCorrelated: Bool = true) throws {
+            guard name.isWanted else { return }
+            try report("multinomial.\(name)", clinics, .multinomial, outcome: "treatment", base: "Advice", group: "clinic", effects: .mixed,
+                       isCorrelated: isCorrelated, groupEffects: random, [
+                ("severity", nil, .number(0.5)), ("age", nil, .number(45)), ("insured", "No", .level("Yes")),
+            ])
+        }
+        try clinicsReport("groups.four", [(nil, "Exercise"), (nil, "Medicine"), (nil, "Surgery")])
+        try clinicsReport("groups.slope", [(nil, "Exercise"), (nil, "Surgery"), ("severity", "Surgery")], isCorrelated: false)
         return results
     }
 
@@ -281,7 +409,7 @@ public func validationReport(
             ])
         }
         if hasCorrelations {
-            for family in ModelFamily.allCases where family.supports(.randomParameters) && family != .poisson && family != .multinomial { try routesReport(family, ".correlated") }
+            for family in ModelFamily.allCases where family.supports(.randomParameters) && family != .poisson && !family.isMultinomial { try routesReport(family, ".correlated") }
             try driversReport(".correlated")
             try tripsReport(.negativeBinomial, ".correlated")
             try tripsReport(.logit, ".correlated", ["curvature": .lognormal, "visibility": .negativeLognormal])
@@ -291,7 +419,7 @@ public func validationReport(
             try routesReport(.logLogistic, ".correlated.category", constant: nil, ["curvature": .normal, "surface": .normal])
             return results
         }
-        for family in ModelFamily.allCases where family.supports(.randomParameters) && family != .multinomial {
+        for family in ModelFamily.allCases where family.supports(.randomParameters) && !family.isMultinomial {
             // The counts of the routes have extra variation, for which the simulated likelihood of Poisson has many false peaks.
             if family != .poisson { try routesReport(family) }
             try tripsReport(family)
@@ -395,7 +523,7 @@ public func validationReport(
             ])
         }
     }
-    for (name, family) in [("ologit", ModelFamily.orderedLogit), ("oprobit", .orderedProbit), ("mlogit", .multinomial)] {
+    for (name, family) in [("ologit", ModelFamily.orderedLogit), ("oprobit", .orderedProbit), ("mlogit", .multinomial), ("mprobit", .multinomialProbit)] {
         try report("\(name).severity", table, family, outcome: "severity",
                    order: ["No injury", "Minor", "Serious", "Fatal"], base: "No injury", [
             ("speed_limit", nil, .number(80)), ("aadt", nil, .number(20000)),
@@ -597,5 +725,12 @@ private func testReport(_ table: DataTable, _ out: (String, Double) -> Void) thr
         try report(.mcNemar, "Bowker") { ($0.variable, $0.second) = (at("rater_1"), at("rater_2")) }
         for test in [HypothesisTest.cramersV, .theilsU] { try report(test, "Strong") { ($0.variable, $0.group) = (at("rater_1"), at("rater_2")) } }
         for test in [HypothesisTest.andersonDarling, .lilliefors, .jarqueBera, .dagostino] { try report(test, "Skewed") { $0.variable = at("months") } }
+    }
+}
+
+extension String {
+    /// Whether this model is to be compared. OAS_MODELS can name some of them, separated by commas, so that slow ones can run side by side.
+    fileprivate var isWanted: Bool {
+        ProcessInfo.processInfo.environment["OAS_MODELS"].map { $0.split(separator: ",").contains { $0 == self } } ?? true
     }
 }

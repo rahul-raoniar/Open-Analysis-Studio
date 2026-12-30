@@ -179,6 +179,11 @@ struct CategoryResponse {
     /// Probabilities for one row, which starts with the constant's 1, and for each category
     /// the derivative in every parameter.
     func probabilities(_ x: [Double], _ b: [Double]) -> (p: [Double], jacobian: [[Double]]) {
+        if family == .multinomialProbit {
+            let c = count - 1, choice = choice(x, b)
+            let jacobian = (0..<count).map { a in (0..<c).flatMap { m in x.map { $0 * choice.first[a * c + m] } } }
+            return ((0..<count).map { choice.shares[$0] }, jacobian)
+        }
         if family == .multinomial {
             let p = shares(x, b)
             let jacobian = (0..<count).map { c in
@@ -213,7 +218,7 @@ struct CategoryResponse {
         var result = [[Double]](repeating: [Double](repeating: 0, count: x.rows), count: count)
         for i in 0..<x.rows {
             let row = (0..<columns).map { x[i, $0] }
-            let p = family == .multinomial ? shares(row, b) : probabilities(row, b).p
+            let p = family.isMultinomial ? shares(row, b) : probabilities(row, b).p
             for c in 0..<count { result[c][i] = p[c] }
         }
         return result
@@ -226,8 +231,20 @@ struct CategoryResponse {
             for k in 0..<columns { sum += x[k] * b[m * columns + k] }
             index.append(sum)
         }
+        if family == .multinomialProbit {
+            let choice = ProbitChoice(equations: count - 1)
+            index.withUnsafeBufferPointer { choice.setShares($0.baseAddress! + 1, needsDerivatives: false) }
+            return (0..<count).map { choice.shares[$0] }
+        }
         let largest = index.max()!, total = index.reduce(0) { $0 + exp($1 - largest) }
         return index.map { exp($0 - largest) / total }
+    }
+
+    /// The probabilities of the probit with their derivatives in the indices; (144).
+    private func choice(_ x: [Double], _ b: [Double]) -> ProbitChoice {
+        let choice = ProbitChoice(equations: count - 1)
+        choice.setShares((0..<(count - 1)).map { m in (0..<columns).reduce(0) { $0 + x[$1] * b[m * columns + $1] } })
+        return choice
     }
 
     private func limits(_ x: [Double], _ b: [Double]) -> [Double] {
@@ -246,6 +263,17 @@ struct CategoryResponse {
     /// every parameter.
     func slopes(_ x: [Double], _ b: [Double], column j: Int) -> (value: [Double], jacobian: [[Double]]) {
         var jacobian = [[Double]](repeating: [Double](repeating: 0, count: b.count), count: count)
+        if family == .multinomialProbit {
+            let c = count - 1, choice = choice(x, b), effect = (0..<c).map { b[$0 * columns + j] }
+            for a in 0..<count {
+                for e in 0..<c {
+                    let bend = (0..<c).reduce(0) { $0 + choice.second[(a * c + e) * c + $1] * effect[$1] }
+                    for k in 0..<columns { jacobian[a][e * columns + k] = bend * x[k] }
+                    jacobian[a][e * columns + j] += choice.first[a * c + e]
+                }
+            }
+            return ((0..<count).map { a in (0..<c).reduce(0) { $0 + choice.first[a * c + $1] * effect[$1] } }, jacobian)
+        }
         if family == .multinomial {
             let p = shares(x, b)
             let effect = [0.0] + (0..<(count - 1)).map { b[$0 * columns + j] }

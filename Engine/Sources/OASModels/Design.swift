@@ -258,18 +258,28 @@ public struct Design: Sendable {
         }
         guard y.contains(where: { $0 != first }) else { throw ModelError.constantOutcome(outcome.name) }
 
-        let equations = spec.family == .multinomial ? categories.count - 1 : 1
+        let equations = spec.family.isMultinomial ? categories.count - 1 : 1
         var varying: [DataColumn.ID: Int] = [:]
         let slopes = terms.filter { spec.usesGroups && spec.randomSlopes.contains($0.id) }
+        var members = [[Int]](repeating: [], count: groupColumn == nil ? 0 : usedGroups.count)
+        for (i, g) in groups.enumerated() { members[g].append(i) }
         // The linear mixed-effects model with a random intercept alone has its own, simpler form.
-        if spec.usesGroups, spec.family != .mixed || !slopes.isEmpty || !spec.hasRandomIntercept {
+        if spec.usesGroups, spec.family.isMultinomial {
+            let structure = RandomStructure(columns: (0..<equations).flatMap { e -> [Int] in
+                func isRandom(_ variable: DataColumn.ID?) -> Bool { spec.randomCategoryEffects.contains(.init(variable: variable, category: categories[e + 1])) }
+                return ((isRandom(nil) ? [0] : []) + terms.filter { isRandom($0.id) }.flatMap { Array($0.columns) }).map { e * data.count + $0 }
+            }, isCorrelated: spec.correlatesRandomEffects, width: data.count)
+            for term in terms where structure.columns.contains(where: { term.columns.contains($0 % data.count) }) {
+                varying[term.id] = members.count { own in term.columns.contains { j in own.contains { data[j][$0] != data[j][own[0]] } } }
+            }
+            try Self.checkGroupEffects(structure, data, y, members, categories) { Self.effectName($0, terms, data.count, categories) } neverMeet: { ModelError.categoriesNeverMeet(group: groupColumn!.name, outcome: outcome.name, $0) }
+            random = structure
+        } else if spec.usesGroups, spec.family != .mixed || !slopes.isEmpty || !spec.hasRandomIntercept {
             let structure = RandomStructure(columns: (spec.hasRandomIntercept ? [0] : []) + slopes.flatMap { Array($0.columns) },
                                             isCorrelated: spec.correlatesRandomEffects)
             let count = structure.columns.count
             guard count > 0 else { throw ModelError.needsRandomEffect }
             guard count <= ModelSpecification.mostRandomEffects else { throw ModelError.tooManyRandomEffects(count) }
-            var members = [[Int]](repeating: [], count: usedGroups.count)
-            for (i, g) in groups.enumerated() { members[g].append(i) }
             func groupsVarying(_ column: [Double]) -> Int { members.count { own in own.contains { column[$0] != column[own[0]] } } }
             for term in slopes {
                 varying[term.id] = members.count { own in term.columns.contains { j in own.contains { data[j][$0] != data[j][own[0]] } } }
@@ -286,7 +296,7 @@ public struct Design: Sendable {
             for e in 0..<equations {
                 /// How the coefficient of a variable, or of the constant, differs in this equation.
                 func distribution(_ variable: DataColumn.ID?) -> CoefficientDistribution? {
-                    if spec.family == .multinomial { return spec.randomCategoryCoefficients[.init(variable: variable, category: categories[e + 1])] }
+                    if spec.family.isMultinomial { return spec.randomCategoryCoefficients[.init(variable: variable, category: categories[e + 1])] }
                     return variable.map { spec.randomCoefficients[$0] } ?? spec.randomConstant
                 }
                 func add(_ column: Int, _ distribution: CoefficientDistribution) {
@@ -304,9 +314,13 @@ public struct Design: Sendable {
             }
             guard !entries.isEmpty else { throw ModelError.needsRandomParameter }
             guard entries.count <= ModelSpecification.mostRandomParameters else { throw ModelError.tooManyRandomParameters(entries.count) }
-            let structure = RandomParameterStructure(entries: entries, draws: spec.draws, allowsCorrelation: spec.correlatesRandomParameters)
+            if entries.count > ModelSpecification.mostWithHaltonDraws {
+                guard panelColumn != nil else { throw ModelError.manyRandomParametersNeedPanel(entries.count) }
+                guard spec.drawKind == .placed else { throw ModelError.manyRandomParametersNeedPlacedDraws(entries.count) }
+            }
+            let structure = RandomParameterStructure(entries: entries, draws: spec.draws, kind: spec.drawKind, allowsCorrelation: spec.correlatesRandomParameters)
             func names(_ columns: [Int]) -> [String] { columns.map { Self.name(ofPlace: $0, terms, data.count, categories, equations, inSentence: true) } }
-            if spec.family == .multinomial {
+            if spec.family.isMultinomial {
                 try Self.checkMultinomial(structure, data, y, unitRows, categories, outcome: outcome.name, panel: panelColumn?.name)
                 // Rows and categories together behave as the rows of a model with one index; Docs/Maths.md, (115).
                 let columns = entries.map { entry in
@@ -314,7 +328,7 @@ public struct Design: Sendable {
                 }
                 let units = unitRows.map { own in own.flatMap { i in (0..<equations).map { i * equations + $0 } } }
                 let local = RandomParameterStructure(entries: entries.enumerated().map { .init(column: $0, distribution: $1.distribution, position: $1.position) },
-                                                     draws: structure.draws, allowsCorrelation: structure.allowsCorrelation)
+                                                     draws: structure.draws, kind: structure.kind, allowsCorrelation: structure.allowsCorrelation)
                 if !structure.isCorrelated, let alike = Self.withoutSpread(local, columns, units) { throw ModelError.inseparableSpreads(names(alike.map { entries[$0].column })) }
                 if structure.isCorrelated, let alike = Self.withoutCorrelation(local, columns, units, hasNormalError: false) {
                     throw ModelError.inseparableCorrelations(names(alike.map { entries[$0].column }))
@@ -323,7 +337,7 @@ public struct Design: Sendable {
             if panelColumn == nil, spec.family.hasNormalError, let columns = Self.inseparable(structure, data) {
                 throw ModelError.inseparableRandomParameters(names(columns))
             }
-            if spec.family != .multinomial, structure.isCorrelated, let columns = Self.withoutCorrelation(structure, data, unitRows, hasNormalError: spec.family.hasNormalError) {
+            if !spec.family.isMultinomial, structure.isCorrelated, let columns = Self.withoutCorrelation(structure, data, unitRows, hasNormalError: spec.family.hasNormalError) {
                 throw ModelError.inseparableCorrelations(names(columns))
             }
             randomParameters = structure
@@ -383,6 +397,33 @@ public struct Design: Sendable {
             let changes = units.contains { own in own.contains { y[$0] == Double(c) } && own.contains { y[$0] != Double(c) } }
             guard changes else { throw ModelError.categoryNeverChanges(panel: panel, outcome: outcome, category: categories[c]) }
         }
+    }
+
+    /// What a multinomial model with random effects of groups needs; Docs/Maths.md, section 11, *Limits of what the data can tell*.
+    private static func checkGroupEffects(_ structure: RandomStructure, _ data: [[Double]], _ y: [Double], _ groups: [[Int]], _ categories: [String],
+                                          name: (Int) -> String, neverMeet: ([String]) -> ModelError) throws {
+        let places = structure.columns, equations = categories.count - 1
+        guard !places.isEmpty else { throw ModelError.needsRandomEffect }
+        guard places.count <= ModelSpecification.mostRandomEffects else { throw ModelError.tooManyCategoryEffects(places.count) }
+        // Categories that share a group belong together; (133).
+        var part = Array(categories.indices)
+        for own in groups {
+            let present = Set(own.map { part[Int(y[$0])] }), lowest = present.min()!
+            for c in part.indices where present.contains(part[c]) { part[c] = lowest }
+        }
+        for lowest in Set(part).sorted() where lowest != part[0] {
+            let own = categories.indices.filter { part[$0] == lowest }
+            if own.allSatisfy({ places.contains(($0 - 1) * data.count) }), own.count == 1 || structure.isCorrelated { throw neverMeet(own.map { categories[$0] }) }
+        }
+        // Rows and categories together behave as the rows of a model with one index; (115).
+        let columns = places.map { place in
+            y.indices.flatMap { i in (0..<equations).map { $0 == place / data.count ? data[place % data.count][i] : 0 } }
+        }
+        let units = groups.map { own in own.flatMap { i in (0..<equations).map { i * equations + $0 } } }
+        let local = RandomParameterStructure(entries: places.indices.map { .init(column: $0, distribution: .normal, position: $0) }, draws: 0, kind: .halton,
+                                             allowsCorrelation: structure.isCorrelated)
+        let alike = structure.isCorrelated ? withoutCorrelation(local, columns, units, hasNormalError: false) : withoutSpread(local, columns, units)
+        if let alike { throw ModelError.inseparableGroupEffects(alike.map { name(places[$0]) }, areCorrelated: structure.isCorrelated) }
     }
 
     /// The columns of independent normal coefficients whose variances have no effect of their own on the likelihood; Docs/Maths.md, (115).
@@ -503,9 +544,22 @@ public struct Design: Sendable {
         return equations == 1 ? name : "\(categories[place / width + 1]): \(name)"
     }
 
-    /// The rows and the panel units, or rows again without a panel, that have each outcome category.
+    /// The variable of a coefficient, counted as in `coefficientCount`.
+    func column(ofPlace place: Int) -> [Double] { x.column(place % x.columns) }
+    /// A random effect of a group: empty for the intercept, or "bus: intercept" and "bus: speed_limit" in the multinomial model.
+    func effectName(_ place: Int) -> String { equations == 1 ? (place == 0 ? "" : label(place)) : Self.effectName(place, terms, x.columns, categories) }
+    private static func effectName(_ place: Int, _ terms: [Term], _ width: Int, _ categories: [String]) -> String {
+        "\(categories[place / width + 1]): \(place % width == 0 ? "intercept" : label(place % width, terms))"
+    }
+
+    /// The rows and the groups or panel units, or rows again without either, that have each outcome category.
     public var categoryCounts: [(category: String, rows: Int, units: Int)] {
-        categories.enumerated().map { c, name in
+        var unitRows = unitRows
+        if !groups.isEmpty {
+            unitRows = groupNames.map { _ in [] }
+            for (i, g) in groups.enumerated() { unitRows[g].append(i) }
+        }
+        return categories.enumerated().map { c, name in
             (name, y.count { $0 == Double(c) }, unitRows.count { own in own.contains { y[$0] == Double(c) } })
         }
     }

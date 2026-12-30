@@ -22,15 +22,25 @@ struct ModelDraft: Equatable {
     var correlatesRandomEffects = true
     /// Variables whose effect differs between groups. Only those that are also explanatory variables count.
     private var slopes: Set<Variable.ID> = []
+    /// The same for the multinomial models, by outcome category. Nil until the user changes the suggested ones.
+    private var categoryEffects: Set<CategoryCoefficient>?
     private(set) var group: Variable.ID?
     /// Random parameters: the coefficients that differ between rows, the rows that share them, and the number of draws.
     var randomConstant: CoefficientDistribution?
     private var distributions: [Variable.ID: CoefficientDistribution] = [:]
-    /// The same for the multinomial logit, where every category but the base has coefficients of its own.
+    /// The same for the multinomial models, where every category but the base has coefficients of its own.
     private var categoryDistributions: [CategoryCoefficient: CoefficientDistribution] = [:]
     var correlatesRandomParameters = false
     private(set) var panel: Variable.ID?
-    var draws = 500
+    /// Each kind keeps its own number of draws. More random parameters than Halton draws allow always use placed ones.
+    var haltonDraws = 500, placedDraws = 1024
+    var prefersPlacedDraws = false
+    func drawKind(_ variables: [Variable]) -> DrawKind {
+        prefersPlacedDraws || randomParameterCount(variables) > ModelSpecification.mostWithHaltonDraws ? .placed : .halton
+    }
+    func draws(_ variables: [Variable]) -> Int { drawKind(variables) == .placed ? placedDraws : haltonDraws }
+    /// The most random parameters with the choices made so far.
+    var mostRandomParameters: Int { panel == nil ? ModelSpecification.mostWithHaltonDraws : ModelSpecification.mostRandomParameters }
     private(set) var exposure: Variable.ID?
     private(set) var predictors: Set<Variable.ID> = []
     /// Variables of the second part: for the chance of an extra zero, or for the dispersion.
@@ -59,7 +69,22 @@ struct ModelDraft: Equatable {
     var usesGroups: Bool { family == .mixed || effects == .mixed }
 
     /// The selected models can have slopes that differ between groups. Linear regression next to mixed effects ignores them.
-    var canHaveSlopes: Bool { family == .mixed || usesGroups && families.allSatisfy(\.supportsRandomSlopes) }
+    var canHaveSlopes: Bool { family == .mixed || usesGroups && !family.isMultinomial && families.allSatisfy(\.supportsRandomSlopes) }
+
+    /// In the multinomial models, the intercept and the effects of each outcome category can differ between groups.
+    var hasCategoryEffects: Bool { family.isMultinomial && effects == .mixed }
+
+    /// What differs between groups, for categories that are compared with the base and variables that are chosen.
+    /// Until the user changes it, this is the intercept of every category, which gives the same model with any base.
+    func randomCategoryEffects(_ variables: [Variable]) -> Set<CategoryCoefficient> {
+        let categories = comparedCategories(variables)
+        guard let categoryEffects else {
+            return categories.count > ModelSpecification.mostRandomEffects ? [] : Set(categories.map { CategoryCoefficient(variable: nil, category: $0) })
+        }
+        return categoryEffects.filter { key in categories.contains(key.category) && key.variable.map(predictors.contains) ?? true }
+    }
+
+    mutating func setRandomEffects(_ new: Set<CategoryCoefficient>) { categoryEffects = new }
 
     var randomSlopes: Set<Variable.ID> { canHaveSlopes ? slopes.intersection(predictors) : [] }
 
@@ -70,7 +95,8 @@ struct ModelDraft: Equatable {
 
     /// The random effects of each group with the current choices.
     func randomEffectCount(_ variables: [Variable]) -> Int {
-        (hasRandomIntercept ? 1 : 0) + randomSlopes.reduce(0) { $0 + Self.randomEffects(of: variables[$1]) }
+        if hasCategoryEffects { return randomCategoryEffects(variables).reduce(0) { $0 + ($1.variable.map { Self.randomEffects(of: variables[$0]) } ?? 1) } }
+        return (hasRandomIntercept ? 1 : 0) + randomSlopes.reduce(0) { $0 + Self.randomEffects(of: variables[$1]) }
     }
 
     mutating func toggleSlope(_ variable: Variable) {
@@ -82,7 +108,7 @@ struct ModelDraft: Equatable {
 
     /// Every outcome category but the base.
     func comparedCategories(_ variables: [Variable]) -> [String] {
-        guard family == .multinomial, let outcome else { return [] }
+        guard family.isMultinomial, let outcome else { return [] }
         let base = baseOutcome(variables)
         return variables[outcome].column.levels.filter { $0 != base }
     }
@@ -97,7 +123,7 @@ struct ModelDraft: Equatable {
         categoryDistributions[coefficient] = distribution
     }
 
-    /// Random constants of the multinomial logit cannot be estimated without a panel variable. Docs/Maths.md, section 7.
+    /// Random constants of the multinomial models cannot be estimated without a panel variable. Docs/Maths.md, section 7.
     func hasConstantWithoutPanel(_ variables: [Variable]) -> Bool {
         panel == nil && randomCategoryCoefficients(variables).keys.contains { $0.variable == nil }
     }
@@ -107,13 +133,13 @@ struct ModelDraft: Equatable {
     }
 
     func randomParameterCount(_ variables: [Variable]) -> Int {
-        if family == .multinomial { return count(randomCategoryCoefficients(variables), variables) }
+        if family.isMultinomial { return count(randomCategoryCoefficients(variables), variables) }
         return (randomConstant == nil ? 0 : 1) + randomCoefficients.keys.reduce(0) { $0 + Self.randomEffects(of: variables[$1]) }
     }
 
     /// How many of them can be correlated with each other.
     func correlatedParameterCount(_ variables: [Variable]) -> Int {
-        if family == .multinomial { return count(randomCategoryCoefficients(variables).filter(\.value.canBeCorrelated), variables) }
+        if family.isMultinomial { return count(randomCategoryCoefficients(variables).filter(\.value.canBeCorrelated), variables) }
         return (randomConstant?.canBeCorrelated == true ? 1 : 0)
             + randomCoefficients.filter(\.value.canBeCorrelated).keys.reduce(0) { $0 + Self.randomEffects(of: variables[$1]) }
     }
@@ -176,6 +202,7 @@ struct ModelDraft: Equatable {
         order = []
         chosenBase = nil
         categoryDistributions = [:]
+        categoryEffects = nil
         // Suggest the event only where the coding makes it obvious.
         if !family.isSurvival { event = family.isBinary ? variable.flatMap(Self.obviousEvent) : nil }
         if let id = outcome {
@@ -242,7 +269,7 @@ struct ModelDraft: Equatable {
     }
 
     func baseOutcome(_ variables: [Variable]) -> String? {
-        guard family == .multinomial, let outcome else { return nil }
+        guard family.isMultinomial, let outcome else { return nil }
         return chosenBase ?? variables[outcome].column.levels.first
     }
 
@@ -262,14 +289,23 @@ struct ModelDraft: Equatable {
             if count == 0 { return "Choose a random intercept, or a variable whose effect differs between groups." }
             if count > most { return "Choose at most \(most) random effects. There are \(count) now." }
         }
+        if hasCategoryEffects {
+            let count = randomEffectCount(variables), most = ModelSpecification.mostRandomEffects
+            if count == 0 { return "Tick at least one intercept or effect that differs between groups." }
+            if count > most { return "Choose at most \(most) random effects. There are \(count) now." }
+        }
         if effects == .randomParameters {
-            let count = randomParameterCount(variables), most = ModelSpecification.mostRandomParameters
+            let count = randomParameterCount(variables), most = mostRandomParameters
             if count == 0 { return "Choose a distribution for at least one coefficient that differs between rows." }
-            if count > most { return "Choose at most \(most) random parameters. There are \(count) now." }
+            if count > most {
+                return panel == nil && count <= ModelSpecification.mostRandomParameters
+                    ? "Choose a panel variable, or at most \(most) random parameters. There are \(count) now."
+                    : "Choose at most \(most) random parameters. There are \(count) now."
+            }
             if hasConstantWithoutPanel(variables) { return "Leave the constants fixed, or choose a panel variable." }
             if isRandomConstantBlocked { return "Leave the constant fixed, or choose a panel variable." }
             let range = ModelSpecification.drawRange
-            if !range.contains(draws) { return "Enter from \(range.lowerBound) to \(range.upperBound) Halton draws." }
+            if drawKind(variables) == .halton, !range.contains(haltonDraws) { return "Enter from \(range.lowerBound) to \(range.upperBound) Halton draws." }
         }
         if family == .heterogeneousCMP, secondPredictors.isEmpty { return "Choose at least one variable for the dispersion." }
         return nil
@@ -289,7 +325,7 @@ struct ModelDraft: Equatable {
             text += count == 1 ? String(localized: "; 1 random parameter") : String(localized: "; \(count) random parameters")
             if correlatesRandomParameters, correlatedParameterCount(variables) > 1 { text += String(localized: ", correlated") }
             if let panel { text += String(localized: ", panel \(variables[panel].column.name)") }
-            text += String(localized: ", \(draws) draws")
+            text += String(localized: ", \(draws(variables)) draws")
         }
         return text
     }
@@ -310,8 +346,12 @@ struct ModelDraft: Equatable {
             specification.randomSlopes = randomSlopes
             specification.correlatesRandomEffects = correlatesRandomEffects
         }
+        if hasCategoryEffects {
+            specification.randomCategoryEffects = randomCategoryEffects(variables)
+            specification.correlatesRandomEffects = correlatesRandomEffects
+        }
         if effects == .randomParameters {
-            if family == .multinomial {
+            if family.isMultinomial {
                 specification.randomCategoryCoefficients = randomCategoryCoefficients(variables)
             } else {
                 specification.randomConstant = randomConstant
@@ -319,9 +359,42 @@ struct ModelDraft: Equatable {
             }
             specification.correlatesRandomParameters = correlatesRandomParameters
             specification.panel = panel
-            specification.draws = draws
+            specification.draws = draws(variables)
+            specification.drawKind = drawKind(variables)
         }
         return specification
+    }
+}
+
+extension ModelDraft {
+    /// The choices that the steps of a guide describe.
+    init(_ sheet: ExampleSheet, _ variables: [Variable]) {
+        self.init()
+        func variable(_ name: String?) -> Variable? { variables.first { $0.column.name == name } }
+        toggle(sheet.family, variables)
+        setOutcome(variable(sheet.outcome))
+        if let status = variable(sheet.status) { setStatus(status) }
+        event = sheet.event
+        order = sheet.order
+        chosenBase = sheet.base
+        setExposure(variable(sheet.exposure))
+        setEffects(sheet.effects)
+        if sheet.effects == .randomParameters { setPanel(variable(sheet.group)) } else { setGroup(variable(sheet.group)) }
+        sheet.predictors.compactMap(variable).forEach { toggle($0) }
+        sheet.second.compactMap(variable).forEach { toggleSecond($0) }
+        if let differing = variable(sheet.differing) {
+            if sheet.effects == .randomParameters { setRandomCoefficient(.normal, of: differing) } else { toggleSlope(differing) }
+        }
+    }
+}
+
+extension CategoryCoefficient {
+    /// Whether another base category gives the same model. Docs/Maths.md, (114).
+    static func areFreeOfBase(_ chosen: some Collection<CategoryCoefficient>, categories: [String], areCorrelated: Bool) -> Bool {
+        let chosen = Set(chosen)
+        return categories.count == 1 || areCorrelated && Set(chosen.map(\.variable)).allSatisfy { v in
+            categories.allSatisfy { chosen.contains(.init(variable: v, category: $0)) }
+        }
     }
 }
 
@@ -358,7 +431,7 @@ enum OutcomeType: CaseIterable {
         case .yesNo: [.logit, .probit]
         case .count: [.poisson, .negativeBinomial, .poissonLindley, .negativeBinomialLindley, .cmp, .heterogeneousCMP, .zeroInflatedPoisson, .zeroInflatedNegativeBinomial]
         case .ordered: [.orderedLogit, .orderedProbit]
-        case .unordered: [.multinomial]
+        case .unordered: [.multinomial, .multinomialProbit]
         case .duration: [.exponential, .weibull, .logNormal, .logLogistic, .cox]
         }
     }
@@ -382,6 +455,7 @@ extension ModelFamily {
         case .orderedLogit: "Ordered logit"
         case .orderedProbit: "Ordered probit"
         case .multinomial: "Multinomial logit"
+        case .multinomialProbit: "Multinomial probit"
         case .exponential: "Exponential"
         case .weibull: "Weibull"
         case .logNormal: "Log-normal"
@@ -407,6 +481,7 @@ extension ModelFamily {
         case .orderedLogit: "Severity, satisfaction or other levels, with odds ratios"
         case .orderedProbit: "The same, with normally distributed errors"
         case .multinomial: "Choices or types with no order, such as brand or occupation"
+        case .multinomialProbit: "The same, with normally distributed errors"
         case .exponential: "The chance of ending stays constant"
         case .weibull: "The chance of ending steadily rises or falls"
         case .logNormal: "The chance of ending rises, then falls"
@@ -432,6 +507,7 @@ extension ModelFamily {
         case .orderedLogit: "chart.bar.fill"
         case .orderedProbit: "stairs"
         case .multinomial: "arrow.triangle.branch"
+        case .multinomialProbit: "arrow.triangle.pull"
         case .exponential: "arrow.right"
         case .weibull: "clock"
         case .logNormal: "timer"

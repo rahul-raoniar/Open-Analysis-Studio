@@ -1,0 +1,1695 @@
+multinomial.probit.mode.n,1195
+multinomial.probit.mode.loglik,-1148.0991882403393
+multinomial.probit.mode.loglik.null,-1202.0614640006825
+multinomial.probit.mode.aic,2326.1983764806787
+multinomial.probit.mode.bic,2402.4868984461627
+multinomial.probit.mode.overall.stat,107.92455152068624
+multinomial.probit.mode.overall.p,3.0759707372069646e-18
+multinomial.probit.mode.coef[Bus:Constant],0.5492312192802512
+multinomial.probit.mode.se[Bus:Constant],0.24718231621804271
+multinomial.probit.mode.stat[Bus:Constant],2.2219680909364374
+multinomial.probit.mode.p[Bus:Constant],0.026285462112594075
+multinomial.probit.mode.lower[Bus:Constant],0.06476278187769674
+multinomial.probit.mode.upper[Bus:Constant],1.0336996566828056
+multinomial.probit.mode.coef[Bus:distance_km],-0.016376741777099156
+multinomial.probit.mode.se[Bus:distance_km],0.0098354628528353749
+multinomial.probit.mode.stat[Bus:distance_km],-1.6650707772616982
+multinomial.probit.mode.p[Bus:distance_km],0.095898636066620885
+multinomial.probit.mode.lower[Bus:distance_km],-0.035653894739938061
+multinomial.probit.mode.upper[Bus:distance_km],0.0029004111857397451
+multinomial.probit.mode.coef[Bus:income_thousands],-0.012528100444722415
+multinomial.probit.mode.se[Bus:income_thousands],0.0049135910580172543
+multinomial.probit.mode.stat[Bus:income_thousands],-2.5496831740364221
+multinomial.probit.mode.p[Bus:income_thousands],0.010782085372122054
+multinomial.probit.mode.lower[Bus:income_thousands],-0.022158561953194288
+multinomial.probit.mode.upper[Bus:income_thousands],-0.0028976389362505416
+multinomial.probit.mode.coef[Bus:weather=Rain],0.18068467050012554
+multinomial.probit.mode.se[Bus:weather=Rain],0.10588551924789996
+multinomial.probit.mode.stat[Bus:weather=Rain],1.7064153038443837
+multinomial.probit.mode.p[Bus:weather=Rain],0.087930783237669688
+multinomial.probit.mode.lower[Bus:weather=Rain],-0.026847133710080989
+multinomial.probit.mode.upper[Bus:weather=Rain],0.38821647471033205
+multinomial.probit.mode.coef[Bus:weather=Snow],0.31548112178652277
+multinomial.probit.mode.se[Bus:weather=Snow],0.12678577897904414
+multinomial.probit.mode.stat[Bus:weather=Snow],2.488300535966792
+multinomial.probit.mode.p[Bus:weather=Snow],0.012835521511605488
+multinomial.probit.mode.lower[Bus:weather=Snow],0.06698556123574087
+multinomial.probit.mode.upper[Bus:weather=Snow],0.56397668233730469
+multinomial.probit.mode.coef[Bus:travel_card=Yes],0.46818905493863588
+multinomial.probit.mode.se[Bus:travel_card=Yes],0.12054870889640838
+multinomial.probit.mode.stat[Bus:travel_card=Yes],3.8838164193111906
+multinomial.probit.mode.p[Bus:travel_card=Yes],0.00010282955983034545
+multinomial.probit.mode.lower[Bus:travel_card=Yes],0.23191792711887232
+multinomial.probit.mode.upper[Bus:travel_card=Yes],0.70446018275839939
+multinomial.probit.mode.coef[Train:Constant],-0.54168918045409775
+multinomial.probit.mode.se[Train:Constant],0.30430151738090355
+multinomial.probit.mode.stat[Train:Constant],-1.7801067346504513
+multinomial.probit.mode.p[Train:Constant],0.075058494638151813
+multinomial.probit.mode.lower[Train:Constant],-1.1381091949615578
+multinomial.probit.mode.upper[Train:Constant],0.054730834053362321
+multinomial.probit.mode.coef[Train:distance_km],0.047278538240774465
+multinomial.probit.mode.se[Train:distance_km],0.012996131324202683
+multinomial.probit.mode.stat[Train:distance_km],3.6378932361761911
+multinomial.probit.mode.p[Train:distance_km],0.00027487731775069092
+multinomial.probit.mode.lower[Train:distance_km],0.021806588906984375
+multinomial.probit.mode.upper[Train:distance_km],0.072750487574564551
+multinomial.probit.mode.coef[Train:income_thousands],0.00010030595535621124
+multinomial.probit.mode.se[Train:income_thousands],0.0060476550238301938
+multinomial.probit.mode.stat[Train:income_thousands],0.016585925447295757
+multinomial.probit.mode.p[Train:income_thousands],0.98676695288135874
+multinomial.probit.mode.lower[Train:income_thousands],-0.011752880082273686
+multinomial.probit.mode.upper[Train:income_thousands],0.011953491992986108
+multinomial.probit.mode.coef[Train:weather=Rain],0.16635171533438894
+multinomial.probit.mode.se[Train:weather=Rain],0.11316166525850717
+multinomial.probit.mode.stat[Train:weather=Rain],1.4700359433061905
+multinomial.probit.mode.p[Train:weather=Rain],0.14155201949484264
+multinomial.probit.mode.lower[Train:weather=Rain],-0.055441073002862495
+multinomial.probit.mode.upper[Train:weather=Rain],0.38814450367164038
+multinomial.probit.mode.coef[Train:weather=Snow],0.50575831059491283
+multinomial.probit.mode.se[Train:weather=Snow],0.13436041493507769
+multinomial.probit.mode.stat[Train:weather=Snow],3.7641913419163884
+multinomial.probit.mode.p[Train:weather=Snow],0.0001670889100203702
+multinomial.probit.mode.lower[Train:weather=Snow],0.24241673637430305
+multinomial.probit.mode.upper[Train:weather=Snow],0.76909988481552261
+multinomial.probit.mode.coef[Train:travel_card=Yes],0.42059343982721215
+multinomial.probit.mode.se[Train:travel_card=Yes],0.14731108405520993
+multinomial.probit.mode.stat[Train:travel_card=Yes],2.8551377686527659
+multinomial.probit.mode.p[Train:travel_card=Yes],0.0043018163738746812
+multinomial.probit.mode.lower[Train:travel_card=Yes],0.13186902055544819
+multinomial.probit.mode.upper[Train:travel_card=Yes],0.70931785909897616
+multinomial.probit.mode.test.stat[distance_km],67.48806950085509
+multinomial.probit.mode.test.p[distance_km],8.4685532811308772e-15
+multinomial.probit.mode.vif[distance_km],1.0017512137513465
+multinomial.probit.mode.test.stat[income_thousands],6.9591850705955949
+multinomial.probit.mode.test.p[income_thousands],0.030819966523099023
+multinomial.probit.mode.vif[income_thousands],1.0002995424747343
+multinomial.probit.mode.test.stat[weather],16.053363501688636
+multinomial.probit.mode.test.p[weather],0.0029483873462250133
+multinomial.probit.mode.vif[weather],1.0007902457692677
+multinomial.probit.mode.test.stat[travel_card],18.44740990491573
+multinomial.probit.mode.test.p[travel_card],9.8672432900399155e-05
+multinomial.probit.mode.vif[travel_card],1.0009887777812003
+multinomial.probit.mode.slope.stat[Constant],25.844396379262889
+multinomial.probit.mode.slope.p[Constant],2.4432090712534227e-06
+multinomial.probit.mode.slope.stat[distance_km],18.459291152252263
+multinomial.probit.mode.slope.p[distance_km],8.6786263987686422e-06
+multinomial.probit.mode.extra.stat,204.6042500551971
+multinomial.probit.mode.extra.p,4.268313021080596e-44
+multinomial.probit.mode.extra[sd Bus: Constant],0.48031380621287012
+multinomial.probit.mode.extra.se[sd Bus: Constant],0.069413625602790852
+multinomial.probit.mode.extra.lower[sd Bus: Constant],0.36183599899121138
+multinomial.probit.mode.extra.upper[sd Bus: Constant],0.63758540632187921
+multinomial.probit.mode.random.mean[Bus: Constant],0.5492312192802512
+multinomial.probit.mode.random.sd[Bus: Constant],0.48031380621287012
+multinomial.probit.mode.random.positive[Bus: Constant],0.87358118187624079
+multinomial.probit.mode.extra[sd Train: Constant],0.33073652014939386
+multinomial.probit.mode.extra.se[sd Train: Constant],0.25803094586945957
+multinomial.probit.mode.extra.lower[sd Train: Constant],0.071680271236065587
+multinomial.probit.mode.extra.upper[sd Train: Constant],1.5260356005111355
+multinomial.probit.mode.random.mean[Train: Constant],-0.54168918045409775
+multinomial.probit.mode.random.sd[Train: Constant],0.33073652014939386
+multinomial.probit.mode.random.positive[Train: Constant],0.050728900751873009
+multinomial.probit.mode.extra[sd Train: distance_km],0.08966803968566732
+multinomial.probit.mode.extra.se[sd Train: distance_km],0.015060266975632558
+multinomial.probit.mode.extra.lower[sd Train: distance_km],0.064516892727443209
+multinomial.probit.mode.extra.upper[sd Train: distance_km],0.1246240635772331
+multinomial.probit.mode.random.mean[Train: distance_km],0.047278538240774465
+multinomial.probit.mode.random.sd[Train: distance_km],0.08966803968566732
+multinomial.probit.mode.random.positive[Train: distance_km],0.70099412524524496
+multinomial.probit.mode.ame[Car:distance_km],-0.0045893532439381908
+multinomial.probit.mode.ame.se[Car:distance_km],0.0026704343043321729
+multinomial.probit.mode.ame[Bus:distance_km],-0.01428350470143646
+multinomial.probit.mode.ame.se[Bus:distance_km],0.0028001854034123978
+multinomial.probit.mode.ame[Train:distance_km],0.018872857945374397
+multinomial.probit.mode.ame.se[Train:distance_km],0.0029677932088584377
+multinomial.probit.mode.ame[Car:income_thousands],0.0020190300120532835
+multinomial.probit.mode.ame.se[Car:income_thousands],0.0012661930027958769
+multinomial.probit.mode.ame[Bus:income_thousands],-0.0039337029952301334
+multinomial.probit.mode.ame.se[Bus:income_thousands],0.0015354945776646957
+multinomial.probit.mode.ame[Train:income_thousands],0.0019146729831768167
+multinomial.probit.mode.ame.se[Train:income_thousands],0.0016533464573209016
+multinomial.probit.mode.ame[Car:weather=Rain],-0.052830193280700231
+multinomial.probit.mode.ame.se[Car:weather=Rain],0.028077702493986233
+multinomial.probit.mode.ame[Bus:weather=Rain],0.032711054789158103
+multinomial.probit.mode.ame.se[Bus:weather=Rain],0.029376592012786546
+multinomial.probit.mode.ame[Train:weather=Rain],0.020119138491542055
+multinomial.probit.mode.ame.se[Train:weather=Rain],0.027834633811418607
+multinomial.probit.mode.ame[Car:weather=Snow],-0.11395661494173269
+multinomial.probit.mode.ame.se[Car:weather=Snow],0.030153901957060837
+multinomial.probit.mode.ame[Bus:weather=Snow],0.018173545347757187
+multinomial.probit.mode.ame.se[Bus:weather=Snow],0.033312718498903708
+multinomial.probit.mode.ame[Train:weather=Snow],0.095783069593975659
+multinomial.probit.mode.ame.se[Train:weather=Snow],0.032883055280696037
+multinomial.probit.mode.ame[Car:travel_card=Yes],-0.12812702191966713
+multinomial.probit.mode.ame.se[Car:travel_card=Yes],0.029211591614427938
+multinomial.probit.mode.ame[Bus:travel_card=Yes],0.082138119875293042
+multinomial.probit.mode.ame.se[Bus:travel_card=Yes],0.038430726518003888
+multinomial.probit.mode.ame[Train:travel_card=Yes],0.045988902044374461
+multinomial.probit.mode.ame.se[Train:travel_card=Yes],0.040502177680076884
+multinomial.probit.mode.share.correct,0.45104602510460251
+multinomial.probit.mode.predict[Car],0.10964438957325751
+multinomial.probit.mode.predict.lower[Car],0.065496082081146545
+multinomial.probit.mode.predict.upper[Car],0.15379269706536847
+multinomial.probit.mode.predict[Bus],0.35537639120242742
+multinomial.probit.mode.predict.lower[Bus],0.27465470477777232
+multinomial.probit.mode.predict.upper[Bus],0.43609807762708253
+multinomial.probit.mode.predict[Train],0.53497921922431513
+multinomial.probit.mode.predict.lower[Train],0.45007662418959049
+multinomial.probit.mode.predict.upper[Train],0.61988181425903977
+multinomial.probit.mode.correlated.n,1195
+multinomial.probit.mode.correlated.loglik,-1156.2254015843578
+multinomial.probit.mode.correlated.loglik.null,-1200.3284607977803
+multinomial.probit.mode.correlated.aic,2342.4508031687155
+multinomial.probit.mode.correlated.bic,2418.7393251341996
+multinomial.probit.mode.correlated.overall.stat,88.206118426845023
+multinomial.probit.mode.correlated.overall.p,1.2139903673908953e-14
+multinomial.probit.mode.correlated.coef[Bus:Constant],0.56847776172285103
+multinomial.probit.mode.correlated.se[Bus:Constant],0.26039073647405836
+multinomial.probit.mode.correlated.stat[Bus:Constant],2.183171987685077
+multinomial.probit.mode.correlated.p[Bus:Constant],0.029023146824834159
+multinomial.probit.mode.correlated.lower[Bus:Constant],0.058121296325836624
+multinomial.probit.mode.correlated.upper[Bus:Constant],1.0788342271198654
+multinomial.probit.mode.correlated.coef[Bus:distance_km],-0.016183070022290358
+multinomial.probit.mode.correlated.se[Bus:distance_km],0.0099565377768006252
+multinomial.probit.mode.correlated.stat[Bus:distance_km],-1.6253712269337193
+multinomial.probit.mode.correlated.p[Bus:distance_km],0.10408348293646992
+multinomial.probit.mode.correlated.lower[Bus:distance_km],-0.03569752547553208
+multinomial.probit.mode.correlated.upper[Bus:distance_km],0.0033313854309513606
+multinomial.probit.mode.correlated.coef[Bus:income_thousands],-0.01240162458028485
+multinomial.probit.mode.correlated.se[Bus:income_thousands],0.0051965002359259356
+multinomial.probit.mode.correlated.stat[Bus:income_thousands],-2.3865340165957045
+multinomial.probit.mode.correlated.p[Bus:income_thousands],0.017008033833013629
+multinomial.probit.mode.correlated.lower[Bus:income_thousands],-0.022586577888353575
+multinomial.probit.mode.correlated.upper[Bus:income_thousands],-0.0022166712722161246
+multinomial.probit.mode.correlated.coef[Bus:weather=Rain],0.18611710738370285
+multinomial.probit.mode.correlated.se[Bus:weather=Rain],0.10697518312206357
+multinomial.probit.mode.correlated.stat[Bus:weather=Rain],1.7398157399864858
+multinomial.probit.mode.correlated.p[Bus:weather=Rain],0.08189137775494551
+multinomial.probit.mode.correlated.lower[Bus:weather=Rain],-0.023550398775118719
+multinomial.probit.mode.correlated.upper[Bus:weather=Rain],0.39578461354252442
+multinomial.probit.mode.correlated.coef[Bus:weather=Snow],0.33679992064098707
+multinomial.probit.mode.correlated.se[Bus:weather=Snow],0.12936700482168054
+multinomial.probit.mode.correlated.stat[Bus:weather=Snow],2.603445299713262
+multinomial.probit.mode.correlated.p[Bus:weather=Snow],0.009229199383222985
+multinomial.probit.mode.correlated.lower[Bus:weather=Snow],0.083245250402673776
+multinomial.probit.mode.correlated.upper[Bus:weather=Snow],0.59035459087930042
+multinomial.probit.mode.correlated.coef[Bus:travel_card=Yes],0.47986938477786434
+multinomial.probit.mode.correlated.se[Bus:travel_card=Yes],0.1276325624893066
+multinomial.probit.mode.correlated.stat[Bus:travel_card=Yes],3.7597723920811279
+multinomial.probit.mode.correlated.p[Bus:travel_card=Yes],0.0001700680150142736
+multinomial.probit.mode.correlated.lower[Bus:travel_card=Yes],0.22971415904426562
+multinomial.probit.mode.correlated.upper[Bus:travel_card=Yes],0.73002461051146306
+multinomial.probit.mode.correlated.coef[Train:Constant],-0.69177106678065958
+multinomial.probit.mode.correlated.se[Train:Constant],0.33851083868610315
+multinomial.probit.mode.correlated.stat[Train:Constant],-2.043571394835396
+multinomial.probit.mode.correlated.p[Train:Constant],0.0409959075848687
+multinomial.probit.mode.correlated.lower[Train:Constant],-1.3552401189818695
+multinomial.probit.mode.correlated.upper[Train:Constant],-0.028302014579449586
+multinomial.probit.mode.correlated.coef[Train:distance_km],0.048364344294792035
+multinomial.probit.mode.correlated.se[Train:distance_km],0.010122993204786964
+multinomial.probit.mode.correlated.stat[Train:distance_km],4.7776723066376743
+multinomial.probit.mode.correlated.p[Train:distance_km],1.7733607105243113e-06
+multinomial.probit.mode.correlated.lower[Train:distance_km],0.028523642197665892
+multinomial.probit.mode.correlated.upper[Train:distance_km],0.068205046391918184
+multinomial.probit.mode.correlated.coef[Train:income_thousands],0.0032071033052153519
+multinomial.probit.mode.correlated.se[Train:income_thousands],0.0068017484525855869
+multinomial.probit.mode.correlated.stat[Train:income_thousands],0.47151160140246257
+multinomial.probit.mode.correlated.p[Train:income_thousands],0.63727543691198307
+multinomial.probit.mode.correlated.lower[Train:income_thousands],-0.010124078693753437
+multinomial.probit.mode.correlated.upper[Train:income_thousands],0.016538285304184139
+multinomial.probit.mode.correlated.coef[Train:weather=Rain],0.19304980712165831
+multinomial.probit.mode.correlated.se[Train:weather=Rain],0.11207890636209653
+multinomial.probit.mode.correlated.stat[Train:weather=Rain],1.7224454929812287
+multinomial.probit.mode.correlated.p[Train:weather=Rain],0.084988848671634559
+multinomial.probit.mode.correlated.lower[Train:weather=Rain],-0.026620812774687946
+multinomial.probit.mode.correlated.upper[Train:weather=Rain],0.4127204270180046
+multinomial.probit.mode.correlated.coef[Train:weather=Snow],0.55151754507099471
+multinomial.probit.mode.correlated.se[Train:weather=Snow],0.13515773686336099
+multinomial.probit.mode.correlated.stat[Train:weather=Snow],4.0805473506008516
+multinomial.probit.mode.correlated.p[Train:weather=Snow],4.4929775168850153e-05
+multinomial.probit.mode.correlated.lower[Train:weather=Snow],0.28661324858686565
+multinomial.probit.mode.correlated.upper[Train:weather=Snow],0.81642184155512376
+multinomial.probit.mode.correlated.coef[Train:travel_card=Yes],0.34283522180762716
+multinomial.probit.mode.correlated.se[Train:travel_card=Yes],0.16525450125517308
+multinomial.probit.mode.correlated.stat[Train:travel_card=Yes],2.0745893104493889
+multinomial.probit.mode.correlated.p[Train:travel_card=Yes],0.038024613652236514
+multinomial.probit.mode.correlated.lower[Train:travel_card=Yes],0.018942351064358876
+multinomial.probit.mode.correlated.upper[Train:travel_card=Yes],0.66672809255089538
+multinomial.probit.mode.correlated.test.stat[distance_km],48.484338954892792
+multinomial.probit.mode.correlated.test.p[distance_km],2.9631904585658355e-11
+multinomial.probit.mode.correlated.vif[distance_km],1.0017512137513465
+multinomial.probit.mode.correlated.test.stat[income_thousands],7.7057578823028052
+multinomial.probit.mode.correlated.test.p[income_thousands],0.02121856143132941
+multinomial.probit.mode.correlated.vif[income_thousands],1.0002995424747343
+multinomial.probit.mode.correlated.test.stat[weather],18.560881583044193
+multinomial.probit.mode.correlated.test.p[weather],0.00095844569447831355
+multinomial.probit.mode.correlated.vif[weather],1.0007902457692677
+multinomial.probit.mode.correlated.test.stat[travel_card],14.549073158862484
+multinomial.probit.mode.correlated.test.p[travel_card],0.00069296117877219385
+multinomial.probit.mode.correlated.vif[travel_card],1.0009887777812003
+multinomial.probit.mode.correlated.slope.stat[Constant],188.35182336716025
+multinomial.probit.mode.correlated.slope.p[Constant],1.385587248529454e-40
+multinomial.probit.mode.correlated.extra.stat,188.35182336716025
+multinomial.probit.mode.correlated.extra.p,1.385587248529454e-40
+multinomial.probit.mode.correlated.extra[sd Bus: Constant],0.54873631698715097
+multinomial.probit.mode.correlated.extra.se[sd Bus: Constant],0.07774419650288783
+multinomial.probit.mode.correlated.extra.lower[sd Bus: Constant],0.41568720396327685
+multinomial.probit.mode.correlated.extra.upper[sd Bus: Constant],0.72437049471271242
+multinomial.probit.mode.correlated.random.mean[Bus: Constant],0.56847776172285103
+multinomial.probit.mode.correlated.random.sd[Bus: Constant],0.54873631698715097
+multinomial.probit.mode.correlated.random.positive[Bus: Constant],0.8498933758321463
+multinomial.probit.mode.correlated.extra[sd Train: Constant],0.88179433665599827
+multinomial.probit.mode.correlated.extra.se[sd Train: Constant],0.089837596303258965
+multinomial.probit.mode.correlated.extra.lower[sd Train: Constant],0.72218176148135171
+multinomial.probit.mode.correlated.extra.upper[sd Train: Constant],1.0766835907952659
+multinomial.probit.mode.correlated.random.mean[Train: Constant],-0.69177106678065958
+multinomial.probit.mode.correlated.random.sd[Train: Constant],0.88179433665599827
+multinomial.probit.mode.correlated.random.positive[Train: Constant],0.21637225696466059
+multinomial.probit.mode.correlated.correlation.stat,2.206864464215414
+multinomial.probit.mode.correlated.correlation.p,0.13739768435873767
+multinomial.probit.mode.correlated.extra[cor Bus: Constant;Train: Constant],0.24745831534997867
+multinomial.probit.mode.correlated.extra.se[cor Bus: Constant;Train: Constant],0.16042641587572151
+multinomial.probit.mode.correlated.extra.lower[cor Bus: Constant;Train: Constant],-0.082051874708558389
+multinomial.probit.mode.correlated.extra.upper[cor Bus: Constant;Train: Constant],0.52819887589339631
+multinomial.probit.mode.correlated.ame[Car:distance_km],-0.0038204086648768024
+multinomial.probit.mode.correlated.ame.se[Car:distance_km],0.0024206637205751976
+multinomial.probit.mode.correlated.ame[Bus:distance_km],-0.012872801812061947
+multinomial.probit.mode.correlated.ame.se[Bus:distance_km],0.0025806164704945422
+multinomial.probit.mode.correlated.ame[Train:distance_km],0.016693210476938683
+multinomial.probit.mode.correlated.ame.se[Train:distance_km],0.0023885315787238125
+multinomial.probit.mode.correlated.ame[Car:income_thousands],0.0015117220908155487
+multinomial.probit.mode.correlated.ame.se[Car:income_thousands],0.0013967712988799854
+multinomial.probit.mode.correlated.ame[Bus:income_thousands],-0.0044354054546128646
+multinomial.probit.mode.correlated.ame.se[Bus:income_thousands],0.0015770205456646738
+multinomial.probit.mode.correlated.ame[Train:income_thousands],0.0029236833637973046
+multinomial.probit.mode.correlated.ame.se[Train:income_thousands],0.0018252392361492115
+multinomial.probit.mode.correlated.ame[Car:weather=Rain],-0.056149706994907192
+multinomial.probit.mode.correlated.ame.se[Car:weather=Rain],0.027793240513792079
+multinomial.probit.mode.correlated.ame[Bus:weather=Rain],0.029265176545420695
+multinomial.probit.mode.correlated.ame.se[Bus:weather=Rain],0.029394975972996919
+multinomial.probit.mode.correlated.ame[Train:weather=Rain],0.026884530449486448
+multinomial.probit.mode.correlated.ame.se[Train:weather=Rain],0.027993175606202927
+multinomial.probit.mode.correlated.ame[Car:weather=Snow],-0.12033346125225264
+multinomial.probit.mode.correlated.ame.se[Car:weather=Snow],0.029684143725914439
+multinomial.probit.mode.correlated.ame[Bus:weather=Snow],0.013263455426794604
+multinomial.probit.mode.correlated.ame.se[Bus:weather=Snow],0.033495740758858777
+multinomial.probit.mode.correlated.ame[Train:weather=Snow],0.10707000582545784
+multinomial.probit.mode.correlated.ame.se[Train:weather=Snow],0.033256616066185352
+multinomial.probit.mode.correlated.ame[Car:travel_card=Yes],-0.11737128398984929
+multinomial.probit.mode.correlated.ame.se[Car:travel_card=Yes],0.032461009885728552
+multinomial.probit.mode.correlated.ame[Bus:travel_card=Yes],0.09696499008432255
+multinomial.probit.mode.correlated.ame.se[Bus:travel_card=Yes],0.039383746499848209
+multinomial.probit.mode.correlated.ame[Train:travel_card=Yes],0.020406293905526906
+multinomial.probit.mode.correlated.ame.se[Train:travel_card=Yes],0.044315307696584524
+multinomial.probit.mode.correlated.share.correct,0.44937238493723847
+multinomial.probit.mode.correlated.predict[Car],0.11407820019910242
+multinomial.probit.mode.correlated.predict.lower[Car],0.065861592199535524
+multinomial.probit.mode.correlated.predict.upper[Car],0.16229480819866932
+multinomial.probit.mode.correlated.predict[Bus],0.37546742890069051
+multinomial.probit.mode.correlated.predict.lower[Bus],0.28941208894371162
+multinomial.probit.mode.correlated.predict.upper[Bus],0.46152276885766941
+multinomial.probit.mode.correlated.predict[Train],0.51045437090020707
+multinomial.probit.mode.correlated.predict.lower[Train],0.41776317663003482
+multinomial.probit.mode.correlated.predict.upper[Train],0.60314556517037932
+multinomial.probit.mode.correlated.lognormal.n,1195
+multinomial.probit.mode.correlated.lognormal.loglik,-1164.1289236925265
+multinomial.probit.mode.correlated.lognormal.loglik.null,-1255.361568423722
+multinomial.probit.mode.correlated.lognormal.aic,2358.2578473850531
+multinomial.probit.mode.correlated.lognormal.bic,2434.5463693505371
+multinomial.probit.mode.correlated.lognormal.overall.stat,182.46528946239096
+multinomial.probit.mode.correlated.lognormal.coef[Bus:Constant],0.50204068215669906
+multinomial.probit.mode.correlated.lognormal.se[Bus:Constant],0.24248564716957394
+multinomial.probit.mode.correlated.lognormal.stat[Bus:Constant],2.0703933944824962
+multinomial.probit.mode.correlated.lognormal.p[Bus:Constant],0.038415519918870482
+multinomial.probit.mode.correlated.lognormal.lower[Bus:Constant],0.026777546936447405
+multinomial.probit.mode.correlated.lognormal.upper[Bus:Constant],0.97730381737695071
+multinomial.probit.mode.correlated.lognormal.coef[Bus:distance_km],-0.0077620747779819392
+multinomial.probit.mode.correlated.lognormal.se[Bus:distance_km],0.009845984036158063
+multinomial.probit.mode.correlated.lognormal.stat[Bus:distance_km],-0.7883493157694299
+multinomial.probit.mode.correlated.lognormal.p[Bus:distance_km],0.43049240878605366
+multinomial.probit.mode.correlated.lognormal.lower[Bus:distance_km],-0.027059848881208055
+multinomial.probit.mode.correlated.lognormal.upper[Bus:distance_km],0.011535699325244175
+multinomial.probit.mode.correlated.lognormal.coef[Bus:income_thousands],-0.01317960498390439
+multinomial.probit.mode.correlated.lognormal.se[Bus:income_thousands],0.0048396530067391415
+multinomial.probit.mode.correlated.lognormal.stat[Bus:income_thousands],-2.7232541187461154
+multinomial.probit.mode.correlated.lognormal.p[Bus:income_thousands],0.0064642314117146164
+multinomial.probit.mode.correlated.lognormal.lower[Bus:income_thousands],-0.022665150574784087
+multinomial.probit.mode.correlated.lognormal.upper[Bus:income_thousands],-0.0036940593930246922
+multinomial.probit.mode.correlated.lognormal.coef[Bus:weather=Rain],0.18229794478647698
+multinomial.probit.mode.correlated.lognormal.se[Bus:weather=Rain],0.10502580192443289
+multinomial.probit.mode.correlated.lognormal.stat[Bus:weather=Rain],1.7357443737267739
+multinomial.probit.mode.correlated.lognormal.p[Bus:weather=Rain],0.082609043691867806
+multinomial.probit.mode.correlated.lognormal.lower[Bus:weather=Rain],-0.023548844432848909
+multinomial.probit.mode.correlated.lognormal.upper[Bus:weather=Rain],0.38814473400580285
+multinomial.probit.mode.correlated.lognormal.coef[Bus:weather=Snow],0.30436483158933175
+multinomial.probit.mode.correlated.lognormal.se[Bus:weather=Snow],0.12541256792700961
+multinomial.probit.mode.correlated.lognormal.stat[Bus:weather=Snow],2.4269085357256439
+multinomial.probit.mode.correlated.lognormal.p[Bus:weather=Snow],0.015228094438751788
+multinomial.probit.mode.correlated.lognormal.lower[Bus:weather=Snow],0.058560715243709899
+multinomial.probit.mode.correlated.lognormal.upper[Bus:weather=Snow],0.55016894793495363
+multinomial.probit.mode.correlated.lognormal.coef[Bus:travel_card=Yes],0.45083858137541744
+multinomial.probit.mode.correlated.lognormal.se[Bus:travel_card=Yes],0.11863714466952034
+multinomial.probit.mode.correlated.lognormal.stat[Bus:travel_card=Yes],3.8001469323228294
+multinomial.probit.mode.correlated.lognormal.p[Bus:travel_card=Yes],0.00014461031891711219
+multinomial.probit.mode.correlated.lognormal.lower[Bus:travel_card=Yes],0.21831405059448958
+multinomial.probit.mode.correlated.lognormal.upper[Bus:travel_card=Yes],0.68336311215634526
+multinomial.probit.mode.correlated.lognormal.coef[Train:Constant],-0.78019792546891453
+multinomial.probit.mode.correlated.lognormal.se[Train:Constant],0.24795576561031751
+multinomial.probit.mode.correlated.lognormal.stat[Train:Constant],-3.1465206043849712
+multinomial.probit.mode.correlated.lognormal.p[Train:Constant],0.0016522561950921119
+multinomial.probit.mode.correlated.lognormal.lower[Train:Constant],-1.266182295824192
+multinomial.probit.mode.correlated.lognormal.upper[Train:Constant],-0.29421355511363706
+multinomial.probit.mode.correlated.lognormal.coef[Train:distance_km],0.10205610856310189
+multinomial.probit.mode.correlated.lognormal.se[Train:distance_km],0.018738272062543304
+multinomial.probit.mode.correlated.lognormal.lower[Train:distance_km],0.07121180181969218
+multinomial.probit.mode.correlated.lognormal.upper[Train:distance_km],0.14626015672817114
+multinomial.probit.mode.correlated.lognormal.coef[Train:income_thousands],0.0014228813890650278
+multinomial.probit.mode.correlated.lognormal.se[Train:income_thousands],0.0050405183313558984
+multinomial.probit.mode.correlated.lognormal.stat[Train:income_thousands],0.28228870436074238
+multinomial.probit.mode.correlated.lognormal.p[Train:income_thousands],0.77772214614349178
+multinomial.probit.mode.correlated.lognormal.lower[Train:income_thousands],-0.0084563530038064601
+multinomial.probit.mode.correlated.lognormal.upper[Train:income_thousands],0.011302115781936515
+multinomial.probit.mode.correlated.lognormal.coef[Train:weather=Rain],0.18573080437580078
+multinomial.probit.mode.correlated.lognormal.se[Train:weather=Rain],0.10857867146746039
+multinomial.probit.mode.correlated.lognormal.stat[Train:weather=Rain],1.710564348095398
+multinomial.probit.mode.correlated.lognormal.p[Train:weather=Rain],0.087161565120441181
+multinomial.probit.mode.correlated.lognormal.lower[Train:weather=Rain],-0.027079481189628302
+multinomial.probit.mode.correlated.lognormal.upper[Train:weather=Rain],0.39854108994122983
+multinomial.probit.mode.correlated.lognormal.coef[Train:weather=Snow],0.49345781628602409
+multinomial.probit.mode.correlated.lognormal.se[Train:weather=Snow],0.12645969641180627
+multinomial.probit.mode.correlated.lognormal.stat[Train:weather=Snow],3.9020955315210997
+multinomial.probit.mode.correlated.lognormal.p[Train:weather=Snow],9.5363503937934013e-05
+multinomial.probit.mode.correlated.lognormal.lower[Train:weather=Snow],0.24560136582301478
+multinomial.probit.mode.correlated.lognormal.upper[Train:weather=Snow],0.74131426674903333
+multinomial.probit.mode.correlated.lognormal.coef[Train:travel_card=Yes],0.30883047610679748
+multinomial.probit.mode.correlated.lognormal.se[Train:travel_card=Yes],0.12197332321596251
+multinomial.probit.mode.correlated.lognormal.stat[Train:travel_card=Yes],2.5319509870202603
+multinomial.probit.mode.correlated.lognormal.p[Train:travel_card=Yes],0.011342984536456843
+multinomial.probit.mode.correlated.lognormal.lower[Train:travel_card=Yes],0.069767155528847796
+multinomial.probit.mode.correlated.lognormal.upper[Train:travel_card=Yes],0.54789379668474714
+multinomial.probit.mode.correlated.lognormal.test.stat[distance_km],144.71391758044274
+multinomial.probit.mode.correlated.lognormal.vif[distance_km],1.0017512137513465
+multinomial.probit.mode.correlated.lognormal.test.stat[income_thousands],8.5569912022992867
+multinomial.probit.mode.correlated.lognormal.test.p[income_thousands],0.01386350264373291
+multinomial.probit.mode.correlated.lognormal.vif[income_thousands],1.0002995424747343
+multinomial.probit.mode.correlated.lognormal.test.stat[weather],16.89923191196749
+multinomial.probit.mode.correlated.lognormal.test.p[weather],0.0020220531863795522
+multinomial.probit.mode.correlated.lognormal.vif[weather],1.0007902457692677
+multinomial.probit.mode.correlated.lognormal.test.stat[travel_card],16.477353464256794
+multinomial.probit.mode.correlated.lognormal.test.p[travel_card],0.00026423367014144034
+multinomial.probit.mode.correlated.lognormal.vif[travel_card],1.0009887777812003
+multinomial.probit.mode.correlated.lognormal.slope.stat[Constant],26.764062479143377
+multinomial.probit.mode.correlated.lognormal.slope.p[Constant],8.8624411272774341e-07
+multinomial.probit.mode.correlated.lognormal.slope.stat[distance_km],102.80690143302172
+multinomial.probit.mode.correlated.lognormal.slope.p[distance_km],2.5546573144440497e-23
+multinomial.probit.mode.correlated.lognormal.extra.stat,172.54477915082271
+multinomial.probit.mode.correlated.lognormal.extra.p,3.5913994460842473e-37
+multinomial.probit.mode.correlated.lognormal.extra[sd Bus: Constant],0.46739076078371228
+multinomial.probit.mode.correlated.lognormal.extra.se[sd Bus: Constant],0.072177038195618382
+multinomial.probit.mode.correlated.lognormal.extra.lower[sd Bus: Constant],0.34532889921175863
+multinomial.probit.mode.correlated.lognormal.extra.upper[sd Bus: Constant],0.63259728266188164
+multinomial.probit.mode.correlated.lognormal.random.mean[Bus: Constant],0.50204068215669906
+multinomial.probit.mode.correlated.lognormal.random.sd[Bus: Constant],0.46739076078371228
+multinomial.probit.mode.correlated.lognormal.random.positive[Bus: Constant],0.85861886568991097
+multinomial.probit.mode.correlated.lognormal.extra[sd Train: distance_km],0.19110224022793112
+multinomial.probit.mode.correlated.lognormal.extra.se[sd Train: distance_km],0.07855570290122417
+multinomial.probit.mode.correlated.lognormal.extra.lower[sd Train: distance_km],0.085381829320917146
+multinomial.probit.mode.correlated.lognormal.extra.upper[sd Train: distance_km],0.42772644379484004
+multinomial.probit.mode.correlated.lognormal.extra[log mean Train: distance_km],-3.034974751145513
+multinomial.probit.mode.correlated.lognormal.extra.se[log mean Train: distance_km],0.22002754697025459
+multinomial.probit.mode.correlated.lognormal.extra.lower[log mean Train: distance_km],-3.4662208188139068
+multinomial.probit.mode.correlated.lognormal.extra.upper[log mean Train: distance_km],-2.6037286834771192
+multinomial.probit.mode.correlated.lognormal.extra[log sd Train: distance_km],1.2269818402559265
+multinomial.probit.mode.correlated.lognormal.extra.se[log sd Train: distance_km],0.18672229622270703
+multinomial.probit.mode.correlated.lognormal.extra.lower[log sd Train: distance_km],0.91054653414451414
+multinomial.probit.mode.correlated.lognormal.extra.upper[log sd Train: distance_km],1.6533854996573762
+multinomial.probit.mode.correlated.lognormal.random.mean[Train: distance_km],0.10205610856310189
+multinomial.probit.mode.correlated.lognormal.random.sd[Train: distance_km],0.19110224022793112
+multinomial.probit.mode.correlated.lognormal.random.positive[Train: distance_km],1
+multinomial.probit.mode.correlated.lognormal.correlation.stat,0.019093701920610329
+multinomial.probit.mode.correlated.lognormal.correlation.p,0.89009819111387767
+multinomial.probit.mode.correlated.lognormal.extra[cor Bus: Constant;Train: distance_km],-0.018218327033527847
+multinomial.probit.mode.correlated.lognormal.extra.se[cor Bus: Constant;Train: distance_km],0.13905731832616194
+multinomial.probit.mode.correlated.lognormal.extra.lower[cor Bus: Constant;Train: distance_km],-0.2829244802268624
+multinomial.probit.mode.correlated.lognormal.extra.upper[cor Bus: Constant;Train: distance_km],0.2490666474145794
+multinomial.probit.mode.correlated.lognormal.extra[cor log Bus: Constant;Train: distance_km],-0.027803350354038515
+multinomial.probit.mode.correlated.lognormal.extra.se[cor log Bus: Constant;Train: distance_km],0.21148198693836245
+multinomial.probit.mode.correlated.lognormal.extra.lower[cor log Bus: Constant;Train: distance_km],-0.41582063207467451
+multinomial.probit.mode.correlated.lognormal.extra.upper[cor log Bus: Constant;Train: distance_km],0.36877731871376346
+multinomial.probit.mode.correlated.lognormal.ame[Car:distance_km],-0.0085452120608137637
+multinomial.probit.mode.correlated.lognormal.ame.se[Car:distance_km],0.0023543100726578208
+multinomial.probit.mode.correlated.lognormal.ame[Bus:distance_km],-0.013952968308271245
+multinomial.probit.mode.correlated.lognormal.ame.se[Bus:distance_km],0.0027524703100743411
+multinomial.probit.mode.correlated.lognormal.ame[Train:distance_km],0.022498180369085064
+multinomial.probit.mode.correlated.lognormal.ame.se[Train:distance_km],0.0024608737249578834
+multinomial.probit.mode.correlated.lognormal.ame[Car:income_thousands],0.0019202690315130325
+multinomial.probit.mode.correlated.lognormal.ame.se[Car:income_thousands],0.0011941279970682376
+multinomial.probit.mode.correlated.lognormal.ame[Bus:income_thousands],-0.0043924361519064314
+multinomial.probit.mode.correlated.lognormal.ame.se[Bus:income_thousands],0.00147137969983703
+multinomial.probit.mode.correlated.lognormal.ame[Train:income_thousands],0.0024721671203933957
+multinomial.probit.mode.correlated.lognormal.ame.se[Train:income_thousands],0.0014481457324031018
+multinomial.probit.mode.correlated.lognormal.ame[Car:weather=Rain],-0.057363080797849179
+multinomial.probit.mode.correlated.lognormal.ame.se[Car:weather=Rain],0.028256442317952338
+multinomial.probit.mode.correlated.lognormal.ame[Bus:weather=Rain],0.030205628323461742
+multinomial.probit.mode.correlated.lognormal.ame.se[Bus:weather=Rain],0.02934159557209395
+multinomial.probit.mode.correlated.lognormal.ame[Train:weather=Rain],0.027157452474387417
+multinomial.probit.mode.correlated.lognormal.ame.se[Train:weather=Rain],0.028057948939362188
+multinomial.probit.mode.correlated.lognormal.ame[Car:weather=Snow],-0.1165397013982557
+multinomial.probit.mode.correlated.lognormal.ame.se[Car:weather=Snow],0.030422060626591169
+multinomial.probit.mode.correlated.lognormal.ame[Bus:weather=Snow],0.015067171024523025
+multinomial.probit.mode.correlated.lognormal.ame.se[Bus:weather=Snow],0.033445006923136428
+multinomial.probit.mode.correlated.lognormal.ame[Train:weather=Snow],0.10147253037373247
+multinomial.probit.mode.correlated.lognormal.ame.se[Train:weather=Snow],0.033426272894721401
+multinomial.probit.mode.correlated.lognormal.ame[Car:travel_card=Yes],-0.11455413328670458
+multinomial.probit.mode.correlated.lognormal.ame.se[Car:travel_card=Yes],0.027981070894129961
+multinomial.probit.mode.correlated.lognormal.ame[Bus:travel_card=Yes],0.094918347739656989
+multinomial.probit.mode.correlated.lognormal.ame.se[Bus:travel_card=Yes],0.037007011271680823
+multinomial.probit.mode.correlated.lognormal.ame[Train:travel_card=Yes],0.019635785547047532
+multinomial.probit.mode.correlated.lognormal.ame.se[Train:travel_card=Yes],0.035692859080243278
+multinomial.probit.mode.correlated.lognormal.share.correct,0.45020920502092049
+multinomial.probit.mode.correlated.lognormal.predict[Car],0.10766874680862903
+multinomial.probit.mode.correlated.lognormal.predict.lower[Car],0.064353658862792915
+multinomial.probit.mode.correlated.lognormal.predict.upper[Car],0.15098383475446514
+multinomial.probit.mode.correlated.lognormal.predict[Bus],0.36562851380726463
+multinomial.probit.mode.correlated.lognormal.predict.lower[Bus],0.2851932321351609
+multinomial.probit.mode.correlated.lognormal.predict.upper[Bus],0.44606379547936836
+multinomial.probit.mode.correlated.lognormal.predict[Train],0.52670273938410639
+multinomial.probit.mode.correlated.lognormal.predict.lower[Train],0.44382888229565515
+multinomial.probit.mode.correlated.lognormal.predict.upper[Train],0.60957659647255769
+multinomial.probit.mode.bounded.n,1195
+multinomial.probit.mode.bounded.loglik,-1148.8053748162181
+multinomial.probit.mode.bounded.loglik.null,-1202.5820564071244
+multinomial.probit.mode.bounded.aic,2327.6107496324362
+multinomial.probit.mode.bounded.bic,2403.8992715979202
+multinomial.probit.mode.bounded.overall.stat,107.55336318181253
+multinomial.probit.mode.bounded.overall.p,3.6487897664726562e-18
+multinomial.probit.mode.bounded.coef[Bus:Constant],0.52721583137501626
+multinomial.probit.mode.bounded.se[Bus:Constant],0.24593513827455762
+multinomial.probit.mode.bounded.stat[Bus:Constant],2.1437190109306052
+multinomial.probit.mode.bounded.p[Bus:Constant],0.032055407997215526
+multinomial.probit.mode.bounded.lower[Bus:Constant],0.045191817824005331
+multinomial.probit.mode.bounded.upper[Bus:Constant],1.0092398449260271
+multinomial.probit.mode.bounded.coef[Bus:distance_km],-0.015600330293470178
+multinomial.probit.mode.bounded.se[Bus:distance_km],0.0097105497632052826
+multinomial.probit.mode.bounded.stat[Bus:distance_km],-1.6065341998021729
+multinomial.probit.mode.bounded.p[Bus:distance_km],0.10815658686413768
+multinomial.probit.mode.bounded.lower[Bus:distance_km],-0.034632658099436477
+multinomial.probit.mode.bounded.upper[Bus:distance_km],0.0034319975124961211
+multinomial.probit.mode.bounded.coef[Bus:income_thousands],-0.011878140519875969
+multinomial.probit.mode.bounded.se[Bus:income_thousands],0.0048826007785351287
+multinomial.probit.mode.bounded.stat[Bus:income_thousands],-2.4327486638052829
+multinomial.probit.mode.bounded.p[Bus:income_thousands],0.014984698349915301
+multinomial.probit.mode.bounded.lower[Bus:income_thousands],-0.021447862196692046
+multinomial.probit.mode.bounded.upper[Bus:income_thousands],-0.0023084188430598923
+multinomial.probit.mode.bounded.coef[Bus:weather=Rain],0.17730144476429854
+multinomial.probit.mode.bounded.se[Bus:weather=Rain],0.10550976825844353
+multinomial.probit.mode.bounded.stat[Bus:weather=Rain],1.6804268238937186
+multinomial.probit.mode.bounded.p[Bus:weather=Rain],0.092874300703095117
+multinomial.probit.mode.bounded.lower[Bus:weather=Rain],-0.029493901039418097
+multinomial.probit.mode.bounded.upper[Bus:weather=Rain],0.38409679056801516
+multinomial.probit.mode.bounded.coef[Bus:weather=Snow],0.30937954298891024
+multinomial.probit.mode.bounded.se[Bus:weather=Snow],0.12625454041530773
+multinomial.probit.mode.bounded.stat[Bus:weather=Snow],2.450442906617238
+multinomial.probit.mode.bounded.p[Bus:weather=Snow],0.014268058810590701
+multinomial.probit.mode.bounded.lower[Bus:weather=Snow],0.061925190890250503
+multinomial.probit.mode.bounded.upper[Bus:weather=Snow],0.55683389508756997
+multinomial.probit.mode.bounded.coef[Bus:travel_card=Yes],0.46088189120526968
+multinomial.probit.mode.bounded.se[Bus:travel_card=Yes],0.11993380326102164
+multinomial.probit.mode.bounded.stat[Bus:travel_card=Yes],3.8428022681996929
+multinomial.probit.mode.bounded.p[Bus:travel_card=Yes],0.00012163746518587246
+multinomial.probit.mode.bounded.lower[Bus:travel_card=Yes],0.22581595628475484
+multinomial.probit.mode.bounded.upper[Bus:travel_card=Yes],0.69594782612578454
+multinomial.probit.mode.bounded.coef[Train:Constant],-0.53059097270192679
+multinomial.probit.mode.bounded.se[Train:Constant],0.30133555701059206
+multinomial.probit.mode.bounded.stat[Train:Constant],-1.7607977563805266
+multinomial.probit.mode.bounded.p[Train:Constant],0.078272639735793362
+multinomial.probit.mode.bounded.lower[Train:Constant],-1.1211978117040031
+multinomial.probit.mode.bounded.upper[Train:Constant],0.060015866300149656
+multinomial.probit.mode.bounded.coef[Train:distance_km],0.046975024255201482
+multinomial.probit.mode.bounded.se[Train:distance_km],0.013112626760646388
+multinomial.probit.mode.bounded.stat[Train:distance_km],3.5824267031059644
+multinomial.probit.mode.bounded.p[Train:distance_km],0.00034041714862937029
+multinomial.probit.mode.bounded.lower[Train:distance_km],0.021274748061618453
+multinomial.probit.mode.bounded.upper[Train:distance_km],0.072675300448784508
+multinomial.probit.mode.bounded.coef[Train:income_thousands],-0.00016894182001837344
+multinomial.probit.mode.bounded.se[Train:income_thousands],0.0060090730583513274
+multinomial.probit.mode.bounded.stat[Train:income_thousands],-0.028114455986448759
+multinomial.probit.mode.bounded.p[Train:income_thousands],0.97757086442136687
+multinomial.probit.mode.bounded.lower[Train:income_thousands],-0.011946508594856926
+multinomial.probit.mode.bounded.upper[Train:income_thousands],0.011608624954820179
+multinomial.probit.mode.bounded.coef[Train:weather=Rain],0.16347011786567114
+multinomial.probit.mode.bounded.se[Train:weather=Rain],0.11308625042418465
+multinomial.probit.mode.bounded.stat[Train:weather=Rain],1.4455348661088103
+multinomial.probit.mode.bounded.p[Train:weather=Rain],0.14830770690477993
+multinomial.probit.mode.bounded.lower[Train:weather=Rain],-0.058174860112408106
+multinomial.probit.mode.bounded.upper[Train:weather=Rain],0.38511509584375037
+multinomial.probit.mode.bounded.coef[Train:weather=Snow],0.50125943739547718
+multinomial.probit.mode.bounded.se[Train:weather=Snow],0.13397736878238006
+multinomial.probit.mode.bounded.stat[Train:weather=Snow],3.7413739495785645
+multinomial.probit.mode.bounded.p[Train:weather=Snow],0.00018301696462402449
+multinomial.probit.mode.bounded.lower[Train:weather=Snow],0.23866861983857141
+multinomial.probit.mode.bounded.upper[Train:weather=Snow],0.7638502549523829
+multinomial.probit.mode.bounded.coef[Train:travel_card=Yes],0.42380598120937535
+multinomial.probit.mode.bounded.se[Train:travel_card=Yes],0.14675446215285662
+multinomial.probit.mode.bounded.stat[Train:travel_card=Yes],2.8878575478539603
+multinomial.probit.mode.bounded.p[Train:travel_card=Yes],0.0038787549178336128
+multinomial.probit.mode.bounded.lower[Train:travel_card=Yes],0.13617252081923004
+multinomial.probit.mode.bounded.upper[Train:travel_card=Yes],0.71143944159952066
+multinomial.probit.mode.bounded.test.stat[distance_km],67.33040065073601
+multinomial.probit.mode.bounded.test.p[distance_km],9.1541420705352623e-15
+multinomial.probit.mode.bounded.vif[distance_km],1.0017512137513465
+multinomial.probit.mode.bounded.test.stat[income_thousands],6.1808748254829879
+multinomial.probit.mode.bounded.test.p[income_thousands],0.045482055622309836
+multinomial.probit.mode.bounded.vif[income_thousands],1.0002995424747343
+multinomial.probit.mode.bounded.test.stat[weather],15.886429582482378
+multinomial.probit.mode.bounded.test.p[weather],0.0031754063506842039
+multinomial.probit.mode.bounded.vif[weather],1.0007902457692677
+multinomial.probit.mode.bounded.test.stat[travel_card],18.207393782912732
+multinomial.probit.mode.bounded.test.p[travel_card],0.00011125375424594242
+multinomial.probit.mode.bounded.vif[travel_card],1.0009887777812003
+multinomial.probit.mode.bounded.slope.stat[Constant],24.025685904279271
+multinomial.probit.mode.bounded.slope.p[Constant],6.065807083390062e-06
+multinomial.probit.mode.bounded.slope.stat[distance_km],18.795258322529662
+multinomial.probit.mode.bounded.slope.p[distance_km],7.2764241357873208e-06
+multinomial.probit.mode.bounded.extra.stat,203.19187690343961
+multinomial.probit.mode.bounded.extra.p,8.61905360184954e-44
+multinomial.probit.mode.bounded.extra[sd Bus: Constant],0.45960096182040006
+multinomial.probit.mode.bounded.extra.se[sd Bus: Constant],0.06480741382895068
+multinomial.probit.mode.bounded.extra.lower[sd Bus: Constant],0.34862192696665323
+multinomial.probit.mode.bounded.extra.upper[sd Bus: Constant],0.60590865854069453
+multinomial.probit.mode.bounded.random.mean[Bus: Constant],0.52721583137501626
+multinomial.probit.mode.bounded.random.sd[Bus: Constant],0.45960096182040006
+multinomial.probit.mode.bounded.random.positive[Bus: Constant],0.83114400039522207
+multinomial.probit.mode.bounded.extra[sd Train: Constant],0.32423044253652844
+multinomial.probit.mode.bounded.extra.se[sd Train: Constant],0.24287900484737054
+multinomial.probit.mode.bounded.extra.lower[sd Train: Constant],0.074683388655907956
+multinomial.probit.mode.bounded.extra.upper[sd Train: Constant],1.4076139521705664
+multinomial.probit.mode.bounded.random.mean[Train: Constant],-0.53059097270192679
+multinomial.probit.mode.bounded.random.sd[Train: Constant],0.32423044253652844
+multinomial.probit.mode.bounded.random.positive[Train: Constant],0.050871410018386701
+multinomial.probit.mode.bounded.extra[sd Train: distance_km],0.087172961226660003
+multinomial.probit.mode.bounded.extra.se[sd Train: distance_km],0.013353162567790929
+multinomial.probit.mode.bounded.extra.lower[sd Train: distance_km],0.064564629758364162
+multinomial.probit.mode.bounded.extra.upper[sd Train: distance_km],0.11769795935429064
+multinomial.probit.mode.bounded.random.mean[Train: distance_km],0.046975024255201482
+multinomial.probit.mode.bounded.random.sd[Train: distance_km],0.087172961226660003
+multinomial.probit.mode.bounded.random.positive[Train: distance_km],0.69579482708867957
+multinomial.probit.mode.bounded.ame[Car:distance_km],-0.0046422517609753487
+multinomial.probit.mode.bounded.ame.se[Car:distance_km],0.0026568867811112072
+multinomial.probit.mode.bounded.ame[Bus:distance_km],-0.014155355610827335
+multinomial.probit.mode.bounded.ame.se[Bus:distance_km],0.0028052963998036235
+multinomial.probit.mode.bounded.ame[Train:distance_km],0.018797607371802777
+multinomial.probit.mode.bounded.ame.se[Train:distance_km],0.0029776693743103328
+multinomial.probit.mode.bounded.ame[Car:income_thousands],0.0019671181550130756
+multinomial.probit.mode.bounded.ame.se[Car:income_thousands],0.0012578144471618532
+multinomial.probit.mode.bounded.ame[Bus:income_thousands],-0.0037174377299700237
+multinomial.probit.mode.bounded.ame.se[Bus:income_thousands],0.0015447939331104891
+multinomial.probit.mode.bounded.ame[Train:income_thousands],0.0017503195749569713
+multinomial.probit.mode.bounded.ame.se[Train:income_thousands],0.001644940309449969
+multinomial.probit.mode.bounded.ame[Car:weather=Rain],-0.051922152577594527
+multinomial.probit.mode.bounded.ame.se[Car:weather=Rain],0.028039575577559039
+multinomial.probit.mode.bounded.ame[Bus:weather=Rain],0.032350272870478043
+multinomial.probit.mode.bounded.ame.se[Bus:weather=Rain],0.029476344391525189
+multinomial.probit.mode.bounded.ame[Train:weather=Rain],0.019571879707116449
+multinomial.probit.mode.bounded.ame.se[Train:weather=Rain],0.027745410207207475
+multinomial.probit.mode.bounded.ame[Car:weather=Snow],-0.11232229288549141
+multinomial.probit.mode.bounded.ame.se[Car:weather=Snow],0.030127862604766034
+multinomial.probit.mode.bounded.ame[Bus:weather=Snow],0.017299041643680069
+multinomial.probit.mode.bounded.ame.se[Bus:weather=Snow],0.033436254286003921
+multinomial.probit.mode.bounded.ame[Train:weather=Snow],0.095023251241811255
+multinomial.probit.mode.bounded.ame.se[Train:weather=Snow],0.032782296387600801
+multinomial.probit.mode.bounded.ame[Car:travel_card=Yes],-0.12750105381907376
+multinomial.probit.mode.bounded.ame.se[Car:travel_card=Yes],0.029085170350515412
+multinomial.probit.mode.bounded.ame[Bus:travel_card=Yes],0.079959476996696699
+multinomial.probit.mode.bounded.ame.se[Bus:travel_card=Yes],0.038323579382483729
+multinomial.probit.mode.bounded.ame[Train:travel_card=Yes],0.0475415768223773
+multinomial.probit.mode.bounded.ame.se[Train:travel_card=Yes],0.040235801368983831
+multinomial.probit.mode.bounded.share.correct,0.45355648535564852
+multinomial.probit.mode.bounded.predict[Car],0.11019024898288499
+multinomial.probit.mode.bounded.predict.lower[Car],0.066115215411050435
+multinomial.probit.mode.bounded.predict.upper[Car],0.15426528255471955
+multinomial.probit.mode.bounded.predict[Bus],0.35587295611249081
+multinomial.probit.mode.bounded.predict.lower[Bus],0.27547603190792086
+multinomial.probit.mode.bounded.predict.upper[Bus],0.43626988031706077
+multinomial.probit.mode.bounded.predict[Train],0.5339367949046242
+multinomial.probit.mode.bounded.predict.lower[Train],0.44946269655728116
+multinomial.probit.mode.bounded.predict.upper[Train],0.6184108932519673
+multinomial.probit.road.n,1195
+multinomial.probit.road.loglik,-1240.5826218826896
+multinomial.probit.road.loglik.null,-1274.4528826347787
+multinomial.probit.road.aic,2509.1652437653793
+multinomial.probit.road.bic,2580.3678642664977
+multinomial.probit.road.overall.stat,67.740521504178105
+multinomial.probit.road.overall.p,8.456702970154235e-10
+multinomial.probit.road.coef[Arterial:Constant],0.75827477245145336
+multinomial.probit.road.se[Arterial:Constant],0.34560827113606241
+multinomial.probit.road.stat[Arterial:Constant],2.1940295871939024
+multinomial.probit.road.p[Arterial:Constant],0.028233282579465911
+multinomial.probit.road.lower[Arterial:Constant],0.080895008265617352
+multinomial.probit.road.upper[Arterial:Constant],1.4356545366372893
+multinomial.probit.road.coef[Arterial:distance_km],-0.11569329056835262
+multinomial.probit.road.se[Arterial:distance_km],0.050609223750098631
+multinomial.probit.road.stat[Arterial:distance_km],-2.2860119558369467
+multinomial.probit.road.p[Arterial:distance_km],0.022253559124887603
+multinomial.probit.road.lower[Arterial:distance_km],-0.21488554640407503
+multinomial.probit.road.upper[Arterial:distance_km],-0.016501034732630204
+multinomial.probit.road.coef[Arterial:income_thousands],-0.0023318450382391544
+multinomial.probit.road.se[Arterial:income_thousands],0.0065650678454937635
+multinomial.probit.road.stat[Arterial:income_thousands],-0.35518978525708972
+multinomial.probit.road.p[Arterial:income_thousands],0.72244741666361501
+multinomial.probit.road.lower[Arterial:income_thousands],-0.015199141571468894
+multinomial.probit.road.upper[Arterial:income_thousands],0.010535451494990586
+multinomial.probit.road.coef[Arterial:weather=Rain],-0.047979953643248432
+multinomial.probit.road.se[Arterial:weather=Rain],0.18989884985213215
+multinomial.probit.road.stat[Arterial:weather=Rain],-0.25266058051751661
+multinomial.probit.road.p[Arterial:weather=Rain],0.80053051186786361
+multinomial.probit.road.lower[Arterial:weather=Rain],-0.42017486005900667
+multinomial.probit.road.upper[Arterial:weather=Rain],0.32421495277250983
+multinomial.probit.road.coef[Arterial:weather=Snow],0.63000779607405355
+multinomial.probit.road.se[Arterial:weather=Snow],0.29158289594532244
+multinomial.probit.road.stat[Arterial:weather=Snow],2.1606472973373325
+multinomial.probit.road.p[Arterial:weather=Snow],0.030722594895922786
+multinomial.probit.road.lower[Arterial:weather=Snow],0.058515821513331567
+multinomial.probit.road.upper[Arterial:weather=Snow],1.2014997706347756
+multinomial.probit.road.coef[Arterial:travel_card=Yes],0.0040132254630695433
+multinomial.probit.road.se[Arterial:travel_card=Yes],0.15888025009366721
+multinomial.probit.road.stat[Arterial:travel_card=Yes],0.025259435711509532
+multinomial.probit.road.p[Arterial:travel_card=Yes],0.97984802921150393
+multinomial.probit.road.lower[Arterial:travel_card=Yes],-0.30738634257523467
+multinomial.probit.road.upper[Arterial:travel_card=Yes],0.31541279350137374
+multinomial.probit.road.coef[Local:Constant],1.0639512707985972
+multinomial.probit.road.se[Local:Constant],0.49784814156446655
+multinomial.probit.road.stat[Local:Constant],2.1371000149868506
+multinomial.probit.road.p[Local:Constant],0.032589857746000081
+multinomial.probit.road.lower[Local:Constant],0.088186843562044759
+multinomial.probit.road.upper[Local:Constant],2.0397156980351498
+multinomial.probit.road.coef[Local:distance_km],-0.19366042882968026
+multinomial.probit.road.se[Local:distance_km],0.11054857174832637
+multinomial.probit.road.stat[Local:distance_km],-1.7518130335556519
+multinomial.probit.road.p[Local:distance_km],0.079805962328294316
+multinomial.probit.road.lower[Local:distance_km],-0.410331647998742
+multinomial.probit.road.upper[Local:distance_km],0.023010790339381471
+multinomial.probit.road.coef[Local:income_thousands],-0.013725943440945493
+multinomial.probit.road.se[Local:income_thousands],0.0076726512232529603
+multinomial.probit.road.stat[Local:income_thousands],-1.7889440092555293
+multinomial.probit.road.p[Local:income_thousands],0.07362383321279789
+multinomial.probit.road.lower[Local:income_thousands],-0.028764063504458481
+multinomial.probit.road.upper[Local:income_thousands],0.0013121766225674941
+multinomial.probit.road.coef[Local:weather=Rain],0.32080078077811258
+multinomial.probit.road.se[Local:weather=Rain],0.20800494647425075
+multinomial.probit.road.stat[Local:weather=Rain],1.5422747690176926
+multinomial.probit.road.p[Local:weather=Rain],0.12300683750015759
+multinomial.probit.road.lower[Local:weather=Rain],-0.086881422917600426
+multinomial.probit.road.upper[Local:weather=Rain],0.72848298447382565
+multinomial.probit.road.coef[Local:weather=Snow],0.31065260912025844
+multinomial.probit.road.se[Local:weather=Snow],0.23653596987732878
+multinomial.probit.road.stat[Local:weather=Snow],1.3133419381473681
+multinomial.probit.road.p[Local:weather=Snow],0.18906775280765323
+multinomial.probit.road.lower[Local:weather=Snow],-0.15294937288755689
+multinomial.probit.road.upper[Local:weather=Snow],0.77425459112807382
+multinomial.probit.road.coef[Local:travel_card=Yes],0.15462941001454961
+multinomial.probit.road.se[Local:travel_card=Yes],0.16373806033084781
+multinomial.probit.road.stat[Local:travel_card=Yes],0.94437059839420756
+multinomial.probit.road.p[Local:travel_card=Yes],0.34498030063658947
+multinomial.probit.road.lower[Local:travel_card=Yes],-0.16629129113235852
+multinomial.probit.road.upper[Local:travel_card=Yes],0.47555011116145773
+multinomial.probit.road.test.stat[distance_km],48.780573957879824
+multinomial.probit.road.test.p[distance_km],6.4878464482030113e-10
+multinomial.probit.road.vif[distance_km],1.0017512137513465
+multinomial.probit.road.test.stat[income_thousands],4.9912596353788103
+multinomial.probit.road.test.p[income_thousands],0.082444510025857815
+multinomial.probit.road.vif[income_thousands],1.0002995424747343
+multinomial.probit.road.test.stat[weather],15.921337490173755
+multinomial.probit.road.test.p[weather],0.0031265538600545773
+multinomial.probit.road.vif[weather],1.0007902457692677
+multinomial.probit.road.test.stat[travel_card],1.1234131713263196
+multinomial.probit.road.test.p[travel_card],0.57023507798133144
+multinomial.probit.road.vif[travel_card],1.0009887777812003
+multinomial.probit.road.slope.stat[distance_km],12.560342763779772
+multinomial.probit.road.slope.p[distance_km],0.0018730795547990296
+multinomial.probit.road.extra.stat,12.560342763779772
+multinomial.probit.road.extra.p,0.0018730795547990296
+multinomial.probit.road.extra[sd Arterial: distance_km],0.24970619601788166
+multinomial.probit.road.extra.se[sd Arterial: distance_km],0.15157860961486092
+multinomial.probit.road.extra.lower[sd Arterial: distance_km],0.075984724893311748
+multinomial.probit.road.extra.upper[sd Arterial: distance_km],0.82060156718694821
+multinomial.probit.road.random.mean[Arterial: distance_km],-0.11569329056835262
+multinomial.probit.road.random.sd[Arterial: distance_km],0.24970619601788166
+multinomial.probit.road.random.positive[Arterial: distance_km],0.3215683443629358
+multinomial.probit.road.extra[sd Local: distance_km],0.19184883694348778
+multinomial.probit.road.extra.se[sd Local: distance_km],0.1267646837180848
+multinomial.probit.road.extra.lower[sd Local: distance_km],0.052544255815144769
+multinomial.probit.road.extra.upper[sd Local: distance_km],0.70047573546489195
+multinomial.probit.road.random.mean[Local: distance_km],-0.19366042882968026
+multinomial.probit.road.random.sd[Local: distance_km],0.19184883694348778
+multinomial.probit.road.random.positive[Local: distance_km],0.15638115834207328
+multinomial.probit.road.ame[Highway:distance_km],0.020807015660060987
+multinomial.probit.road.ame.se[Highway:distance_km],0.0028878227631335021
+multinomial.probit.road.ame[Arterial:distance_km],-0.0083862185741704291
+multinomial.probit.road.ame.se[Arterial:distance_km],0.003674756627453403
+multinomial.probit.road.ame[Local:distance_km],-0.012420797085890259
+multinomial.probit.road.ame.se[Local:distance_km],0.0034805959330887703
+multinomial.probit.road.ame[Highway:income_thousands],0.0015294326821135801
+multinomial.probit.road.ame.se[Highway:income_thousands],0.0010887409831085101
+multinomial.probit.road.ame[Arterial:income_thousands],0.00049803580501490909
+multinomial.probit.road.ame.se[Arterial:income_thousands],0.0010945644231732685
+multinomial.probit.road.ame[Local:income_thousands],-0.0020274684871285135
+multinomial.probit.road.ame.se[Local:income_thousands],0.00093198266915429364
+multinomial.probit.road.ame[Highway:weather=Rain],-0.02609965837787144
+multinomial.probit.road.ame.se[Highway:weather=Rain],0.029824896426564957
+multinomial.probit.road.ame[Arterial:weather=Rain],-0.029945070574933848
+multinomial.probit.road.ame.se[Arterial:weather=Rain],0.030199381040154554
+multinomial.probit.road.ame[Local:weather=Rain],0.056044728952805399
+multinomial.probit.road.ame.se[Local:weather=Rain],0.0266205118733999
+multinomial.probit.road.ame[Highway:weather=Snow],-0.098343648471229228
+multinomial.probit.road.ame.se[Highway:weather=Snow],0.032582295977436018
+multinomial.probit.road.ame[Arterial:weather=Snow],0.094465458046759737
+multinomial.probit.road.ame.se[Arterial:weather=Snow],0.034467266126026248
+multinomial.probit.road.ame[Local:weather=Snow],0.0038781904244696405
+multinomial.probit.road.ame.se[Local:weather=Snow],0.028718704370333865
+multinomial.probit.road.ame[Highway:travel_card=Yes],-0.014770941738405994
+multinomial.probit.road.ame.se[Highway:travel_card=Yes],0.026335959747465911
+multinomial.probit.road.ame[Arterial:travel_card=Yes],-0.0097627572081053961
+multinomial.probit.road.ame.se[Arterial:travel_card=Yes],0.027237381183338103
+multinomial.probit.road.ame[Local:travel_card=Yes],0.024533698946511338
+multinomial.probit.road.ame.se[Local:travel_card=Yes],0.023502948462272966
+multinomial.probit.road.share.correct,0.4610878661087866
+multinomial.probit.road.predict[Highway],0.36854193113710787
+multinomial.probit.road.predict.lower[Highway],0.30971318205242981
+multinomial.probit.road.predict.upper[Highway],0.42737068022178593
+multinomial.probit.road.predict[Arterial],0.43490106561882991
+multinomial.probit.road.predict.lower[Arterial],0.3798725212471829
+multinomial.probit.road.predict.upper[Arterial],0.48992960999047691
+multinomial.probit.road.predict[Local],0.19655700324406222
+multinomial.probit.road.predict.lower[Local],0.15212381830031904
+multinomial.probit.road.predict.upper[Local],0.2409901881878054
+multinomial.probit.paid.n,2830
+multinomial.probit.paid.loglik,-2714.9984661077715
+multinomial.probit.paid.loglik.null,-2895.8603837977921
+multinomial.probit.paid.aic,5451.996932215543
+multinomial.probit.paid.bic,5517.4252841125535
+multinomial.probit.paid.overall.stat,361.72383538004124
+multinomial.probit.paid.overall.p,2.1374844091242353e-74
+multinomial.probit.paid.coef[Kiosk:Constant],-0.039478386053310555
+multinomial.probit.paid.se[Kiosk:Constant],0.048805633901601662
+multinomial.probit.paid.stat[Kiosk:Constant],-0.80888993538950804
+multinomial.probit.paid.p[Kiosk:Constant],0.41857845861132686
+multinomial.probit.paid.lower[Kiosk:Constant],-0.13513567074309685
+multinomial.probit.paid.upper[Kiosk:Constant],0.056178898636475752
+multinomial.probit.paid.coef[Kiosk:price_change],0.23870357141047946
+multinomial.probit.paid.se[Kiosk:price_change],0.032468103734830341
+multinomial.probit.paid.stat[Kiosk:price_change],7.3519406418062188
+multinomial.probit.paid.p[Kiosk:price_change],1.9534956247778964e-13
+multinomial.probit.paid.lower[Kiosk:price_change],0.17506725744390161
+multinomial.probit.paid.upper[Kiosk:price_change],0.3023398853770573
+multinomial.probit.paid.coef[Kiosk:discount],-0.046450683923561435
+multinomial.probit.paid.se[Kiosk:discount],0.031273500241463782
+multinomial.probit.paid.stat[Kiosk:discount],-1.485304924773821
+multinomial.probit.paid.p[Kiosk:discount],0.13746306789885321
+multinomial.probit.paid.lower[Kiosk:discount],-0.10774561806733511
+multinomial.probit.paid.upper[Kiosk:discount],0.014844250220212241
+multinomial.probit.paid.coef[Kiosk:weekend=Yes],-0.07263425622266205
+multinomial.probit.paid.se[Kiosk:weekend=Yes],0.063664861040754195
+multinomial.probit.paid.stat[Kiosk:weekend=Yes],-1.1408845481680423
+multinomial.probit.paid.p[Kiosk:weekend=Yes],0.25391797036629143
+multinomial.probit.paid.lower[Kiosk:weekend=Yes],-0.19741509094328746
+multinomial.probit.paid.upper[Kiosk:weekend=Yes],0.05214657849796335
+multinomial.probit.paid.coef[Phone:Constant],0.25301701977900992
+multinomial.probit.paid.se[Phone:Constant],0.046297769331597474
+multinomial.probit.paid.stat[Phone:Constant],5.4649937444465584
+multinomial.probit.paid.p[Phone:Constant],4.6292312843769437e-08
+multinomial.probit.paid.lower[Phone:Constant],0.16227505932453584
+multinomial.probit.paid.upper[Phone:Constant],0.343758980233484
+multinomial.probit.paid.coef[Phone:price_change],-0.28159011761715552
+multinomial.probit.paid.se[Phone:price_change],0.041773480747783434
+multinomial.probit.paid.stat[Phone:price_change],-6.7408823152017838
+multinomial.probit.paid.p[Phone:price_change],1.5742768339373649e-11
+multinomial.probit.paid.lower[Phone:price_change],-0.36346463539168838
+multinomial.probit.paid.upper[Phone:price_change],-0.19971559984262269
+multinomial.probit.paid.coef[Phone:discount],0.16951623667061094
+multinomial.probit.paid.se[Phone:discount],0.030123362464308575
+multinomial.probit.paid.stat[Phone:discount],5.6274008876486112
+multinomial.probit.paid.p[Phone:discount],1.8294521555352969e-08
+multinomial.probit.paid.lower[Phone:discount],0.11047553114732042
+multinomial.probit.paid.upper[Phone:discount],0.22855694219390146
+multinomial.probit.paid.coef[Phone:weekend=Yes],0.18435742326844629
+multinomial.probit.paid.se[Phone:weekend=Yes],0.06039880735316789
+multinomial.probit.paid.stat[Phone:weekend=Yes],3.0523354905082711
+multinomial.probit.paid.p[Phone:weekend=Yes],0.0022706815817193212
+multinomial.probit.paid.lower[Phone:weekend=Yes],0.065977936147064278
+multinomial.probit.paid.upper[Phone:weekend=Yes],0.30273691038982831
+multinomial.probit.paid.test.stat[price_change],300.43877825842992
+multinomial.probit.paid.test.p[price_change],4.2854563638637324e-65
+multinomial.probit.paid.vif[price_change],1.0001604337272845
+multinomial.probit.paid.test.stat[discount],54.889635130983152
+multinomial.probit.paid.test.p[discount],1.2046674460080034e-12
+multinomial.probit.paid.vif[discount],1.0005721623920052
+multinomial.probit.paid.test.stat[weekend],18.08764369576329
+multinomial.probit.paid.test.p[weekend],0.00011811854160580312
+multinomial.probit.paid.vif[weekend],1.0007294713012262
+multinomial.probit.paid.slope.stat[Constant],201.49815899321038
+multinomial.probit.paid.slope.p[Constant],1.7588577543266691e-44
+multinomial.probit.paid.slope.stat[price_change],61.061993121035812
+multinomial.probit.paid.slope.p[price_change],2.7652790394627601e-15
+multinomial.probit.paid.extra.stat,266.04283337848938
+multinomial.probit.paid.extra.p,2.2160110321148106e-57
+multinomial.probit.paid.extra[sd Kiosk: Constant],0.49344974304552963
+multinomial.probit.paid.extra.se[sd Kiosk: Constant],0.04622833140674229
+multinomial.probit.paid.extra.lower[sd Kiosk: Constant],0.41067568148036154
+multinomial.probit.paid.extra.upper[sd Kiosk: Constant],0.59290739601132925
+multinomial.probit.paid.random.mean[Kiosk: Constant],-0.039478386053310555
+multinomial.probit.paid.random.sd[Kiosk: Constant],0.49344974304552963
+multinomial.probit.paid.random.positive[Kiosk: Constant],0.46811668851644839
+multinomial.probit.paid.extra[sd Phone: Constant],0.46867386203675199
+multinomial.probit.paid.extra.se[sd Phone: Constant],0.043672847256896227
+multinomial.probit.paid.extra.lower[sd Phone: Constant],0.39043835482281464
+multinomial.probit.paid.extra.upper[sd Phone: Constant],0.5625860939203231
+multinomial.probit.paid.random.mean[Phone: Constant],0.25301701977900992
+multinomial.probit.paid.random.sd[Phone: Constant],0.46867386203675199
+multinomial.probit.paid.random.positive[Phone: Constant],0.70535228668970507
+multinomial.probit.paid.extra[sd Phone: price_change],0.4463797526048367
+multinomial.probit.paid.extra.se[sd Phone: price_change],0.049002955123695978
+multinomial.probit.paid.extra.lower[sd Phone: price_change],0.35996539549801898
+multinomial.probit.paid.extra.upper[sd Phone: price_change],0.55353899576897481
+multinomial.probit.paid.random.mean[Phone: price_change],-0.28159011761715552
+multinomial.probit.paid.random.sd[Phone: price_change],0.4463797526048367
+multinomial.probit.paid.random.positive[Phone: price_change],0.26407556567105139
+multinomial.probit.paid.ame[Till:price_change],0.011630045185115925
+multinomial.probit.paid.ame.se[Till:price_change],0.0085721845956456266
+multinomial.probit.paid.ame[Kiosk:price_change],0.10274494083096343
+multinomial.probit.paid.ame.se[Kiosk:price_change],0.0080688305012399271
+multinomial.probit.paid.ame[Phone:price_change],-0.1143749860160797
+multinomial.probit.paid.ame.se[Phone:price_change],0.01036768453236598
+multinomial.probit.paid.ame[Till:discount],-0.023931534173235413
+multinomial.probit.paid.ame.se[Till:discount],0.0080333046908272233
+multinomial.probit.paid.ame[Kiosk:discount],-0.038539795613877305
+multinomial.probit.paid.ame.se[Kiosk:discount],0.0076787279269540376
+multinomial.probit.paid.ame[Phone:discount],0.062471329787112569
+multinomial.probit.paid.ame.se[Phone:discount],0.0084468522544083498
+multinomial.probit.paid.ame[Till:weekend=Yes],-0.023504901668353083
+multinomial.probit.paid.ame.se[Till:weekend=Yes],0.016237617182427652
+multinomial.probit.paid.ame[Kiosk:weekend=Yes],-0.047998196214197236
+multinomial.probit.paid.ame.se[Kiosk:weekend=Yes],0.015508365794581839
+multinomial.probit.paid.ame[Phone:weekend=Yes],0.071503097882550049
+multinomial.probit.paid.ame.se[Phone:weekend=Yes],0.017380149970170497
+multinomial.probit.paid.share.correct,0.51130742049469968
+multinomial.probit.paid.predict[Till],0.2338049797615378
+multinomial.probit.paid.predict.lower[Till],0.19991802337188044
+multinomial.probit.paid.predict.upper[Till],0.26769193615119513
+multinomial.probit.paid.predict[Kiosk],0.24878015747647275
+multinomial.probit.paid.predict.lower[Kiosk],0.21216825426926977
+multinomial.probit.paid.predict.upper[Kiosk],0.28539206068367573
+multinomial.probit.paid.predict[Phone],0.51741486276198945
+multinomial.probit.paid.predict.lower[Phone],0.47356057263760781
+multinomial.probit.paid.predict.upper[Phone],0.56126915288637114
+multinomial.probit.groups.n,1195
+multinomial.probit.groups.loglik,-1156.4553897908838
+multinomial.probit.groups.loglik.null,-1200.6612919590511
+multinomial.probit.groups.aic,2342.9107795817677
+multinomial.probit.groups.bic,2419.1993015472517
+multinomial.probit.groups.overall.stat,88.411804336334626
+multinomial.probit.groups.overall.p,1.1053545603772809e-14
+multinomial.probit.groups.coef[Bus:Constant],0.5762433434451304
+multinomial.probit.groups.se[Bus:Constant],0.25947172095642312
+multinomial.probit.groups.stat[Bus:Constant],2.2208329343986866
+multinomial.probit.groups.p[Bus:Constant],0.026362279005747242
+multinomial.probit.groups.lower[Bus:Constant],0.067688115363914503
+multinomial.probit.groups.upper[Bus:Constant],1.0847985715263464
+multinomial.probit.groups.coef[Bus:distance_km],-0.015833254895025257
+multinomial.probit.groups.se[Bus:distance_km],0.0098766309406617316
+multinomial.probit.groups.stat[Bus:distance_km],-1.6031028181725735
+multinomial.probit.groups.p[Bus:distance_km],0.1089119559334909
+multinomial.probit.groups.lower[Bus:distance_km],-0.0351910958273162
+multinomial.probit.groups.upper[Bus:distance_km],0.0035245860372656868
+multinomial.probit.groups.coef[Bus:income_thousands],-0.012524134396543806
+multinomial.probit.groups.se[Bus:income_thousands],0.0051785254505384718
+multinomial.probit.groups.stat[Bus:income_thousands],-2.4184750111137379
+multinomial.probit.groups.p[Bus:income_thousands],0.015585716033846604
+multinomial.probit.groups.lower[Bus:income_thousands],-0.022673857772623263
+multinomial.probit.groups.upper[Bus:income_thousands],-0.0023744110204643471
+multinomial.probit.groups.coef[Bus:weather=Rain],0.18554909122707672
+multinomial.probit.groups.se[Bus:weather=Rain],0.10693508879093871
+multinomial.probit.groups.stat[Bus:weather=Rain],1.7351562833583158
+multinomial.probit.groups.p[Bus:weather=Rain],0.082713127391422461
+multinomial.probit.groups.lower[Bus:weather=Rain],-0.024039831486755925
+multinomial.probit.groups.upper[Bus:weather=Rain],0.39513801394090936
+multinomial.probit.groups.coef[Bus:weather=Snow],0.33862906264578202
+multinomial.probit.groups.se[Bus:weather=Snow],0.12915930196377801
+multinomial.probit.groups.stat[Bus:weather=Snow],2.6217938429300944
+multinomial.probit.groups.p[Bus:weather=Snow],0.0087468323436078327
+multinomial.probit.groups.lower[Bus:weather=Snow],0.085481482528443731
+multinomial.probit.groups.upper[Bus:weather=Snow],0.59177664276312036
+multinomial.probit.groups.coef[Bus:travel_card=Yes],0.4767600406032087
+multinomial.probit.groups.se[Bus:travel_card=Yes],0.1273324217455136
+multinomial.probit.groups.stat[Bus:travel_card=Yes],3.7442156056378213
+multinomial.probit.groups.p[Bus:travel_card=Yes],0.00018095821477084298
+multinomial.probit.groups.lower[Bus:travel_card=Yes],0.22719307991773732
+multinomial.probit.groups.upper[Bus:travel_card=Yes],0.72632700128868011
+multinomial.probit.groups.coef[Train:Constant],-0.69399753151924282
+multinomial.probit.groups.se[Train:Constant],0.34221209978495298
+multinomial.probit.groups.stat[Train:Constant],-2.0279748493853744
+multinomial.probit.groups.p[Train:Constant],0.042562814970088694
+multinomial.probit.groups.lower[Train:Constant],-1.3647209221715775
+multinomial.probit.groups.upper[Train:Constant],-0.023274140866908044
+multinomial.probit.groups.coef[Train:distance_km],0.048855482971853277
+multinomial.probit.groups.se[Train:distance_km],0.01012974592450799
+multinomial.probit.groups.stat[Train:distance_km],4.8229721985081504
+multinomial.probit.groups.p[Train:distance_km],1.4143469071538942e-06
+multinomial.probit.groups.lower[Train:distance_km],0.02900154578727623
+multinomial.probit.groups.upper[Train:distance_km],0.06870942015643032
+multinomial.probit.groups.coef[Train:income_thousands],0.0032819342234184025
+multinomial.probit.groups.se[Train:income_thousands],0.0068910538599160623
+multinomial.probit.groups.stat[Train:income_thousands],0.4762601323592584
+multinomial.probit.groups.p[Train:income_thousands],0.63388906434462933
+multinomial.probit.groups.lower[Train:income_thousands],-0.010224283157542799
+multinomial.probit.groups.upper[Train:income_thousands],0.016788151604379603
+multinomial.probit.groups.coef[Train:weather=Rain],0.19396877723948741
+multinomial.probit.groups.se[Train:weather=Rain],0.11233063792379133
+multinomial.probit.groups.stat[Train:weather=Rain],1.7267664532545608
+multinomial.probit.groups.p[Train:weather=Rain],0.08420961556142241
+multinomial.probit.groups.lower[Train:weather=Rain],-0.026195227451552672
+multinomial.probit.groups.upper[Train:weather=Rain],0.41413278193052749
+multinomial.probit.groups.coef[Train:weather=Snow],0.55422454126714771
+multinomial.probit.groups.se[Train:weather=Snow],0.1353459033100701
+multinomial.probit.groups.stat[Train:weather=Snow],4.0948748925000666
+multinomial.probit.groups.p[Train:weather=Snow],4.2239641527757437e-05
+multinomial.probit.groups.lower[Train:weather=Snow],0.28895144532436989
+multinomial.probit.groups.upper[Train:weather=Snow],0.81949763720992552
+multinomial.probit.groups.coef[Train:travel_card=Yes],0.34302500364287081
+multinomial.probit.groups.se[Train:travel_card=Yes],0.1668268309917828
+multinomial.probit.groups.stat[Train:travel_card=Yes],2.0561740674662028
+multinomial.probit.groups.p[Train:travel_card=Yes],0.039765740950621485
+multinomial.probit.groups.lower[Train:travel_card=Yes],0.016050423244026113
+multinomial.probit.groups.upper[Train:travel_card=Yes],0.66999958404171545
+multinomial.probit.groups.test.stat[distance_km],48.697432625267993
+multinomial.probit.groups.test.p[distance_km],2.6637095269432001e-11
+multinomial.probit.groups.vif[distance_km],1.0017512137513465
+multinomial.probit.groups.test.stat[income_thousands],8.0033274243241976
+multinomial.probit.groups.test.p[income_thousands],0.018285192271784701
+multinomial.probit.groups.vif[income_thousands],1.0002995424747343
+multinomial.probit.groups.test.stat[weather],18.647597046841838
+multinomial.probit.groups.test.p[weather],0.00092164839532291954
+multinomial.probit.groups.vif[weather],1.0007902457692677
+multinomial.probit.groups.test.stat[travel_card],14.340342526523273
+multinomial.probit.groups.test.p[travel_card],0.00076919098578879857
+multinomial.probit.groups.vif[travel_card],1.0009887777812003
+multinomial.probit.groups.extra.stat,187.8918469541054
+multinomial.probit.groups.extra.p,1.7417711667056047e-40
+multinomial.probit.groups.correlation.stat,2.8782516297278562
+multinomial.probit.groups.correlation.p,0.089783457660924701
+multinomial.probit.groups.extra[sd Bus: intercept],0.54495874049301218
+multinomial.probit.groups.extra.se[sd Bus: intercept],0.077560004931800014
+multinomial.probit.groups.extra.lower[sd Bus: intercept],0.41230472509128829
+multinomial.probit.groups.extra.upper[sd Bus: intercept],0.7202925670424366
+multinomial.probit.groups.effect.stat[Bus: intercept],29.390797730240138
+multinomial.probit.groups.effect.p[Bus: intercept],2.3699356454357621e-07
+multinomial.probit.groups.icc[Bus: intercept],0.22897810470174051
+multinomial.probit.groups.icc.lower[Bus: intercept],0.14529562883541391
+multinomial.probit.groups.icc.upper[Bus: intercept],0.3415947314402023
+multinomial.probit.groups.effect.group[Bus: intercept;P001],-0.092790230390546874
+multinomial.probit.groups.effect.group[Bus: intercept;P002],-0.49752625297515618
+multinomial.probit.groups.effect.group[Bus: intercept;P003],-0.086634267271541596
+multinomial.probit.groups.effect.group[Bus: intercept;P004],0.087400128328924506
+multinomial.probit.groups.effect.group[Bus: intercept;P005],0.26794882098766076
+multinomial.probit.groups.extra[sd Train: intercept],0.89248825497439754
+multinomial.probit.groups.extra.se[sd Train: intercept],0.0895328822300238
+multinomial.probit.groups.extra.lower[sd Train: intercept],0.73318140030462964
+multinomial.probit.groups.extra.upper[sd Train: intercept],1.0864095637672921
+multinomial.probit.groups.effect.stat[Train: intercept],119.33860107579494
+multinomial.probit.groups.effect.p[Train: intercept],6.5357495094880137e-27
+multinomial.probit.groups.icc[Train: intercept],0.44337302573422921
+multinomial.probit.groups.icc.lower[Train: intercept],0.34961674719024816
+multinomial.probit.groups.icc.upper[Train: intercept],0.54134452125178234
+multinomial.probit.groups.effect.group[Train: intercept;P001],0.46796524715681265
+multinomial.probit.groups.effect.group[Train: intercept;P002],-1.1969089536454787
+multinomial.probit.groups.effect.group[Train: intercept;P003],-0.55342262862963543
+multinomial.probit.groups.effect.group[Train: intercept;P004],-0.79813489661688453
+multinomial.probit.groups.effect.group[Train: intercept;P005],0.70579195439825904
+multinomial.probit.groups.extra[cor Bus: intercept;Train: intercept],0.27928780562590905
+multinomial.probit.groups.extra.se[cor Bus: intercept;Train: intercept],0.15058777329617995
+multinomial.probit.groups.extra.lower[cor Bus: intercept;Train: intercept],-0.033194554840421026
+multinomial.probit.groups.extra.upper[cor Bus: intercept;Train: intercept],0.54203000605253238
+multinomial.probit.groups.share.correct,0.44686192468619246
+multinomial.probit.groups.ame[Car:distance_km],-0.0038905848818049436
+multinomial.probit.groups.ame.se[Car:distance_km],0.0024066217622353454
+multinomial.probit.groups.ame[Bus:distance_km],-0.012913785232091858
+multinomial.probit.groups.ame.se[Bus:distance_km],0.0025862635522029506
+multinomial.probit.groups.ame[Train:distance_km],0.016804370113896801
+multinomial.probit.groups.ame.se[Train:distance_km],0.0023979114178638112
+multinomial.probit.groups.ame[Car:income_thousands],0.001523910231209948
+multinomial.probit.groups.ame.se[Car:income_thousands],0.001406143513371702
+multinomial.probit.groups.ame[Bus:income_thousands],-0.0045036616751690664
+multinomial.probit.groups.ame.se[Bus:income_thousands],0.0015673059745112607
+multinomial.probit.groups.ame[Train:income_thousands],0.0029797514439591243
+multinomial.probit.groups.ame.se[Train:income_thousands],0.0018359679524798628
+multinomial.probit.groups.ame[Car:weather=Rain],-0.055980161312588039
+multinomial.probit.groups.ame.se[Car:weather=Rain],0.02773560344376701
+multinomial.probit.groups.ame[Bus:weather=Rain],0.028925785284483935
+multinomial.probit.groups.ame.se[Bus:weather=Rain],0.029438838196172518
+multinomial.probit.groups.ame[Train:weather=Rain],0.027054376028103868
+multinomial.probit.groups.ame.se[Train:weather=Rain],0.028028699003993882
+multinomial.probit.groups.ame[Car:weather=Snow],-0.1203641012876658
+multinomial.probit.groups.ame.se[Car:weather=Snow],0.029608019507110218
+multinomial.probit.groups.ame[Bus:weather=Snow],0.013129563410830202
+multinomial.probit.groups.ame.se[Bus:weather=Snow],0.033549345009001308
+multinomial.probit.groups.ame[Train:weather=Snow],0.10723453787683583
+multinomial.probit.groups.ame.se[Train:weather=Snow],0.033280998870984561
+multinomial.probit.groups.ame[Car:travel_card=Yes],-0.11658480702397944
+multinomial.probit.groups.ame.se[Car:travel_card=Yes],0.032595856207797987
+multinomial.probit.groups.ame[Bus:travel_card=Yes],0.09608560464384798
+multinomial.probit.groups.ame.se[Bus:travel_card=Yes],0.039265316254676282
+multinomial.probit.groups.ame[Train:travel_card=Yes],0.020499202380130963
+multinomial.probit.groups.ame.se[Train:travel_card=Yes],0.044499709157070917
+multinomial.probit.groups.predict[Car],0.11420455373185748
+multinomial.probit.groups.predict.lower[Car],0.06591354252347395
+multinomial.probit.groups.predict.upper[Car],0.16249556494024101
+multinomial.probit.groups.predict[Bus],0.37367321355560901
+multinomial.probit.groups.predict.lower[Bus],0.2874628481281436
+multinomial.probit.groups.predict.upper[Bus],0.45988357898307441
+multinomial.probit.groups.predict[Train],0.51212223269983959
+multinomial.probit.groups.predict.lower[Train],0.41901387614314484
+multinomial.probit.groups.predict.upper[Train],0.60523058925653439
+multinomial.probit.groups.one.n,1195
+multinomial.probit.groups.one.loglik,-1171.1507886560039
+multinomial.probit.groups.one.loglik.null,-1221.5549503648069
+multinomial.probit.groups.one.aic,2368.3015773120078
+multinomial.probit.groups.one.bic,2434.4182963487606
+multinomial.probit.groups.one.overall.stat,100.80832341760606
+multinomial.probit.groups.one.overall.p,3.7544272152631131e-17
+multinomial.probit.groups.one.coef[Bus:Constant],0.56175986484204166
+multinomial.probit.groups.one.se[Bus:Constant],0.18993634973389181
+multinomial.probit.groups.one.stat[Bus:Constant],2.9576216749931699
+multinomial.probit.groups.one.p[Bus:Constant],0.0031002236678675109
+multinomial.probit.groups.one.lower[Bus:Constant],0.18949146000860995
+multinomial.probit.groups.one.upper[Bus:Constant],0.93402826967547337
+multinomial.probit.groups.one.coef[Bus:distance_km],-0.015594110156188787
+multinomial.probit.groups.one.se[Bus:distance_km],0.0087552853461817376
+multinomial.probit.groups.one.stat[Bus:distance_km],-1.7811081580555825
+multinomial.probit.groups.one.p[Bus:distance_km],0.074894783262783066
+multinomial.probit.groups.one.lower[Bus:distance_km],-0.032754154109076283
+multinomial.probit.groups.one.upper[Bus:distance_km],0.0015659337966987107
+multinomial.probit.groups.one.coef[Bus:income_thousands],-0.011726146746393136
+multinomial.probit.groups.one.se[Bus:income_thousands],0.0036567177243925974
+multinomial.probit.groups.one.stat[Bus:income_thousands],-3.2067410257489644
+multinomial.probit.groups.one.p[Bus:income_thousands],0.0013424779124768611
+multinomial.probit.groups.one.lower[Bus:income_thousands],-0.018893181787831888
+multinomial.probit.groups.one.upper[Bus:income_thousands],-0.0045591117049543842
+multinomial.probit.groups.one.coef[Bus:weather=Rain],0.15157774580148883
+multinomial.probit.groups.one.se[Bus:weather=Rain],0.097740152947150175
+multinomial.probit.groups.one.stat[Bus:weather=Rain],1.5508237017334072
+multinomial.probit.groups.one.p[Bus:weather=Rain],0.12094393893655282
+multinomial.probit.groups.one.lower[Bus:weather=Rain],-0.039989433818361869
+multinomial.probit.groups.one.upper[Bus:weather=Rain],0.34314492542133956
+multinomial.probit.groups.one.coef[Bus:weather=Snow],0.30323705371960563
+multinomial.probit.groups.one.se[Bus:weather=Snow],0.11739823908951777
+multinomial.probit.groups.one.stat[Bus:weather=Snow],2.5829778714856464
+multinomial.probit.groups.one.p[Bus:weather=Snow],0.0097951605343339024
+multinomial.probit.groups.one.lower[Bus:weather=Snow],0.073140733255728535
+multinomial.probit.groups.one.upper[Bus:weather=Snow],0.5333333741834827
+multinomial.probit.groups.one.coef[Bus:travel_card=Yes],0.41310158802661356
+multinomial.probit.groups.one.se[Bus:travel_card=Yes],0.090066949638782215
+multinomial.probit.groups.one.stat[Bus:travel_card=Yes],4.5866057381023468
+multinomial.probit.groups.one.p[Bus:travel_card=Yes],4.5051028432934729e-06
+multinomial.probit.groups.one.lower[Bus:travel_card=Yes],0.23657361053721765
+multinomial.probit.groups.one.upper[Bus:travel_card=Yes],0.58962956551600954
+multinomial.probit.groups.one.coef[Train:Constant],-0.75279550932511752
+multinomial.probit.groups.one.se[Train:Constant],0.32935814432460864
+multinomial.probit.groups.one.stat[Train:Constant],-2.2856441302486137
+multinomial.probit.groups.one.p[Train:Constant],0.022275086225415807
+multinomial.probit.groups.one.lower[Train:Constant],-1.3983256102162955
+multinomial.probit.groups.one.upper[Train:Constant],-0.10726540843393961
+multinomial.probit.groups.one.coef[Train:distance_km],0.047971183045085408
+multinomial.probit.groups.one.se[Train:distance_km],0.0097671746303952135
+multinomial.probit.groups.one.stat[Train:distance_km],4.9114697812200712
+multinomial.probit.groups.one.p[Train:distance_km],9.0396220463816707e-07
+multinomial.probit.groups.one.lower[Train:distance_km],0.028827872538797483
+multinomial.probit.groups.one.upper[Train:distance_km],0.067114493551373333
+multinomial.probit.groups.one.coef[Train:income_thousands],0.0039122047153691769
+multinomial.probit.groups.one.se[Train:income_thousands],0.0066291468716219767
+multinomial.probit.groups.one.stat[Train:income_thousands],0.59015206498388595
+multinomial.probit.groups.one.p[Train:income_thousands],0.55508870570094893
+multinomial.probit.groups.one.lower[Train:income_thousands],-0.0090806844012362616
+multinomial.probit.groups.one.upper[Train:income_thousands],0.016905093831974617
+multinomial.probit.groups.one.coef[Train:weather=Rain],0.17479669285827895
+multinomial.probit.groups.one.se[Train:weather=Rain],0.10904232057985372
+multinomial.probit.groups.one.stat[Train:weather=Rain],1.6030169931157332
+multinomial.probit.groups.one.p[Train:weather=Rain],0.10893090243161556
+multinomial.probit.groups.one.lower[Train:weather=Rain],-0.038922328268905015
+multinomial.probit.groups.one.upper[Train:weather=Rain],0.38851571398546292
+multinomial.probit.groups.one.coef[Train:weather=Snow],0.53140113734813554
+multinomial.probit.groups.one.se[Train:weather=Snow],0.13051553299850535
+multinomial.probit.groups.one.stat[Train:weather=Snow],4.07155474248587
+multinomial.probit.groups.one.p[Train:weather=Snow],4.6700383874975911e-05
+multinomial.probit.groups.one.lower[Train:weather=Snow],0.27559539324801618
+multinomial.probit.groups.one.upper[Train:weather=Snow],0.7872068814482549
+multinomial.probit.groups.one.coef[Train:travel_card=Yes],0.31038622656403897
+multinomial.probit.groups.one.se[Train:travel_card=Yes],0.15979106398615592
+multinomial.probit.groups.one.stat[Train:travel_card=Yes],1.9424504651332093
+multinomial.probit.groups.one.p[Train:travel_card=Yes],0.052082591071810874
+multinomial.probit.groups.one.lower[Train:travel_card=Yes],-0.0027985039001617862
+multinomial.probit.groups.one.upper[Train:travel_card=Yes],0.62357095702823973
+multinomial.probit.groups.one.test.stat[distance_km],48.796424970842509
+multinomial.probit.groups.one.test.p[distance_km],2.5350757988249124e-11
+multinomial.probit.groups.one.vif[distance_km],1.0017512137513465
+multinomial.probit.groups.one.test.stat[income_thousands],12.983977016232529
+multinomial.probit.groups.one.test.p[income_thousands],0.0015155323613476651
+multinomial.probit.groups.one.vif[income_thousands],1.0002995424747343
+multinomial.probit.groups.one.test.stat[weather],18.072008076378552
+multinomial.probit.groups.one.test.p[weather],0.0011947420109619205
+multinomial.probit.groups.one.vif[weather],1.0007902457692677
+multinomial.probit.groups.one.test.stat[travel_card],21.59784928291765
+multinomial.probit.groups.one.test.p[travel_card],2.0421451990581928e-05
+multinomial.probit.groups.one.vif[travel_card],1.0009887777812003
+multinomial.probit.groups.one.extra.stat,158.50104922386527
+multinomial.probit.groups.one.extra.p,1.2026254436548107e-36
+multinomial.probit.groups.one.extra[sd Train: intercept],0.8570640121191736
+multinomial.probit.groups.one.extra.se[sd Train: intercept],0.078901207471973142
+multinomial.probit.groups.one.extra.lower[sd Train: intercept],0.71556938316190599
+multinomial.probit.groups.one.extra.upper[sd Train: intercept],1.0265373814961174
+multinomial.probit.groups.one.effect.stat[Train: intercept],158.50104922386527
+multinomial.probit.groups.one.effect.p[Train: intercept],1.2026254436548107e-36
+multinomial.probit.groups.one.icc[Train: intercept],0.4234844932211127
+multinomial.probit.groups.one.icc.lower[Train: intercept],0.33864163459721891
+multinomial.probit.groups.one.icc.upper[Train: intercept],0.51309269296352922
+multinomial.probit.groups.one.effect.group[Train: intercept;P001],0.53522446833286597
+multinomial.probit.groups.one.effect.group[Train: intercept;P002],-0.97042765072828918
+multinomial.probit.groups.one.effect.group[Train: intercept;P003],-0.48149227830511343
+multinomial.probit.groups.one.effect.group[Train: intercept;P004],-0.81779138650914696
+multinomial.probit.groups.one.effect.group[Train: intercept;P005],0.54929402775240177
+multinomial.probit.groups.one.share.correct,0.45271966527196655
+multinomial.probit.groups.one.ame[Car:distance_km],-0.0033959378393968107
+multinomial.probit.groups.one.ame.se[Car:distance_km],0.0024178483194001576
+multinomial.probit.groups.one.ame[Bus:distance_km],-0.01327567560158433
+multinomial.probit.groups.one.ame.se[Bus:distance_km],0.0025906897340941992
+multinomial.probit.groups.one.ame[Train:distance_km],0.016671613440981139
+multinomial.probit.groups.one.ame.se[Train:distance_km],0.0023905778725989354
+multinomial.probit.groups.one.ame[Car:income_thousands],0.0016414088239676879
+multinomial.probit.groups.one.ame.se[Car:income_thousands],0.0012349705793260665
+multinomial.probit.groups.one.ame[Bus:income_thousands],-0.00471382405451837
+multinomial.probit.groups.one.ame.se[Bus:income_thousands],0.001376949859643619
+multinomial.probit.groups.one.ame[Train:income_thousands],0.0030724152305506838
+multinomial.probit.groups.one.ame.se[Train:income_thousands],0.0018397545081232918
+multinomial.probit.groups.one.ame[Car:weather=Rain],-0.052382244087899592
+multinomial.probit.groups.one.ame.se[Car:weather=Rain],0.028390815014267295
+multinomial.probit.groups.one.ame[Bus:weather=Rain],0.025393381962655601
+multinomial.probit.groups.one.ame.se[Bus:weather=Rain],0.030082300895267734
+multinomial.probit.groups.one.ame[Train:weather=Rain],0.026988862125244328
+multinomial.probit.groups.one.ame.se[Train:weather=Rain],0.027991557964302218
+multinomial.probit.groups.one.ame[Car:weather=Snow],-0.12008820997413758
+multinomial.probit.groups.one.ame.se[Car:weather=Snow],0.030016345598612323
+multinomial.probit.groups.one.ame[Bus:weather=Snow],0.01311637436122878
+multinomial.probit.groups.one.ame.se[Bus:weather=Snow],0.034183665136454509
+multinomial.probit.groups.one.ame[Train:weather=Snow],0.10697183561290899
+multinomial.probit.groups.one.ame.se[Train:weather=Snow],0.033219652013206584
+multinomial.probit.groups.one.ame[Car:travel_card=Yes],-0.11414533526868866
+multinomial.probit.groups.one.ame.se[Car:travel_card=Yes],0.028605241015014087
+multinomial.probit.groups.one.ame[Bus:travel_card=Yes],0.092679151414224073
+multinomial.probit.groups.one.ame.se[Bus:travel_card=Yes],0.03491522177988652
+multinomial.probit.groups.one.ame[Train:travel_card=Yes],0.021466183854464489
+multinomial.probit.groups.one.ame.se[Train:travel_card=Yes],0.044590988996136664
+multinomial.probit.groups.one.predict[Car],0.1158154417359246
+multinomial.probit.groups.one.predict.lower[Car],0.069835569035434003
+multinomial.probit.groups.one.predict.upper[Car],0.16179531443641521
+multinomial.probit.groups.one.predict[Bus],0.37142686472368108
+multinomial.probit.groups.one.predict.lower[Bus],0.28856754908909621
+multinomial.probit.groups.one.predict.upper[Bus],0.45428618035826596
+multinomial.probit.groups.one.predict[Train],0.51275769353833456
+multinomial.probit.groups.one.predict.lower[Train],0.41978511138574082
+multinomial.probit.groups.one.predict.upper[Train],0.6057302756909283
+multinomial.probit.groups.slopes.n,1195
+multinomial.probit.groups.slopes.loglik,-1147.6140654775854
+multinomial.probit.groups.slopes.loglik.null,-1297.2463031896057
+multinomial.probit.groups.slopes.aic,2323.2281309551709
+multinomial.probit.groups.slopes.bic,2394.4307514562893
+multinomial.probit.groups.slopes.overall.stat,299.26447542404048
+multinomial.probit.groups.slopes.overall.p,6.7011166627266443e-57
+multinomial.probit.groups.slopes.coef[Bus:Constant],0.55431354922052989
+multinomial.probit.groups.slopes.se[Bus:Constant],0.23333229941181213
+multinomial.probit.groups.slopes.stat[Bus:Constant],2.3756400233394714
+multinomial.probit.groups.slopes.p[Bus:Constant],0.017518544166120482
+multinomial.probit.groups.slopes.lower[Bus:Constant],0.096990645943461851
+multinomial.probit.groups.slopes.upper[Bus:Constant],1.0116364524975978
+multinomial.probit.groups.slopes.coef[Bus:distance_km],-0.021916910817485712
+multinomial.probit.groups.slopes.se[Bus:distance_km],0.011648210223481706
+multinomial.probit.groups.slopes.stat[Bus:distance_km],-1.8815689618395848
+multinomial.probit.groups.slopes.p[Bus:distance_km],0.059894563751068969
+multinomial.probit.groups.slopes.lower[Bus:distance_km],-0.044746983339861102
+multinomial.probit.groups.slopes.upper[Bus:distance_km],0.00091316170488967702
+multinomial.probit.groups.slopes.coef[Bus:income_thousands],-0.011658255886512404
+multinomial.probit.groups.slopes.se[Bus:income_thousands],0.0046260474727836008
+multinomial.probit.groups.slopes.stat[Bus:income_thousands],-2.5201332141750288
+multinomial.probit.groups.slopes.p[Bus:income_thousands],0.01173104278861972
+multinomial.probit.groups.slopes.lower[Bus:income_thousands],-0.020725142323940793
+multinomial.probit.groups.slopes.upper[Bus:income_thousands],-0.0025913694490840144
+multinomial.probit.groups.slopes.coef[Bus:weather=Rain],0.19306498768595351
+multinomial.probit.groups.slopes.se[Bus:weather=Rain],0.10574373743195443
+multinomial.probit.groups.slopes.stat[Bus:weather=Rain],1.8257817661323903
+multinomial.probit.groups.slopes.p[Bus:weather=Rain],0.067883140941190453
+multinomial.probit.groups.slopes.lower[Bus:weather=Rain],-0.014188929271337108
+multinomial.probit.groups.slopes.upper[Bus:weather=Rain],0.40031890464324416
+multinomial.probit.groups.slopes.coef[Bus:weather=Snow],0.31948692706350912
+multinomial.probit.groups.slopes.se[Bus:weather=Snow],0.12626374053127118
+multinomial.probit.groups.slopes.stat[Bus:weather=Snow],2.5303141323013727
+multinomial.probit.groups.slopes.p[Bus:weather=Snow],0.011396044627188639
+multinomial.probit.groups.slopes.lower[Bus:weather=Snow],0.072014543068907422
+multinomial.probit.groups.slopes.upper[Bus:weather=Snow],0.56695931105811082
+multinomial.probit.groups.slopes.coef[Bus:travel_card=Yes],0.44686957615905182
+multinomial.probit.groups.slopes.se[Bus:travel_card=Yes],0.11494054149085441
+multinomial.probit.groups.slopes.stat[Bus:travel_card=Yes],3.8878325294353027
+multinomial.probit.groups.slopes.p[Bus:travel_card=Yes],0.00010114337027469525
+multinomial.probit.groups.slopes.lower[Bus:travel_card=Yes],0.22159025447344549
+multinomial.probit.groups.slopes.upper[Bus:travel_card=Yes],0.67214889784465814
+multinomial.probit.groups.slopes.coef[Train:Constant],-0.51595212657169953
+multinomial.probit.groups.slopes.se[Train:Constant],0.28339533342601447
+multinomial.probit.groups.slopes.stat[Train:Constant],-1.8206091128398847
+multinomial.probit.groups.slopes.p[Train:Constant],0.068666296603176635
+multinomial.probit.groups.slopes.lower[Train:Constant],-1.0713967734734078
+multinomial.probit.groups.slopes.upper[Train:Constant],0.039492520330008718
+multinomial.probit.groups.slopes.coef[Train:distance_km],0.049076936767722713
+multinomial.probit.groups.slopes.se[Train:distance_km],0.01354364455822721
+multinomial.probit.groups.slopes.stat[Train:distance_km],3.6236137589649369
+multinomial.probit.groups.slopes.p[Train:distance_km],0.00029051534028308348
+multinomial.probit.groups.slopes.lower[Train:distance_km],0.022531881214185499
+multinomial.probit.groups.slopes.upper[Train:distance_km],0.075621992321259934
+multinomial.probit.groups.slopes.coef[Train:income_thousands],-0.00058340311501255788
+multinomial.probit.groups.slopes.se[Train:income_thousands],0.0057076697917126168
+multinomial.probit.groups.slopes.stat[Train:income_thousands],-0.10221388698057543
+multinomial.probit.groups.slopes.p[Train:income_thousands],0.91858690527175657
+multinomial.probit.groups.slopes.lower[Train:income_thousands],-0.011770230342416515
+multinomial.probit.groups.slopes.upper[Train:income_thousands],0.010603424112391398
+multinomial.probit.groups.slopes.coef[Train:weather=Rain],0.16728521381106295
+multinomial.probit.groups.slopes.se[Train:weather=Rain],0.11223143699979901
+multinomial.probit.groups.slopes.stat[Train:weather=Rain],1.4905379302179169
+multinomial.probit.groups.slopes.p[Train:weather=Rain],0.13608285092675365
+multinomial.probit.groups.slopes.lower[Train:weather=Rain],-0.05268436064171908
+multinomial.probit.groups.slopes.upper[Train:weather=Rain],0.38725478826384496
+multinomial.probit.groups.slopes.coef[Train:weather=Snow],0.49872159960768059
+multinomial.probit.groups.slopes.se[Train:weather=Snow],0.13230336358546668
+multinomial.probit.groups.slopes.stat[Train:weather=Snow],3.7695307669597629
+multinomial.probit.groups.slopes.p[Train:weather=Snow],0.00016355474711524069
+multinomial.probit.groups.slopes.lower[Train:weather=Snow],0.23941177194665791
+multinomial.probit.groups.slopes.upper[Train:weather=Snow],0.75803142726870321
+multinomial.probit.groups.slopes.coef[Train:travel_card=Yes],0.43931380361465105
+multinomial.probit.groups.slopes.se[Train:travel_card=Yes],0.14045027068945287
+multinomial.probit.groups.slopes.stat[Train:travel_card=Yes],3.1278957417320332
+multinomial.probit.groups.slopes.p[Train:travel_card=Yes],0.0017606262223612628
+multinomial.probit.groups.slopes.lower[Train:travel_card=Yes],0.16403633144442192
+multinomial.probit.groups.slopes.upper[Train:travel_card=Yes],0.71459127578488024
+multinomial.probit.groups.slopes.test.stat[distance_km],246.83665609662921
+multinomial.probit.groups.slopes.test.p[distance_km],3.1259751684282334e-52
+multinomial.probit.groups.slopes.vif[distance_km],1.0017512137513465
+multinomial.probit.groups.slopes.test.stat[income_thousands],6.9143687376758862
+multinomial.probit.groups.slopes.test.p[income_thousands],0.031518381336833788
+multinomial.probit.groups.slopes.vif[income_thousands],1.0002995424747343
+multinomial.probit.groups.slopes.test.stat[weather],16.319818355670122
+multinomial.probit.groups.slopes.test.p[weather],0.002618711399941276
+multinomial.probit.groups.slopes.vif[weather],1.0007902457692677
+multinomial.probit.groups.slopes.test.stat[travel_card],18.314452097612502
+multinomial.probit.groups.slopes.test.p[travel_card],0.0001054550197749704
+multinomial.probit.groups.slopes.vif[travel_card],1.0009887777812003
+multinomial.probit.groups.slopes.extra.stat,205.57449558070221
+multinomial.probit.groups.slopes.extra.p,2.2912130520796812e-45
+multinomial.probit.groups.slopes.extra[sd Bus: distance_km],0.056047611361763013
+multinomial.probit.groups.slopes.extra.se[sd Bus: distance_km],0.0092492796629712517
+multinomial.probit.groups.slopes.extra.lower[sd Bus: distance_km],0.040558999248327572
+multinomial.probit.groups.slopes.extra.upper[sd Bus: distance_km],0.077450992321728876
+multinomial.probit.groups.slopes.effect.stat[Bus: distance_km],26.967587703952177
+multinomial.probit.groups.slopes.effect.p[Bus: distance_km],1.034479630396713e-07
+multinomial.probit.groups.slopes.effect.positive[Bus: distance_km],0.3478834860831207
+multinomial.probit.groups.slopes.effect.group[Bus: distance_km;P001],-0.032777550421912861
+multinomial.probit.groups.slopes.effect.group[Bus: distance_km;P002],-0.060149798846776306
+multinomial.probit.groups.slopes.effect.group[Bus: distance_km;P003],-0.012998249146762
+multinomial.probit.groups.slopes.effect.group[Bus: distance_km;P004],-0.013693310735403447
+multinomial.probit.groups.slopes.effect.group[Bus: distance_km;P005],-0.00081528678439889493
+multinomial.probit.groups.slopes.extra[sd Train: distance_km],0.098500755883233482
+multinomial.probit.groups.slopes.extra.se[sd Train: distance_km],0.010339366076768639
+multinomial.probit.groups.slopes.extra.lower[sd Train: distance_km],0.08018463729872688
+multinomial.probit.groups.slopes.extra.upper[sd Train: distance_km],0.1210007207917171
+multinomial.probit.groups.slopes.effect.stat[Train: distance_km],131.31459219448698
+multinomial.probit.groups.slopes.effect.p[Train: distance_km],1.0565878605052201e-30
+multinomial.probit.groups.slopes.effect.positive[Train: distance_km],0.69084226826881423
+multinomial.probit.groups.slopes.effect.group[Train: distance_km;P001],0.10721969847169766
+multinomial.probit.groups.slopes.effect.group[Train: distance_km;P002],-0.071128973476973778
+multinomial.probit.groups.slopes.effect.group[Train: distance_km;P003],0.048854284654502388
+multinomial.probit.groups.slopes.effect.group[Train: distance_km;P004],-0.045313857147924415
+multinomial.probit.groups.slopes.effect.group[Train: distance_km;P005],0.09948256889766996
+multinomial.probit.groups.slopes.share.correct,0.45355648535564852
+multinomial.probit.groups.slopes.ame[Car:distance_km],-0.0047882979362653339
+multinomial.probit.groups.slopes.ame.se[Car:distance_km],0.0027934656846683443
+multinomial.probit.groups.slopes.ame[Bus:distance_km],-0.014768471974915117
+multinomial.probit.groups.slopes.ame.se[Bus:distance_km],0.0030738233004362885
+multinomial.probit.groups.slopes.ame[Train:distance_km],0.019556769911180348
+multinomial.probit.groups.slopes.ame.se[Train:distance_km],0.0029630984999589284
+multinomial.probit.groups.slopes.ame[Car:income_thousands],0.0019536125945808424
+multinomial.probit.groups.slopes.ame.se[Car:income_thousands],0.0012229796432029739
+multinomial.probit.groups.slopes.ame[Bus:income_thousands],-0.0035805878791574284
+multinomial.probit.groups.slopes.ame.se[Bus:income_thousands],0.0013986134346470869
+multinomial.probit.groups.slopes.ame[Train:income_thousands],0.0016269752845765801
+multinomial.probit.groups.slopes.ame.se[Train:income_thousands],0.0015161449524877645
+multinomial.probit.groups.slopes.ame[Car:weather=Rain],-0.054574549799193871
+multinomial.probit.groups.slopes.ame.se[Car:weather=Rain],0.027811211411449904
+multinomial.probit.groups.slopes.ame[Bus:weather=Rain],0.036349871580176725
+multinomial.probit.groups.slopes.ame.se[Bus:weather=Rain],0.029295026961398997
+multinomial.probit.groups.slopes.ame[Train:weather=Rain],0.018224678219015147
+multinomial.probit.groups.slopes.ame.se[Train:weather=Rain],0.027543280291483518
+multinomial.probit.groups.slopes.ame[Car:weather=Snow],-0.11287675229106955
+multinomial.probit.groups.slopes.ame.se[Car:weather=Snow],0.029871668482836431
+multinomial.probit.groups.slopes.ame[Bus:weather=Snow],0.019629435587123194
+multinomial.probit.groups.slopes.ame.se[Bus:weather=Snow],0.033176774641294912
+multinomial.probit.groups.slopes.ame[Train:weather=Snow],0.093247316703944552
+multinomial.probit.groups.slopes.ame.se[Train:weather=Snow],0.032514555377490081
+multinomial.probit.groups.slopes.ame[Car:travel_card=Yes],-0.12590047505452703
+multinomial.probit.groups.slopes.ame.se[Car:travel_card=Yes],0.028593089477796121
+multinomial.probit.groups.slopes.ame[Bus:travel_card=Yes],0.071641121322424145
+multinomial.probit.groups.slopes.ame.se[Bus:travel_card=Yes],0.034732034156437164
+multinomial.probit.groups.slopes.ame[Train:travel_card=Yes],0.054259353732101591
+multinomial.probit.groups.slopes.ame.se[Train:travel_card=Yes],0.036993162821129341
+multinomial.probit.groups.slopes.predict[Car],0.11399475191859794
+multinomial.probit.groups.slopes.predict.lower[Car],0.069710488046203473
+multinomial.probit.groups.slopes.predict.upper[Car],0.15827901579099241
+multinomial.probit.groups.slopes.predict[Bus],0.34423830991897603
+multinomial.probit.groups.slopes.predict.lower[Bus],0.26964544000244434
+multinomial.probit.groups.slopes.predict.upper[Bus],0.41883117983550772
+multinomial.probit.groups.slopes.predict[Train],0.54176693815160348
+multinomial.probit.groups.slopes.predict.lower[Train],0.46201143614358653
+multinomial.probit.groups.slopes.predict.upper[Train],0.62152244015962044
+multinomial.probit.groups.category.n,1195
+multinomial.probit.groups.category.loglik,-1169.8582711714744
+multinomial.probit.groups.category.loglik.null,-1221.5549503648067
+multinomial.probit.groups.category.aic,2367.7165423429487
+multinomial.probit.groups.category.bic,2438.9191628440672
+multinomial.probit.groups.category.overall.stat,103.39335838666466
+multinomial.probit.groups.category.overall.p,2.4651508187517279e-17
+multinomial.probit.groups.category.coef[Bus:Constant],0.50891054553576598
+multinomial.probit.groups.category.se[Bus:Constant],0.19917200661236678
+multinomial.probit.groups.category.stat[Bus:Constant],2.5551308850656889
+multinomial.probit.groups.category.p[Bus:Constant],0.010614787573561234
+multinomial.probit.groups.category.lower[Bus:Constant],0.11854058584695371
+multinomial.probit.groups.category.upper[Bus:Constant],0.89928050522457825
+multinomial.probit.groups.category.coef[Bus:distance_km],-0.015363275302114678
+multinomial.probit.groups.category.se[Bus:distance_km],0.0088825011218671406
+multinomial.probit.groups.category.stat[Bus:distance_km],-1.7296114113954932
+multinomial.probit.groups.category.p[Bus:distance_km],0.08369972584619978
+multinomial.probit.groups.category.lower[Bus:distance_km],-0.032772657593610893
+multinomial.probit.groups.category.upper[Bus:distance_km],0.0020461069893815357
+multinomial.probit.groups.category.coef[Bus:income_thousands],-0.010632090483939942
+multinomial.probit.groups.category.se[Bus:income_thousands],0.00388882434020223
+multinomial.probit.groups.category.stat[Bus:income_thousands],-2.7340115042036182
+multinomial.probit.groups.category.p[Bus:income_thousands],0.0062567858333939753
+multinomial.probit.groups.category.lower[Bus:income_thousands],-0.018254046132939048
+multinomial.probit.groups.category.upper[Bus:income_thousands],-0.0030101348349408355
+multinomial.probit.groups.category.coef[Bus:weather=Rain],0.15700537304198361
+multinomial.probit.groups.category.se[Bus:weather=Rain],0.099131970480387396
+multinomial.probit.groups.category.stat[Bus:weather=Rain],1.5838015958035061
+multinomial.probit.groups.category.p[Bus:weather=Rain],0.11323887604424067
+multinomial.probit.groups.category.lower[Bus:weather=Rain],-0.037289718816063411
+multinomial.probit.groups.category.upper[Bus:weather=Rain],0.35130046490003064
+multinomial.probit.groups.category.coef[Bus:weather=Snow],0.30886841179789443
+multinomial.probit.groups.category.se[Bus:weather=Snow],0.11909855991875594
+multinomial.probit.groups.category.stat[Bus:weather=Snow],2.59338494108234
+multinomial.probit.groups.category.p[Bus:weather=Snow],0.0095036332820484185
+multinomial.probit.groups.category.lower[Bus:weather=Snow],0.075439523746547249
+multinomial.probit.groups.category.upper[Bus:weather=Snow],0.54229729984924158
+multinomial.probit.groups.category.coef[Bus:travel_card=Yes],0.42086677554859642
+multinomial.probit.groups.category.se[Bus:travel_card=Yes],0.1005911612472199
+multinomial.probit.groups.category.stat[Bus:travel_card=Yes],4.1839339593092548
+multinomial.probit.groups.category.p[Bus:travel_card=Yes],2.8650737448835821e-05
+multinomial.probit.groups.category.lower[Bus:travel_card=Yes],0.2237117223409843
+multinomial.probit.groups.category.upper[Bus:travel_card=Yes],0.61802182875620848
+multinomial.probit.groups.category.coef[Train:Constant],-0.75776545185768629
+multinomial.probit.groups.category.se[Train:Constant],0.32997450720507926
+multinomial.probit.groups.category.stat[Train:Constant],-2.2964363467834041
+multinomial.probit.groups.category.p[Train:Constant],0.021650944765234641
+multinomial.probit.groups.category.lower[Train:Constant],-1.404503601795994
+multinomial.probit.groups.category.upper[Train:Constant],-0.1110273019193786
+multinomial.probit.groups.category.coef[Train:distance_km],0.048234410303895831
+multinomial.probit.groups.category.se[Train:distance_km],0.0098051134111685964
+multinomial.probit.groups.category.stat[Train:distance_km],4.9193118203971027
+multinomial.probit.groups.category.p[Train:distance_km],8.6849018914512725e-07
+multinomial.probit.groups.category.lower[Train:distance_km],0.029016741153674714
+multinomial.probit.groups.category.upper[Train:distance_km],0.06745207945411695
+multinomial.probit.groups.category.coef[Train:income_thousands],0.0039415026797384256
+multinomial.probit.groups.category.se[Train:income_thousands],0.0066404986008376564
+multinomial.probit.groups.category.stat[Train:income_thousands],0.59355523081372685
+multinomial.probit.groups.category.p[Train:income_thousands],0.55280963200118993
+multinomial.probit.groups.category.lower[Train:income_thousands],-0.0090736354172919961
+multinomial.probit.groups.category.upper[Train:income_thousands],0.016956640776768849
+multinomial.probit.groups.category.coef[Train:weather=Rain],0.17681378742129519
+multinomial.probit.groups.category.se[Train:weather=Rain],0.10937472614522882
+multinomial.probit.groups.category.stat[Train:weather=Rain],1.6165872469158928
+multinomial.probit.groups.category.p[Train:weather=Rain],0.10596740658017553
+multinomial.probit.groups.category.lower[Train:weather=Rain],-0.037556736642284649
+multinomial.probit.groups.category.upper[Train:weather=Rain],0.39118431148487504
+multinomial.probit.groups.category.coef[Train:weather=Snow],0.53609240078302944
+multinomial.probit.groups.category.se[Train:weather=Snow],0.13114956813887751
+multinomial.probit.groups.category.stat[Train:weather=Snow],4.0876413730569663
+multinomial.probit.groups.category.p[Train:weather=Snow],4.357811181434732e-05
+multinomial.probit.groups.category.lower[Train:weather=Snow],0.27904397064284786
+multinomial.probit.groups.category.upper[Train:weather=Snow],0.79314083092321108
+multinomial.probit.groups.category.coef[Train:travel_card=Yes],0.33312189720794727
+multinomial.probit.groups.category.se[Train:travel_card=Yes],0.16106530589691964
+multinomial.probit.groups.category.stat[Train:travel_card=Yes],2.0682411730626975
+multinomial.probit.groups.category.p[Train:travel_card=Yes],0.038617350386644538
+multinomial.probit.groups.category.lower[Train:travel_card=Yes],0.017439698491058087
+multinomial.probit.groups.category.upper[Train:travel_card=Yes],0.64880409592483645
+multinomial.probit.groups.category.test.stat[distance_km],48.502101166313423
+multinomial.probit.groups.category.test.p[distance_km],2.9369905650827161e-11
+multinomial.probit.groups.category.vif[distance_km],1.0017512137513465
+multinomial.probit.groups.category.test.stat[income_thousands],9.2454633121751613
+multinomial.probit.groups.category.test.p[income_thousands],0.0098259183379085704
+multinomial.probit.groups.category.vif[income_thousands],1.0002995424747343
+multinomial.probit.groups.category.test.stat[weather],18.279250811134261
+multinomial.probit.groups.category.test.p[weather],0.0010882609121481768
+multinomial.probit.groups.category.vif[weather],1.0007902457692677
+multinomial.probit.groups.category.test.stat[travel_card],24.182884251977157
+multinomial.probit.groups.category.test.p[travel_card],1.4242313604646544e-05
+multinomial.probit.groups.category.vif[travel_card],1.0009887777812003
+multinomial.probit.groups.category.extra.stat,161.08608419292432
+multinomial.probit.groups.category.extra.p,1.0485792559329483e-35
+multinomial.probit.groups.category.extra[sd Bus: travel_card=Yes],0.34118631867784471
+multinomial.probit.groups.category.extra.se[sd Bus: travel_card=Yes],0.13187168576345848
+multinomial.probit.groups.category.extra.lower[sd Bus: travel_card=Yes],0.15995370126020947
+multinomial.probit.groups.category.extra.upper[sd Bus: travel_card=Yes],0.72776124050777324
+multinomial.probit.groups.category.effect.stat[Bus: travel_card=Yes],2.5850349690590519
+multinomial.probit.groups.category.effect.p[Bus: travel_card=Yes],0.053939012915654221
+multinomial.probit.groups.category.effect.positive[Bus: travel_card=Yes],0.89131271156710967
+multinomial.probit.groups.category.effect.group[Bus: travel_card=Yes;P001],0.3452674638679728
+multinomial.probit.groups.category.effect.group[Bus: travel_card=Yes;P002],0.42086677554859642
+multinomial.probit.groups.category.effect.group[Bus: travel_card=Yes;P003],0.40611418298446905
+multinomial.probit.groups.category.effect.group[Bus: travel_card=Yes;P004],0.42086677554859642
+multinomial.probit.groups.category.effect.group[Bus: travel_card=Yes;P005],0.51491406407355789
+multinomial.probit.groups.category.extra[sd Train: intercept],0.85534759399133065
+multinomial.probit.groups.category.extra.se[sd Train: intercept],0.079965993437231653
+multinomial.probit.groups.category.extra.lower[sd Train: intercept],0.71213815776101175
+multinomial.probit.groups.category.extra.upper[sd Train: intercept],1.0273561366898194
+multinomial.probit.groups.category.effect.stat[Train: intercept],144.42588740300107
+multinomial.probit.groups.category.effect.p[Train: intercept],1.4336656768116457e-33
+multinomial.probit.groups.category.icc[Train: intercept],0.42250592799440878
+multinomial.probit.groups.category.icc.lower[Train: intercept],0.3364919658685076
+multinomial.probit.groups.category.icc.upper[Train: intercept],0.51349104690738234
+multinomial.probit.groups.category.effect.group[Train: intercept;P001],0.50407606506043756
+multinomial.probit.groups.category.effect.group[Train: intercept;P002],-0.96841928387987275
+multinomial.probit.groups.category.effect.group[Train: intercept;P003],-0.49316468889321241
+multinomial.probit.groups.category.effect.group[Train: intercept;P004],-0.82152724418225553
+multinomial.probit.groups.category.effect.group[Train: intercept;P005],0.59567607942662726
+multinomial.probit.groups.category.share.correct,0.4485355648535565
+multinomial.probit.groups.category.ame[Car:distance_km],-0.003565841760186656
+multinomial.probit.groups.category.ame.se[Car:distance_km],0.0024169032151596511
+multinomial.probit.groups.category.ame[Bus:distance_km],-0.01305437017803516
+multinomial.probit.groups.category.ame.se[Bus:distance_km],0.0025866081474012121
+multinomial.probit.groups.category.ame[Train:distance_km],0.016620211938221802
+multinomial.probit.groups.category.ame.se[Train:distance_km],0.0023866731520271879
+multinomial.probit.groups.category.ame[Car:income_thousands],0.0013901352247521392
+multinomial.probit.groups.category.ame.se[Car:income_thousands],0.001255505576085189
+multinomial.probit.groups.category.ame[Bus:income_thousands],-0.0042667623052463147
+multinomial.probit.groups.category.ame.se[Bus:income_thousands],0.001440360915507865
+multinomial.probit.groups.category.ame[Train:income_thousands],0.0028766270804941735
+multinomial.probit.groups.category.ame.se[Train:income_thousands],0.0018496464408278034
+multinomial.probit.groups.category.ame[Car:weather=Rain],-0.053130380575824303
+multinomial.probit.groups.category.ame.se[Car:weather=Rain],0.028344096823192763
+multinomial.probit.groups.category.ame[Bus:weather=Rain],0.026338352566635564
+multinomial.probit.groups.category.ame.se[Bus:weather=Rain],0.029942849580604124
+multinomial.probit.groups.category.ame[Train:weather=Rain],0.026792028009188024
+multinomial.probit.groups.category.ame.se[Train:weather=Rain],0.02793502654123195
+multinomial.probit.groups.category.ame[Car:weather=Snow],-0.12074758532398357
+multinomial.probit.groups.category.ame.se[Car:weather=Snow],0.029988384213182492
+multinomial.probit.groups.category.ame[Bus:weather=Snow],0.013456394821532387
+multinomial.probit.groups.category.ame.se[Bus:weather=Snow],0.03400311663443932
+multinomial.probit.groups.category.ame[Train:weather=Snow],0.10729119050245198
+multinomial.probit.groups.category.ame.se[Train:weather=Snow],0.033141312313149381
+multinomial.probit.groups.category.ame[Car:travel_card=Yes],-0.11717360659008777
+multinomial.probit.groups.category.ame.se[Car:travel_card=Yes],0.029297996886979837
+multinomial.probit.groups.category.ame[Bus:travel_card=Yes],0.094419216397653036
+multinomial.probit.groups.category.ame.se[Bus:travel_card=Yes],0.036886002455222014
+multinomial.probit.groups.category.ame[Train:travel_card=Yes],0.022754390192434533
+multinomial.probit.groups.category.ame.se[Train:travel_card=Yes],0.044857896780602209
+multinomial.probit.groups.category.predict[Car],0.11379746835978179
+multinomial.probit.groups.category.predict.lower[Car],0.067667996734696895
+multinomial.probit.groups.category.predict.upper[Car],0.15992693998486668
+multinomial.probit.groups.category.predict[Bus],0.37205041298237229
+multinomial.probit.groups.category.predict.lower[Bus],0.28789993197566005
+multinomial.probit.groups.category.predict.upper[Bus],0.45620089398908453
+multinomial.probit.groups.category.predict[Train],0.5141521186451502
+multinomial.probit.groups.category.predict.lower[Train],0.42116499830541454
+multinomial.probit.groups.category.predict.upper[Train],0.60713923898488587
+multinomial.probit.groups.four.n,703
+multinomial.probit.groups.four.loglik,-854.98118117523506
+multinomial.probit.groups.four.loglik.null,-909.55229293001753
+multinomial.probit.groups.four.aic,1739.9623623504701
+multinomial.probit.groups.four.bic,1808.2927157276301
+multinomial.probit.groups.four.overall.stat,109.14222350956493
+multinomial.probit.groups.four.overall.p,2.1979653356696011e-19
+multinomial.probit.groups.four.coef[Exercise:Constant],1.00994723631015
+multinomial.probit.groups.four.se[Exercise:Constant],0.21292545921412825
+multinomial.probit.groups.four.stat[Exercise:Constant],4.7431962342018377
+multinomial.probit.groups.four.p[Exercise:Constant],2.1037230387308999e-06
+multinomial.probit.groups.four.lower[Exercise:Constant],0.59262100485880653
+multinomial.probit.groups.four.upper[Exercise:Constant],1.4272734677614936
+multinomial.probit.groups.four.coef[Exercise:severity],0.14512823601281294
+multinomial.probit.groups.four.se[Exercise:severity],0.065100110298938002
+multinomial.probit.groups.four.stat[Exercise:severity],2.2293086040313583
+multinomial.probit.groups.four.p[Exercise:severity],0.025793378562386494
+multinomial.probit.groups.four.lower[Exercise:severity],0.017534364437309435
+multinomial.probit.groups.four.upper[Exercise:severity],0.27272210758831644
+multinomial.probit.groups.four.coef[Exercise:age],-0.012413359119286094
+multinomial.probit.groups.four.se[Exercise:age],0.0036492094880199357
+multinomial.probit.groups.four.stat[Exercise:age],-3.4016570328555167
+multinomial.probit.groups.four.p[Exercise:age],0.00066978635982384857
+multinomial.probit.groups.four.lower[Exercise:age],-0.019565678287847013
+multinomial.probit.groups.four.upper[Exercise:age],-0.0052610399507251725
+multinomial.probit.groups.four.coef[Exercise:insured=Yes],-0.027308446639837843
+multinomial.probit.groups.four.se[Exercise:insured=Yes],0.12422728954366183
+multinomial.probit.groups.four.stat[Exercise:insured=Yes],-0.21982647081935902
+multinomial.probit.groups.four.p[Exercise:insured=Yes],0.82600630311303513
+multinomial.probit.groups.four.lower[Exercise:insured=Yes],-0.2707894600424442
+multinomial.probit.groups.four.upper[Exercise:insured=Yes],0.21617256676276853
+multinomial.probit.groups.four.coef[Medicine:Constant],0.074603083909638643
+multinomial.probit.groups.four.se[Medicine:Constant],0.20126748486334234
+multinomial.probit.groups.four.stat[Medicine:Constant],0.3706663496107831
+multinomial.probit.groups.four.p[Medicine:Constant],0.71088605678066497
+multinomial.probit.groups.four.lower[Medicine:Constant],-0.31987393768147265
+multinomial.probit.groups.four.upper[Medicine:Constant],0.46908010550074997
+multinomial.probit.groups.four.coef[Medicine:severity],0.27954276678228657
+multinomial.probit.groups.four.se[Medicine:severity],0.062989418793558502
+multinomial.probit.groups.four.stat[Medicine:severity],4.4379321501355635
+multinomial.probit.groups.four.p[Medicine:severity],9.0827238381297957e-06
+multinomial.probit.groups.four.lower[Medicine:severity],0.15608577453980152
+multinomial.probit.groups.four.upper[Medicine:severity],0.40299975902477159
+multinomial.probit.groups.four.coef[Medicine:age],0.0010376078722158907
+multinomial.probit.groups.four.se[Medicine:age],0.0034890012168336884
+multinomial.probit.groups.four.stat[Medicine:age],0.29739395538461078
+multinomial.probit.groups.four.p[Medicine:age],0.76616575795399311
+multinomial.probit.groups.four.lower[Medicine:age],-0.0058007088547945597
+multinomial.probit.groups.four.upper[Medicine:age],0.0078759245992263416
+multinomial.probit.groups.four.coef[Medicine:insured=Yes],0.26911718173371801
+multinomial.probit.groups.four.se[Medicine:insured=Yes],0.12292074775761072
+multinomial.probit.groups.four.stat[Medicine:insured=Yes],2.1893552280075146
+multinomial.probit.groups.four.p[Medicine:insured=Yes],0.028571031123214009
+multinomial.probit.groups.four.lower[Medicine:insured=Yes],0.028196943176068467
+multinomial.probit.groups.four.upper[Medicine:insured=Yes],0.51003742029136756
+multinomial.probit.groups.four.coef[Surgery:Constant],-1.0527521672933828
+multinomial.probit.groups.four.se[Surgery:Constant],0.27030010367489704
+multinomial.probit.groups.four.stat[Surgery:Constant],-3.8947531021282131
+multinomial.probit.groups.four.p[Surgery:Constant],9.8298803487414325e-05
+multinomial.probit.groups.four.lower[Surgery:Constant],-1.5825306355136237
+multinomial.probit.groups.four.upper[Surgery:Constant],-0.52297369907314206
+multinomial.probit.groups.four.coef[Surgery:severity],0.43551319384845699
+multinomial.probit.groups.four.se[Surgery:severity],0.072302544869872226
+multinomial.probit.groups.four.stat[Surgery:severity],6.0234836081119898
+multinomial.probit.groups.four.p[Surgery:severity],1.7070240537141237e-09
+multinomial.probit.groups.four.lower[Surgery:severity],0.29380280991291624
+multinomial.probit.groups.four.upper[Surgery:severity],0.5772235777839978
+multinomial.probit.groups.four.coef[Surgery:age],0.014494611946410845
+multinomial.probit.groups.four.se[Surgery:age],0.0042330857294312473
+multinomial.probit.groups.four.stat[Surgery:age],3.4241243558179306
+multinomial.probit.groups.four.p[Surgery:age],0.0006167838983144315
+multinomial.probit.groups.four.lower[Surgery:age],0.0061979163732551381
+multinomial.probit.groups.four.upper[Surgery:age],0.022791307519566553
+multinomial.probit.groups.four.coef[Surgery:insured=Yes],0.40595417796062261
+multinomial.probit.groups.four.se[Surgery:insured=Yes],0.14366098257916354
+multinomial.probit.groups.four.stat[Surgery:insured=Yes],2.8257789322645341
+multinomial.probit.groups.four.p[Surgery:insured=Yes],0.0047165802979914889
+multinomial.probit.groups.four.lower[Surgery:insured=Yes],0.12438382612182602
+multinomial.probit.groups.four.upper[Surgery:insured=Yes],0.68752452979941925
+multinomial.probit.groups.four.test.stat[severity],45.091247731389558
+multinomial.probit.groups.four.test.p[severity],8.8486275708492916e-10
+multinomial.probit.groups.four.vif[severity],1.0027691482554864
+multinomial.probit.groups.four.test.stat[age],50.64795547807762
+multinomial.probit.groups.four.test.p[age],5.8142187908915138e-11
+multinomial.probit.groups.four.vif[age],1.0000892854788597
+multinomial.probit.groups.four.test.stat[insured],15.258102376635634
+multinomial.probit.groups.four.test.p[insured],0.0016088533558018003
+multinomial.probit.groups.four.vif[insured],1.0027860787632075
+multinomial.probit.groups.four.extra.stat,73.165660558262516
+multinomial.probit.groups.four.extra.p,8.9575861728977373e-16
+multinomial.probit.groups.four.correlation.stat,4.919829026465095
+multinomial.probit.groups.four.correlation.p,0.026550144443625561
+multinomial.probit.groups.four.extra[sd Exercise: intercept],0.55394682451736732
+multinomial.probit.groups.four.extra.se[sd Exercise: intercept],0.08472282475711275
+multinomial.probit.groups.four.extra.lower[sd Exercise: intercept],0.41047048692122329
+multinomial.probit.groups.four.extra.upper[sd Exercise: intercept],0.74757405019417722
+multinomial.probit.groups.four.effect.stat[Exercise: intercept],41.013758331223471
+multinomial.probit.groups.four.effect.p[Exercise: intercept],6.9637186091482211e-10
+multinomial.probit.groups.four.icc[Exercise: intercept],0.23480538771799306
+multinomial.probit.groups.four.icc.lower[Exercise: intercept],0.14419172986085263
+multinomial.probit.groups.four.icc.upper[Exercise: intercept],0.35850843893436934
+multinomial.probit.groups.four.effect.group[Exercise: intercept;C01],0.28232684067087366
+multinomial.probit.groups.four.effect.group[Exercise: intercept;C02],0.6110459836345189
+multinomial.probit.groups.four.effect.group[Exercise: intercept;C03],0.34955929508033634
+multinomial.probit.groups.four.effect.group[Exercise: intercept;C04],0.19679826690131783
+multinomial.probit.groups.four.effect.group[Exercise: intercept;C05],0.056026456501523492
+multinomial.probit.groups.four.extra[sd Surgery: intercept],0.60502823578379428
+multinomial.probit.groups.four.extra.se[sd Surgery: intercept],0.10002219650178797
+multinomial.probit.groups.four.extra.lower[sd Surgery: intercept],0.43757904012100224
+multinomial.probit.groups.four.extra.upper[sd Surgery: intercept],0.83655553061779508
+multinomial.probit.groups.four.effect.stat[Surgery: intercept],37.311207111425801
+multinomial.probit.groups.four.effect.p[Surgery: intercept],4.4566805236474324e-09
+multinomial.probit.groups.four.icc[Surgery: intercept],0.26796728515199558
+multinomial.probit.groups.four.icc.lower[Surgery: intercept],0.16070446248842624
+multinomial.probit.groups.four.icc.upper[Surgery: intercept],0.41170419993866053
+multinomial.probit.groups.four.effect.group[Surgery: intercept;C01],0.16899101192920779
+multinomial.probit.groups.four.effect.group[Surgery: intercept;C02],0.29932141318747346
+multinomial.probit.groups.four.effect.group[Surgery: intercept;C03],-0.13814322752150679
+multinomial.probit.groups.four.effect.group[Surgery: intercept;C04],0.52942052463087941
+multinomial.probit.groups.four.effect.group[Surgery: intercept;C05],-0.33052911398407842
+multinomial.probit.groups.four.extra[cor Exercise: intercept;Surgery: intercept],0.44315821625749585
+multinomial.probit.groups.four.extra.se[cor Exercise: intercept;Surgery: intercept],0.17435826884589337
+multinomial.probit.groups.four.extra.lower[cor Exercise: intercept;Surgery: intercept],0.05085955972273061
+multinomial.probit.groups.four.extra.upper[cor Exercise: intercept;Surgery: intercept],0.71698109055586501
+multinomial.probit.groups.four.share.correct,0.39260312944523473
+multinomial.probit.groups.four.ame[Advice:severity],-0.067353855122886871
+multinomial.probit.groups.four.ame.se[Advice:severity],0.01408258027466495
+multinomial.probit.groups.four.ame[Exercise:severity],-0.031442807441815226
+multinomial.probit.groups.four.ame.se[Exercise:severity],0.016763005621690145
+multinomial.probit.groups.four.ame[Medicine:severity],0.035209831829193246
+multinomial.probit.groups.four.ame.se[Medicine:severity],0.016160394780061111
+multinomial.probit.groups.four.ame[Surgery:severity],0.063586830735508679
+multinomial.probit.groups.four.ame.se[Surgery:severity],0.013129259796522671
+multinomial.probit.groups.four.ame[Advice:age],0.00043798233594285519
+multinomial.probit.groups.four.ame.se[Advice:age],0.00077274656431427005
+multinomial.probit.groups.four.ame[Exercise:age],-0.0057644272978863561
+multinomial.probit.groups.four.ame.se[Exercise:age],0.00092541340684079167
+multinomial.probit.groups.four.ame[Medicine:age],0.00086327003655680226
+multinomial.probit.groups.four.ame.se[Medicine:age],0.00092221924283505366
+multinomial.probit.groups.four.ame[Surgery:age],0.0044631749253866929
+multinomial.probit.groups.four.ame.se[Surgery:age],0.00080171445249982898
+multinomial.probit.groups.four.ame[Advice:insured=Yes],-0.047116300570505122
+multinomial.probit.groups.four.ame.se[Advice:insured=Yes],0.028721764448994304
+multinomial.probit.groups.four.ame[Exercise:insured=Yes],-0.086950680434848202
+multinomial.probit.groups.four.ame.se[Exercise:insured=Yes],0.034329754367402786
+multinomial.probit.groups.four.ame[Medicine:insured=Yes],0.061271321022808925
+multinomial.probit.groups.four.ame.se[Medicine:insured=Yes],0.033177915675242184
+multinomial.probit.groups.four.ame[Surgery:insured=Yes],0.072795659982544517
+multinomial.probit.groups.four.ame.se[Surgery:insured=Yes],0.02668646212952416
+multinomial.probit.groups.four.predict[Advice],0.11793585071273696
+multinomial.probit.groups.four.predict.lower[Advice],0.080506367865275527
+multinomial.probit.groups.four.predict.upper[Advice],0.15536533356019838
+multinomial.probit.groups.four.predict[Exercise],0.33042552550333076
+multinomial.probit.groups.four.predict.lower[Exercise],0.26654230412781987
+multinomial.probit.groups.four.predict.upper[Exercise],0.39430874687884165
+multinomial.probit.groups.four.predict[Medicine],0.3335770254218024
+multinomial.probit.groups.four.predict.lower[Medicine],0.27454750731774091
+multinomial.probit.groups.four.predict.upper[Medicine],0.39260654352586388
+multinomial.probit.groups.four.predict[Surgery],0.21806159834943492
+multinomial.probit.groups.four.predict.lower[Surgery],0.16104411838040411
+multinomial.probit.groups.four.predict.upper[Surgery],0.27507907831846573

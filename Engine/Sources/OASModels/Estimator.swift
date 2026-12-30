@@ -18,7 +18,9 @@ struct Estimator {
         var rivals: [[Double]] = []
         /// The effective draws of the units that have fewer than they need.
         var shortUnits: [Double] = []
-        /// Models with correlated random parameters: the log-likelihood if they are independent.
+        /// Placed draws: the parameters whose standard error is not certain.
+        var uncertainErrors: [Int] = []
+        /// Models with correlated random parameters, and multinomial ones with correlated random effects: the log-likelihood if they are independent.
         var independentValue: Double?
     }
 
@@ -30,7 +32,36 @@ struct Estimator {
     let method: Optimizer.Method
     let isCancelled: @Sendable () -> Bool
     /// Models with random parameters: the draws, which stay the same for every model and every step.
-    var haltonDraws: HaltonDraws?
+    var drawSource: (any DrawSource)?
+    var skipsSpreadTests = false
+    var progress: FitProgress?
+    /// Whether this fits the model itself, and not one of those for the tests.
+    var isMain = false
+
+    /// An optimizer that can be stopped and reports its steps.
+    func optimizer(_ method: Optimizer.Method, maxIterations: Int = 200, tolerance: Double = 1e-12) -> Optimizer {
+        var optimizer = Optimizer(method: method, maxIterations: maxIterations, tolerance: tolerance, backend: backend, isCancelled: isCancelled)
+        let isDrawn = isMain
+        if let progress { optimizer.onStep = { progress.step(isDrawn ? $0 : nil) } }
+        return optimizer
+    }
+
+    func startClimb() { if isMain { progress?.startClimb() } }
+
+    /// How many models the search for the model itself goes through, as `finishedModel` counts them.
+    var modelCount: Int {
+        guard let structure = design.randomParameters else { return 1 }
+        let count = structure.entries.count, search = count > 1 ? count + 1 : 1
+        guard structure.isCorrelated else { return search }
+        guard count > ModelSpecification.mostWithHaltonDraws else { return 2 * search }
+        // The wide models with one random coefficient fewer are only fitted for the tests of the spreads.
+        return 1 + (skipsSpreadTests ? 0 : coefficientsByTerm.count { structure.columns.intersection($0).count == 1 })
+    }
+
+    /// Counts the model with all random coefficients and those with one fewer.
+    func finishedModel(_ members: Set<Int>, of structure: RandomParameterStructure) {
+        if isMain, members.count >= structure.entries.count - 1 { progress?.finish(.model) }
+    }
 
     private var hasRandomEffects: Bool { design.random != nil }
     private var offset: [Double]? { design.exposure?.map { log($0) } }
@@ -85,6 +116,11 @@ struct Estimator {
             let y = (try? leastSquares(x)).map(\.residuals) ?? design.y
             return MixedSlopesLikelihood(x: x, z: Matrix(columns: random.columns.map(design.x.column)), isCorrelated: random.isCorrelated,
                                          y: y, groups: design.groups, count: design.groupNames.count)
+        }
+        if family.isMultinomial {
+            return MultinomialGroupsLikelihood(x: x, y: design.y, z: Matrix(columns: random.columns.map(design.column(ofPlace:))),
+                                               categoryOf: random.columns.map { $0 / design.x.columns }, equations: design.equations,
+                                               isProbit: family == .multinomialProbit, isCorrelated: random.isCorrelated, groups: design.groups, count: design.groupNames.count, backend: backend)
         }
         func model(_ rows: some RowLikelihood, _ x: Matrix) -> any GroupedObjective {
             guard random.isIntercept else {
@@ -277,6 +313,9 @@ struct Estimator {
         case .multinomial:
             let objective = MultinomialLikelihood(x: x, y: y, categoryCount: design.categories.count, backend: backend)
             return try maximize(objective, family, from: [Double](repeating: 0, count: objective.parameterCount))
+        case .multinomialProbit:
+            let objective = MultinomialProbitLikelihood(x: x, y: y.map { Int($0) }, equations: design.categories.count - 1, backend: backend)
+            return try maximize(objective, family, from: [Double](repeating: 0, count: objective.parameterCount))
         }
     }
 
@@ -286,7 +325,8 @@ struct Estimator {
                           isReduced: Bool = false, boundary: Int? = nil, second: Matrix? = nil,
                           method: Optimizer.Method? = nil) throws -> Result {
         if isCancelled() { throw CancellationError() }
-        let result = Optimizer(method: method ?? self.method, backend: backend, isCancelled: isCancelled).maximize(DirectObjective(objective), from: start)
+        startClimb()
+        let result = optimizer(method ?? self.method).maximize(DirectObjective(objective), from: start)
         if isCancelled() { throw CancellationError() }
         // Without overdispersion the likelihood keeps rising as α falls to zero. The same
         // happens to the share of extra zeros, and to ν if the counts vary too much.
@@ -410,10 +450,10 @@ struct Estimator {
         func standardError(_ byEntry: [Double]) -> Double {
             quadraticForm([Double](repeating: 0, count: first) + byEntry, result.covariance).squareRoot()
         }
-        let names = random.columns.map { $0 == 0 ? "" : design.label($0) }
+        let names = random.columns.map(design.effectName)
         let deviations = names.indices.map { k in
             let deviation = spread.deviation(k)
-            return ExtraParameter(random.columns[k] == 0 ? .groupDeviation : .slopeDeviation(names[k]),
+            return ExtraParameter(names[k].isEmpty ? .groupDeviation : .slopeDeviation(names[k]),
                                   log: log(deviation.value), standardError: standardError(deviation.byEntry))
         }
         guard random.isCorrelated else { return deviations }

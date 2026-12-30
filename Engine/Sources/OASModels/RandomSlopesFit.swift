@@ -39,7 +39,7 @@ extension Estimator {
         let count = random.columns.count, extra = grouped(x, random).parameterCount - random.covariance.entries.count
         // The scale on which each effect moves the index of a typical row.
         let sizes = random.columns.map { j -> Double in
-            let column = design.x.column(j)
+            let column = design.column(ofPlace: j)
             return (column.reduce(0) { $0 + $1 * $1 } / Double(column.count)).squareRoot()
         }
         // Durations can be spread much more or less than 1.
@@ -61,7 +61,7 @@ extension Estimator {
         /// Climbs from each summit, with a deviation of the given size for the effects in `members` that it lacks.
         /// The climbs start on a rough version of the likelihood, and those that meet there continue as one.
         func climb(_ members: [Int], _ isCorrelated: Bool, from summits: [(Summit, size: Double)]) throws -> [Summit] {
-            let part = RandomStructure(columns: members.map { random.columns[$0] }, isCorrelated: isCorrelated)
+            let part = RandomStructure(columns: members.map { random.columns[$0] }, isCorrelated: isCorrelated, width: random.width)
             let objective = grouped(x, part), scales = members.map { sizes[$0] / unit }
             var starts: [[Double]] = []
             for (summit, size) in summits {
@@ -136,8 +136,10 @@ extension Estimator {
             let zero = (0..<count).filter { top.covariance[$0][$0].squareRoot() * sizes[$0] < 2e-3 * unit }
             if zero.isEmpty { throw ModelError.randomEffectsOverlap }
             if zero.count == count { throw ModelError.noGroupVariation(groupName, useInstead: family == .mixed ? .linear : family) }
-            throw ModelError.randomEffectsAreZero(zero.map {
-                random.columns[$0] == 0 ? "random intercept" : "random slope of \(design.label(random.columns[$0]))"
+            throw ModelError.randomEffectsAreZero(zero.map { k in
+                let place = random.columns[k], j = place % design.x.columns
+                let category = random.width == nil ? "" : " for \(design.categories[place / design.x.columns + 1])"
+                return (j == 0 ? "random intercept" : "random slope of \(design.label(j))") + category
             })
         default: break
         }
@@ -145,7 +147,9 @@ extension Estimator {
         for (mask, summit) in summits where summit.isMaximum {
             values[Set((0..<count).filter { mask >> $0 & 1 == 1 }.map { random.columns[$0] })] = summit.value
         }
-        return try result(top, values)
+        var final = try result(top, values)
+        if family.isMultinomial, random.isCorrelated, count > 1, let other = independent[(1 << count) - 1], other.isMaximum { final.independentValue = other.value }
+        return final
     }
 
     /// Data for which the linear model has no estimate; Docs/Maths.md, section 4.
@@ -173,7 +177,8 @@ extension Estimator {
     /// Most of the way up, on a rough likelihood. Ends where a diagonal entry of Γ becomes small.
     private func approach(_ objective: any GroupedObjective, _ part: RandomStructure, from start: [Double], scales: [Double]) throws -> [Double] {
         let entries = part.covariance.entries, first = start.count - entries.count
-        var optimizer = Optimizer(method: method, maxIterations: 60, tolerance: 1e-5, backend: backend, isCancelled: isCancelled)
+        var optimizer = self.optimizer(method, maxIterations: 60, tolerance: 1e-5)
+        startClimb()
         optimizer.shouldStop = { p in
             zip(entries, p.dropFirst(first)).contains { $0.row == $0.column && exp($1) * scales[$0.row] < 0.01 }
         }
@@ -199,7 +204,7 @@ extension Estimator {
                 diagonal.filter { !fixed.contains(first + $0) && exp(p[first + $0]) * sizes[entries[$0].row] < smallest }
             }
             func run(_ method: Optimizer.Method) -> OptimizationResult {
-                var optimizer = Optimizer(method: method, backend: backend, isCancelled: isCancelled)
+                var optimizer = self.optimizer(method)
                 optimizer.shouldStop = { !tiny(restricted.full($0)).isEmpty }
                 return optimizer.maximize(restricted, from: restricted.free.map { point[$0] })
             }

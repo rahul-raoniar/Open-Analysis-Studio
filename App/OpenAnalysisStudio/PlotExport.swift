@@ -19,6 +19,8 @@ struct PlotOptions: Equatable {
     var labelSize = 10.0, tickSize = 10.0
     /// Nil leaves the plot's own.
     var xLabel: String?, yLabel: String?
+    /// Printed under the plot.
+    var note: String?
 
     static let sides = 72.0...1440, resolutions = 72.0...1200, textSizes = 4.0...48
     /// Larger images can take more memory than they are worth.
@@ -53,6 +55,8 @@ private struct PlotAxes: ViewModifier {
     let labels: PlotLabels
     let ticks: PlotTicks
     let height: CGFloat
+    /// Names on the vertical axis, the first one at 0 and each next one 1 below it.
+    let rows: [String]
     @Environment(\.plotOptions) private var options
 
     func body(content: Content) -> some View {
@@ -64,9 +68,15 @@ private struct PlotAxes: ViewModifier {
             } else {
                 content
                     .chartYAxis {
-                        AxisMarks(position: .leading) {
-                            AxisGridLine()
-                            AxisValueLabel().font(tickFont).foregroundStyle(color)
+                        if rows.isEmpty {
+                            AxisMarks(position: .leading) {
+                                AxisGridLine()
+                                AxisValueLabel().font(tickFont).foregroundStyle(color)
+                            }
+                        } else {
+                            AxisMarks(position: .leading, values: rows.indices.map { -Double($0) }) { mark in
+                                AxisValueLabel { Text(verbatim: rows[mark.index]).font(tickFont).foregroundStyle(color).multilineTextAlignment(.trailing) }
+                            }
                         }
                     }
                     .chartYAxisLabel(position: .leading) { if !y.isEmpty { Text(verbatim: y).font(labelFont).foregroundStyle(color).rotationEffect(.degrees(180)) } }
@@ -92,8 +102,8 @@ private struct PlotAxes: ViewModifier {
 
 extension View {
     /// Labels the axes and sets the height, both of which can be changed when the plot is saved. An axis that is not drawn has no label.
-    func plotAxes(x: LocalizedStringResource?, y: LocalizedStringResource?, height: CGFloat, ticks: PlotTicks = .numbers) -> some View {
-        modifier(PlotAxes(labels: PlotLabels(x: x.map { String(localized: $0) }, y: y.map { String(localized: $0) }), ticks: ticks, height: height))
+    func plotAxes(x: LocalizedStringResource?, y: LocalizedStringResource?, height: CGFloat, ticks: PlotTicks = .numbers, rows: [String] = []) -> some View {
+        modifier(PlotAxes(labels: PlotLabels(x: x.map { String(localized: $0) }, y: y.map { String(localized: $0) }), ticks: ticks, height: height, rows: rows))
     }
 }
 
@@ -103,9 +113,20 @@ enum PlotImage {
     /// The plot is laid out larger or smaller and then scaled to the size asked for, which changes the text with it.
     private static func renderer(_ plot: some View, _ options: PlotOptions) -> ImageRenderer<some View> {
         let width = options.width / options.textScale, height = options.height / options.textScale
-        return ImageRenderer(content: plot.environment(\.plotOptions, options).padding(12).frame(width: width, height: height)
+        return ImageRenderer(content: noted(plot, options).environment(\.plotOptions, options).padding(12).frame(width: width, height: height)
             // Beyond the edges, so that a part of a pixel there is white too.
             .background(Color.white.padding(-4)).tint(.blue).environment(\.colorScheme, .light))
+    }
+
+    @ViewBuilder private static func noted(_ plot: some View, _ options: PlotOptions) -> some View {
+        if let note = options.note {
+            VStack(alignment: .leading, spacing: 6) {
+                plot.frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(verbatim: note).font(.system(size: 8 / options.textScale)).foregroundStyle(.black)
+            }
+        } else {
+            plot
+        }
     }
 
     static func png(_ plot: some View, _ options: PlotOptions) -> Data? {
@@ -141,6 +162,7 @@ struct PlotSaveSheet<Plot: View>: View {
     let plot: Plot
     let fileName: String
     let labels: PlotLabels
+    let isExample: Bool
     @Environment(\.dismiss) private var dismiss
     @AppStorage("plotWidth") private var width = PlotOptions().width
     @AppStorage("plotHeight") private var height = PlotOptions().height
@@ -154,7 +176,8 @@ struct PlotSaveSheet<Plot: View>: View {
     @State private var y: String
     @State private var preview: NSImage?
 
-    init(plot: Plot, fileName: String, labels: PlotLabels) {
+    init(plot: Plot, fileName: String, labels: PlotLabels, isExample: Bool) {
+        self.isExample = isExample
         self.plot = plot
         self.fileName = fileName
         self.labels = labels
@@ -163,7 +186,8 @@ struct PlotSaveSheet<Plot: View>: View {
     }
 
     private var options: PlotOptions {
-        PlotOptions(width: width, height: height, dotsPerInch: resolution, textScale: textScale, labelSize: Self.allowed(labelSize), tickSize: Self.allowed(tickSize), xLabel: x, yLabel: y)
+        PlotOptions(width: width, height: height, dotsPerInch: resolution, textScale: textScale, labelSize: Self.allowed(labelSize), tickSize: Self.allowed(tickSize), xLabel: x, yLabel: y,
+                    note: isExample ? String(localized: Example.warning) : nil)
     }
 
     var body: some View {

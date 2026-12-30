@@ -7,7 +7,7 @@ public enum ModelFamily: String, CaseIterable, Sendable, Codable {
     case poisson, negativeBinomial, poissonLindley, negativeBinomialLindley, zeroInflatedPoisson, zeroInflatedNegativeBinomial
     /// Conway–Maxwell–Poisson, with one dispersion or with dispersion that varies between rows.
     case cmp, heterogeneousCMP
-    case orderedLogit, orderedProbit, multinomial
+    case orderedLogit, orderedProbit, multinomial, multinomialProbit
     case exponential, weibull, logNormal, logLogistic, cox
 
     public var isBinary: Bool { self == .logit || self == .probit }
@@ -20,8 +20,10 @@ public enum ModelFamily: String, CaseIterable, Sendable, Codable {
     /// zero, or for the dispersion.
     public var hasSecondPart: Bool { isZeroInflated || self == .heterogeneousCMP }
     public var isOrdered: Bool { self == .orderedLogit || self == .orderedProbit }
+    /// Categories without an order.
+    public var isMultinomial: Bool { self == .multinomial || self == .multinomialProbit }
     /// The outcome is one of several categories.
-    public var isCategorical: Bool { isOrdered || self == .multinomial }
+    public var isCategorical: Bool { isOrdered || isMultinomial }
     /// The outcome is a duration, possibly censored.
     public var isSurvival: Bool { isAcceleratedTime || self == .cox }
     /// A duration model with a set shape over time, in which predictors stretch or shrink time.
@@ -47,8 +49,8 @@ extension ModelFamily {
     public func supports(_ effects: RandomEffects) -> Bool {
         switch effects {
         case .none: true
-        case .mixed: isBinary || self == .poisson || self == .negativeBinomial || self == .poissonLindley || isOrdered || isAcceleratedTime
-        case .randomParameters: supports(.mixed) || self == .multinomial
+        case .mixed: isBinary || self == .poisson || self == .negativeBinomial || self == .poissonLindley || isOrdered || isMultinomial || isAcceleratedTime
+        case .randomParameters: supports(.mixed)
         }
     }
 }
@@ -97,6 +99,14 @@ public struct ModelSpecification: Equatable, Sendable, Codable {
     public var hasRandomIntercept = true
     /// For the models with groups: the explanatory variables whose effect differs between groups.
     public var randomSlopes: Set<DataColumn.ID> = []
+    /// Missing in models saved by earlier versions.
+    private var savedCategoryEffects: Set<CategoryCoefficient>?
+    /// For the multinomial model with groups, in place of the two above: the intercepts and effects that differ between groups. Never one
+    /// of the base category.
+    public var randomCategoryEffects: Set<CategoryCoefficient> {
+        get { savedCategoryEffects ?? [] }
+        set { savedCategoryEffects = newValue.isEmpty ? nil : newValue }
+    }
     /// Whether the random effects of a group may be correlated with each other. Makes no difference to a single one.
     public var correlatesRandomEffects = true
     /// For models with random effects, the column that says which group each row belongs to.
@@ -113,8 +123,14 @@ public struct ModelSpecification: Equatable, Sendable, Codable {
     public var correlatesRandomParameters = false
     /// For models with random parameters: the column that says which rows share their coefficients. Without it every row has its own.
     public var panel: DataColumn.ID?
-    /// Halton draws for each row or panel unit.
+    /// Draws for each row or panel unit.
     public var draws = 500
+    /// Missing in models saved by earlier versions.
+    private var savedDrawKind: DrawKind?
+    public var drawKind: DrawKind {
+        get { savedDrawKind ?? .halton }
+        set { savedDrawKind = newValue == .halton ? nil : newValue }
+    }
     /// For count models, an optional measure of exposure such as length or traffic.
     /// The expected count is proportional to it.
     public var exposure: DataColumn.ID?
@@ -126,6 +142,8 @@ public struct ModelSpecification: Equatable, Sendable, Codable {
 
     /// For simulation studies, which need only the estimates: the tests of the variables are not calculated, and D is 0 for them.
     package var skipsVariableTests = false
+    /// Leaves out the tests of each random coefficient too, for simulation studies. Missing in models saved by earlier versions.
+    package var skipsSpreadTests: Bool?
 
     public init(family: ModelFamily, outcome: DataColumn.ID, event: String? = nil,
                 order: [String] = [], baseOutcome: String? = nil,
@@ -147,9 +165,13 @@ public struct ModelSpecification: Equatable, Sendable, Codable {
     /// The most random effects a model can have. Each further one multiplies the work by ten or more.
     public static let mostRandomEffects = 3
 
-    /// The most random coefficients. The draws for the prime numbers of further ones fill the space poorly.
-    public static let mostRandomParameters = 5
+    /// The most random coefficients, and the most with Halton draws: those for the prime numbers of further ones fill the space poorly.
+    /// More than that need placed draws and a panel variable.
+    public static let mostRandomParameters = 10, mostWithHaltonDraws = 5
     public static let drawRange = 200...5000
+    /// Placed draws are only even if their number is a power of two.
+    public static let placedDraws = [512, 1024, 2048, 4096]
+    var hasValidDraws: Bool { drawKind == .halton ? Self.drawRange.contains(draws) : Self.placedDraws.contains(draws) }
 
     /// The model has an effect for each group of rows.
     public var usesGroups: Bool { family == .mixed || effects == .mixed }
@@ -183,6 +205,12 @@ public enum ModelError: LocalizedError, Equatable {
     case unsupportedEffects
     case needsRandomEffect
     case tooManyRandomEffects(Int)
+    /// The same for a multinomial model, where random parameters can take their place.
+    case tooManyCategoryEffects(Int)
+    /// Different answers for these random effects of a multinomial model fit exactly equally well.
+    case inseparableGroupEffects([String], areCorrelated: Bool)
+    /// These outcome categories share no group with any other, and their random intercepts can take up all of that.
+    case categoriesNeverMeet(group: String, outcome: String, [String])
     /// A two-valued variable that is constant within groups, with a random slope correlated with other effects.
     case inseparableSlope(String)
     /// These random effects have an estimated variance of zero.
@@ -191,6 +219,9 @@ public enum ModelError: LocalizedError, Equatable {
     case randomEffectsOverlap
     case needsRandomParameter
     case tooManyRandomParameters(Int)
+    /// More random parameters than Halton draws allow, without placed draws or without a panel.
+    case manyRandomParametersNeedPlacedDraws(Int)
+    case manyRandomParametersNeedPanel(Int)
     /// The sum over draws cannot tell these from the error of the row.
     case inseparableRandomParameters([String])
     /// The best fit has a standard deviation of zero for these. If it is so for all of them, names the ordinary model.
@@ -229,6 +260,8 @@ public enum ModelError: LocalizedError, Equatable {
     /// Linear mixed-effects models: no group has more different rows than random effects.
     case noRowsWithinGroups(String)
     case didNotConverge
+    /// The same for a model with random parameters, with this number of draws.
+    case drawsDidNotConverge(Int)
     case unknownValue(String)
 
     public var errorDescription: String? {
@@ -278,6 +311,13 @@ public enum ModelError: LocalizedError, Equatable {
             "Choose a random intercept, or at least one variable whose effect differs between groups."
         case .tooManyRandomEffects(let count):
             "This model would have \(count) random effects in each group, and the most is \(ModelSpecification.mostRandomEffects). A category variable uses one for each category but the reference."
+        case .tooManyCategoryEffects(let count):
+            "This model would have \(count) random effects in each group, and the most is \(ModelSpecification.mostRandomEffects). In a multinomial logit each outcome category counts separately. To have more, choose random parameters with the group as the panel variable."
+        case .inseparableGroupEffects(let names, let areCorrelated):
+            "These data cannot tell the random effects of \(names.joined(separator: ", ")) apart: different answers fit exactly equally well. "
+                + (areCorrelated ? "Choose independent random effects, or leave one out." : "Leave one of them out.")
+        case .categoriesNeverMeet(let group, let outcome, let categories):
+            "No group of “\(group)” has rows both with \(outcome) = \(categories.joined(separator: " or ")) and with another category, so the spread of the random intercept has no finite estimate. Leave out the random intercept for \(categories.joined(separator: " or ")), or choose larger groups."
         case .inseparableSlope(let name):
             "“\(name)” has only two values and never varies within a group, so its random slope cannot be told apart from the other random effects. Leave out this random slope, or choose independent random effects."
         case .randomEffectsAreZero(let names):
@@ -288,6 +328,10 @@ public enum ModelError: LocalizedError, Equatable {
             "Choose at least one coefficient that differs between rows."
         case .tooManyRandomParameters(let count):
             "This model would have \(count) random parameters, and the most is \(ModelSpecification.mostRandomParameters). A category variable uses one for each category but the reference. In a multinomial logit each outcome category counts separately."
+        case .manyRandomParametersNeedPlacedDraws(let count):
+            "This model would have \(count) random parameters. More than \(ModelSpecification.mostWithHaltonDraws) need placed draws."
+        case .manyRandomParametersNeedPanel(let count):
+            "This model would have \(count) random parameters. More than \(ModelSpecification.mostWithHaltonDraws) need a panel variable, because single rows say too little about so many. Choose a panel variable, or leave some coefficients fixed."
         case .inseparableRandomParameters(let names):
             "Without a panel variable, the spread of these coefficients cannot be told apart from the error of the model: \(names.joined(separator: ", ")). Leave them fixed, or choose a panel variable."
         case .randomParametersAreFixed(let names, let family):
@@ -356,6 +400,8 @@ public enum ModelError: LocalizedError, Equatable {
             "No group of “\(name)” has more rows with different values than it has random effects, so the spread within groups cannot be told apart from the differences between them. Leave out a random effect, or choose larger groups."
         case .didNotConverge:
             "The estimation did not converge, so no results are shown."
+        case .drawsDidNotConverge(let draws):
+            "The estimation did not converge with \(draws.formatted()) draws, so no results are shown. Fit the model again with more draws, or try fewer random parameters."
         case .unknownValue(let name):
             "Enter a valid value for “\(name)”."
         }

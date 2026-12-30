@@ -27,6 +27,8 @@ struct ExampleSheet {
     var effects = RandomEffects.none
     /// The variable whose effect differs between groups, or between the units of a panel.
     var differing: String?
+    /// Dates are written as text, which only a CSV file gives back as dates.
+    var hasDates = false
 
     var table: ExportTable { ExportTable(title: "Data", headers: columns.map(\.name), rows: rows) }
 }
@@ -85,7 +87,7 @@ extension ExampleSheet {
         case .zeroInflatedPoisson, .zeroInflatedNegativeBinomial: fishing(family)
         case .cmp, .heterogeneousCMP: packing(family)
         case .orderedLogit, .orderedProbit: satisfaction(family)
-        case .multinomial: drinks()
+        case .multinomial, .multinomialProbit: drinks(family)
         case .exponential, .weibull, .logNormal, .logLogistic, .cox: repairs(family)
         }
     }
@@ -228,7 +230,7 @@ extension ExampleSheet {
         ], rows: rows, family: family, outcome: "satisfaction", order: ["Low", "Medium", "High"], predictors: ["wait_minutes", "price", "staff", "booked_online"])
     }
 
-    private static func drinks() -> ExampleSheet {
+    private static func drinks(_ family: ModelFamily) -> ExampleSheet {
         var random = ExampleNumbers(18)
         let rows: [[ExportTable.Value]] = (0..<500).map { _ in
             let temperature = random.uniform(-2, 34), age = random.uniform(18, 75), time = random.pick(["Afternoon", "Morning"])
@@ -237,12 +239,12 @@ extension ExampleSheet {
             let choice = scores.map { ($0.0, $0.1 - log(random.exponential())) }.max { $0.1 < $1.1 }!.0
             return [.text(choice), .number(temperature), .number(age), .text(time)]
         }
-        return ExampleSheet(fileName: name(.multinomial), story: "Each row is one order in a café.", columns: [
+        return ExampleSheet(fileName: name(family), story: "Each row is one order in a café.", columns: [
             .init(name: "drink", meaning: "Coffee, Juice or Tea. This is the outcome, with categories in no order."),
             .init(name: "temperature", meaning: "The temperature outside."),
             .init(name: "age", meaning: "The customer's age."),
             .init(name: "time_of_day", meaning: "Morning or Afternoon."),
-        ], rows: rows, family: .multinomial, outcome: "drink", base: "Coffee", predictors: ["temperature", "age", "time_of_day"])
+        ], rows: rows, family: family, outcome: "drink", base: "Coffee", predictors: ["temperature", "age", "time_of_day"])
     }
 
     private static func repairs(_ family: ModelFamily) -> ExampleSheet {
@@ -286,6 +288,27 @@ extension ExampleSheet {
         ], rows: rows, family: .logit, outcome: "improved", event: "Yes", group: "clinic", predictors: ["sessions", "age"], effects: .mixed, differing: "sessions")
     }
 
+    /// Several rows for each café, for the guide to random effects of a multinomial logit.
+    static func cafes() -> ExampleSheet {
+        var random = ExampleNumbers(23)
+        let rows: [[ExportTable.Value]] = (1...40).flatMap { cafe -> [[ExportTable.Value]] in
+            let first = random.normal(), juice = 0.8 * first, tea = 0.8 * (0.4 * first + 0.9 * random.normal())
+            return (0..<20).map { _ in
+                let temperature = random.uniform(5, 32, digits: 0), age = random.uniform(18, 75)
+                let weights = [1, exp(-2.4 + juice + 0.12 * temperature), exp(-1.2 + tea + 0.02 * age)]
+                let u = random.uniform() * weights.reduce(0, +)
+                let drink = u < 1 ? "Coffee" : u < 1 + weights[1] ? "Juice" : "Tea"
+                return [.text("K" + String(format: "%02d", cafe)), .text(drink), .number(temperature), .number(age)]
+            }
+        }
+        return ExampleSheet(fileName: "Example Random effects of a multinomial logit", story: "Each row is one order. Every café has 20 orders, so every café has 20 rows.", columns: [
+            .init(name: "cafe", meaning: "Where the order was made. This names the groups."),
+            .init(name: "drink", meaning: "Coffee, Juice or Tea. This is the outcome."),
+            .init(name: "temperature", meaning: "The temperature outside. It differs within a café."),
+            .init(name: "age", meaning: "The customer's age."),
+        ], rows: rows, family: .multinomial, outcome: "drink", base: "Coffee", group: "cafe", predictors: ["temperature", "age"], effects: .mixed)
+    }
+
     /// Several rows for each person, for the guide to random parameters.
     static func purchases() -> ExampleSheet {
         var random = ExampleNumbers(22)
@@ -325,6 +348,9 @@ extension ExampleSheet {
             group: effects == .randomParameters ? nil : group.map(id), exposure: exposure.map(id),
             predictors: predictors.map(predictor), secondPredictors: second.map(predictor))
         result.effects = effects
+        if family.isMultinomial, effects == .mixed {
+            result.randomCategoryEffects = Set(data[id(outcome)].levels.filter { $0 != base }.map { CategoryCoefficient(variable: nil, category: $0) })
+        }
         if let differing {
             if effects == .randomParameters {
                 result.panel = group.map(id)

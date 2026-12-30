@@ -251,7 +251,7 @@ private struct PlotPanel: View {
         let room = options.map { ($0.width / 482) / ($0.tickSize / 10) } ?? 1, font = options?.tickFont ?? .caption
         let isCrowded = isX && Double((ticks ?? []).reduce(0) { $0 + $1.name.count }) > 70 * room / Double(max(1, min(3, content.panels.count)))
         if let ticks {
-            AxisMarks(preset: isX && design.kind == .timeSeries ? .aligned : .automatic, position: isX ? .bottom : .leading, values: ticks.map(\.value)) { mark in
+            AxisMarks(preset: isX ? .aligned : .automatic, position: isX ? .bottom : .leading, values: ticks.map(\.value)) { mark in
                 if design.kind == .timeSeries, design.showsGrid { AxisGridLine() }
                 AxisValueLabel(anchor: isX ? .top : nil, collisionResolution: .disabled, orientation: isCrowded ? .vertical : .horizontal, horizontalSpacing: isX ? 0 : nil) {
                     if let value = mark.as(Double.self), let tick = ticks.first(where: { $0.value == value }) { Text(verbatim: tick.name).font(font).foregroundStyle(quiet) }

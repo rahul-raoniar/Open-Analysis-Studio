@@ -52,7 +52,14 @@ struct PlotGrid: View {
             }
         }
         if !result.fit.groupEffects.isEmpty { GroupEffectPlot(effects: result.fit.groupEffects, isWhereSlopesAreZero: !result.fit.randomSlopes.isEmpty) }
-        ForEach(result.fit.randomSlopes) { GroupEffectPlot(effects: $0.groups, slope: $0) }
+        ForEach(result.fit.randomSlopes) { GroupEffectPlot(effects: $0.groups, slope: ($0.name, $0.mean)) }
+        ForEach(result.fit.categoryEffects) { e in
+            if e.variable == nil {
+                GroupEffectPlot(effects: e.groups, intercept: e.name, isWhereSlopesAreZero: result.fit.categoryEffects.contains { $0.category == e.category && $0.variable != nil })
+            } else {
+                GroupEffectPlot(effects: e.groups, slope: (e.name, e.mean))
+            }
+        }
         if result.isThinned {
             Text("Showing \(result.residuals.count.formatted()) of \(result.fit.observations.formatted()) points.")
                 .font(.subheadline).foregroundStyle(.secondary)
@@ -238,7 +245,9 @@ struct EffectPlot: View {
 struct GroupEffectPlot: View {
     let effects: [GroupEffect]
     /// Set when these are each group's own effect of a variable, and not its intercept.
-    var slope: RandomSlope?
+    var slope: (name: String, mean: Double)?
+    /// Which intercept, in a model with several.
+    var intercept: String?
     var isWhereSlopesAreZero = false
     private static let maximum = 60
 
@@ -247,8 +256,8 @@ struct GroupEffectPlot: View {
         let sorted = effects.sorted { $0.value < $1.value }
         let half = Self.maximum / 2
         let shown = sorted.count > Self.maximum ? Array(sorted.prefix(half) + sorted.suffix(half)) : sorted
-        PlotCard(title: slope.map { "Effect of \($0.name) in each group" } ?? "Group effects",
-                 fileName: slope.map { String(localized: "Effect of \($0.name) in each group") } ?? String(localized: "Group effects"), plot: plot(shown)) {
+        PlotCard(title: slope.map { "Effect of \($0.name) in each group" } ?? intercept.map { "Group effects, \($0)" } ?? "Group effects",
+                 fileName: slope.map { String(localized: "Effect of \($0.name) in each group") } ?? intercept.map { String(localized: "Group effects, \($0)") } ?? String(localized: "Group effects"), plot: plot(shown)) {
             if isWhereSlopesAreZero { PlotNote("These differences hold where the variables with random slopes are 0.") }
             PlotNote(slope != nil
                      ? "Each group's own coefficient. The dashed line is the average. Estimates for groups with little information are pulled towards it."

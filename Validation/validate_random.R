@@ -3,7 +3,8 @@
 # The draws are built here digit by digit from (85) and (86). Rows are R's own distributions, and the likelihood is a
 # plain sum over all draws of all rows, held in memory. Python uses SciPy's Halton sequence instead.
 # Correlated coefficients (section 6) have the entries of a Cholesky factor in place of each log standard deviation.
-# Usage: validate_random.R <data folder> [correlated | names of models]
+# Section 10, with draws placed around each unit, is in placed.R.
+# Usage: validate_random.R <data folder> [correlated | placed | names of models]
 arguments <- commandArgs(trailingOnly = TRUE)
 here <- dirname(sub("--file=", "", grep("^--file=", commandArgs(), value = TRUE)))
 load <- function(name) read.csv(file.path(arguments[1], name), na.strings = c("NA", ""), check.names = FALSE)
@@ -42,16 +43,30 @@ correlated <- c(lapply(setdiff(families, "poisson"), function(f) list(paste0(f, 
   list("weibull.routes.correlated.three", "routes", "weibull", c(Constant = "normal", traffic_thousands = "normal", curvature = "normal"), TRUE),
   list("logNormal.routes.correlated.uniform", "routes", "logNormal", c(Constant = "normal", traffic_thousands = "uniform", curvature = "normal"), TRUE),
   list("logLogistic.routes.correlated.category", "routes", "logLogistic", c(curvature = "normal", surface = "normal"), TRUE)))
+six <- c("price_change", "distance_km", "wait_10min", "discount", "crowding"); ten <- c(six, "temperature", "music", "light", "noise")
+visits <- list(file = "visits.csv", binary = "bought", count = "items", exposure = "hours", time = "minutes", ended = "finished", panel = "customer",
+  vars = c(six, "weekend"), refs = list(weekend = "No"), at = list(price_change = 0.5, distance_km = 1, wait_10min = 0.5, discount = 1, crowding = -0.5, weekend = "Yes"))
+sources$visits <- visits; sources$messages <- replace(visits, "count", "messages")
+sources$many <- replace(visits, c("vars", "refs", "at"), list(ten, list(), c(visits$at[six], temperature = 0.5, music = 1, light = -1, noise = 0.5)))
+normal <- function(names) setNames(rep("normal", length(names) + 1), c("Constant", names))
+placed <- list(
+  list("logit.visits.six", "visits", "logit", normal(six), FALSE, 512), list("logit.visits.ten", "many", "logit", normal(ten), FALSE, 512),
+  list("poisson.visits.correlated", "visits", "poisson", normal(six), TRUE, 512),
+  list("negativeBinomial.visits.six", "messages", "negativeBinomial", normal(six), FALSE, 512),
+  list("orderedLogit.visits.six", "visits", "orderedLogit", normal(six), FALSE, 512),
+  list("weibull.visits.mixed", "visits", "weibull", replace(normal(six), 2:4, c("triangular", "negative", "uniform")), TRUE, 512),
+  list("probit.trips.placed", "trips", "probit", c(curvature = "normal", grade = "normal"), FALSE, 1024))
 halton <- function(t, prime) { value <- numeric(length(t)); place <- 1; while (any(t > 0)) {
   place <- place / prime; value <- value + place * (t %% prime); t <- t %/% prime }; value }
 # w with mean 0 and variance 1; (table under (81)).
 shape <- function(kind, u) switch(kind, uniform = sqrt(3) * (2 * u - 1),
   triangular = sqrt(6) * ifelse(u < 1 / 2, sqrt(2 * u) - 1, 1 - sqrt(2 * (1 - u))), qnorm(u))
 
-report <- function(name, source, model, kinds, isCorrelated = FALSE) {
+report <- function(name, source, model, kinds, isCorrelated = FALSE, placedDraws = NULL) {
+  logWeight <- 0; if (!is.null(placedDraws)) R <- placedDraws
   put <- function(key, value) if (!is.na(value)) out(paste0(name, ".", key), value)
   a <- sources[[source]]; if (source == "trips" && model == "poisson") a$count <- "stops"
-  m <- prepare(load(if (source == "routes") "routes.csv" else "trips.csv"), c(a$binary, a$count, a$exposure, a$time, a$ended, "comfort", a$panel), a$vars, a$refs)
+  m <- prepare(load(if (!is.null(a$file)) a$file else if (source == "routes") "routes.csv" else "trips.csv"), c(a$binary, a$count, a$exposure, a$time, a$ended, "comfort", a$panel), a$vars, a$refs)
   isBinary <- model %in% c("logit", "probit"); isCount <- model %in% c("poisson", "negativeBinomial", "poissonLindley")
   isOrdered <- model %in% c("orderedLogit", "orderedProbit"); isDuration <- !(isBinary || isCount || isOrdered)
   rowModel <- if (isBinary) models$binary(model) else models[[model]]
@@ -77,7 +92,7 @@ report <- function(name, source, model, kinds, isCorrelated = FALSE) {
   all <- seq_len(ncol(m$X)); own <- c(Constant = 0, setNames(seq_along(m$vars), m$vars))[names(kinds)]
   kind <- rep(NA, length(all)); for (v in names(kinds)) kind[m$assign == own[v]] <- kinds[[v]]
   random <- which(!is.na(kind)); d <- length(random); sign <- ifelse(kind %in% "negative", -1, 1); isLog <- kind %in% c("positive", "negative")
-  w <- lapply(seq_along(all), function(j) if (j %in% random) {
+  w <- if (is.null(placedDraws)) lapply(seq_along(all), function(j) if (j %in% random) {
     t <- 100 + outer((seq_len(U) - 1) * R, 1:R, `+`); shape(kind[j], matrix(halton(as.vector(t), primes[match(j, random)]), U)) })
   used <- function(columns) if (isOrdered) setdiff(columns, 1) else columns
   tied <- random[isCorrelated & !(kind[random] %in% c("uniform", "triangular"))]
@@ -100,7 +115,7 @@ report <- function(name, source, model, kinds, isCorrelated = FALSE) {
   }
   likelihood <- function(p, columns, random, slopes = TRUE) {
     P <- split(p, columns, random); eta <- as.vector(index(P, random, m$X, off))
-    g <- rowsum(matrix(rowModel$l(yy, eta, P$r), n), unitOf); top <- apply(g, 1, max); share <- exp(g - top); total <- rowSums(share)
+    g <- rowsum(matrix(rowModel$l(yy, eta, P$r), n), unitOf) + (if (length(random)) logWeight else 0); top <- apply(g, 1, max); share <- exp(g - top); total <- rowSums(share)
     value <- sum(top + log(total)) - U * log(R); if (!slopes) return(value)
     own <- (share / total)[unitOf, , drop = FALSE]; D <- rowModel$d(yy, eta, P$r); e <- own * D$e; rowSum <- rowSums(e)
     byB <- sapply(used(columns), function(j) if (j %in% random && isLog[j]) sum(m$X[, j] * rowSums(e * betaOf(P, j)[unitOf, ])) else sum(m$X[, j] * rowSum))
@@ -168,6 +183,22 @@ report <- function(name, source, model, kinds, isCorrelated = FALSE) {
     stopifnot(max(abs(now$gradient * step)) < 1e-8, now$value > simpler - 1e-7)
     known[[key]] <<- list(par = p, value = now$value)
   }
+
+  # For placed.R: the log-likelihood of every unit as a function of its random parts, and its derivatives.
+  coefficientOf <- function(P, j) P$b[[as.character(j)]]
+  rowsOf <- function(P, columns, random) {
+    fixed <- setdiff(as.integer(names(P$b)), random); base <- off + drop(m$X[, fixed, drop = FALSE] %*% P$b[as.character(fixed)])
+    list(value = function(parts) { S <- ncol(parts[[1]]); eta <- matrix(base, n, S)
+      for (a in seq_along(random)) eta <- eta + m$X[, random[a]] * parts[[a]][unitOf, , drop = FALSE]
+      rowsum(matrix(suppressWarnings(rowModel$l(if (is.matrix(y)) y[rep(1:n, S), ] else rep(y, S), as.vector(eta), P$r)), n), unitOf) },
+    derivatives = function(part) {
+      eta <- base + rowSums(m$X[, random, drop = FALSE] * part[unitOf, , drop = FALSE]); first <- function(eta) rowModel$d(y, eta, P$r)
+      bend <- first(eta)$ee; if (is.null(bend)) bend <- richardson(function(h) (first(eta + 0.05 * h)$e - first(eta - 0.05 * h)$e) / (0.1 * h))
+      H <- array(0, c(U, length(random), length(random)))
+      for (a in seq_along(random)) for (b in seq_along(random)) H[, a, b] <- rowsum(m$X[, random[a]] * m$X[, random[b]] * pmax(0, -bend), unitOf)
+      list(G = rowsum(m$X[, random, drop = FALSE] * first(eta)$e, unitOf), H = H) })
+  }
+  if (!is.null(placedDraws)) source(file.path(here, "placed.R"), local = TRUE)
 
   est <- fit(all, random); p <- est$par; value <- est$value; entries <- entriesOf(random)
   V <- solve(informationAt(p, all, random, c(rep(0.02, length(all) - isOrdered + q), ifelse(entries[, 1] == entries[, 2], 0.02, 0.1 * ifelse(isLog[entries[, 1]], 1, size[entries[, 1]]))))); est$V <- V <- solve(informationAt(p, all, random, 0.03 * sqrt(diag(V)))); se <- sqrt(diag(V))
@@ -268,7 +299,8 @@ report <- function(name, source, model, kinds, isCorrelated = FALSE) {
   v <- middle(p); s <- drop(delta(middle, est))
   put("predict", forward(v)); put("predict.lower", forward(v - crit * s)); put("predict.upper", forward(v + crit * s))
 }
-chosen <- if (length(arguments) == 1) cases else if (arguments[2] == "correlated") correlated else Filter(function(c) c[[1]] %in% arguments[-1], c(cases, correlated))
+chosen <- if (length(arguments) == 1) cases else if (arguments[2] == "correlated") correlated else if (arguments[2] == "placed") placed else
+  Filter(function(c) c[[1]] %in% arguments[-1], c(cases, correlated, placed))
 printed <- parallel::mclapply(chosen, function(c) capture.output(do.call(report, c)), mc.cores = max(2, parallel::detectCores() - 4), mc.preschedule = FALSE)
 for (part in printed) if (!is.character(part) || inherits(part, "try-error")) stop(part)
 cat(unlist(printed), sep = "\n")

@@ -4,13 +4,15 @@ import SwiftUI
 
 /// Every kind of plot with what it shows, in the order of the Visualize screen.
 struct PlotAdvice: View {
+    let open: (PlotKind) -> Void
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("The kinds of plot").font(.headline)
             Grid(alignment: .topLeading, horizontalSpacing: 14, verticalSpacing: 9) {
                 ForEach(PlotKind.allCases) { kind in
                     GridRow {
-                        Label { Text(kind.title) } icon: { Image(systemName: kind.symbol) }.fontWeight(.medium).fixedSize()
+                        Button { open(kind) } label: { Label { Text(kind.title) } icon: { Image(systemName: kind.symbol) }.fontWeight(.medium) }.buttonStyle(.link).fixedSize()
                         Text(kind.use).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -46,6 +48,7 @@ struct TestGuidePage: View {
                 Text("\(Text(test.family.title)): \(Text(test.topic.title))").foregroundStyle(.secondary)
             }
         }
+        TryExampleBox(example: .test(test))
         section("When to use it") {
             paragraph(info.use)
             if !test.counterparts.isEmpty {
@@ -216,7 +219,7 @@ extension HypothesisTest {
         let title = String(localized: info.title), c = exampleColumns
         func bold(_ names: some Sequence<String>) -> String { names.map { "**\($0)**" }.formatted(.list(type: .and)) }
         var steps: [LocalizedStringResource] = [
-            "Choose **File > Open Data File or Saved Models** (⌘O) and open your Excel or CSV file. To practise, save the example above and open that.",
+            "Choose **File > Open Data File or Saved Models** (⌘O) and open your Excel or CSV file. To practise, click **Try This Example** above, which does the next steps for you.",
             "Open **Data Types** and check that numbers are **Numeric** and groups or answers are **Binary** or **Categorical**.",
             "Open **Hypothesis Tests**, click **\(String(localized: family.title))**, and select **\(title)** under **\(String(localized: topic.title))**.",
         ]

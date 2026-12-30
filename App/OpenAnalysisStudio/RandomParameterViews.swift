@@ -22,20 +22,28 @@ struct RandomParameterChooser: View {
     let variables: [Variable]
 
     var body: some View {
-        let most = ModelSpecification.mostRandomParameters, count = draft.randomParameterCount(variables), hasPanel = draft.panel != nil
+        let most = draft.mostRandomParameters, count = draft.randomParameterCount(variables), hasPanel = draft.panel != nil
+        let correlated = draft.correlatedParameterCount(variables)
+        let isCorrelated = draft.correlatesRandomParameters && correlated > 1
+        let spreads = count + (isCorrelated ? correlated * (correlated - 1) / 2 : 0), units = RandomParameterWarning.unitsPerSpread * spreads
         RolePicker(title: "Panel variable (optional)", none: "None: every row has its own coefficients", variables: variables.filter {
             [.numeric, .binary, .categorical].contains($0.column.kind) && $0.id != draft.outcome
         }, selection: draft.panel) { draft.setPanel($0) }
         caption("If the same person, site or household appears in several rows, choose the variable that names it. Those rows then share their coefficients.")
-        if draft.family == .multinomial {
+        if draft.family.isMultinomial {
             CategoryCoefficientChooser(draft: $draft, variables: variables)
         } else {
             coefficients(most, count, hasPanel)
         }
         if draft.predictors.isEmpty { caption("Choose explanatory variables to see them here.") }
-        caption("Up to \(most) random parameters: \(count) chosen. A categorical variable uses one for each category except the reference. A lognormal coefficient has the same sign for everyone; the others can be positive for some and negative for others.")
-        let correlated = draft.correlatedParameterCount(variables)
-        let isCorrelated = draft.correlatesRandomParameters && correlated > 1
+        caption(hasPanel ? "Up to \(most) random parameters: \(count) chosen."
+                : "Up to \(most) random parameters, or \(ModelSpecification.mostRandomParameters) with a panel variable: \(count) chosen.")
+        if count > ModelSpecification.mostWithHaltonDraws {
+            warning(isCorrelated
+                    ? "A model with \(count) correlated random parameters has \(spreads) numbers to estimate for their spread. It needs about \(units.formatted()) units or more, and can take many minutes."
+                    : "A model with \(count) random parameters needs about \(units.formatted()) units or more, and can take several minutes. Leave coefficients fixed if you have no reason to expect a difference.")
+        }
+        caption("A categorical variable uses one for each category except the reference. A lognormal coefficient has the same sign for everyone; the others can be positive for some and negative for others.")
         Picker("Random parameters are", selection: Binding(get: { isCorrelated }, set: { draft.correlatesRandomParameters = $0 })) {
             Text("Independent").tag(false)
             Text("Correlated").tag(true)
@@ -46,28 +54,30 @@ struct RandomParameterChooser: View {
         caption(correlated < 2 ? "Correlation needs at least two normal or lognormal coefficients."
                 : isCorrelated
                 ? "Those on whom one variable has a strong effect may also react more, or less, to another. The correlations to estimate (\(correlated * (correlated - 1) / 2) here) need a lot of data: with 100 units each can easily be off by 0.2. Only normal and lognormal coefficients are correlated."
-                : draft.family == .multinomial ? "The coefficients vary separately. The results then depend on which category is the base."
+                : draft.family.isMultinomial ? "The coefficients vary separately. The results then depend on which category is the base."
                 : "The coefficients vary separately. With a random constant, the results then depend on where each variable has its zero.")
         if isCorrelated, !hasPanel {
             warning("Without a panel variable, correlations are hard to estimate. The result may be very uncertain.")
         }
         if draft.hasConstantWithoutPanel(variables) {
-            warning("Without a panel variable, random constants of a multinomial logit cannot be estimated reliably, even from thousands of rows. Choose a panel variable, or leave the constants fixed.")
-        } else if draft.family == .multinomial, !hasPanel, count > 0 {
-            warning("Without a panel variable, the spread of a coefficient is hard to estimate in a multinomial logit and needs a large sample. Check the results with more draws.")
+            warning("Without a panel variable, random constants of a multinomial model cannot be estimated reliably, even from thousands of rows. Choose a panel variable, or leave the constants fixed.")
+        } else if draft.family.isMultinomial, !hasPanel, count > 0 {
+            warning("Without a panel variable, the spread of a coefficient is hard to estimate in a multinomial model and needs a large sample. Check the results with more draws.")
         }
         if draft.isRandomConstantBlocked {
             warning("Without a panel variable, a normal constant cannot be told apart from the error of a probit, ordered probit or log-normal model. Choose Fixed, or a panel variable.")
         } else if draft.randomConstant != nil, !hasPanel, draft.families.contains(where: \.absorbsRandomConstant) {
             warning("Without a panel variable, a random constant is hard to tell apart from the variation these models already have. The result may be very uncertain.")
         }
-        let chosenIDs = draft.family == .multinomial ? Set(draft.randomCategoryCoefficients(variables).keys.compactMap(\.variable)) : Set(draft.randomCoefficients.keys)
+        let chosenIDs = draft.family.isMultinomial ? Set(draft.randomCategoryCoefficients(variables).keys.compactMap(\.variable)) : Set(draft.randomCoefficients.keys)
         let twoValued = variables.filter { chosenIDs.contains($0.id) && $0.column.levels.count <= 2 }.map(\.column.name)
         if !twoValued.isEmpty, !hasPanel {
             warning("Without a panel variable, the random coefficient of a variable with two values is hard to estimate: \(twoValued.formatted(.list(type: .and))).")
         }
-        DrawsField(hasPanel: hasPanel, draws: $draft.draws)
-        caption("More draws are more precise and take longer. 500 is often enough, but counts, durations and units with many rows can need 2,000 or more. The results say so if too few draws fit the data. The same choices always give the same results, but sorting the file differently changes them slightly.")
+        DrawsField(hasPanel: hasPanel, needsPlaced: count > ModelSpecification.mostWithHaltonDraws, kind: draft.drawKind(variables), draft: $draft)
+        caption(draft.drawKind(variables) == .placed
+                ? "Placed draws lie mostly where they fit the data of each \(hasPanel ? "unit" : "row"), so far fewer are needed. 1,024 is usually enough. The same choices always give the same results."
+                : "More draws are more precise and take longer. 500 is often enough, but counts, durations and units with many rows can need 2,000 or more, or placed draws. The results say so if too few draws fit the data. The same choices always give the same results, but sorting the file differently changes them slightly.")
     }
 
     private func coefficients(_ most: Int, _ count: Int, _ hasPanel: Bool) -> some View {
@@ -107,7 +117,7 @@ struct RandomParameterChooser: View {
     }
 }
 
-/// The multinomial logit has a coefficient of every variable for each outcome category but the base, and each can be random.
+/// A multinomial model has a coefficient of every variable for each outcome category but the base, and each can be random.
 private struct CategoryCoefficientChooser: View {
     @Binding var draft: ModelDraft
     let variables: [Variable]
@@ -135,7 +145,7 @@ private struct CategoryCoefficientChooser: View {
     }
 
     private func row(_ variable: Variable?, name: String, _ categories: [String], _ chosen: [CategoryCoefficient: CoefficientDistribution]) -> some View {
-        let needed = variable.map(ModelDraft.randomEffects) ?? 1, most = ModelSpecification.mostRandomParameters, count = draft.randomParameterCount(variables)
+        let needed = variable.map(ModelDraft.randomEffects) ?? 1, most = draft.mostRandomParameters, count = draft.randomParameterCount(variables)
         let isAnyRandom = categories.contains { chosen[.init(variable: variable?.id, category: $0)] != nil }
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
@@ -159,8 +169,8 @@ private struct CategoryCoefficientChooser: View {
 
     /// Whether another base gives the same model. Docs/Maths.md, (114).
     private func isFreeOfBase(_ chosen: [CategoryCoefficient: CoefficientDistribution], _ categories: [String]) -> Bool {
-        categories.count == 1 || draft.correlatesRandomParameters && chosen.values.allSatisfy { $0 == .normal }
-            && Set(chosen.keys.map(\.variable)).allSatisfy { v in categories.allSatisfy { chosen[.init(variable: v, category: $0)] != nil } }
+        categories.count == 1 || chosen.values.allSatisfy { $0 == .normal }
+            && CategoryCoefficient.areFreeOfBase(chosen.keys, categories: categories, areCorrelated: draft.correlatesRandomParameters)
     }
 
     /// The same random variables in a model that does not depend on the base, if the limit allows it.
@@ -170,7 +180,7 @@ private struct CategoryCoefficientChooser: View {
             for category in categories { new.setRandomCoefficient(.normal, of: .init(variable: variable, category: category)) }
         }
         new.correlatesRandomParameters = true
-        return new.randomParameterCount(variables) <= ModelSpecification.mostRandomParameters ? new : nil
+        return new.randomParameterCount(variables) <= new.mostRandomParameters ? new : nil
     }
 
     private func caption(_ text: LocalizedStringKey) -> some View {
@@ -209,7 +219,9 @@ struct RandomParametersNote: View {
                 Label("The random parameters are correlated with each other\(fit.randomCoefficients.allSatisfy(\.distribution.canBeCorrelated) ? "" : ", except the uniform and triangular ones").",
                       systemImage: "link").foregroundStyle(.secondary)
             }
-            Label("Simulated with \(draws.formatted()) Halton draws for each \(fit.design.panelVariable == nil ? "row" : "unit"), leaving out the first 100 of each sequence.",
+            Label(fit.specification.drawKind == .placed
+                  ? "Simulated with \(draws.formatted()) placed draws for each \(fit.design.panelVariable == nil ? "row" : "unit"): scrambled Sobol numbers, most of them moved to where they fit its data."
+                  : "Simulated with \(draws.formatted()) Halton draws for each \(fit.design.panelVariable == nil ? "row" : "unit"), leaving out the first 100 of each sequence.",
                   systemImage: "info.circle").foregroundStyle(.secondary)
             ForEach(fit.warnings, id: \.self) { Label($0.text(fit), systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
         }
@@ -219,7 +231,7 @@ struct RandomParametersNote: View {
 private extension FittedModel {
     /// Whether a model with random intercept and slopes describes the same, so that no draws are needed.
     var couldUseRandomEffects: Bool {
-        family != .multinomial && design.panelVariable != nil && randomCoefficients.count <= ModelSpecification.mostRandomEffects
+        !family.isMultinomial && design.panelVariable != nil && randomCoefficients.count <= ModelSpecification.mostRandomEffects
             && randomCoefficients.allSatisfy { $0.distribution == .normal }
     }
 }
@@ -230,7 +242,7 @@ private extension RandomParameterWarning {
         case .weakConstant:
             "Without a panel variable, the random constant is hard to tell apart from the variation this model already has. Treat its standard deviation with care."
         case .weakSpreads:
-            "Without a panel variable, the spread of a coefficient is hard to estimate in a multinomial logit. Treat the standard deviations with care, and check the results with more draws."
+            "Without a panel variable, the spread of a coefficient is hard to estimate in a multinomial model. Treat the standard deviations with care, and check the results with more draws."
         case .twoValues(let name):
             "\(name) has two values and there is no panel variable, so its random coefficient rests only on one group of rows varying more than the other."
         case .rarelyVaries(let name, let units):
@@ -253,6 +265,10 @@ private extension RandomParameterWarning {
         case .noStandardErrors(let name):
             name.isEmpty ? "The data cannot tell some of the parameters apart, so no standard errors, p-values or intervals are shown. Try fewer random parameters."
                 : "The data cannot tell some of the parameters apart, most likely because of \(name). No standard errors, p-values or intervals are shown. Try fewer random parameters."
+        case .fewUnits(let units, let spreads):
+            "There are \(units.formatted()) units for \(spreads.formatted()) numbers that describe the spread of the random parameters. With fewer than about \((Self.unitsPerSpread * spreads).formatted()) units, some of them can be far off. Try fewer random parameters\(spreads > fit.randomCoefficients.count ? ", or independent ones" : "")."
+        case .uncertainErrors(let names):
+            "The standard errors of \(names.prefix(3).formatted(.list(type: .and)))\(names.count > 3 ? " and \(names.count - 3) more" : "") change by more than a quarter with four times the draws, so take their p-values and intervals as approximate. For more exact ones, fit the model again with more draws, or try fewer random parameters."
         case .noExpectedCount(let name):
             "The expected count is infinite for some rows, because the lognormal coefficient of \(name) has no upper limit. Marginal effects and predictions are therefore left out. The coefficients are not affected."
         }
@@ -275,7 +291,7 @@ struct RandomParameterTable: View {
                 })
             Text("“Above 0” is the share of \(isPanel ? "units" : "rows") whose coefficient is positive, according to the chosen distribution. The standard deviations have their intervals under Other parameters.")
                 .font(.subheadline).foregroundStyle(.secondary)
-            if fit.family == .multinomial {
+            if fit.family.isMultinomial {
                 Text("A positive coefficient makes that category more likely compared with \(fit.design.categories[0]). It can still become less likely overall, if another category gains more; the marginal effects show this.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
@@ -283,7 +299,7 @@ struct RandomParameterTable: View {
                 Text("An ordered model has cut-points instead of a constant, so the random constant varies around 0.").font(.subheadline).foregroundStyle(.secondary)
             }
         }
-        if fit.family == .multinomial {
+        if fit.family.isMultinomial {
             Card(title: "Rows in each outcome category") {
                 NumberTable(name: "Category", headers: isPanel ? ["Rows", "Units"] : ["Rows"], rows: fit.design.categoryCounts.enumerated().map { i, c in
                     .init(id: i, name: c.category, values: [c.rows.formatted()] + (isPanel ? [c.units.formatted()] : []))
@@ -296,8 +312,35 @@ struct RandomParameterTable: View {
     }
 }
 
-/// The number of draws, typed or taken from a list.
+/// The kind of draws and their number, typed or taken from a list.
 private struct DrawsField: View {
+    let hasPanel: Bool, needsPlaced: Bool
+    let kind: DrawKind
+    @Binding var draft: ModelDraft
+
+    var body: some View {
+        Picker("Draws are", selection: Binding(get: { kind }, set: { draft.prefersPlacedDraws = $0 == .placed })) {
+            Text("Halton").tag(DrawKind.halton)
+            Text("Placed").tag(DrawKind.placed)
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .disabled(needsPlaced)
+        if needsPlaced {
+            Text("More than \(ModelSpecification.mostWithHaltonDraws) random parameters need placed draws.").font(.subheadline).foregroundStyle(.secondary)
+        }
+        if kind == .placed {
+            Picker("Placed draws for each \(hasPanel ? "unit" : "row")", selection: $draft.placedDraws) {
+                ForEach(ModelSpecification.placedDraws, id: \.self) { Text($0, format: .number).tag($0) }
+            }
+            .fixedSize()
+        } else {
+            HaltonDrawsField(hasPanel: hasPanel, draws: $draft.haltonDraws)
+        }
+    }
+}
+
+private struct HaltonDrawsField: View {
     let hasPanel: Bool
     @Binding var draws: Int
 

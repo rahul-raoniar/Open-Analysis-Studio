@@ -164,8 +164,8 @@ struct RandomSlopesLikelihood<Rows: RowLikelihood>: GroupedObjective {
 
         var step = (isRough ? 1.25 : 0.9) / widest, used = 0
         while used < mostPoints {
-            var walk = Walk(own: own, base: base, along: along, mode: mode, spread: spread, step: step,
-                            largest: top, depth: isRough ? 18 : 30, room: mostPoints - used, evaluator: s.evaluator)
+            var walk = GridWalk(terms: RowTerms(own: own, evaluator: s.evaluator), base: base, along: along, mode: mode, spread: spread, step: step,
+                                largest: top, depth: isRough ? 18 : 30, room: mostPoints - used)
             // (51): the grid, then the centres of its cells.
             guard walk.cover(offset: 0) else { return nil }
             let first = walk.logs.count
@@ -375,12 +375,29 @@ struct RandomSlopesLikelihood<Rows: RowLikelihood>: GroupedObjective {
     }
 }
 
+/// What the rows of a group add to the logarithm of the integrand.
+protocol GroupTerms {
+    /// Adds the rows to `sum`, from the indices of all rows.
+    func add(to sum: Double, _ index: UnsafePointer<Double>) -> Double
+}
+
+/// Rows with one index each.
+private struct RowTerms<Evaluator: RowEvaluator>: GroupTerms {
+    let own: [Int], evaluator: Evaluator
+
+    func add(to sum: Double, _ index: UnsafePointer<Double>) -> Double {
+        var sum = sum
+        for r in own.indices { sum += evaluator.value(row: own[r], index: index[r]) }
+        return sum
+    }
+}
+
 /// Walks over a grid outwards from the peak of a group's integrand. The integrand has one peak along
 /// every line, and the heights of these peaks have one peak too, so each direction ends where the terms
 /// no longer count.
-private struct Walk<Evaluator: RowEvaluator> {
-    let own: [Int]
-    /// Each row's index at the peak, and its change along each direction of the grid.
+struct GridWalk<Terms: GroupTerms> {
+    let terms: Terms
+    /// Each index at the peak, and its change along each direction of the grid.
     let base: [Double], along: [Double]
     let mode: [Double], spread: [[Double]]
     let step: Double
@@ -388,19 +405,19 @@ private struct Walk<Evaluator: RowEvaluator> {
     /// Terms this far below the largest are left out.
     let depth: Double
     let room: Int
-    let evaluator: Evaluator
 
     /// The logarithm of the integrand at each point kept, and the points.
     var logs: [Double] = [], points: [Double] = []
     private var size: Int { mode.count }
     private var offset = 0.0
-    /// Each row's index with the outer coordinates in place, one stretch for each level.
+    /// Each index with the outer coordinates in place, one stretch for each level.
     private var held: [Double] = []
-    private var place: [Double] = []
+    private var place: [Double] = [], index: [Double]
 
-    init(own: [Int], base: [Double], along: [Double], mode: [Double], spread: [[Double]], step: Double,
-         largest: Double, depth: Double, room: Int, evaluator: Evaluator) {
-        self.own = own
+    init(terms: Terms, base: [Double], along: [Double], mode: [Double], spread: [[Double]], step: Double,
+         largest: Double, depth: Double, room: Int) {
+        self.terms = terms
+        index = base
         self.base = base
         self.along = along
         self.mode = mode
@@ -409,13 +426,12 @@ private struct Walk<Evaluator: RowEvaluator> {
         self.largest = largest
         self.depth = depth
         self.room = room
-        self.evaluator = evaluator
     }
 
     /// False if there are too many points.
     mutating func cover(offset: Double) -> Bool {
         self.offset = offset
-        let n = own.count
+        let n = base.count
         held = [Double](repeating: 0, count: n * (size + 1))
         for r in 0..<n { held[size * n + r] = base[r] }
         place = [Double](repeating: 0, count: size)
@@ -450,7 +466,7 @@ private struct Walk<Evaluator: RowEvaluator> {
     }
 
     private mutating func visit(_ k: Int, _ at: Int, _ best: inout [Int]) -> Double? {
-        let n = own.count, d = size, move = (Double(at) + offset) * step
+        let n = base.count, d = size, move = (Double(at) + offset) * step
         place[k] = move
         if k > 0 {
             for r in 0..<n { held[k * n + r] = held[(k + 1) * n + r] + move * along[r * d + k] }
@@ -465,7 +481,8 @@ private struct Walk<Evaluator: RowEvaluator> {
             points.append(v)
             sum -= 0.5 * v * v
         }
-        for r in 0..<n { sum += evaluator.value(row: own[r], index: held[n + r] + move * along[r * d]) }
+        for r in 0..<n { index[r] = held[n + r] + move * along[r * d] }
+        sum = index.withUnsafeBufferPointer { terms.add(to: sum, $0.baseAddress!) }
         largest = max(largest, sum)
         if sum >= largest - depth { logs.append(sum) } else { points.removeSubrange(first...) }
         return sum

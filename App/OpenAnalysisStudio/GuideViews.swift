@@ -6,17 +6,18 @@ import UniformTypeIdentifiers
 // The step-by-step guides in Help: one for each model, and one for each kind of random effects.
 
 enum Guide: Hashable, Identifiable {
-    case model(ModelFamily), groups, parameters
+    case model(ModelFamily), groups, categoryGroups, parameters
 
     var id: Self { self }
 
-    static let effects: [Guide] = [.groups, .parameters]
+    static let effects: [Guide] = [.groups, .categoryGroups, .parameters]
     static let all = OutcomeType.allCases.flatMap(\.families).map(Guide.model) + effects
 
     var title: LocalizedStringResource {
         switch self {
         case .model(let family): family.title
         case .groups: "Random intercept and slopes"
+        case .categoryGroups: "Random effects of a multinomial logit"
         case .parameters: "Random parameters"
         }
     }
@@ -25,6 +26,7 @@ enum Guide: Hashable, Identifiable {
         switch self {
         case .model(let family): family.symbol
         case .groups: "square.stack.3d.up"
+        case .categoryGroups: "arrow.triangle.branch"
         case .parameters: "shuffle"
         }
     }
@@ -33,6 +35,7 @@ enum Guide: Hashable, Identifiable {
         switch self {
         case .model(let family): .example(family)
         case .groups: .clinics()
+        case .categoryGroups: .cafes()
         case .parameters: .purchases()
         }
     }
@@ -40,21 +43,22 @@ enum Guide: Hashable, Identifiable {
     var purpose: LocalizedStringResource {
         switch self {
         case .model(let family): family.advice
-        case .groups: "For rows that come in groups, such as patients of the same clinic or pupils of the same school. Each group gets its own intercept, and the effect of a variable can differ between groups. This guide adds them to a binary logit. The steps are the same for every model whose card on the Model screen says that it allows them."
-        case .parameters: "For effects that differ from one row, or one person, to the next for reasons that were not measured. This guide adds them to a binary logit. The steps are the same for every model whose card on the Model screen says that it allows them; the multinomial logit asks for each outcome category."
+        case .groups: "For rows that come in groups, such as patients of the same clinic or pupils of the same school. Each group gets its own intercept, and the effect of a variable can differ between groups. This guide adds them to a binary logit. The steps are the same for every model whose card on the Model screen says that it allows them; the multinomial models have their own guide."
+        case .categoryGroups: "For rows that come in groups and an outcome with three or more categories without an order, such as orders in several cafés. Some groups may have more of one category than others, and the effect of a variable can differ between groups too. Each category but the base has its own random effects."
+        case .parameters: "For effects that differ from one row, or one person, to the next for reasons that were not measured. This guide adds them to a binary logit. The steps are the same for every model whose card on the Model screen says that it allows them; the multinomial models ask for each outcome category."
         }
     }
 
     /// How the data must be laid out, beyond one row for each observation.
     var layout: LocalizedStringResource {
         switch self {
-        case .groups: "One row for each observation, not one for each group. A column names the group, and its value is repeated in every row of that group. Each group needs several rows, and 20 or more groups are best."
+        case .groups, .categoryGroups: "One row for each observation, not one for each group. A column names the group, and its value is repeated in every row of that group. Each group needs several rows, and 20 or more groups are best."
         case .parameters: "One row for each observation. If the same person or site has several rows, a column names it, and its value is repeated in each of those rows. Values that belong to the person, such as income, are repeated too."
         case .model(.mixed): "One row for each measurement, not one column for each week. A column names the person or site, and its value is repeated in every row of that person or site."
         case .model(let family) where family.isSurvival: "One row for each duration. The duration is a number above 0, in any unit. If some had not ended when recording stopped, add a column with two values that says which ones ended."
         case .model(let family) where family.isCount: "One row for each unit that was counted, such as a person, a site or an hour. The counts are whole numbers from 0. Keep the rows with 0: the model needs them."
         case .model(let family) where family.isOrdered: "One row for each observation. The outcome is one column with the name or number of the category. If the categories are numbers, such as 1, 2 and 3, change the type of that column to Categorical."
-        case .model(.multinomial): "One row for each choice, with the chosen category in one column. The other columns describe the person or the situation. Variables that differ between the alternatives, such as the price of each, cannot be used yet."
+        case .model(.multinomial), .model(.multinomialProbit): "One row for each choice, with the chosen category in one column. The other columns describe the person or the situation. Variables that differ between the alternatives, such as the price of each, cannot be used yet."
         case .model(let family) where family.isBinary: "One row for each observation. The outcome is one column with exactly two values, such as Yes and No, or 1 and 0."
         case .model: "One row for each observation. The outcome is one column of numbers, without units in the cells."
         }
@@ -87,7 +91,7 @@ private extension Guide {
         var list = [GuideInput("outcome", "Outcome", .required, family.outcomeAdvice)]
         if family.isBinary { list.append(.init("event", "Predict the probability of", .required, "Which of the two values the results describe. Choosing the other one reverses every sign.")) }
         if family.isOrdered { list.append(.init("order", "Order of the categories", .required, "Click them from lowest to highest. The app never guesses the order.")) }
-        if family == .multinomial { list.append(.init("base", "Compare other outcomes with", .required, "The base category. Every coefficient compares another category with it. The first category is chosen until you change it.")) }
+        if family.isMultinomial { list.append(.init("base", "Compare other outcomes with", .required, "The base category. Every coefficient compares another category with it. The first category is chosen until you change it.")) }
         if family.isCount { list.append(.init("exposure", "Exposure", .optional, "A number above 0, such as time observed, area or population. Use it when some rows had more opportunity for events than others. The expected count is proportional to it.")) }
         if family.isSurvival {
             list.append(.init("status", "Did each duration end?", .optional, "A column with two values. Without it, every duration counts as ended. If some were still running, leaving this out makes the results wrong."))
@@ -108,16 +112,22 @@ private extension Guide {
             list.append(.init("group", "Groups", .required, "The variable that names the group of each row."))
             list.append(.init("intercept", "Random intercept", .optional, "On from the start. Every group gets its own level. Leave it on unless you have a clear reason."))
             list += Self.slopes
+        case .categoryGroups:
+            list.append(.init("effects", "Random intercept and slopes", .required, "Select it under Random effects."))
+            list.append(.init("group", "Groups", .required, "The variable that names the group of each row. Groups with one row only say nothing about how groups differ."))
+            list.append(.init("intercept", "Intercept", .optional, "One box for each category that is compared with the base. All are ticked from the start if there are three or fewer. A ticked one means that groups differ in how common that category is."))
+            list.append(.init("slopes", "Boxes beside each variable", .optional, "Tick a category to let the effect of the variable on it differ between groups. The variable must vary within the groups. Up to three random effects in all, counting the intercepts."))
+            list.append(.init("correlated", "Correlated or independent", .optional, "Starts as Correlated, which is the usual choice. With the same random effects in every category, the results then do not depend on the base."))
         case .parameters:
             list.append(.init("effects", "Random parameters", .required, "Select it under Random effects."))
             list.append(.init("panel", "Panel variable", .optional, "The variable that names the person or site, if it has several rows. Those rows then share their coefficients. Use it whenever you can, because it makes the results much more reliable."))
-            list.append(.init("distribution", "Distribution of each coefficient", .required, "Fixed means the same for everyone. Choose Normal, Uniform, Triangular or Lognormal for at least one coefficient, and for five at most."))
+            list.append(.init("distribution", "Distribution of each coefficient", .required, "Fixed means the same for everyone. Choose Normal, Uniform, Triangular or Lognormal for at least one coefficient. Up to five are possible, or ten with a panel variable. A few well-chosen ones usually serve better than many."))
             list.append(.init("correlated", "Independent or correlated", .optional, "Starts as Independent. Correlated also estimates whether two random coefficients go together. It needs two of them, and much data."))
-            list.append(.init("draws", "Halton draws", .optional, "Starts at 500. More draws are more precise and take longer. The results say if there were too few."))
+            list.append(.init("draws", "Draws", .optional, "Starts with 500 Halton draws. More draws are more precise and take longer. Placed draws lie where they fit the data of each unit, so fewer are needed: choose them for counts, for units with many rows, or if the results say that there were too few draws. More than five random coefficients always use them."))
         case .model:
             if family != .mixed, family.supports(.randomParameters) {
                 list.append(.init("effects", "Random effects", .optional, family.supports(.mixed)
-                                  ? "For rows that come in groups, or effects that differ between rows. See the two guides at the end of the list. Without them, every row is independent."
+                                  ? "For rows that come in groups, or effects that differ between rows. See the guides at the end of the list. Without them, every row is independent."
                                   : "Random parameters, for effects that differ between rows. See their guide at the end of the list. Without them, every row is independent."))
             }
         }
@@ -135,7 +145,7 @@ private extension Guide {
         let family = sheet.family
         let type = String(localized: OutcomeType.allCases.first { $0.families.contains(family) }!.title), title = String(localized: family.title)
         var steps: [LocalizedStringResource] = [
-            "Choose **File > Open Data File or Saved Models** (⌘O) and open your Excel or CSV file. To practise, save the example above and open that.",
+            "Choose **File > Open Data File or Saved Models** (⌘O) and open your Excel or CSV file. To practise, click **Try This Example** above, which does everything up to **Fit Model** for you.",
             "Open **Data Types** and check each column. Here \(names([sheet.outcome])) should be **\(column(sheet.outcome).map { String(localized: $0.kind.title) } ?? "")**. Change a type that is wrong.",
             "Open **Model**, click **+** beside **\(type)**, and select **\(title)**.",
             "Under **Outcome**, choose \(names([sheet.outcome])).",
@@ -162,14 +172,43 @@ private extension Guide {
                 steps.append("Leave **Random intercept** on. If the effect of a variable may differ between groups, tick it under **Effects that differ between groups**, here **\(differing)**. This is optional.")
             }
         }
+        if family.isMultinomial, sheet.effects == .mixed, let group = sheet.group {
+            steps.append("Under **Random effects (optional)**, select **Random intercept and slopes**, and choose **\(group)** at **Groups**.")
+            steps.append("Leave both boxes beside **Intercept** ticked, and the random effects **Correlated**. To let the effect of a variable differ between groups, tick a category beside it. This is optional.")
+        }
         steps.append("Click **Fit Model**. If something is missing, the bar at the bottom says what.")
         steps.append(family.readingAdvice)
         if sheet.effects == .randomParameters {
             steps.append("Look at **Coefficients that differ between units**: the standard deviation shows how much they differ, and “Above 0” for how many the effect is positive. If the app says that there were too few draws, click the button beside the warning.")
-        } else if sheet.differing != nil {
+        } else if sheet.differing != nil || sheet.effects == .mixed {
             steps.append("Look at the standard deviations of the random effects: they show how much the groups differ. If one is 0, the app says so and names the simpler model.")
         }
         return steps
+    }
+}
+
+extension Guide {
+    /// True of the example data, which are made to show it.
+    var expected: LocalizedStringResource {
+        switch self {
+        case .groups: return "More sessions make an improvement more likely, and a higher age makes it less likely. The standard deviations are clearly above 0: the clinics differ in how many patients improve, and in how much the sessions help."
+        case .categoryGroups: return "Juice is chosen more often on warm days, and tea more often by older people. The standard deviations are clearly above 0: the cafés differ in how much juice and tea they sell."
+        case .parameters: return "A higher price makes a purchase less likely, and a discount makes it more likely. The standard deviation of the price is about 0.3, so people react differently to the price. For about nine in ten people the effect is negative."
+        case .model(let family):
+            return switch family {
+            case .linear: "Each extra square meter adds about 1.6 to the price, and each year of age takes about 0.6 off. A garden adds about 19. Homes in North and South cost less than those in Center."
+            case .mixed: "Blood pressure falls by about 0.8 each week, and it is about 7 higher with the usual treatment than with the new one. The patients differ a lot from each other, and the standard deviation of the random intercept shows it."
+            case .logit, .probit: "Visits, a membership and living in West make a subscription more likely, and a higher age makes it less likely. North hardly differs from East."
+            case .zeroInflatedPoisson, .zeroInflatedNegativeBinomial: "A longer stay, more people and a guide raise the catch. The table of extra zeros shows that groups that camped farther from the water were more likely never to have fished."
+            case .heterogeneousCMP: "Experience and training raise the number of boxes. The table of the dispersion has a negative coefficient for the night shift, so work is less steady at night."
+            case .cmp: "Experience and training raise the number of boxes, and the shift hardly matters. The dispersion ν is above 1, which means that the counts vary less than a Poisson model expects."
+            case .orderedLogit, .orderedProbit: "A longer wait, a higher price and neutral staff lower the satisfaction. Booking online raises it a little."
+            case .multinomial, .multinomialProbit: "Compared with coffee, juice is chosen more often on warm days. Both juice and tea are chosen less often in the morning. The temperature hardly matters for tea."
+            case .cox: "The hazard ratio of an ordered part is about 0.3, so these repairs end much later. Small machines have a hazard ratio above 1, so their repairs end sooner."
+            case _ where family.isCount: "People with a chronic illness go to the doctor about twice as often. Older people also go more often. The insurance matters less."
+            default: "Repairs take about two to two and a half times as long if the part has to be ordered. They are shorter for small machines."
+            }
+        }
     }
 }
 
@@ -180,7 +219,7 @@ private extension ModelFamily {
         case _ where isBinary: "What you want to explain. A variable with exactly two values."
         case _ where isCount: "What you want to explain. Whole numbers from 0, such as the number of visits."
         case _ where isOrdered: "What you want to explain. Categories that have an order, three or more."
-        case .multinomial: "What you want to explain. Categories without an order, three or more."
+        case .multinomial, .multinomialProbit: "What you want to explain. Categories without an order, three or more."
         default: "What you want to explain. How long something lasted, always above 0."
         }
     }
@@ -194,6 +233,7 @@ private extension ModelFamily {
         case .heterogeneousCMP: "On **Results**, the first table explains the counts: a rate ratio of 1.20 means 20% more. The second explains the dispersion: a positive coefficient there means steadier counts."
         case _ where isCount: "On **Results**, a rate ratio of 1.20 means 20% more events, and 0.80 means 20% fewer. **Marginal effects** give the change in the count itself."
         case _ where isOrdered: "On **Results**, a positive coefficient means that higher categories are more likely. **Marginal effects** show the change in the probability of each category."
+        case .multinomialProbit: "On **Results**, each category has its own coefficients, compared with the base. Their size has no direct meaning, so report the **Marginal effects**, which show the change in the probability of every category."
         case .multinomial: "On **Results**, each category has its own coefficients, compared with the base. **Marginal effects** show the change in the probability of every category, and are the clearest to report."
         case .cox: "On **Results**, a hazard ratio above 1 means that the duration tends to end sooner, and below 1 later."
         default: "On **Results**, a time ratio of 1.20 means durations that are 20% longer, and 0.80 means 20% shorter. The **Predict** tab gives a median duration."
@@ -216,6 +256,7 @@ struct GuidePage: View {
     var body: some View {
         Text(guide.title).font(.largeTitle.bold())
         section("What it is for") { paragraph(guide.purpose) }
+        TryExampleBox(example: .model(guide))
         section("How to lay out your data") {
             paragraph(guide.layout)
             paragraph("The first row holds the names of the variables. Your own names can be anything. Leave a cell empty if its value is missing.")
@@ -251,6 +292,7 @@ struct GuidePage: View {
                 }
             }
         }
+        section("What you should see") { paragraph(guide.expected) }
         section("What each input does") {
             Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 10) {
                 ForEach(guide.inputs(sheet.family)) { input in
@@ -322,13 +364,13 @@ struct ExamplePreview: View {
                 GridRow { ForEach(sheet.columns.indices, id: \.self) { cell(Text(sheet.rows[i][$0].shown)) } }
             }
         }
-        .font(.callout).monospacedDigit()
+        .font(sheet.columns.count > 7 ? .caption : .callout).monospacedDigit()
         .border(.separator)
         .contentShape(.rect)
     }
 
     private func cell(_ text: Text) -> some View {
-        text.lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 8).padding(.vertical, 4)
+        text.lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, sheet.columns.count > 7 ? 4 : 8).padding(.vertical, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
             .border(.separator.opacity(0.5), width: 0.5)
     }
@@ -361,12 +403,12 @@ struct ExampleSaveMenu: View {
 
     var body: some View {
         Menu("Save Example", systemImage: "square.and.arrow.down") {
-            Button("As Excel…") { SavePanel.save(TableExport.excel([sheet.table]), name: name, type: .xlsx) }
+            if !sheet.hasDates { Button("As Excel…") { SavePanel.save(TableExport.excel([sheet.table]), name: name, type: .xlsx) } }
             Button("As CSV…") { SavePanel.save(TableExport.csv([sheet.table], hasTitles: false), name: name, type: .commaSeparatedText) }
         }
         .fixedSize()
     }
 
     /// The warning goes with the file in its name, so that the sheet itself stays a clean template.
-    private var name: String { String(localized: "\(sheet.fileName) (made-up data)") }
+    private var name: String { Example.fileName(sheet.fileName) }
 }

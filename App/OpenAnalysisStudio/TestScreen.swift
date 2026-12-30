@@ -45,7 +45,7 @@ struct TestScreen: View {
             .navigationTitle("Hypothesis Tests")
             .toolbar {
                 if case .success(let report) = outcome {
-                    ToolbarItem { ReportMenu(name: report.title) { ReportDocument(report) } tables: { report.tables } }
+                    ToolbarItem { ReportMenu(name: report.title, isExample: file.isExample) { ReportDocument(report) } tables: { report.tables } }
                 }
             }
             .onAppear {

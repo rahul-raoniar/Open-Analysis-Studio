@@ -35,7 +35,7 @@ struct ModelScreen: View {
                        summary: model.draft.summary(file.variables),
                        hint: model.draft.missingChoice(file.variables)
                            ?? "Rows with a missing value in any chosen variable are left out.",
-                       error: model.fitError, isFitting: model.isFitting, progress: model.progress,
+                       error: model.fitError, model: model,
                        fit: count > 1 ? model.compare : model.fit, stop: model.stopFitting)
             }
             .navigationTitle("Model")
@@ -288,7 +288,7 @@ struct OutcomeChooser: View {
             if draft.family.isOrdered, let id = draft.outcome {
                 OrderChooser(levels: variables[id].column.levels, order: $draft.order)
             }
-            if draft.family == .multinomial, let id = draft.outcome {
+            if draft.family.isMultinomial, let id = draft.outcome {
                 Picker("Compare other outcomes with", selection: Binding(
                     get: { draft.baseOutcome(variables) }, set: { draft.chosenBase = $0 })) {
                     ForEach(variables[id].column.levels, id: \.self) { Text($0).tag(Optional($0)) }
@@ -448,6 +448,7 @@ struct RandomEffectsCard: View {
                         note("For durations the random intercept is a shared frailty on the log-time scale: all durations of a group are longer or shorter by the same factor.")
                     }
                     if draft.canHaveSlopes { RandomSlopeChooser(draft: $draft, variables: variables) }
+                    if draft.hasCategoryEffects { CategoryEffectChooser(draft: $draft, variables: variables) }
                 }
                 if draft.effects == .randomParameters { RandomParameterChooser(draft: $draft, variables: variables) }
             }
@@ -669,12 +670,21 @@ struct FitBar: View {
     let summary: String?
     let hint: LocalizedStringResource
     let error: String?
-    let isFitting: Bool
-    let progress: FittingProgress?
+    let model: AppModel
     let fit: () -> Void
     let stop: () -> Void
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if model.isFitting { FittingView(model: model) }
+            bar
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 14)
+        .background(.bar)
+    }
+
+    private var bar: some View {
         HStack(spacing: 14) {
             if let error {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -691,17 +701,7 @@ struct FitBar: View {
                 }
             }
             Spacer()
-            if isFitting {
-                if let progress {
-                    Text("Fitting \(Text(progress.family.title)), \(progress.position) of \(progress.count)…")
-                        .foregroundStyle(.secondary).lineLimit(1)
-                    // Fills as each model finishes: how long one model takes is not known in advance.
-                    ProgressView(value: Double(progress.position - 1), total: Double(progress.count))
-                        .frame(width: 160)
-                        .animation(.easeOut, value: progress.position)
-                        .accessibilityLabel("Models finished")
-                }
-                ProgressView().controlSize(.small)
+            if model.isFitting {
                 Button("Stop", systemImage: "stop.fill", action: stop)
                     .controlSize(.large)
                     .keyboardShortcut(.cancelAction)
@@ -713,8 +713,5 @@ struct FitBar: View {
                     .disabled(!isReady)
             }
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 14)
-        .background(.bar)
     }
 }

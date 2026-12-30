@@ -26,7 +26,7 @@ struct OpenAnalysisStudioApp: App {
             CommandGroup(replacing: .help) { HelpCommands(state: $help) }
         }
         Window("Help", id: HelpWindow.id) {
-            HelpWindow(state: $help).frame(minWidth: 640, minHeight: 420)
+            HelpWindow(state: $help).environment(model).frame(minWidth: 640, minHeight: 420)
         }
         .defaultSize(width: 860, height: 640)
         .commandsRemoved()

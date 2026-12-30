@@ -218,6 +218,30 @@ public struct RandomSlope: Sendable, Codable, Identifiable {
     public let groups: [GroupEffect]
 }
 
+/// An intercept or an effect of a multinomial model that differs between groups, for one outcome category against the base.
+public struct CategoryEffect: Sendable, Codable, Identifiable {
+    /// The coefficient it belongs to, counted as `FittedModel.coefficients`.
+    public let id: Int
+    public let category: String
+    /// The variable, with its category if it has any. Nil for the intercept.
+    public let variable: String?
+    /// "bus: intercept", as in `extraParameters`.
+    public let name: String
+    /// As in `RandomSlope`.
+    public let mean: Double, deviation: Double, size: Double
+    public var sharePositive: Double { Distributions.normalCDF(mean / deviation) }
+    /// For an intercept how far each group lies from the average, and for a variable each group's own effect.
+    public let groups: [GroupEffect]
+    /// Whether it differs between groups at all.
+    public let test: SignificanceTest?
+    /// For an intercept without random slopes of the same category; Docs/Maths.md, (135).
+    public let intraclass: Share?
+
+    public struct Share: Sendable, Codable {
+        public let value: Double, lower: Double, upper: Double
+    }
+}
+
 public struct FittedModel: Sendable {
     public let specification: ModelSpecification
     public let outcomeName: String
@@ -272,6 +296,8 @@ public struct FittedModel: Sendable {
     public let groupEffects: [GroupEffect]
     /// Models with random slopes: one for each variable or category.
     public let randomSlopes: [RandomSlope]
+    /// The multinomial model with random effects of groups, in place of the two above.
+    public let categoryEffects: [CategoryEffect]
     /// Whether the effect of each variable with a random slope differs between groups, by column id.
     public let slopeTests: [DataColumn.ID: SignificanceTest]
     /// Survival models: the share still ongoing over time, as observed and as fitted.
@@ -414,7 +440,7 @@ public struct FittedModel: Sendable {
             return x
         }
         let x = try row(design.terms, design.x.columns)
-        let spread = design.random.map { RandomSpread($0, parameters).row { x[$0] } }
+        let spread = design.random.flatMap { $0.width == nil ? RandomSpread($0, parameters).row { x[$0] } : nil }
         var offset = 0.0
         if let id = specification.exposure, let value = values[id] {
             guard case .number(let v) = value, v > 0, v.isFinite else {
@@ -422,6 +448,7 @@ public struct FittedModel: Sendable {
             }
             offset = log(v)
         }
+        if design.random?.width != nil { return GroupAverages(design, parameters, isProbit: family == .multinomialProbit).predict(x, covariance, design) }
         if let averages { return try averages.predict(x, offset: offset, covariance, design) }
         if family.isCategorical {
             let response = CategoryResponse(family, design, parameters)

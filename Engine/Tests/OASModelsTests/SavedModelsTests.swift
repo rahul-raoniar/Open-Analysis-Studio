@@ -17,6 +17,10 @@ struct SavedModelsTests {
             ("kind", rows.map { .text(["a", "b", "c"][$0 * 7 % 3]) }), ("yes", rows.map { .bool(uniform[$0] < 1 / (1 + exp(-index[$0]))) }),
             ("count", rows.map { .number((3 * uniform[$0] * exp(0.3 * x[$0])).rounded(.down)) }), ("time", rows.map { .number(exp(0.4 * x[$0]) * -log(uniform[$0])) }),
             ("choice", rows.map { .text(uniform[$0] < 0.3 ? "p" : uniform[$0] + 0.1 * x[$0] < 0.7 ? "q" : "r") }), ("day", rows.map { .date(ExcelDate(serial: 45000 + Double($0))) }),
+            ("travel", rows.map { i in
+                let habit = 3 * (wave(person[i], 5.91) - 0.5)
+                return .text(uniform[i] < 0.35 + 0.25 * habit ? "bus" : wave(i, 3.7) < 0.5 ? "car" : "walk")
+            }),
         ]
         return cells.enumerated().map { DataColumn(id: $0, name: $1.0, cells: $1.1) }
     }()
@@ -32,9 +36,12 @@ struct SavedModelsTests {
         parameters.panel = 0
         parameters.draws = 200
         parameters.randomCoefficients = [1: .normal]
+        var choice = ModelSpecification(family: .multinomial, outcome: 8, baseOutcome: "car", group: 0, predictors: predictors)
+        choice.effects = .mixed
+        choice.randomCategoryEffects = [.init(variable: nil, category: "bus")]
         return [.init(family: .linear, outcome: 5, predictors: predictors), .init(family: .poisson, outcome: 4, predictors: predictors),
                 .init(family: .multinomial, outcome: 6, baseOutcome: "p", predictors: predictors), .init(family: .weibull, outcome: 5, predictors: predictors),
-                .init(family: .cox, outcome: 5, predictors: predictors), slopes, parameters]
+                .init(family: .cox, outcome: 5, predictors: predictors), slopes, parameters, choice]
     }
 
     @Test(arguments: specifications.indices)
@@ -51,6 +58,16 @@ struct SavedModelsTests {
         #expect(a.value == b.value || a.value.isNaN && b.value.isNaN)
         #expect(a.categories.map(\.upper) == b.categories.map(\.upper))
         #expect(model.fit.countShares(upTo: 5) == fit.countShares(upTo: 5))
+    }
+
+    /// Files without the mark, as earlier versions wrote them, hold real data.
+    @Test func remembersExamples() throws {
+        let fit = try FittedModel(Self.specifications[0], columns: Self.columns)
+        let model = SavedModels.Model(name: "m", fit: fit, columns: Self.columns)
+        let real = try SavedModels(dataName: "d", models: [model]).encoded()
+        #expect(!String(decoding: real, as: UTF8.self).contains("isExample"))
+        #expect(try !SavedModels(real).isExample)
+        #expect(try SavedModels(SavedModels(dataName: "d", models: [model], isExample: true).encoded()).isExample)
     }
 
     @Test func refusesDamagedFiles() throws {

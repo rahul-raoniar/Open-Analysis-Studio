@@ -96,14 +96,22 @@ extension Estimator {
             start.extra = close?.extra ?? [Double](repeating: 0, count: extraCount)
         }
 
+        // With different places, the likelihoods of two models are not simulated with the same error.
+        let slack = structure.kind == .placed ? Self.placedSlack : Self.drawSlack
+        // With many coefficients a full search would take hours, and placed draws leave few false peaks to escape from.
+        let isWide = full.entries.count > ModelSpecification.mostWithHaltonDraws
         /// The value of the best independent model with all random coefficients.
         var independentValue: Double?
         var known: [Set<Int>: Summit] = [[]: start]
         /// The best result with random coefficients for these columns only.
         func best(_ members: Set<Int>) throws -> Summit {
             if let summit = known[members] { return summit }
+            defer { if !isReduced { finishedModel(members, of: structure) } }
             let part = structure.without(structure.columns.subtracting(members)), isFull = members == structure.columns
-            let isThorough = isFull && !isReduced, simple = try independent(part, isThorough: isThorough)
+            let isThorough = isFull && !isReduced && !isWide
+            // A reduced wide model starts from the full one, so it does not need the independent one if that works.
+            let top = isWide && !isFull ? known[structure.columns].flatMap { $0.isMaximum ? $0 : nil } : nil
+            let simple = top == nil ? try independent(part, isThorough: isThorough) : nil
             let from = simple.map { summit($0, part) } ?? Summit(kind: .failed(.iterationLimit), value: -.infinity)
             if isFull { independentValue = simple?.value }
             guard part.isCorrelated else {
@@ -112,7 +120,7 @@ extension Estimator {
             }
             let slope = Slope(part: part, columns: columns, sizes: sizes, first: first, extraCount: extraCount)
             let exact = simulated(columns, part, draws: full.draws)
-            let rough = full.draws >= 200 ? simulated(columns, part, draws: full.draws / 5) : exact
+            let rough = full.draws >= 200 ? simulated(columns, part, draws: full.roughDraws) : exact
             var ends: [Summit] = [], starts: [[Double]] = []
             /// Climbs from a summit, with a deviation of the given size for the coefficients that are fixed there.
             func climb(from summit: Summit, size: Double, isClose: Bool = false) throws {
@@ -142,7 +150,8 @@ extension Estimator {
             // This one is a maximum with the same draws, so fewer draws would only lead away from it.
             try climb(from: from, size: 0.3, isClose: from.isMaximum)
             // The simulated likelihood can have several peaks close together, also in a reduced model.
-            for size in [0.5, 0.15] { try climb(from: start, size: size) }
+            if let top { try climb(from: top, size: 0.3) }
+            if !isWide || !ends.contains(where: \.isMaximum) { for size in [0.5, 0.15] { try climb(from: start, size: size) } }
             var simpler = [start, from]
             if isThorough {
                 // The models with one random coefficient fewer: more places to start from, and no result may fit worse than they do.
@@ -153,11 +162,20 @@ extension Estimator {
                 }
             }
             let floor = simpler.max { $0.value < $1.value }!
-            if !ends.contains(where: { $0.isMaximum && $0.value >= floor.value - Self.drawSlack }) {
+            if !ends.contains(where: { $0.isMaximum && $0.value >= floor.value - slack }) {
                 for size in [0.1, 0.02] { try climb(from: floor, size: size) }
             }
             // Data often say little about a correlation. The likelihood is then flat in it, and draws add peaks of their own.
-            if let top = ends.filter(\.isMaximum).max(by: { $0.value < $1.value }) {
+            if isWide, isFull, !isReduced, let top = ends.filter(\.isMaximum).max(by: { $0.value < $1.value }) {
+                for matrix in oneOpposite(top.covariance, slope) {
+                    var other = top
+                    for (a, i) in part.entries.enumerated() {
+                        for (b, j) in part.entries.enumerated() where i.column <= j.column { other.covariance[[i.column, j.column]] = matrix[a][b] }
+                    }
+                    try climb(from: other, size: 0.3)
+                }
+            }
+            if !isWide, let top = ends.filter(\.isMaximum).max(by: { $0.value < $1.value }) {
                 let others = Array(top.parameters.dropLast(part.covariance.entries.count))
                 for matrix in otherCorrelations(top.covariance, slope) {
                     ends.append(try finish(exact, slope, from: others + part.covariance.parameters(covariance: matrix)))
@@ -182,29 +200,33 @@ extension Estimator {
                 }
             }
             var chosen: Summit
-            if let top = ends.filter(\.isMaximum).max(by: { $0.value < $1.value }), top.value >= floor.value - Self.drawSlack {
-                chosen = ends.filter { $0.isInterior && $0.value >= top.value - Self.drawSlack }.max { $0.value < $1.value } ?? top
+            if let top = ends.filter(\.isMaximum).max(by: { $0.value < $1.value }), top.value >= floor.value - slack {
+                chosen = ends.filter { $0.isInterior && $0.value >= top.value - slack }.max { $0.value < $1.value } ?? top
             } else {
                 chosen = floor
                 chosen.kind = floor.covariance.isEmpty || members.isSubset(of: Set(floor.covariance.keys.map { $0[0] })) ? .failed(.iterationLimit) : .boundary
             }
             // A climb that was lost at a higher point shows that there is more to find.
-            for end in ends where !end.isMaximum && end.value > chosen.value + Self.drawSlack { chosen = end }
+            for end in ends where !end.isMaximum && end.value > chosen.value + slack { chosen = end }
             if !chosen.isMaximum, let end = ends.first(where: { if case .wrongSign = $0.kind { true } else { false } }) { chosen.kind = end.kind }
             if chosen.isMaximum { chosen.rivals = ends.filter { $0.isMaximum && $0.value > chosen.value - 1 }.map(\.parameters) }
+            if chosen.isMaximum, exact.usesPlaces, chosen.parameters.count == exact.parameterCount {
+                let rivals = chosen.rivals, end = try finish(exact, slope, from: chosen.parameters, isExact: true)
+                if end.isMaximum { (chosen, chosen.rivals) = (end, rivals) }
+            }
             known[members] = chosen
             return chosen
         }
 
         var top = try best(structure.columns), hasSeveralPeaks = false
         if case .interior(let hessian) = top.kind, !isReduced {
-            let exact = simulated(columns, structure, draws: full.draws)
+            let exact = simulated(columns, structure, draws: full.draws).placed(at: top.parameters)
             if exact.effectiveDraws(at: top.parameters).contains(where: { $0 < Self.fewDraws }) {
                 let slope = Slope(part: structure, columns: columns, sizes: sizes, first: first, extraCount: extraCount)
                 for p in otherPlaces(around: top.parameters, hessian) {
-                    let other = try finish(exact, slope, from: p)
+                    let other = try finish(exact, slope, from: p, isExact: true)
                     guard other.isInterior else { continue }
-                    if abs(other.value - top.value) > 1e-4 { hasSeveralPeaks = true }
+                    if abs(other.value - top.value) > (exact.usesPlaces ? 1e-2 : 1e-4) { hasSeveralPeaks = true }
                     if other.value > top.value { (top, top.rivals) = (other, top.rivals) }
                 }
                 known[structure.columns] = top
@@ -234,9 +256,10 @@ extension Estimator {
         result.rivals = top.rivals
         guard !isReduced else { return result }
         result.independentValue = independentValue
-        result.shortUnits = simulated(columns, structure, draws: full.draws).effectiveDraws(at: top.parameters).filter { $0 < Self.enoughDraws }
+        result.shortUnits = simulated(columns, structure, draws: full.draws).placed(at: top.parameters).effectiveDraws(at: top.parameters).filter { $0 < Self.enoughDraws }
+        result.uncertainErrors = uncertainErrors(structure, result)
         // The models in which one variable, or the constant, has the same coefficient for everyone.
-        for columns in coefficientsByTerm where !columns.isDisjoint(with: structure.columns) {
+        for columns in skipsSpreadTests ? [] : coefficientsByTerm where !columns.isDisjoint(with: structure.columns) {
             let kept = structure.columns.subtracting(columns), simpler = try best(kept)
             if case .failed = simpler.kind { continue }
             if agrees(structure, columns, simpler) { result.valuesByEffects[kept] = simpler.value }
@@ -257,7 +280,7 @@ extension Estimator {
         let unit = DurationDistribution(family)?.hasShape == true ? exp(-p[columns.count - first]) : 1
         let sizes = Dictionary(uniqueKeysWithValues: structure.entries.map { ($0.column, size(ofColumn: $0.column) / unit) })
         let end = try finish(simulated(columns, structure, draws: structure.draws),
-                             Slope(part: structure, columns: columns, sizes: sizes, first: first, extraCount: extraCount), from: p)
+                             Slope(part: structure, columns: columns, sizes: sizes, first: first, extraCount: extraCount), from: p, isExact: true)
         guard case .interior(let hessian) = end.kind else { throw ModelError.didNotConverge }
         return Result(parameters: end.parameters, value: end.value, covariance: Self.covariance(hessian, backend), iterations: end.iterations)
     }
@@ -295,26 +318,47 @@ extension Estimator {
         }
     }
 
+    /// Σ with the same standard deviations and correlations of 0.6, but -0.6 for one coefficient with all others: one pattern for each.
+    private func oneOpposite(_ covariance: [[Int]: Double], _ slope: Slope) -> [[[Double]]] {
+        let entries = slope.part.entries, tied = entries.indices.filter { entries[$0].distribution.canBeCorrelated }
+        let deviations = entries.map { max((covariance[[$0.column, $0.column]] ?? 0).squareRoot(), 0.01 / slope.scale($0)) }
+        return tied.map { opposite in
+            entries.indices.map { a in
+                entries.indices.map { b in
+                    if a == b { return deviations[a] * deviations[a] }
+                    guard tied.contains(a), tied.contains(b) else { return 0 }
+                    return (a == opposite || b == opposite ? -0.6 : 0.6) * deviations[a] * deviations[b]
+                }
+            }
+        }
+    }
+
     /// Most of the way up, with few draws. Ends where a diagonal entry of Γ becomes small.
-    private func approach(_ objective: any Objective, _ slope: Slope, from start: [Double]) throws -> [Double] {
+    private func approach(_ objective: any DrawObjective, _ slope: Slope, from start: [Double]) throws -> [Double] {
         let entries = slope.part.covariance.entries, first = start.count - entries.count
-        var optimizer = Optimizer(method: method, maxIterations: 60, tolerance: 1e-4, backend: backend, isCancelled: isCancelled)
+        var optimizer = self.optimizer(method, maxIterations: 60, tolerance: 1e-4)
+        startClimb()
         optimizer.shouldStop = { p in
             self.escape(p, slope) != nil || zip(entries, p.dropFirst(first)).contains { $0.row == $0.column && exp($1) * slope.scale(slope.part.entries[$0.row]) < 0.01 }
         }
-        let end = optimizer.maximize(DirectObjective(objective), from: start)
+        let end = maximize(optimizer, objective, from: start, isRough: true)
         if isCancelled() { throw CancellationError() }
         // Fewer draws can lead somewhere that more draws would not.
         return end.value.isFinite && end.status != .invalidStart && escape(end.parameters, slope) == nil ? end.parameters : start
     }
 
+    /// On the scale of the index: a spread left over by the other coefficients below this counts as zero with placed draws.
+    private static let leastPlacedSpread = 0.02
+
     /// One climb. A diagonal entry of Γ that falls towards zero is set to exactly zero, and stays there if
     /// the likelihood does not rise when it is moved away again, to either side.
-    private func finish(_ objective: any Objective, _ slope: Slope, from start: [Double]) throws -> Summit {
+    private func finish(_ objective: any DrawObjective, _ slope: Slope, from start: [Double], isExact: Bool = false) throws -> Summit {
         let part = slope.part, entries = part.covariance.entries, first = start.count - entries.count, coefficients = slope.coefficients
         let diagonal = entries.indices.filter { entries[$0].row == entries[$0].column }
         func size(_ e: Int) -> Double { slope.scale(part.entries[entries[e].row]) }
-        var point = start, fixed = Set(diagonal.map { first + $0 }.filter { start[$0] == -.infinity }), smallest = 1e-3, iterations = 0
+        var point = start, fixed = Set(diagonal.map { first + $0 }.filter { start[$0] == -.infinity }), iterations = 0
+        // With placed draws the likelihood is only known up to the noise of new places, which can move a spread this small without end.
+        var smallest = objective.usesPlaces ? Self.leastPlacedSpread : 1e-3
         func summit(_ kind: Summit.Kind, _ value: Double) -> Summit {
             var end = Summit(kind: kind, value: value, b: Dictionary(uniqueKeysWithValues: zip(slope.columns.dropFirst(slope.first), point)),
                              extra: Array(point[coefficients..<first]), parameters: point, iterations: iterations)
@@ -326,15 +370,15 @@ extension Estimator {
             let restricted = RestrictedObjective(base: objective, point: point, free: point.indices.filter { !fixed.contains($0) })
             func tiny(_ p: [Double]) -> [Int] { diagonal.filter { !fixed.contains(first + $0) && exp(p[first + $0]) * size($0) < smallest } }
             func run(_ method: Optimizer.Method) -> OptimizationResult {
-                var optimizer = Optimizer(method: method, backend: backend, isCancelled: isCancelled)
+                var optimizer = self.optimizer(method)
                 optimizer.shouldStop = {
                     let p = restricted.full($0)
                     return !tiny(p).isEmpty || self.escape(p, slope) != nil || self.family == .negativeBinomial && p[coefficients] < -12
                 }
-                return optimizer.maximize(DirectObjective(restricted), from: restricted.free.map { point[$0] })
+                return maximize(optimizer, objective, from: restricted.free.map { point[$0] }, point: point, free: restricted.free, isExact: isExact)
             }
             var result = run(method)
-            if !result.converged, result.status != .stopped { result = run(method == .bfgs ? .newtonRaphson : .bfgs) }
+            if !result.converged, result.status != .stopped, !(objective.usesPlaces && result.status == .iterationLimit) { result = run(method == .bfgs ? .newtonRaphson : .bfgs) }
             if isCancelled() { throw CancellationError() }
             iterations += result.iterations
             point = restricted.full(result.parameters)
@@ -350,12 +394,14 @@ extension Estimator {
             }
             if fixed.isEmpty { return summit(.interior(result.hessian), result.value) }
 
-            var best = result.value + Self.drawSlack, next: (point: [Double], entry: Int)?
+            let objective = objective.placed(at: point)
+            // Compared with the same places, and more must be gained than new places can change.
+            var best = objective.usesPlaces ? objective.value(at: point) + 0.01 : result.value + Self.drawSlack, next: (point: [Double], entry: Int)?
             for k in fixed.sorted() {
                 let column = entries[k - first].column
                 let below = entries.indices.filter { entries[$0].column == column && entries[$0].row > column }
                 for sign in below.isEmpty ? [1.0] : [1, -1] {
-                    for step in [0.1, 0.01, 0.002] {
+                    for step in objective.usesPlaces ? [0.3, 0.1, 0.05] : [0.1, 0.01, 0.002] {
                         var moved = point
                         moved[k] = log(step / size(k - first))
                         for e in below { moved[first + e] *= sign }
@@ -367,7 +413,7 @@ extension Estimator {
             guard let next else { return summit(.boundary, result.value) }
             point = next.point
             fixed.remove(next.entry)
-            smallest = 1e-4
+            if !objective.usesPlaces { smallest = 1e-4 }
         }
         return summit(.failed(.iterationLimit), objective.value(at: point))
     }

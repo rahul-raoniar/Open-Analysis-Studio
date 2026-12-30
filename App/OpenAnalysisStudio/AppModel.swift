@@ -9,6 +9,8 @@ import Synchronization
 final class AppModel {
     var isChoosingFile = false
     var isConfirmingRemoval = false
+    /// Waits until the user agrees that it takes the place of the open data.
+    var pendingExample: Example?
     var errorMessage: String?
     var saveError: String?
     private(set) var isLoading = false
@@ -32,6 +34,9 @@ final class AppModel {
     var criterion = ModelComparison.Criterion.aic
     /// How far a comparison has come.
     private(set) var progress: FittingProgress?
+    /// How far the model that is being fitted has come.
+    private(set) var fitProgress = FitProgress()
+    private(set) var fittingSince = Date.now
 
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var fitting: Task<Void, Never>?
@@ -45,7 +50,7 @@ final class AppModel {
                 let saved = try SavedModels(Data(contentsOf: url))
                 // The data are shown as the newest model read them.
                 let columns = saved.models.last!.columns
-                return LoadedFile(name: saved.dataName, columns: columns, saved: saved.models.map { .init(name: $0.name, result: ModelResult($0.fit, columns: $0.columns)) })
+                return LoadedFile(name: saved.dataName, columns: columns, saved: saved.models.map { .init(name: $0.name, result: ModelResult($0.fit, columns: $0.columns)) }, isExample: saved.isExample)
             }
             if ["csv", "tsv", "txt"].contains(url.pathExtension.lowercased()) {
                 return LoadedFile(name: url.lastPathComponent, table: try TextTable.read(contentsOf: url))
@@ -60,6 +65,35 @@ final class AppModel {
         guard let file, let workbook = file.workbook, sheet != file.sheet else { return }
         load { try LoadedFile(name: file.name, workbook: workbook, sheet: sheet) }
     }
+
+    /// Opens the example of a guide with its choices, and leaves it to the user to fit. Asks first if other data are open.
+    func tryExample(_ example: Example) {
+        if let file, !file.isExample { pendingExample = example } else { openExample(example) }
+    }
+
+    func openExample(_ example: Example) {
+        load {
+            let sheet = example.sheet
+            return LoadedFile(name: Example.fileName(sheet.fileName), example: example, table: try TextTable.read(TableExport.csv([sheet.table], hasTitles: false), name: sheet.fileName))
+        } then: { [self] in
+            guard let variables = file?.variables else { return }
+            let columns = variables.map(\.column)
+            switch example {
+            case .model(let guide):
+                draft = ModelDraft(guide.sheet, variables)
+                step = .model
+            case .test(let chosen):
+                test = chosen.exampleChoice(columns)
+                step = .tests
+            case .plot(let kind):
+                plot = kind.exampleDesign(columns)
+                step = .visualize
+            }
+        }
+    }
+
+    /// Saves the fitted models before the example takes their place. Nothing is replaced if they were not saved.
+    func saveModels(thenOpen example: Example) { save(fitted) { [self] in openExample(example) } }
 
     /// Asks first if a model would be lost with the data.
     func askToRemoveData() {
@@ -89,18 +123,19 @@ final class AppModel {
         fit(specification, file.variables.map(\.column))
     }
 
-    /// Fits a model with random parameters again to the same data, with more draws.
-    func refit(_ old: ModelResult, draws: Int) {
+    /// Fits a model with random parameters again to the same data, with more draws or draws of another kind.
+    func refit(_ old: ModelResult, draws: Int, _ kind: DrawKind) {
         var specification = old.fit.specification
         specification.draws = draws
+        specification.drawKind = kind
         fit(specification, old.columns)
     }
 
     private func fit(_ specification: ModelSpecification, _ columns: [DataColumn]) {
-        let signal = startFitting()
+        let signal = startFitting(), told = fitProgress
         fitting = Task {
             let outcome = await Task.detached(priority: .userInitiated) {
-                Result { ModelResult(try FittedModel(specification, columns: columns, isCancelled: { signal.isSet }), columns: columns) }
+                Result { ModelResult(try FittedModel(specification, columns: columns, progress: told, isCancelled: { signal.isSet }), columns: columns) }
             }.value
             guard !Task.isCancelled else { return }
             isFitting = false
@@ -124,8 +159,10 @@ final class AppModel {
             var entries: [ComparisonResult.Entry] = []
             for (i, specification) in specifications.enumerated() {
                 progress = FittingProgress(family: specification.family, position: i + 1, count: specifications.count)
+                let told = FitProgress()
+                fitProgress = told
                 let outcome = await Task.detached(priority: .userInitiated) {
-                    Result { ModelResult(try FittedModel(specification, columns: columns, isCancelled: { signal.isSet }), columns: columns) }
+                    Result { ModelResult(try FittedModel(specification, columns: columns, progress: told, isCancelled: { signal.isSet }), columns: columns) }
                 }.value
                 guard !Task.isCancelled else { return }
                 entries.append(.init(family: specification.family, outcome: outcome.mapError { .init(message: $0.localizedDescription) }))
@@ -162,14 +199,14 @@ final class AppModel {
     }
 
     /// Asks for a place and saves the models with their data, to open later without fitting them again.
-    func save(_ entries: [FittedEntry]) {
+    func save(_ entries: [FittedEntry], then: (() -> Void)? = nil) {
         guard let first = entries.first, let file,
               let url = SavePanel.choose(name: entries.count == 1 ? first.name : String(localized: "\((file.name as NSString).deletingPathExtension) models"), type: .savedModels,
                                          message: String(localized: "The file will contain your data as well as the results. Share it only with people who may see the data.")) else { return }
-        let saved = SavedModels(dataName: file.name, models: entries.map { .init(name: $0.name, fit: $0.result.fit, columns: $0.result.columns) })
+        let saved = SavedModels(dataName: file.name, models: entries.map { .init(name: $0.name, fit: $0.result.fit, columns: $0.result.columns) }, isExample: file.isExample)
         Task {
             let outcome = await Task.detached(priority: .userInitiated) { Result { try saved.encoded().write(to: url, options: .atomic) } }.value
-            if case .failure(let error) = outcome { saveError = error.localizedDescription }
+            if case .failure(let error) = outcome { saveError = error.localizedDescription } else { then?() }
         }
     }
 
@@ -189,6 +226,8 @@ final class AppModel {
     private func startFitting() -> StopSignal {
         stopFitting()
         stopSignal = StopSignal()
+        fitProgress = FitProgress()
+        fittingSince = .now
         isFitting = true
         fitError = nil
         return stopSignal
@@ -206,7 +245,7 @@ final class AppModel {
 
     /// Reads off the main thread. A newer request replaces an unfinished one, and a
     /// failure leaves the data already on screen untouched.
-    private func load(_ work: @escaping @Sendable () throws -> LoadedFile) {
+    private func load(_ work: @escaping @Sendable () throws -> LoadedFile, then: (() -> Void)? = nil) {
         loading?.cancel()
         isLoading = true
         errorMessage = nil
@@ -226,6 +265,7 @@ final class AppModel {
                     fitted.append(FittedEntry(id: fittedCount, name: saved.name, result: saved.result))
                 }
                 if fitted.count == 1 { show(fitted[0].result) } else if !fitted.isEmpty { step = .fitted }
+                then?()
             case .failure(let error): errorMessage = error.localizedDescription
             }
         }
@@ -252,7 +292,13 @@ struct LoadedFile: Sendable {
         let result: ModelResult
     }
 
+    /// New for every file that is opened, even the same one again.
+    let id = UUID()
     let name: String
+    /// Made-up data, which every screen and report has to say.
+    var isExample = false
+    /// Set when it was opened from a guide in Help.
+    var example: Example?
     /// Nil for a text file, which holds a single table.
     let workbook: ExcelWorkbook?
     let sheet: ExcelWorkbook.Sheet?
@@ -263,7 +309,8 @@ struct LoadedFile: Sendable {
     var variables: [Variable]
     var saved: [Saved] = []
 
-    init(name: String, columns: [DataColumn], saved: [Saved]) {
+    init(name: String, columns: [DataColumn], saved: [Saved], isExample: Bool) {
+        self.isExample = isExample
         self.name = name
         self.saved = saved
         workbook = nil
@@ -273,6 +320,11 @@ struct LoadedFile: Sendable {
         warnings = []
         rows = (0..<rowCount).map(DataRow.init)
         variables = columns.map(Variable.init)
+    }
+
+    init(name: String, example: Example, table: DataTable) {
+        self.init(name: name, table: table)
+        (isExample, self.example) = (true, example)
     }
 
     init(name: String, workbook: ExcelWorkbook, sheet: ExcelWorkbook.Sheet) throws {

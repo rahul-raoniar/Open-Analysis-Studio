@@ -5,9 +5,10 @@ import OASData
 extension FittedModel {
     /// Estimates the model, or throws a `ModelError` written for the user. `isCancelled` is asked
     /// often, possibly from several threads; once it returns true this throws `CancellationError`.
+    /// `progress` is told how far the fit has come.
     public init(_ spec: ModelSpecification, columns: [DataColumn],
                 backend: any LinearAlgebraBackend = LinearAlgebra.defaultBackend,
-                method: Optimizer.Method = .newtonRaphson,
+                method: Optimizer.Method = .newtonRaphson, progress: FitProgress? = nil,
                 isCancelled: @escaping @Sendable () -> Bool = { false }) throws {
         let design = try Design(spec, columns: columns)
         let n = Double(design.y.count)
@@ -38,12 +39,24 @@ extension FittedModel {
         let slopes = (design.x.columns - 1) * equations
 
         if !spec.family.isLeastSquares {
-            if design.randomParameters != nil { precondition(ModelSpecification.drawRange.contains(spec.draws), "too few or too many draws") }
-            let estimator = Estimator(family: spec.family, design: design,
+            if design.randomParameters != nil { precondition(spec.hasValidDraws, "too few or too many draws") }
+            var estimator = Estimator(family: spec.family, design: design,
                                       groupName: columns.first { $0.id == spec.group }?.name ?? "", outcomeName: outcomeName,
                                       backend: backend, method: method, isCancelled: isCancelled,
-                                      haltonDraws: design.randomParameters.map { HaltonDraws($0, units: design.unitCount) })
-            let result = try estimator.fit(design.x)
+                                      drawSource: design.randomParameters.map { OASModels.drawSource($0, units: design.unitCount) },
+                                      skipsSpreadTests: spec.skipsSpreadTests == true)
+            let testCount = spec.skipsVariableTests ? 0 : (slopes == 0 ? 0 : 1) + design.terms.count
+            estimator.progress = progress
+            progress?.plan([.model: estimator.modelCount, .tests: testCount + (design.second?.terms.count ?? 0),
+                            .effects: design.randomParameters == nil || spec.family.isSurvival ? 0 : design.x.columns - 1])
+            var main = estimator
+            main.isMain = true
+            let result: Estimator.Result
+            do { result = try main.fit(design.x) } catch ModelError.didNotConverge where design.randomParameters != nil {
+                // Near the top, few draws can be too rough for the climb to come to rest.
+                throw ModelError.drawsDidNotConverge(spec.draws)
+            }
+            progress?.complete(.model)
             let v = result.covariance, p = result.parameters
             // Cut-points, or the baseline hazard in Cox, take the place of the constant.
             let first = spec.family.isOrdered || spec.family == .cox ? 1 : 0
@@ -55,6 +68,7 @@ extension FittedModel {
             let all = design.places(of: 1..<design.x.columns)
             let null = slopes == 0 || spec.skipsVariableTests ? result
                 : try estimator.fit(Matrix(columns: [design.x.column(0)]), isReduced: true, near: remaining(all), dropped: all)
+            if testCount > 0, slopes != 0 { progress?.finish(.tests) }
             /// The number of covariances that go with the random coefficients of these columns.
             func covariances(_ structure: RandomParameterStructure, without columns: some Sequence<Int>) -> Int {
                 let kept = structure.without(columns)
@@ -71,7 +85,7 @@ extension FittedModel {
                 }
                 guard let random = design.random else { return SignificanceTest(likelihoodRatio: ratio, df: df) }
                 var kept = random
-                kept.columns.removeAll(where: columns.contains)
+                kept.columns.removeAll(where: design.places(of: columns).contains)
                 let effects = random.columns.count - kept.columns.count
                 let covariances = random.covariance.entries.count - kept.covariance.entries.count - effects
                 return SignificanceTest(likelihoodRatio: ratio, others: df + covariances, effects: effects)
@@ -81,7 +95,8 @@ extension FittedModel {
             covariance = v
             let ordinary = Self.estimates(design, spec.family, p, v, residualDF: nil), structure = design.randomParameters
             coefficients = structure.map { estimator.estimates($0, result, ordinary: ordinary) } ?? ordinary
-            let averages = structure.map { DrawAverages(design, spec.family, $0, p, estimator.haltonDraws!) }
+            let groupAverages = design.random?.width == nil ? nil : GroupAverages(design, p, isProbit: spec.family == .multinomialProbit)
+            let averages = structure.map { DrawAverages(design, spec.family, $0, p, estimator.drawSource!) }
             self.averages = averages
             let random = structure.map { estimator.randomParameters($0, result).coefficients } ?? []
             randomCoefficients = random
@@ -99,6 +114,7 @@ extension FittedModel {
             let cost = spec.family.computesRowsInParallel || spec.effects != .none ? 0 : design.x.rows * design.x.columns
             let reduced = Parallel.map(design.terms.count, cost: cost) { k in
                 let dropped = design.places(of: design.terms[k].columns)
+                defer { if testCount > 0 { progress?.finish(.tests) } }
                 return Swift.Result { try spec.skipsVariableTests ? result.value : estimator.fit(design.matrix(without: design.terms[k]), isReduced: true, near: remaining(dropped),
                                                         dropped: dropped).value }
             }
@@ -115,6 +131,7 @@ extension FittedModel {
                 }
             } ?? []
             secondDiagnostics = try design.second?.terms.map { term in
+                defer { progress?.finish(.tests) }
                 let reduced = try estimator.fit(design.x, second: Design.matrix(design.second!.x, without: term), isReduced: true,
                                                 near: remaining(term.columns.map { $0 + design.x.columns }))
                 return VariableDiagnostics(id: term.id, name: term.name, test: SignificanceTest(
@@ -132,10 +149,12 @@ extension FittedModel {
             var ownSlopes: [RandomSlope] = [], ownTests: [DataColumn.ID: SignificanceTest] = [:]
             // With random effects, results are averages over the groups.
             let spread = design.random.map { RandomSpread($0, p) }
-            var deviations: [Double] = []
+            var deviations: [Double] = [], ownEffects: [CategoryEffect] = []
             // Effects of a linear model have the units of the outcome, so their size is judged by its error.
             let residual = extraParameters.first { $0.kind == .residualDeviation }?.value ?? 1
-            if let spread, let random = design.random {
+            if let random = design.random, random.width != nil {
+                ownEffects = estimator.categoryEffects(random, result)
+            } else if let spread, let random = design.random {
                 deviations = (0..<design.x.rows).map { i in spread.row { design.x[i, $0] }.deviation }
                 // With a random intercept alone the average rises with the index, so it ranks the rows in the same way.
                 if spec.family.isBinary, random.isIntercept { ranking = estimator.index(p).map(BinaryLink(spec.family)!.probability) }
@@ -169,9 +188,11 @@ extension FittedModel {
             }
             randomConstantTest = constantTest
             correlationTest = result.independentValue.map {
-                SignificanceTest(likelihoodRatio: 2 * (result.value - $0), df: structure!.covariance.entries.count - structure!.entries.count)
+                SignificanceTest(likelihoodRatio: 2 * (result.value - $0), df: structure.map { $0.covariance.entries.count - $0.entries.count }
+                    ?? design.random!.covariance.entries.count - design.random!.columns.count)
             }
             randomSlopes = ownSlopes
+            categoryEffects = ownEffects
             slopeTests = ownTests
             rowDeviations = deviations
             if spec.family == .mixed {
@@ -193,10 +214,18 @@ extension FittedModel {
                 let values = averages.fitted(design)
                 fitted = spec.family.isCategorical || averages.endlessVariable != nil ? [] : values[0]
                 categoryProbabilities = spec.family.isCategorical ? values : []
-                marginalEffects = try averages.marginalEffects(design, v, isCancelled: isCancelled)
+                marginalEffects = try averages.marginalEffects(design, v, progress, isCancelled: isCancelled)
                 shareCorrect = spec.family.isCategorical ? Double(design.y.indices.count { i in
                     values.allSatisfy { $0[i] <= values[Int(design.y[i])][i] }
                 }) / n : nil
+            } else if let groupAverages {
+                let values = groupAverages.fitted(design)
+                fitted = []
+                marginalEffects = try groupAverages.marginalEffects(design, v, isCancelled: isCancelled)
+                categoryProbabilities = values
+                shareCorrect = Double(design.y.indices.count { i in
+                    values.allSatisfy { $0[i] <= values[Int(design.y[i])][i] }
+                }) / n
             } else if let response = SingleResponse(spec.family) {
                 let index = estimator.index(p)
                 if let spread {
@@ -263,6 +292,7 @@ extension FittedModel {
         countIndex = ([], [])
         groupEffects = []
         randomSlopes = []
+        categoryEffects = []
         correlationTest = nil
         randomCoefficients = []
         randomConstantTest = nil
@@ -316,7 +346,7 @@ extension FittedModel {
         let p = design.x.columns
         // Cut-points, or the baseline hazard in Cox, take the place of the constant.
         let first = family.isOrdered || family == .cox ? 1 : 0
-        let equations: [String?] = family == .multinomial ? Array(design.categories.dropFirst()) : [nil]
+        let equations: [String?] = family.isMultinomial ? Array(design.categories.dropFirst()) : [nil]
         return equations.enumerated().flatMap { e, category in
             (first..<p).map { j in
                 let k = e * p + j - first

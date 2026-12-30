@@ -2,7 +2,13 @@ import Foundation
 import OASCore
 
 protocol DrawObjective: Objective {
+    /// The number of draws used.
+    var draws: Int { get }
     func effectiveDraws(at p: [Double]) -> [Double]
+    /// Whether the draws are placed around each unit. Then only `placed` gives the likelihood that counts.
+    var usesPlaces: Bool { get }
+    /// The same likelihood with draws placed for these parameters. Halton draws stay where they are.
+    func placed(at p: [Double]) -> any DrawObjective
 }
 
 /// A log-likelihood with its derivatives, or the part of it from some units.
@@ -71,18 +77,18 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
     let offset: [Double]?
     /// The rows of each unit.
     let members: [[Int]]
-    let source: HaltonDraws
+    private(set) var source: any DrawSource
     /// The number of draws used, which can be fewer than there are.
     let draws: Int
     private let layout: DrawLayout
     /// Row after row: the variables of all coefficients, and once more those of the random ones for each entry of Γ.
     private let loads: [Double]
-    private let units = UnitSums()
+    private var units = UnitSums()
 
     /// `x` lacks the columns that are not in the model, and the constant in ordered models. `places` says where
     /// each random coefficient has its mean in it, and `z` holds their variables.
     init(x: Matrix, z: Matrix, places: [Int?], _ structure: RandomParameterStructure, offset: [Double]?, rows: Rows,
-         members: [[Int]], source: HaltonDraws, draws: Int) {
+         members: [[Int]], source: any DrawSource, draws: Int) {
         self.rows = rows
         self.offset = offset
         self.members = members
@@ -110,6 +116,69 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
         }
     }
 
+    var usesPlaces: Bool { !(source is HaltonDraws) }
+
+    func placed(at p: [Double]) -> any DrawObjective {
+        let k = layout.columns, q = rows.extraCount
+        guard let base = source as? SobolDraws ?? (source as? PlacedDraws)?.base, let evaluator = rows.evaluator(Array(p[k..<(k + q)])) else { return self }
+        let coefficients = DrawnCoefficients(layout, Array(p.prefix(k)), Array(p.suffix(layout.spreads.count)), base, draws: 1)
+        let placer = DrawPlacer(base: base, entries: layout.entries, means: coefficients.means, factor: coefficients.factor)
+        let cost = 3 * SobolDraws.placingCount * UnitSums.size * max(1, loads.count / layout.loadCount / max(1, members.count))
+        var other = self
+        other.units = UnitSums()
+        // Every thread has a curve of its own, and none changes the coefficients.
+        nonisolated(unsafe) let fixed = coefficients
+        other.source = placer.find(cost: cost) { Curve(self, evaluator, fixed) }
+        return other
+    }
+
+    /// One unit as a function of its own random parts.
+    private final class Curve: UnitCurve {
+        let model: SimulatedLikelihood, evaluator: Rows.Evaluator, coefficients: DrawnCoefficients
+        private var own: [Int] = [], index: [Double] = []
+        /// The variables of the random coefficients, row after row.
+        private var z: [Double] = []
+        private let k: Int
+
+        init(_ model: SimulatedLikelihood, _ evaluator: Rows.Evaluator, _ coefficients: DrawnCoefficients) {
+            self.model = model
+            self.evaluator = evaluator
+            self.coefficients = coefficients
+            k = model.layout.entries.count
+        }
+
+        func move(to unit: Int) {
+            let m = model.layout.loadCount, layout = model.layout
+            own = model.members[unit]
+            index = model.loads.withUnsafeBufferPointer { loads in
+                own.map { coefficients.index(loads.baseAddress! + $0 * m) + (model.offset?[$0] ?? 0) }
+            }
+            z = own.flatMap { i in layout.diagonal.map { model.loads[i * m + layout.columns + $0] } }
+        }
+
+        private func index(_ t: Int, _ parts: UnsafePointer<Double>) -> Double {
+            var sum = index[t]
+            for a in 0..<k { sum += z[t * k + a] * parts[a] }
+            return sum
+        }
+
+        func value(_ parts: UnsafePointer<Double>) -> Double {
+            var sum = 0.0
+            for t in own.indices { sum += evaluator.value(row: own[t], index: index(t, parts)) }
+            return sum
+        }
+
+        func add(_ parts: UnsafePointer<Double>, gradient: inout [Double], curvature: inout [Double]) {
+            for t in own.indices {
+                let at = evaluator.derivatives(row: own[t], index: index(t, parts)), bend = max(0, -at.indexIndex)
+                for a in 0..<k {
+                    gradient[a] += at.index * z[t * k + a]
+                    for b in 0..<k { curvature[a * k + b] += bend * z[t * k + a] * z[t * k + b] }
+                }
+            }
+        }
+    }
+
     private func sums(_ p: [Double], needsDerivatives: Bool) -> SimulatedSums {
         let k = layout.columns, q = rows.extraCount
         let evaluator = rows.evaluator(Array(p[k..<(k + q)])), b = Array(p.prefix(k)), logs = Array(p.suffix(layout.spreads.count))
@@ -126,8 +195,6 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
         private let r: Int, f: Int, m: Int, q: Int, k: Int
         /// The log-likelihood of the unit for each draw, then the weight π of the draw.
         private var weights: [Double]
-        /// Scores of each draw, for units with several rows.
-        private var scores: [Double] = []
         /// The variables of one row times their scales, for correlated coefficients.
         private var scaled: [Double] = []
 
@@ -153,7 +220,7 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
         func add(_ u: Int, needsDerivatives: Bool) {
             let own = model.members[u]
             coefficients.move(to: u)
-            for d in 0..<r { weights[d] = 0 }
+            for d in 0..<r { weights[d] = coefficients.weights[d] }
             model.loads.withUnsafeBufferPointer { loads in
                 weights.withUnsafeMutableBufferPointer { weights in
                     for i in own {
@@ -180,7 +247,9 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
 
         private func addDerivatives(_ own: [Int], _ loads: UnsafePointer<Double>) {
             let n = m + q, isSingle = own.count == 1, factorOf = model.layout.factorOf, pairs = model.layout.bends, e = pairs.count
-            if !isSingle { scores = [Double](repeating: 0, count: r * n) }
+            // Scores of each draw, for units with several rows.
+            var scores = [Double](repeating: 0, count: isSingle ? 0 : r * n)
+            let placeOf = (0..<m).map(place)
             // Averages over the draws of one row: of ℓ′c, (ℓ″ + ℓ′²)cc′, ℓ′ times the second derivatives of the index in Γ,
             // and the same with the extra parameters. For units with several rows the squares are added draw by draw instead.
             var first = [Double](repeating: 0, count: f), second = [Double](repeating: 0, count: f * f)
@@ -227,7 +296,14 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
                                     extraSecond[at.b * q + at.a] += both
                                 }
                                 if !isSingle {
-                                    for j in 0..<m { scores[d * n + place(j)] += at.index * row[j] * c[factorOf[j]] }
+                                    scores.withUnsafeMutableBufferPointer { scores in
+                                        placeOf.withUnsafeBufferPointer { placeOf in
+                                            factorOf.withUnsafeBufferPointer { factorOf in
+                                                let own = scores.baseAddress! + d * n
+                                                for j in 0..<m { own[placeOf[j]] += at.index * row[j] * c[factorOf[j]] }
+                                            }
+                                        }
+                                    }
                                     if at.a >= 0 { scores[d * n + k + at.a] += at.dA }
                                     if at.b >= 0 { scores[d * n + k + at.b] += at.dB }
                                 }
@@ -263,22 +339,41 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
                 }
             }
             guard !isSingle else { return }
-            var average = [Double](repeating: 0, count: n)
-            for d in 0..<r where weights[d] > 1e-20 {
-                for j in 0..<n {
-                    let part = weights[d] * scores[d * n + j]
-                    average[j] += part
-                    for l in 0...j { sums.hessian[j * n + l] += part * scores[d * n + l] }
-                    for l in 0..<j { sums.hessian[l * n + j] += part * scores[d * n + l] }
-                }
-            }
-            for j in 0..<n { for l in 0..<n { sums.hessian[j * n + l] -= average[j] * average[l] } }
+            ScoreSquares.add(scores, weights, n, to: &sums.hessian)
         }
 
         private func addPair(_ i: Int, _ j: Int, _ value: Double) {
             let n = m + q
             sums.hessian[i * n + j] += value
             if i != j { sums.hessian[j * n + i] += value }
+        }
+    }
+}
+
+enum ScoreSquares {
+    /// Adds the covariance of the scores over the draws of one unit to a symmetric matrix of n by n. `scores` has one draw after another.
+    static func add(_ scores: [Double], _ weights: [Double], _ n: Int, to hessian: inout [Double]) {
+        var average = [Double](repeating: 0, count: n)
+        hessian.withUnsafeMutableBufferPointer { hessian in
+            average.withUnsafeMutableBufferPointer { average in
+                scores.withUnsafeBufferPointer { scores in
+                    let h = hessian.baseAddress!, average = average.baseAddress!
+                    for d in weights.indices where weights[d] > 1e-20 {
+                        let own = scores.baseAddress! + d * n
+                        for j in 0..<n {
+                            let part = weights[d] * own[j], line = h + j * n
+                            average[j] += part
+                            for l in 0...j { line[l] += part * own[l] }
+                        }
+                    }
+                    for j in 0..<n {
+                        for l in 0...j {
+                            h[j * n + l] -= average[j] * average[l]
+                            h[l * n + j] = h[j * n + l]
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -353,14 +448,16 @@ struct DrawLayout: Sendable {
 /// The random coefficients of one unit after another, for all its draws. Used by one thread.
 final class DrawnCoefficients {
     let layout: DrawLayout
-    private let source: HaltonDraws, count: Int
+    private let source: any DrawSource, count: Int
     /// b, with zero for lognormal coefficients, which have no fixed part.
     private let fixed: [Double]
     /// Γ
-    private let means: [Double], factor: [[Double]]
+    let means: [Double], factor: [[Double]]
     let scales: [Double]?
-    /// The draws, one coefficient after another. Independent coefficients need only one at a time.
-    private let w: UnsafeMutableBufferPointer<Double>, shifts: UnsafeMutableBufferPointer<Double>
+    /// The draws, one coefficient after another, and the logarithm of the weight of each.
+    private let w: UnsafeMutablePointer<Double>
+    let weights: UnsafeMutablePointer<Double>
+    private let shifts: UnsafeMutableBufferPointer<Double>
     /// The random part of each coefficient, one coefficient after another: σw, or β if it is lognormal.
     private let parts: UnsafeMutablePointer<Double>
     /// The factors of `DrawLayout`, draw after draw.
@@ -368,7 +465,7 @@ final class DrawnCoefficients {
     /// The second derivatives of the coefficients in the pairs of `DrawLayout`, draw after draw.
     let bends: UnsafeMutablePointer<Double>
 
-    init(_ layout: DrawLayout, _ b: [Double], _ spreads: [Double], _ source: HaltonDraws, draws: Int) {
+    init(_ layout: DrawLayout, _ b: [Double], _ spreads: [Double], _ source: any DrawSource, draws: Int) {
         self.layout = layout
         self.source = source
         count = draws
@@ -377,7 +474,8 @@ final class DrawnCoefficients {
         factor = layout.covariance.factor(spreads)
         scales = layout.scales(factor)
         let e = layout.entries.count
-        w = .allocate(capacity: draws * (layout.isCorrelated ? e : 1))
+        w = .allocate(capacity: draws * e)
+        weights = .allocate(capacity: draws)
         shifts = .allocate(capacity: draws)
         parts = .allocate(capacity: draws * e)
         factors = .allocate(capacity: draws * layout.factorCount)
@@ -386,6 +484,7 @@ final class DrawnCoefficients {
 
     deinit {
         w.deallocate()
+        weights.deallocate()
         shifts.deallocate()
         parts.deallocate()
         factors.deallocate()
@@ -395,9 +494,9 @@ final class DrawnCoefficients {
     func move(to unit: Int) {
         let f = layout.factorCount, bendCount = layout.bends.count
         for d in 0..<count { factors[d * f] = 1 }
+        source.fill(w, weights: weights, draws: count, layout.entries, unit: unit)
         for (a, entry) in layout.entries.enumerated() where !layout.isCorrelated(a) {
-            let w = UnsafeMutableBufferPointer(rebasing: w[0..<count])
-            source.fill(w, position: entry.position, unit: unit)
+            let w = w + a * count
             let s = layout.diagonal[a], sigma = factor[a][a], own = layout.factorOf[layout.columns + s]
             let bend = layout.bends.firstIndex { $0 == (s, s) }!
             if entry.distribution.isLognormal {
@@ -418,15 +517,14 @@ final class DrawnCoefficients {
                 }
             }
         }
-        if layout.isCorrelated { moveCorrelated(to: unit) }
+        if layout.isCorrelated { moveCorrelated() }
     }
 
     /// a = m + Γw and the derivatives (106).
-    private func moveCorrelated(to unit: Int) {
-        let f = layout.factorCount, bendCount = layout.bends.count, w = w.baseAddress!
+    private func moveCorrelated() {
+        let f = layout.factorCount, bendCount = layout.bends.count
         for (a, entry) in layout.entries.enumerated() where layout.isCorrelated(a) {
             let own = w + a * count, part = parts + a * count
-            source.fill(UnsafeMutableBufferPointer(start: own, count: count), position: entry.position, unit: unit)
             if let place = layout.ownDraws[a] { for d in 0..<count { factors[d * f + place] = own[d] } }
             for d in 0..<count { part[d] = 0 }
             for l in 0...a where layout.isCorrelated(l) {

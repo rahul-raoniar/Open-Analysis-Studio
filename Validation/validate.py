@@ -17,6 +17,7 @@ from statsmodels.duration.hazard_regression import PHReg
 from statsmodels.duration.survfunc import SurvfuncRight
 from statsmodels.miscmodels.ordinal_model import OrderedModel
 from sklearn.metrics import roc_auc_score
+import probit_rows
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 
 
@@ -408,7 +409,7 @@ for family in ("poisson", "nb", "lindley"):
 # Ordered and multinomial outcomes
 
 SEVERITY = ["No injury", "Minor", "Serious", "Fatal"]
-for model in ("ologit", "oprobit", "mlogit"):
+for model in ("ologit", "oprobit", "mlogit", "mprobit"):
     name = f"{model}.severity"
     m = Prepared(d, ["severity"], ["speed_limit", "aadt", "lighting", "helmet"], {"lighting": "Daylight", "helmet": "No"})
     y = np.array([SEVERITY.index(v) for v in m.data["severity"]])
@@ -432,6 +433,27 @@ for model in ("ologit", "oprobit", "mlogit"):
         def slope(p, X, j):
             P, B = prob(p, X), np.append(0, p.reshape(3, -1)[:, j])
             return P * (B - (P @ B)[:, None])
+    elif model == "mprobit":
+        labels = [f"{c}:{label}" for c in SEVERITY[1:] for label in m.labels]
+
+        def fit(X):
+            u = np.sqrt(np.mean(X ** 2, axis=0))
+            Z, p = X / u, np.zeros(3 * X.shape[1])
+            for _ in range(50):
+                logs, g, H = probit_rows.probit(Z @ p.reshape(3, -1).T, y, True)
+                score, V = (g.T @ Z).ravel(), np.linalg.inv(-np.einsum("ice,ij,ik->cjek", H, Z, Z).reshape(len(p), len(p)))
+                p = p + V @ score
+                if np.abs(score @ V @ score) < 1e-22:
+                    break
+            u = np.tile(1 / u, 3)
+            return p * u, V * np.outer(u, u), logs.sum()
+
+        def prob(p, X):
+            return probit_rows.shares(X @ p.reshape(3, -1).T)
+
+        def slope(p, X, j):
+            index, B = X @ p.reshape(3, -1).T, p.reshape(3, -1)[:, j]
+            return np.column_stack([np.exp(logs) * (g @ B) for logs, g, _ in (probit_rows.probit(index, c) for c in range(4))])
     else:
         labels = m.labels[1:]
         dist = "logit" if model == "ologit" else "probit"
@@ -470,7 +492,7 @@ for model in ("ologit", "oprobit", "mlogit"):
 
     p, V, value = ml_report(name, m, fit, labels)
     out(f"{name}.share.correct", np.mean(prob(p, m.X).argmax(axis=1) == y))
-    if model != "mlogit":
+    if model.startswith("o"):
         for c in range(3):
             z, s = p[k - 1 + c], np.sqrt(V[k - 1 + c, k - 1 + c])
             for key, number in (("extra", z), ("extra.se", s), ("extra.lower", z - CRIT * s), ("extra.upper", z + CRIT * s)):

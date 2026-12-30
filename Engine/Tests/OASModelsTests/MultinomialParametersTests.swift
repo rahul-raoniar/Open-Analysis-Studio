@@ -27,10 +27,10 @@ struct MultinomialParametersTests {
     static func structure(_ entries: [(Int, CoefficientDistribution)], isCorrelated: Bool = false, draws: Int = 60) -> RandomParameterStructure {
         RandomParameterStructure(entries: entries.enumerated().map { .init(column: $1.0, distribution: $1.1, position: $0) }, draws: draws, allowsCorrelation: isCorrelated)
     }
-    static func model(_ entries: [(Int, CoefficientDistribution)], categories: Int, hasPanel: Bool, isCorrelated: Bool = false) -> SimulatedMultinomial {
+    static func model(_ entries: [(Int, CoefficientDistribution)], categories: Int, hasPanel: Bool, isCorrelated: Bool = false, isProbit: Bool = false) -> SimulatedMultinomial {
         let members = hasPanel ? panel : (0..<n).map { [$0] }, own = structure(entries, isCorrelated: isCorrelated)
         return SimulatedMultinomial(x: x, y: (0..<n).map { Double($0 * $0 % 7 % categories) }, places: Array(0..<(3 * (categories - 1))), equations: categories - 1,
-                                    own, members: members, source: HaltonDraws(own, units: members.count), draws: own.draws)
+                                    isProbit: isProbit, own, members: members, source: HaltonDraws(own, units: members.count), draws: own.draws)
     }
 
     @Test(arguments: [false, true], [false, true])
@@ -165,7 +165,7 @@ struct MultinomialParametersTests {
         let columns = Self.data()
         #expect(throws: ModelError.randomConstantsNeedPanel) { try Design(Self.specification([(nil, "b", .normal)], hasPanel: false), columns: columns) }
         #expect(throws: ModelError.needsRandomParameter) { try Design(Self.specification([]), columns: columns) }
-        #expect(throws: ModelError.tooManyRandomParameters(6)) {
+        #expect(throws: ModelError.manyRandomParametersNeedPlacedDraws(6)) {
             try Design(Self.specification([nil, 1, 2].flatMap { v in ["b", "c"].map { (v, $0, .normal) } }), columns: columns)
         }
     }

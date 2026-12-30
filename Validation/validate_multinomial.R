@@ -1,9 +1,11 @@
-# Reference results from R for the multinomial logit with random parameters (Docs/Maths.md, section 7). Prints key,value pairs.
+# Reference results from R for the multinomial logit with random parameters (Docs/Maths.md, section 7) and, for the names that start with
+# probit, the multinomial probit (section 12). Prints key,value pairs.
 #
 # The draws are built digit by digit from (85) and (86), and the likelihood is a plain sum over all draws of all rows, held in memory.
 # The parameters are the coefficients of the first category after the base, those of the second, and the entries of a Cholesky factor
 # with the logarithm of its diagonal.
-# Usage: validate_multinomial.R <data folder> [names of models]
+# Section 10, with draws placed around each unit, is in placed.R.
+# Usage: validate_multinomial.R <data folder> [names of models]; without names, all of the logit
 arguments <- commandArgs(trailingOnly = TRUE)
 here <- dirname(sub("--file=", "", grep("^--file=", commandArgs(), value = TRUE)))
 out <- function(key, value) if (!is.na(value)) cat(sprintf("%s,%.17g\n", key, value), sep = "")
@@ -26,21 +28,33 @@ cases <- list(
   list("road", "road", FALSE, list(pair(1, "distance_km", "normal"), pair(2, "distance_km", "normal")), FALSE),
   list("road.correlated", "road", FALSE, list(pair(1, "distance_km", "normal"), pair(2, "distance_km", "normal")), TRUE),
   list("road.lognormal", "road", FALSE, list(pair(2, "distance_km", "negative")), FALSE))
+six <- c("price_change", "distance_km", "wait_10min", "discount", "crowding")
+placed <- list("paid.six", "paid", TRUE, do.call(c, lapply(1:2, function(c) lapply(c("Constant", "price_change", "discount"), function(v) pair(c, v, "normal")))), FALSE, 512)
+choices <- list(
+  list("probit.mode", "mode", TRUE, list(pair(1, "Constant", "normal"), pair(2, "Constant", "normal"), pair(2, "distance_km", "normal")), FALSE),
+  list("probit.mode.correlated", "mode", TRUE, list(pair(1, "Constant", "normal"), pair(2, "Constant", "normal")), TRUE),
+  list("probit.mode.correlated.lognormal", "mode", TRUE, list(pair(1, "Constant", "normal"), pair(2, "distance_km", "positive")), TRUE),
+  list("probit.mode.bounded", "mode", TRUE, list(pair(1, "Constant", "uniform"), pair(2, "Constant", "normal"), pair(2, "distance_km", "triangular")), FALSE),
+  list("probit.road", "road", FALSE, list(pair(1, "distance_km", "normal"), pair(2, "distance_km", "normal")), FALSE),
+  list("probit.paid", "paid", TRUE, list(pair(1, "Constant", "normal"), pair(2, "Constant", "normal"), pair(2, "price_change", "normal")), FALSE, 512))
 halton <- function(t, prime) { value <- numeric(length(t)); place <- 1; while (any(t > 0)) {
   place <- place / prime; value <- value + place * (t %% prime); t <- t %/% prime }; value }
 shape <- function(kind, u) switch(kind, uniform = sqrt(3) * (2 * u - 1),
   triangular = sqrt(6) * ifelse(u < 1 / 2, sqrt(2 * u) - 1, 1 - sqrt(2 * (1 - u))), qnorm(u))
 
-report <- function(name, outcome, hasPanel, pairs, isCorrelated) {
+report <- function(name, outcome, hasPanel, pairs, isCorrelated, placedDraws = NULL) {
+  isProbit <- startsWith(name, "probit"); if (isProbit) R <- 200; logWeight <- 0; file <- "commutes.csv"; panel <- "person"
+  if (!is.null(placedDraws)) { R <- placedDraws; file <- "visits.csv"; panel <- "customer"; outcomes$paid <- c("Till", "Kiosk", "Phone")
+    vars <- c(if (isProbit) c("price_change", "discount") else six, "weekend"); refs <- list(weekend = "No"); chosen <- list(price_change = 0.5, distance_km = 1, wait_10min = 0.5, discount = 1, crowding = -0.5, weekend = "Yes")[vars] }
   name <- paste0("multinomial.", name); put <- function(key, value) out(paste0(name, ".", key), value)
-  m <- prepare(read.csv(file.path(arguments[1], "commutes.csv"), na.strings = "NA"), c("person", outcome), vars, refs)
+  m <- prepare(read.csv(file.path(arguments[1], file), na.strings = "NA"), c(panel, outcome), vars, refs)
   names3 <- outcomes[[outcome]]; y <- match(m$data[[outcome]], names3); n <- nrow(m$X); width <- ncol(m$X)
-  unitOf <- if (hasPanel) as.integer(factor(m$data$person)) else 1:n; U <- max(unitOf); all <- seq_len(2 * width)
+  unitOf <- if (hasPanel) as.integer(factor(m$data[[panel]])) else 1:n; U <- max(unitOf); all <- seq_len(2 * width)
   category <- rep(1:2, each = width); variable <- rep(seq_len(width), 2); kind <- rep(NA, 2 * width)
   for (a in pairs) kind[category == a$category & m$assign[variable] == match(a$variable, c("Constant", vars)) - 1] <- a$kind
   random <- which(!is.na(kind)); isLog <- kind %in% c("positive", "negative"); sign <- ifelse(kind %in% "negative", -1, 1)
   t <- 100 + outer((seq_len(U) - 1) * R, 1:R, `+`)
-  w <- lapply(all, function(j) if (j %in% random) shape(kind[j], matrix(halton(as.vector(t), primes[match(j, random)]), U)))
+  w <- if (is.null(placedDraws)) lapply(all, function(j) if (j %in% random) shape(kind[j], matrix(halton(as.vector(t), primes[match(j, random)]), U)))
   tied <- random[isCorrelated & !(kind[random] %in% c("uniform", "triangular"))]
   label <- function(j, gap = "") paste0(names3[category[j] + 1], ":", gap, m$labels[variable[j]])
   # The entries of the Cholesky factor, row by row. `free` leaves the coefficients independent.
@@ -53,19 +67,24 @@ report <- function(name, outcome, hasPanel, pairs, isCorrelated) {
   }
   betaOf <- function(P, j) { total <- matrix(P$b[j], U, R); for (l in which(P$G[j, ] != 0)) total <- total + P$G[j, l] * w[[l]]; if (isLog[j]) sign[j] * exp(total) else total }
   # The probabilities of both categories after the base and the logarithm of the sum, as rows by draws.
-  chances <- function(P, columns, random, X, units = unitOf) {
-    eta <- lapply(1:2, function(e) {
+  indicesOf <- function(P, columns, random, X, units = unitOf) lapply(1:2, function(e) {
       fixed <- setdiff(columns[category[columns] == e], random); total <- matrix(X[, variable[fixed], drop = FALSE] %*% P$b[fixed], nrow(X), R)
       for (j in random[category[random] == e]) total <- total + X[, variable[j]] * betaOf(P, j)[units, , drop = FALSE]
       total })
+  chances <- function(P, columns, random, X, units = unitOf) {
+    eta <- indicesOf(P, columns, random, X, units)
+    if (isProbit) return(list(eta = eta, p = lapply(1:2, function(c) exp(probitRows(eta, c)$log))))
     top <- pmax(eta[[1]], eta[[2]], 0); a <- exp(eta[[1]] - top); b <- exp(eta[[2]] - top); sum <- exp(-top) + a + b
     list(eta = eta, log = top + log(sum), p = list(a / sum, b / sum))
   }
   likelihood <- function(p, columns, random) {
-    P <- split(p, columns, random); at <- chances(P, columns, random, m$X); l <- -at$log
-    for (e in 1:2) l <- l + (y == e + 1) * at$eta[[e]]
-    g <- rowsum(l, unitOf); top <- apply(g, 1, max); share <- exp(g - top); total <- rowSums(share); own <- (share / total)[unitOf, , drop = FALSE]
-    d <- lapply(1:2, function(e) own * ((y == e + 1) - at$p[[e]])); plain <- lapply(d, rowSums)
+    P <- split(p, columns, random)
+    if (isProbit) { mine <- probitRows(indicesOf(P, columns, random, m$X), y - 1); l <- mine$log } else {
+      at <- chances(P, columns, random, m$X); l <- -at$log
+      for (e in 1:2) l <- l + (y == e + 1) * at$eta[[e]]
+    }
+    g <- rowsum(l, unitOf) + (if (length(random)) logWeight else 0); top <- apply(g, 1, max); share <- exp(g - top); total <- rowSums(share); own <- (share / total)[unitOf, , drop = FALSE]
+    d <- lapply(1:2, function(e) own * (if (isProbit) mine$g[[e]] else (y == e + 1) - at$p[[e]])); plain <- lapply(d, rowSums)
     byB <- sapply(columns, function(j) sum(m$X[, variable[j]] * (if (j %in% random && isLog[j]) rowSums(d[[category[j]]] * betaOf(P, j)[unitOf, ]) else plain[[category[j]]])))
     entries <- if (length(random)) entriesOf(random, length(p) == length(columns) + length(random)) else matrix(0, 0, 2)
     byG <- sapply(seq_len(nrow(entries)), function(i) { j <- entries[i, 1]; l <- entries[i, 2]; step <- (if (l == j) P$G[j, j] else 1) * w[[l]]
@@ -130,6 +149,26 @@ report <- function(name, outcome, hasPanel, pairs, isCorrelated) {
     known[[key]] <<- list(par = p, value = now$value)
   }
 
+  # For placed.R: the log-likelihood of every person as a function of the random parts, and its derivatives.
+  used <- identity; q <- 0; isDuration <- FALSE; coefficientOf <- function(P, j) P$b[j]
+  rowsOf <- function(P, columns, random) {
+    base <- lapply(1:2, function(e) { fixed <- setdiff(columns[category[columns] == e], random); drop(m$X[, variable[fixed], drop = FALSE] %*% P$b[fixed]) })
+    logs <- function(parts) { S <- ncol(parts[[1]]); eta <- lapply(base, matrix, n, S)
+      for (a in seq_along(random)) { e <- category[random[a]]; eta[[e]] <- eta[[e]] + m$X[, variable[random[a]]] * parts[[a]][unitOf, , drop = FALSE] }
+      if (isProbit) return(eta)
+      top <- pmax(eta[[1]], eta[[2]], 0); list(eta = eta, sum = top + log(exp(-top) + exp(eta[[1]] - top) + exp(eta[[2]] - top))) }
+    Z <- m$X[, variable[random], drop = FALSE]; own <- category[random]
+    list(value = function(parts) { a <- logs(parts); if (isProbit) return(rowsum(probitRows(a, y - 1)$log, unitOf)); rowsum((y == 2) * a$eta[[1]] + (y == 3) * a$eta[[2]] - a$sum, unitOf) },
+    derivatives = function(part) { a <- logs(lapply(seq_along(random), function(k) part[, k, drop = FALSE])); H <- array(0, c(U, length(random), length(random)))
+      if (isProbit) { b <- probitRows(a, y - 1, TRUE)
+        for (i in seq_along(random)) for (j in seq_along(random)) H[, i, j] <- -rowsum(Z[, i] * Z[, j] * b$H[[own[i], own[j]]], unitOf)
+        return(list(G = rowsum(Z * sapply(b$g, drop)[, own, drop = FALSE], unitOf), H = H)) }
+      share <- sapply(a$eta, function(e) exp(e - a$sum))[, own, drop = FALSE]
+      for (i in seq_along(random)) for (j in seq_along(random)) H[, i, j] <- rowsum(Z[, i] * Z[, j] * share[, i] * ((own[i] == own[j]) - share[, j]), unitOf)
+      list(G = rowsum(Z * (outer(y - 1, own, `==`) - share), unitOf), H = H) })
+  }
+  if (!is.null(placedDraws)) source(file.path(here, "placed.R"), local = TRUE)
+
   est <- fit(all, random); p <- est$par; value <- est$value; entries <- entriesOf(random); k <- length(all)
   V <- solve(informationAt(p, all, random, c(rep(0.02, k), ifelse(entries[, 1] == entries[, 2], 0.02, 0.1 * ifelse(isLog[entries[, 1]], 1, size[entries[, 1]])))))
   est$V <- V <- solve(informationAt(p, all, random, 0.03 * sqrt(diag(V)))); se <- sqrt(diag(V))
@@ -191,7 +230,7 @@ report <- function(name, outcome, hasPanel, pairs, isCorrelated) {
   for (c in 1:3) { put(paste0("predict[", names3[c], "]"), v[c]); put(paste0("predict.lower[", names3[c], "]"), v[c] - crit * s[c])
     put(paste0("predict.upper[", names3[c], "]"), v[c] + crit * s[c]) }
 }
-wanted <- Filter(function(c) length(arguments) == 1 || c[[1]] %in% arguments[-1], cases)
+wanted <- if (length(arguments) == 1) cases else Filter(function(c) c[[1]] %in% arguments[-1], c(cases, choices, list(placed)))
 printed <- parallel::mclapply(wanted, function(c) capture.output(do.call(report, c)), mc.cores = max(2, parallel::detectCores() - 4), mc.preschedule = FALSE)
 for (part in printed) if (!is.character(part) || inherits(part, "try-error")) stop(part)
 cat(unlist(printed), sep = "\n")

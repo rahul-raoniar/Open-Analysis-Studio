@@ -188,7 +188,7 @@ private struct SideBySide: View {
             let part = fit.family.isZeroInflated ? String(localized: "Extra zeros") : String(localized: "Dispersion")
             for e in fit.secondCoefficients { set("\(part): \(name(e))", i, e.value, e.standardError) }
         }
-        for (i, fit) in fits.enumerated() { for e in fit.extraParameters { set(e.kind.title, i, e.value, e.standardError) } }
+        for (i, fit) in fits.enumerated() { for e in fit.extraParameters { set(fit.title(e), i, e.value, e.standardError) } }
         return lines
     }
 
@@ -212,27 +212,34 @@ struct MoreDrawsRow: View {
     static func isNeeded(_ fit: FittedModel) -> Bool {
         fit.warnings.contains {
             switch $0 {
-            case .fewDraws, .severalPeaks, .severalCorrelations: true
+            case .fewDraws, .severalPeaks, .severalCorrelations, .uncertainErrors: true
             default: false
             }
         }
     }
 
-    /// At least 2,000, or twice as many, within the limit.
-    static func next(after draws: Int) -> Int? {
+    /// Halton draws: at least 2,000, or twice as many, within the limit. Placed draws: the next larger number.
+    static func next(after draws: Int, _ kind: DrawKind) -> Int? {
+        if kind == .placed { return ModelSpecification.placedDraws.first { $0 > draws } }
         let most = ModelSpecification.drawRange.upperBound
         return draws >= most ? nil : min(most, max(2000, 2 * draws))
     }
 
     var body: some View {
-        if let draws = Self.next(after: result.fit.specification.draws) {
+        let old = result.fit.specification, draws = Self.next(after: old.draws, old.drawKind)
+        if model.isFitting { FittingView(model: model) }
+        if draws != nil || old.drawKind == .halton {
             HStack(spacing: 10) {
                 if model.isFitting {
-                    ProgressView().controlSize(.small)
-                    Text("Fitting…").foregroundStyle(.secondary)
                     Button("Stop", action: model.stopFitting)
                 } else {
-                    Button("Fit with \(draws) Draws") { model.refit(result, draws: draws) }
+                    if old.drawKind == .halton {
+                        Button("Fit with 1,024 Placed Draws") { model.refit(result, draws: 1024, .placed) }
+                            .help("Places most of the draws where they fit the data of each \(old.panel == nil ? "row" : "unit"), so far fewer are needed.")
+                    }
+                    if let draws {
+                        Button(old.drawKind == .halton ? "Fit with \(draws) Halton Draws" : "Fit with \(draws) Draws") { model.refit(result, draws: draws, old.drawKind) }
+                    }
                     if let error = model.fitError { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
                 }
             }

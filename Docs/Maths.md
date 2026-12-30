@@ -17,6 +17,9 @@ The equations behind the models with random effects, one section per model, each
 | [7. Multinomial logit with random parameters](#7-multinomial-logit-with-random-parameters) | In the app |
 | [8. Plots](#8-plots) | In the app |
 | [9. Hypothesis tests](#9-hypothesis-tests) | In the app |
+| [10. More random coefficients](#10-more-random-coefficients) | In the app |
+| [11. Multinomial logit with random intercepts and slopes](#11-multinomial-logit-with-random-intercepts-and-slopes) | In the app |
+| [12. Multinomial probit](#12-multinomial-probit) | In the app |
 
 ## 1. Binary logit and probit with a random intercept
 
@@ -1078,6 +1081,7 @@ $$\log\tilde L(\sigma_k) - \log\tilde L(0) = \sigma_k\sum_u\bar a_u
 With the true integral the first term is 0, because $w$ has mean 0 and is independent of the rest. With draws it is only close to 0. It can therefore put a false peak at a small $\sigma_k$, or hide a small true one. This is derived here, not taken from a paper. In practice:
 
 - If the climb sends $\lambda_k$ towards $-\infty$, the app sets $\sigma_k$ to exactly 0 and compares, as in section 3. If nothing is lost, it says that this coefficient does not vary and names the simpler model.
+- The reduced models of the tests start from the full one, so they do not pass through every simpler model. There the false slope in (90) can leave a peak at $\sigma_k > 0$ that lies below the fit with $\sigma_k = 0$. If the standard error of $\lambda_k$ is above 0.25, so that $\sigma_k$ is less than four standard errors from 0, the model without that random part is fitted too, and the better value is used.
 - A random part below 0.01 on the scale of the index gives a warning with the same advice.
 
 ### Tests
@@ -1617,7 +1621,7 @@ with $\partial p_c/\partial\theta = p_c(\omega_c - \bar\omega)$. They are averag
 
 - **Variables that differ between the alternatives**, such as the cost or time of each travel mode. They need another layout of the data.
 - **A random coefficient for the base category.** Its coefficients are 0. A random term of the base is a term shared by all other categories, which correlated coefficients include.
-- Random intercepts and slopes by group, integrated without draws.
+- **Random intercepts and slopes by group, integrated without draws**: section 11.
 
 ### Differences from published descriptions and from other software
 
@@ -1667,7 +1671,7 @@ The Visualize screen calculates these numbers itself:
 
 | Plot | Method |
 | --- | --- |
-| Histogram | Bins of equal width. The suggested number follows Freedman & Diaconis (1981), or Sturges (1926) if the middle half of the values has no width |
+| Histogram | Bins of equal width. The suggested number follows Freedman & Diaconis (1981), or Sturges (1926) if the middle half of the values has no width. Whole numbers have their edges halfway between them, and every bin covers equally many: one each for up to 30 numbers, and otherwise as many as bring the bins closest to the suggested number without exceeding it |
 | Density, violin | Gaussian kernel. The bandwidth is Silverman's rule (1986, eq. 3.31), $0.9 \min(s, \mathrm{IQR}/1.34)\, n^{-1/5}$ |
 | Box plot | Quartiles as in R's type 7 (Hyndman & Fan, 1996). Whiskers reach the last value within 1.5 times the interquartile range (Tukey, 1977) |
 | Means | Mean with 95% limits from the t distribution |
@@ -1736,3 +1740,578 @@ The rows are sorted by the time variable, or taken in the order of the file if t
 ### Not included
 
 Dunnett's comparisons with a control, the tests of Barnard and Boschloo, and calculations of power.
+
+## 10. More random coefficients
+
+Sections 5 to 7 stop at five random coefficients. This section studies what stands in the way of more, gives the method with which the app allows ten, and ends with the checks of that method. The models, the parameters, the tests and what is reported stay as they are; only the places of the draws change.
+
+**Sources.** Bhat (2003) finds that plain Halton draws become worse beyond five dimensions, and scrambles them. Czajkowski & Budziński (2019) compare kinds of draws for mixed logit models and recommend scrambled Sobol draws. Owen (2017) gives the random digit permutations used here for Halton draws,
+Joe & Kuo (2008) the direction numbers of the Sobol sequence, and Matoušek (1998) its scrambling. Pinheiro & Bates (1995) use importance sampling, among other approximations, for the random effects of each group. Hesterberg (1995) makes the original density a part of the mixture that is drawn from, which bounds the weights.
+
+### The kind of draw is not the obstacle
+
+Root mean square error of $\log\tilde L$ at the true parameters, simulated logit panels of 200 units with ten rows, independent normal coefficients, six data sets:
+
+| $K$ | Halton, $R = 500$ | Scrambled Halton, 500 | Sobol, 512 | Pseudo-random, 512 |
+| --- | --- | --- | --- | --- |
+| 5 | 0.81 | 0.47 | 0.42 | 1.74 |
+| 8 | 1.26 | 1.18 | 0.79 | 2.55 |
+| 10 | 1.12 | 1.22 | 0.80 | 1.92 |
+| 15 | 1.81 | 2.41 | 1.30 | 2.89 |
+
+Sobol draws are the best of them, if $R$ is a power of two. But no kind helps when the rows of a unit say much about its coefficients. The integrand is then a narrow peak, and hardly any draw falls on it: the smallest number of effective draws (103) in Poisson panels is 1.0 with every kind, also with 8,192 draws.
+
+### Draws around each unit
+
+Write the random terms of a unit as $w_k = T_k(v_k)$ with $v \sim N(0, I)$: $T$ is the identity for normal and lognormal coefficients, and $T(v) = w(\Phi(v))$ with the table under (81) for uniform and triangular ones. Correlated coefficients have $w = v$ in (104). With $\varphi$ the density of $N(0, I)$ and any density $q_u > 0$,
+
+$$L_u = \int e^{g_u(v)}\,\varphi(v)\,dv = \int e^{g_u(v)}\,\frac{\varphi(v)}{q_u(v)}\,q_u(v)\,dv, \qquad g_u(v) = \sum_{i \in S_u}\ell_i\big(T(v)\big) \tag{121}$$
+
+so draws from $q_u$ give the same likelihood if each carries the weight $\varphi/q_u$. The density used here is a mixture of the ordinary one and a normal one around the unit's own values:
+
+$$q_u(v) = \alpha\,\varphi(v) + (1 - \alpha)\,N(v;\, m_u, C_uC_u'), \qquad \alpha = \tfrac14 \tag{122}$$
+
+From Sobol points $\upsilon_{ur}$ and $z_{ur} = \Phi^{-1}(\upsilon_{ur})$, the first $\alpha R$ draws of a unit stay, $v_{ur} = z_{ur}$, and the others are placed, $v_{ur} = m_u + C_uz_{ur}$. All have the weight of the whole mixture, and
+
+$$\tilde L_u = \frac1R\sum_{r=1}^{R}\exp\Big(g_u(v_{ur}) + \log\frac{\varphi(v_{ur})}{q_u(v_{ur})}\Big), \qquad \frac{\varphi}{q_u} \le \frac1\alpha = 4 \tag{123}$$
+
+- **The weights do not contain the parameters** once the places are chosen. (123) is (83) with a constant added to every $g_{ur}$, so the gradient and Hessian (88) and (89), the weights (84) and the effective draws (103) keep their form.
+- **The bound matters.** Without the part that stays ($\alpha = 0$), a unit whose likelihood is flat in some direction gets a few draws with enormous weights. Uniform coefficients showed it: see the table below.
+
+**Places.** First the peak of $g_u(v) - \tfrac12v'v$, by Newton's method with halved steps. With $J_i$ the derivatives of $\eta_i$ in $v$ and the second derivatives of $T$ left out, the curvature
+
+$$H_u = I + \sum_{i \in S_u}(-\ell''_i)\,J_iJ_i' \tag{124}$$
+
+is positive definite where every $\ell''_i \le 0$; a positive $\ell''_i$ counts as 0. The first places are the peak and $C_uC_u' = c^2H_u^{-1}$, $c = 1.2$: a little too wide is safe, too narrow is not. They are then renewed twice from 512 scrambled Halton draws of (122) with their weights $\pi_{ur}$, mean $\mu_u$, covariance $V_u$ and effective number $R_u$:
+
+$$m_u \leftarrow \tau_u\mu_u + (1 - \tau_u)\,m_u, \qquad C_uC_u' \leftarrow \tau_uc^2V_u + (1 - \tau_u)\,C_uC_u', \qquad \tau_u = \frac{R_u}{R_u + 2K} \tag{125}$$
+
+so that a unit with few effective draws moves little. The places need not be exact: they change the error of (123), not what it estimates.
+
+The places must not come from the same draws as the likelihood. With 512 Sobol draws for both, every unit uses the same stretch of the sequence twice, all units err in the same direction, and the errors add up instead of cancelling: with 15 coefficients and 600 units the root mean square error was 7.3, and
+0.5 with scrambled Halton draws for the places.
+
+**Climb.** The places are found at the current parameters and held fixed for at most ten steps, then found again. A step that leaves some unit with $R_u < 0.2R$, and with less than half of what it had when the places were found, is only taken halfway, and new places are found there. Where the rows of one unit say a great deal about its coefficients, even tiny steps can be halved again and again. Once two such rounds differ by less than 2 in the log-likelihood, the climb goes on with new places for every step, as described below. Everything reported comes from (123) with the last places, held fixed.
+
+**The end of the climb.** The estimates are the point $\hat\theta$ whose own places give a score of zero:
+
+$$s\big(\hat\theta;\, q(\hat\theta)\big) = 0 \tag{126}$$
+
+with $s$ the gradient of $\sum_u\log\tilde L_u$ in $\theta$ and $q(\theta)$ the places for $\theta$. This does not depend on the way there, so that other programs can find the same numbers. Climbing with fixed places, and renewing them, does not always get there: new places can push the estimates back and forth between two points without end,
+which happened with a Poisson model with six correlated coefficients. Close to the top the app therefore takes the steps $H^{-1}s$ with one Hessian and new places for each, and combines the last few of them (Anderson, 1965), until a step is shorter than $10^{-9}$ standard errors. R and Python solve (126) with the method of Broyden (1965).
+Averages over the population, such as marginal effects and predictions, use the Sobol draws $z_{ur}$ where they are.
+
+### What it gains
+
+Root mean square error of $\log\tilde L$ at the true parameters, panels of 200 units with ten rows, three data sets with two scramblings each. The last column has $\alpha = 0$ and no renewal (125):
+
+| | $K$ | 2,048 ordinary draws | 512 draws by (122) | 512, all placed at the peak |
+| --- | --- | --- | --- | --- |
+| Logit, normal | 5 | 0.11 | 0.05 | 0.02 |
+|  | 10 | 0.54 | 0.09 | 0.06 |
+| Logit, lognormal | 5 | 0.04 | 0.04 | 0.21 |
+|  | 10 | 0.05 | 0.07 | 0.06 |
+| Logit, uniform | 5 | 0.04 | 0.11 | 0.55 |
+|  | 10 | 0.41 | 0.13 | 0.34 |
+| Logit, triangular | 5 | 0.12 | 0.07 | 0.09 |
+|  | 10 | 0.56 | 0.09 | 0.08 |
+| Logit, all four mixed | 5 | 0.10 | 0.07 | 0.19 |
+|  | 10 | 0.24 | 0.15 | 0.10 |
+| Poisson, normal | 5 | 11.43 | 0.04 | 0.02 |
+|  | 10 | 55.96 | 0.19 | 0.06 |
+| Poisson, lognormal | 5 | 0.27 | 0.04 | 0.38 |
+|  | 10 | 0.48 | 0.09 | 0.05 |
+| Poisson, uniform | 5 | 1.62 | 0.30 | 1.08 |
+|  | 10 | 4.40 | 0.58 | 0.84 |
+| Poisson, triangular | 5 | 6.86 | 0.20 | 0.32 |
+|  | 10 | 8.34 | 0.23 | 0.17 |
+| Poisson, all four mixed | 5 | 6.21 | 0.17 | 0.40 |
+|  | 10 | 41.28 | 0.16 | 0.41 |
+
+The gain is largest where ordinary draws fail. Where they already do well, as for some logit models with lognormal or uniform coefficients, 512 of the new draws are about as good as 2,048 ordinary ones or slightly worse. With two coefficients, where a fine grid gives the integral, (123) agrees with it for the logit and the
+Poisson model and all four distributions: 8 of 8, within 0.001 with 32,768 draws.
+
+**Estimates.** Panels with ten rows for each unit, normal coefficients. The change is the root mean square, over the parameters, of the distance from a fit with 4,096 draws by (122), in standard errors. One data set for each line, two for the Poisson lines with 10 independent and 5 correlated coefficients; two scramblings of the new draws. The last
+column is the range of the standard errors, divided by those of the reference:
+
+| Model | Random coefficients | Units | 2,048 ordinary draws | 512 by (122) | 1,024 by (122) | Standard errors, 1,024 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Logit | 5 independent | 200 | 0.01 | 0.01 | 0.01 to 0.02 | 1.00 to 1.01 |
+| Logit | 10 independent | 200 | 0.03 | 0.02 to 0.03 | 0.02 | 0.98 to 1.04 |
+| Logit | 15 independent | 1,000 | 0.08 | 0.06 to 0.08 | 0.04 | 0.95 to 1.05 |
+| Logit | 5 correlated | 300 | 0.02 | 0.01 to 0.03 | 0.01 | 0.99 to 1.02 |
+| Logit | 8 correlated | 1,000 | 0.08 | 0.06 to 0.07 | 0.03 | 0.83 to 1.06 |
+| Logit | 10 correlated | 1,500 | 0.10 | 0.06 to 0.34 | 0.05 to 0.06 | 0.96 to 1.13 |
+| Poisson | 5 independent | 200 | 0.52 | 0.02 to 0.03 | 0.01 | 0.99 to 1.01 |
+| Poisson | 10 independent | 200 | 0.70 to 0.74 | 0.05 to 0.06 | 0.03 to 0.05 | 0.92 to 1.24 |
+| Poisson | 15 independent | 1,000 | 1.86 | 0.13 to 0.17 | 0.11 to 0.12 | 0.95 to 1.10 |
+| Poisson | 5 correlated | 300 | 0.73 to 1.39 | 0.03 to 0.12 | 0.02 to 0.04 | 0.14 to 1.07 |
+| Poisson | 8 correlated | 1,000 | 1.40 | 0.07 to 0.19 | 0.04 to 0.19 | 0.65 to 1.08 |
+| Poisson | 10 correlated | 1,000 | 1.13 | 0.13 to 0.15 | 0.07 to 0.10 | not all found |
+
+- With 1,024 draws no fit is off by more than 0.2 standard errors on this measure. With 2,048 ordinary draws the Poisson fits are off by 0.5 to 1.9.
+- **Standard errors remain the weak point for Poisson with correlated coefficients.** In one fit they could not all be found, and in others single ones were far too small. This needs a check in the app, and a warning.
+- These climbs start at the true values, and only the logit and the Poisson model were tried. The other models with one index have the same form (124). The multinomial logit needs a matrix in the place of $-\ell''_i$.
+
+### Starting points with correlations
+
+The search of section 6 tries every pattern of signs, $2^{K-1}$ of them: 16 for five coefficients and 512 for ten, for the full model and again for reduced ones. Climbs with 256 draws from no correlation and from six random patterns of ±0.6:
+
+| Model | Draws by (122): the six ends, compared with the climb from no correlation | Ordinary draws |
+| --- | --- | --- |
+| Logit, 3, 5, 5 and 8 correlated | The same | The same, or 0.04 lower |
+| Poisson, 3 correlated | The same | The same |
+| Poisson, 5 correlated, first data set | 0.5 to 54 lower | 22 to 81 higher |
+| Poisson, 5 correlated, second | Up to 0.05 higher | From 62 lower to 21 higher |
+| Poisson, 8 correlated | 0.03 to 0.7 lower | 19 to 60 lower |
+
+With the new draws the climb from no correlation ended at the best place or within 0.06 of it. The false peaks of ordinary draws are mostly gone.
+
+### Limits of what the data can tell
+
+Draws cannot replace data. $K$ correlated coefficients have $K(K+1)/2$ parameters of spread: 15 for five and 55 for ten.
+
+- A logit with 15 independent coefficients and 300 units, and one with 8 correlated and 500 units, had a spread with a standard error in the hundreds or more, also with the most draws tried. With 1,000 units both could be estimated.
+- A logit with 8 random coefficients and 3,000 single rows, without a panel, did not converge to a usable result in most fits of two data sets.
+
+### What the app does
+
+| | |
+| --- | --- |
+| Most random coefficients | **10**, independent or correlated. More than 5 only with a panel variable |
+| Draws with more than 5 | By (122), Sobol, **1,024** unless changed; 512, 2,048 and 4,096 can be chosen |
+| Draws with up to 5 | Halton, 500, as before, so that no earlier result changes. (122) can be chosen, and the app suggests it where it warns about few effective draws |
+| Starting points with more than 5 correlated | No correlation, and $K$ patterns in which one coefficient has the opposite sign |
+| Too few units | A warning with fewer than 25 units for each parameter of spread |
+| Uncertain standard errors | A warning that names the coefficients whose standard error changes by more than a quarter with four times the draws, placed for the same estimates |
+
+Why 10 and not 15: with 15 the errors are still acceptable, but it was tried with independent coefficients only, and 15 correlated ones would have 120 parameters of spread. The number 25 comes from the few cases above and has no theory behind it.
+
+**Simpler models.** With up to five coefficients the search also fits the model without each random coefficient in turn, and again without each of the others, which is every combination: 1,024 for ten. With placed draws it only fits the simpler models that the climbs point to: without the spreads that went to zero or beyond all limits, and with one of those kept. The likelihood ratio test of each random coefficient still fits its own simpler model.
+
+**Spreads of almost zero.** Values of (123) with different places differ a little by chance, so a tiny spread can move back and forth without end. In correlated models with placed draws, a spread left over by the other coefficients counts as zero below 0.02 on the scale of the index, and it stays zero unless moving it away raises the log-likelihood by more than 0.01.
+
+### Validation
+
+**Against R and Python.** Seven models with one index and one multinomial logit, with simulated data of 320 customers ([visits.csv](../Validation/data/visits.csv)) and, for the probit, [trips.csv](../Validation/data/trips.csv): logit with six and with ten random coefficients, Poisson with six correlated ones, negative binomial and ordered logit with six, Weibull with a
+mix of all four distributions, probit with two and placed draws, and multinomial logit with six. R and Python build the same draws and places from (121) to (125) and solve (126) in their own way. All 1,359 quantities agree within $10^{-6}$ in all four configurations of the engine, and none of the 11,674 for the models with random effects, for up to
+five random coefficients and for the ordinary models has changed.
+
+**Simulation study** (`oas-study many`). Panels with ten rows for each unit, normal coefficients, a standard deviation of 0.8 for the logit and 0.4 for Poisson, correlations of ±0.4 where there are any, and 512 draws. The last three columns are how often the 95% limits contain the truth:
+
+| Model | Units | Data sets | Fitted | Means | Standard deviations | Correlations |
+| --- | --- | --- | --- | --- | --- | --- |
+| Logit, 6 independent | 200 | 100 | 100 | 94.7% | 95.5% | |
+| Poisson, 6 independent | 200 | 100 | 100 | 95.3% | 95.5% | |
+| Logit, 10 independent | 300 | 50 | 50 | 94.9% | 97.8% | |
+| Poisson, 10 independent | 300 | 50 | 49 | 97.0% | 94.1% | |
+| Logit, 6 correlated | 550 | 40 | 40 | 96.4% | 95.0% | 96.3% |
+| Poisson, 6 correlated | 550 | 40 | 40 | 93.2% | 96.2% | 95.5% |
+| Logit, 6 correlated | 200 | 100 | 88 | 96.1% | 95.3% | 96.8% |
+| Poisson, 6 correlated | 200 | 60 | 60 | 96.0% | 95.6% | 94.0% |
+
+- In the logit with 200 units, 12 fits were refused because the random coefficients overlap: with 21 parameters of spread the rule above asks for 525 units. The app warned about too few units in all others, and in all Poisson fits with 200 units and correlations.
+- The one Poisson model that was not fitted circled around its best place with 512 draws. With 1,024 the same data were fitted. The app now names the number of draws and advises more.
+- **Standard errors for Poisson with correlated coefficients**, the weak point above, match the spread of the estimates: on average 0.034 against 0.033 for the standard deviations, and 0.112 against 0.115 for the correlations, with 200 units.
+- **The warning about uncertain standard errors is cautious.** With 200 units and 512 draws it appeared in 40 of the 60 Poisson fits with correlations; with 1,024 draws for the same data, in 20. The 95% limits it warned about contained the truth in 93.0% and 95.5% of the cases, and the others in 95.9% and 95.7%.
+
+### Checks
+
+| Script | What it does |
+| --- | --- |
+| [many_draws.py](../Validation/maths/many_draws.py) | Builds the Halton, scrambled Halton and Sobol draws from whole numbers, checks them, and prints the first table |
+| [adaptive_draws.py](../Validation/maths/adaptive_draws.py) | Draws placed at the peak only, and exact integrals for single rows |
+| [adaptive_shapes.py](../Validation/maths/adaptive_shapes.py) | (121) to (125) for all four distributions, and the check against a fine grid |
+| [adaptive_fits.py](../Validation/maths/adaptive_fits.py) | The fits, and the climbs from several starting points |
+
+### References
+
+- Anderson, D. G. (1965). Iterative procedures for nonlinear integral equations. *Journal of the ACM*, 12(4), 547–560.
+- Broyden, C. G. (1965). A class of methods for solving nonlinear simultaneous equations. *Mathematics of Computation*, 19(92), 577–593.
+- Bhat, C. R. (2003). Simulation estimation of mixed discrete choice models using randomized and scrambled Halton sequences. *Transportation Research Part B*, 37(9), 837–855.
+- Czajkowski, M., & Budziński, W. (2019). Simulation error in maximum likelihood estimation of discrete choice models. *Journal of Choice Modelling*, 31, 73–85.
+- Hesterberg, T. (1995). Weighted average importance sampling and defensive mixture distributions. *Technometrics*, 37(2), 185–194.
+- Joe, S., & Kuo, F. Y. (2008). Constructing Sobol sequences with better two-dimensional projections. *SIAM Journal on Scientific Computing*, 30(5), 2635–2654.
+- Matoušek, J. (1998). On the L2-discrepancy for anchored boxes. *Journal of Complexity*, 14(4), 527–556.
+- Owen, A. B. (2017). A randomized Halton algorithm in R. arXiv:1706.02808.
+- Pinheiro, J. C., & Bates, D. M. (1995). Approximations to the log-likelihood function in the nonlinear mixed-effects model. *Journal of Computational and Graphical Statistics*, 4(1), 12–35.
+
+## 11. Multinomial logit with random intercepts and slopes
+
+The model of section 7, with groups in place of units and the integral of section 3 in place of draws. Its random effects are normal, and there are at most three. The row probabilities (111), their derivatives (112), the parameters $\Gamma$ of (44) and the choice of pairs of a variable and a category are used as they are.
+Only what is different is written here.
+
+**Sources.** Hartzel, Agresti & Caffo (2001) write the model as their eq. (1), p. 83, and its likelihood as eq. (5), p. 86. They recommend a covariance matrix without restrictions (p. 83) and Gauss–Hermite points placed by the mode and curvature of each group (p. 86). Their example is reproduced under *Checks*.
+
+### Model
+
+The categories are $c = 0, \dots, C - 1$, with 0 the base. Random effect $k = 1, \dots, d$, with $d \le 3$, belongs to a pair: a variable with value $z_{ijk}$ in row $i$ of group $j$ (1 for an intercept) and a category $c_k \ge 1$. The user chooses the pairs.
+
+$$\eta_{ij0} = 0, \qquad \eta_{ijc} = x_{ij}'b_c + a_{ijc}'v_j, \qquad a_{ijc} = \sum_{k:\,c_k = c}z_{ijk}\,\Gamma_{k\cdot}', \qquad v_j \sim N(0, I_d) \text{ independently}, \qquad \Sigma = \Gamma\Gamma' \tag{127}$$
+
+$$\log L = \sum_{j=1}^{J}\log L_j, \qquad L_j = \int_{\mathbb{R}^d}\varphi_d(v)\prod_{i=1}^{n_j}p_{ij,y_{ij}}(v)\,dv \tag{128}$$
+
+| Symbol | Meaning |
+| --- | --- |
+| $b_c$ | Coefficients of category $c$ against the base, in a group with average random effects. A variable with a random slope keeps its coefficient here |
+| $\Gamma_{k\cdot}$ | Row $k$ of $\Gamma$ |
+| $a_{ijc}$ | How strongly the index of category $c$ reacts to each of the $d$ standard normal terms; $a_{ij0} = 0$ |
+| $(\Gamma v_j)_k$ | How far group $j$ is from the average intercept or slope of pair $k$ |
+
+$\theta = (b, \lambda, \gamma)$ in the order of section 7. With $C = 2$ this is the binary logit of section 3. Three random effects are, for example:
+
+| Categories | Possible choices |
+| --- | --- |
+| 3 | Both intercepts; both intercepts and one slope; the intercept and slope of one category |
+| 4 | All three intercepts |
+| 5 or more | The intercepts of up to three categories |
+
+### Gradient and Hessian
+
+With $\omega_{ijc}$ the derivatives of $\eta_{ijc}$ in $\theta$: $x$ in the places of $b_c$, and (46) in the places of the $\lambda$ and $\gamma$ of every pair with $c_k = c$. With $d_{ijc}$ as in (112), $\bar\omega_{ij} = \sum_{c \ge 1}p_{ijc}\,\omega_{ijc}$ and $s_\lambda$ as in (48), a group has for a given $v$
+
+$$s = \sum_i\sum_{c \ge 1}(d_{ijc} - p_{ijc})\,\omega_{ijc}, \qquad
+h = \sum_i\Big[\bar\omega_{ij}\bar\omega_{ij}' - \sum_{c \ge 1}p_{ijc}\,\omega_{ijc}\omega_{ijc}'\Big] + \mathrm{diag}(s_\lambda) \tag{129}$$
+
+and (47) and (49) give the gradient and Hessian of $\log L_j$.
+
+### Integration
+
+$G(v) = \log\varphi_d(v) + \sum_i\log p_{ij,y_{ij}}(v)$. Minus its matrix of second derivatives is
+
+$$N = I_d + \sum_i\Big[\sum_c p_{ijc}\,a_{ijc}a_{ijc}' - \bar a_{ij}\bar a_{ij}'\Big]
+= I_d + \sum_i\sum_{c < m}p_{ijc}\,p_{ijm}\,(a_{ijc} - a_{ijm})(a_{ijc} - a_{ijm})', \qquad \bar a_{ij} = \sum_c p_{ijc}\,a_{ijc} \tag{130}$$
+
+where the sums run over all categories, the base included. The second form shows that $G$ is strictly concave, so it has one peak, and that only differences between two categories count. The steps of section 3 are used with this $N$ and
+
+$$h = 0.9\,\min\Big(1,\; 1/\max_{i,\,c < m}\lvert K'(a_{ijc} - a_{ijm})\rvert\Big) \tag{131}$$
+
+in place of the step in (50). For $C = 2$ they are equal. The sum over the grid and the centers of its cells, the check to $10^{-8}$, the range of 30 and the limit of 500,000 points stay. One random effect keeps the rule of section 1, with the step $\min(w, 1/\max\lvert a_c - a_m\rvert)$. In 800 random groups its largest error was $3 \times 10^{-14}$.
+
+**Why all pairs.** The error of the rule depends on how far the integrand can be continued into complex $v$ (section 1). It breaks down where $\sum_c e^{\eta_c} = 0$. If the imaginary parts of the indices are less than $\pi$ apart, all terms point into one half of the plane and their sum is not 0. So the largest difference between two
+indices matters, not the largest index. The rule then does not depend on the base category either. This argument is made here, not taken from a paper.
+
+It was tried on random groups of 1 to 200 rows with random intercepts and slopes of any correlation. The reference is a separate, finer grid that is moved sideways:
+
+| Standard deviations | Categories and random effects | Groups | Largest error of $\log L_j$, first grid alone | Largest error, rule above | Points: middle, largest | Stopped at 500,000 points |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.02 to 2 | 3, two intercepts | 400 | $3 \times 10^{-6}$ | $1 \times 10^{-9}$ | 620; 3,300 | 0 |
+| | 3, intercept and slope of one category | 400 | $5 \times 10^{-7}$ | $2 \times 10^{-11}$ | 630; 7,700 | 0 |
+| | 4, three intercepts | 400 | $1 \times 10^{-6}$ | $1 \times 10^{-11}$ | 8,800; 160,000 | 0 |
+| | 3, two intercepts and a slope | 400 | $1 \times 10^{-5}$ | $3 \times 10^{-11}$ | 8,900; 155,000 | 1 |
+| 0.02 to 6 | 3, two intercepts | 300 | $5 \times 10^{-5}$ | $9 \times 10^{-11}$ | 650; 13,000 | 0 |
+| | 3, intercept and slope of one category | 300 | $1 \times 10^{-5}$ | $2 \times 10^{-11}$ | 710; 26,000 | 0 |
+| | 4, three intercepts | 300 | $3 \times 10^{-5}$ | $8 \times 10^{-10}$ | 12,600; 304,000 | 7 |
+| | 3, two intercepts and a slope | 300 | $3 \times 10^{-5}$ | $1 \times 10^{-9}$ | 15,400; 305,000 | 19 |
+
+The errors are for the groups that were not stopped.
+
+### When a variance is zero or a correlation is ±1
+
+(54) and (55) hold with these sums in place of $S_j$ and $H_j$:
+
+$$S_{jk} = \sum_i(d_{ijc_k} - p_{ijc_k})\,z_{ijk}, \qquad H_{jkl} = -\sum_i p_{ijc_k}\left([c_k = c_l] - p_{ijc_l}\right)z_{ijk}z_{ijl} \tag{132}$$
+
+In (55) only $k = l = d$ is needed. The app acts as in section 3: an estimate on the boundary is not shown, and the user is told which simpler model to fit. The starting values are those of section 3, from the ordinary multinomial logit and from every model with one random effect fewer; correlated effects also start from the independent ones.
+
+A correlation close to 1 between the intercepts of two categories has a simple meaning: groups differ in how often they leave the base, but not in which of the two they choose.
+
+### The base category
+
+(114) holds. Correlated random effects of a variable in **all** $C - 1$ categories give the same model with any base (Hartzel et al. 2001, p. 83). In every other case the base is part of the model: independent intercepts for one base are correlated for another. The app says so next to the choices, and proposes correlated intercepts in all categories when there are three or
+four. As there are no draws, the fit with another base is the same to the accuracy of the integral, not only approximately.
+
+### Limits of what the data can tell
+
+- **Every group has one row.** Refused, as in section 3.
+- **Outcomes that never mix.** Join two categories if some group contains both. The categories then fall into one or more parts. If $A$ is a part without the base, the outcomes in it never share a group with those outside, and
+
+$$\log\frac{P(y \in A)}{P(y \notin A)} = \log\sum_{c \in A}e^{\eta_c} - \log\sum_{c \notin A}e^{\eta_c} \tag{133}$$
+
+  A random term shared by all indices of $A$ is added to these log odds and leaves the shares inside $A$ as they were. The estimate of its spread then grows without limit, as in section 1. The app **refuses** the model if every category of such a part has a random intercept and the part is a single category or the intercepts are correlated. (117) is the
+  case of a single category. If the base itself never shares a group with another category, the others form such parts.
+- **Covariances that have no effect.** The rule (115) is used with the rows of a group in place of those of a unit, and the model is refused if its columns are linearly dependent. This contains the rule of section 3 for a yes/no variable that does not vary within groups.
+- **A slope without the random intercept of the same category**, a variable that varies within few groups, where the zero of a variable lies, a correlation beyond 0.95 and fewer than 20 groups: the warnings of section 3, for each category. The app shows how many rows and how many groups have each category.
+- **Few groups.** Fits to simulated data with ten rows in each group, a number as variable, standard deviations of 1 (0.7 for the slope) and correlations of 0.4. 100 data sets for each line:
+
+| Categories and random effects, correlated | Groups | On the boundary | 95% limits cover: coefficients | Standard deviations | Correlations | Mean estimate of the correlation |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3, two intercepts | 10 | 44% | 94.2% | 99.1% | 100.0% | 0.42 |
+|  | 20 | 15% | 91.2% | 98.2% | 98.8% | 0.37 |
+|  | 50 | 1% | 96.7% | 97.0% | 97.0% | 0.40 |
+|  | 100 | 0% | 96.2% | 97.5% | 94.0% | 0.39 |
+| 3, two intercepts and a slope | 20 | 30% | 96.1% | 97.1% | 98.1% | 0.29 |
+|  | 50 | 10% | 96.1% | 98.1% | 99.6% | 0.37 |
+|  | 100 | 4% | 97.1% | 96.9% | 96.5% | 0.40 |
+| 4, three intercepts | 20 | 24% | 96.1% | 98.7% | 100.0% | 0.28 |
+|  | 50 | 4% | 93.8% | 97.9% | 98.6% | 0.39 |
+|  | 100 | 1% | 93.4% | 95.3% | 97.3% | 0.40 |
+
+  Coverage is for the data sets with an estimate. On the boundary means a standard deviation of 0, or a correlation or a combination of the effects that leaves no variance. With 20 groups or fewer this happens in 15% to 44% of the data sets, although the true correlation is only 0.4, so the warning below 20 groups is needed here too. Each fit had one starting point and
+  Gauss–Hermite points, which left errors of up to 0.002 in $\log L$. The app uses the rule above; its own study is under *Checks*.
+
+### More than three random effects
+
+Two intercepts and two slopes for three categories are four random effects. In the same trial, with standard deviations of 0.02 to 2, a typical group then needed about 115,000 points instead of 8,900, and 8 of 20 groups needed more than 500,000. The limit of **three** of section 3 therefore stays.
+
+The same model can be fitted with the random parameters of section 7: normal coefficients and the group as the panel variable. It allows up to ten random coefficients (section 10), and the likelihood is (128), computed from draws. The app points to it when more than three are chosen.
+
+### Tests
+
+$D = 2(\log L - \log L_0)$, where both models use the same groups. $q$ is the number of other random effects that the tested one is correlated with, 0 if independent.
+
+| Question | Compared with |
+| --- | --- |
+| Does this intercept or slope differ between groups? | Equal mixture of $\chi^2_q$ and $\chi^2_{q+1}$ |
+| Do the groups differ at all, with two or three random effects | (64), shown as "p at most" |
+| Are the random effects correlated? | $\chi^2$ with one degree of freedom for each $\gamma$ removed |
+| Does a variable matter? Its $f$ coefficients in all categories are removed, together with one random slope | Equal mixture of $\chi^2_{f+q}$ and $\chi^2_{f+q+1}$ |
+| The same, together with two or three random slopes | (64), shown as "p at most" |
+
+These are the tests of sections 3 and 7, with their sources.
+
+### What is reported
+
+**Each random effect**, named by variable and category: its standard deviation and, if correlated, the correlations, with the limits of (52) and (53). For a slope also the average and the share of groups in which it is above zero, $\Phi(b_k/\sigma_k)$. Above zero means that the variable makes $c$ more likely **compared with the base**, as in section 7. Group effects are $E_j[\Gamma v]$.
+
+**Relative risk ratios** $e^{b}$ hold for one group with the average coefficient, not for the averaged probabilities.
+
+**Averages over groups.** For a row from a group not yet seen
+
+$$M_c = \int_{\mathbb{R}^d}p_c(v)\,\varphi_d(v)\,dv \tag{134}$$
+
+These are probabilities, marginal effects and predictions, and (118), (119) and (120) give their derivatives, with this integral in place of the average over the draws. For a slope, $\beta_c(v) = b_c + (\Gamma v)_k$. Unlike in section 3 one integral is not enough, because the $C - 1$ indices move separately. The grid is that of (131) with $K = I$ and mode 0, so that it only depends on the row. It starts at
+twice the step, which is halved until all probabilities agree to $10^{-8}$, with points up to $\lvert v\rvert^2 = 50$. In trials with standard deviations of 0.5 to 3 the largest error was $3 \times 10^{-9}$, with about 400 to 4,000 points for two random effects and 4,000 to 120,000 for three. Rows with the same values are computed once.
+
+**Intraclass correlation.** For a category with a random intercept and no random slope, comparing it with the base,
+
+$$\rho_c = \frac{\sigma_c^2}{\sigma_c^2 + \pi^2/3} \tag{135}$$
+
+This is (16): $p_c/(p_0 + p_c)$ is a binary logit with index $\eta_c$, and the difference of two extreme value errors is logistic. It depends on the base. It is not shown for a category with a random slope.
+
+### Not part of this section
+
+- **One random effect shared by all categories**, $a_{ijc}$ equal for every $c \ge 1$. It is the correlated model with correlations of 1 and equal variances.
+- Variables that differ between the alternatives, as in section 7.
+
+### Differences from published descriptions and from other software
+
+| Here | Elsewhere | Why |
+| --- | --- | --- |
+| Grid with cell centers, refined until it settles | Hartzel et al. use Gauss–Hermite points, 50 for their example, and report that 10 were nearly enough (p. 96) | Its error is checked in every group |
+| Correlated random effects by default | Stata's `gsem` too (Example 41g); an older program, MIXNO, had them independent or perfectly correlated (Hartzel et al., p. 84) | The model does not depend on the base |
+| A model on the boundary is not shown | Other programs show it | Its standard errors have no meaning |
+
+### Checks
+
+| Script | What it checks |
+| --- | --- |
+| [multinomial_effects.py](../Validation/maths/multinomial_effects.py) | 20 checks. SymPy: (127); (129) with (49) for three categories, three correlated random effects, two rows and two points; (130) for four categories; (132), (133), (135). By numbers: the argument for (131). The example below, in the form of Hartzel et al. |
+| [multinomial_effects.R](../Validation/maths/multinomial_effects.R) | 39 checks, most with numDeriv: gradient and Hessian for seven models with one to three random effects and three or four categories; (130); (131) against a fixed grid; the smaller models it contains; (132); (114) with this likelihood; (134) and (118) to (120); (133); and the example below, in the form of (127) |
+| [multinomial_effects_grid.py](../Validation/maths/multinomial_effects_grid.py) | The table under *Integration*, and four random effects |
+| [multinomial_effects_fits.py](../Validation/maths/multinomial_effects_fits.py) | The table under *Limits of what the data can tell* |
+
+**Against R and Python.** Seven models, five of them with [commutes.csv](../Validation/data/commutes.csv), 1,200 simulated trips, and two with [clinics.csv](../Validation/data/clinics.csv), 703 simulated patients in 70 clinics: one intercept; two intercepts, correlated and independent; two slopes; an intercept and the effect of a yes/no variable; three correlated intercepts with four categories; and two intercepts with a slope. The
+scripts [validate_multinomial_groups.R](../Validation/validate_multinomial_groups.R) and [validate_multinomial_groups.py](../Validation/validate_multinomial_groups.py) are written separately and integrate in their own way. All 1,138 quantities agree within $10^{-6}$ in all four configurations of the engine. The slope of a number needs a fine integral: with 30 Gauss–Hermite points in each direction in place of 110, the Python log-likelihood was off by $2 \times 10^{-6}$ and some coefficients, limits and p-values by more than the tolerance.
+
+With the first file, three correlated random effects have no estimate, because the highest point has a combination of effects without variance. The app says so. The second file was made for this reason.
+
+**Simulation study** (`oas-study groups`). Three categories, a number that varies within groups and a yes/no variable that does not, 8 to 24 rows in each group, standard deviations of 0.8 and correlations of 0.4. The last three columns are how often the 95% limits contain the truth, for the parameter where it is lowest and highest:
+
+| Random effects | Groups | Data sets | Fitted | Coefficients | Standard deviations | Correlations |
+| --- | --- | --- | --- | --- | --- | --- |
+| Two intercepts, correlated | 50 | 200 | 200 | 93.5% to 96.0% | 96.5% to 98.5% | 98.5% |
+| The same, 15 to 45 rows in each group | 12 | 200 | 168 | 89.9% to 97.6% | 98.2% to 98.8% | 99.4% |
+| Two intercepts, independent | 50 | 200 | 200 | 92.0% to 96.5% | 97.5% | |
+| Intercept and slope of one category | 50 | 200 | 199 | 92.0% to 95.5% | 97.5% | 97.5% |
+| Two intercepts and a slope, independent | 50 | 100 | 100 | 92.0% to 96.0% | 97.0% to 99.0% | |
+
+The fits that are missing ended on the boundary, and the app said which. With 12 groups the standard deviations are estimated 0.08 to 0.11 too low on average. When the groups do not differ, the test of one random intercept rejects in 5.0% of 200 data sets, as it should.
+
+**A published table.** Hartzel et al. (2001, Table 1, p. 96) print the ratings of 93 movies by four critics as pro, mixed or con. Their model (24) has random intercepts by movie and separate effects of each critic, which is (127) with "mixed" as the base. Table 2 (p. 97) prints the results for correlated and for independent intercepts. The equations above give
+
+- all 12 coefficients and all 12 standard errors, to the three decimals printed;
+- both standard deviations of the independent model, 1.24 and 1.27. For the correlated one they are 1.417 and 1.453 with a correlation of −0.396, and 1.41, 1.45 and −0.39 in print;
+- **not** the statistic $G^2$: it is 70.2 and 71.9 here, and 72.0 and 72.7 in print. The two scripts compute it in different ways and agree on both log-likelihoods, −355.15897 and −356.01226. The same calculation gives the printed $G^2$ of their model (22) with correlated, with shared and without random effects: 80.6, 90.8 and 118.9. The reason for the difference is not known.
+
+### References
+
+- Hartzel, J., Agresti, A., & Caffo, B. (2001). Multinomial logit random effects models. *Statistical Modelling*, 1(2), 81–102.
+- StataCorp. *Stata structural equation modeling reference manual*: Example 41g, two-level multinomial logistic regression. https://www.stata.com/manuals/semexample41g.pdf
+- Louis (1982) is listed in section 1, Shapiro (1988) and Stram & Lee (1994) in section 3, Walker et al. (2007) in section 7.
+
+## 12. Multinomial probit
+
+The outcome is one of $C$ categories without an order, as in sections 7 and 11, but the errors are normal. The section covers the ordinary model, the model with random parameters and the model with random intercepts and slopes by group. Only the probability of a row is new. Everything around it is used as it is.
+
+**Sources.** Train (2009, chapter 5): the probabilities are his eq. (5.1) to (5.4), and what can be identified is on pp. 100–103. The model with independent errors and one integral in place of $C - 1$ is in the Stata reference manual, `mprobit`, *Methods and formulas*, which uses a result of Dunnett (1989).
+
+### Model
+
+Each category has a utility, and the category with the largest one is observed:
+
+$$U_{ic} = \eta_{ic} + e_{ic}, \qquad \eta_{i0} = 0, \qquad e_{ic} \sim N\left(0, \tfrac12\right) \text{ independently}, \qquad y_i = \arg\max_c U_{ic} \tag{136}$$
+
+The index $\eta_{ic}$ is $x_i'b_c$ in the ordinary model, (110) with random parameters and (127) with groups. The difference of two errors has variance 1, so for $C = 2$ this is the binary probit. Its coefficients are $\sqrt2$ times smaller than with errors of variance 1.
+
+Given the error of the observed category $y$, the others are independent. With $e_y = t/\sqrt2$ and $a_m = \sqrt2(\eta_y - \eta_m)$,
+
+$$P(y) = \int_{-\infty}^{\infty}\varphi(t)\prod_{m \ne y}\Phi(t + a_m)\,dt \tag{137}$$
+
+for any number of categories. $\log P$ is concave in the indices, because the integrand is log-concave in $t$ and all indices together and integrating over $t$ keeps this (Prékopa's theorem). So the ordinary model has one peak, and so has the integrand of each group in section 11.
+
+### Computing the probability
+
+$$P(y) \approx \frac{h}{\sqrt{2\pi}}\sum_q\exp\Big(-\tfrac12t_q^2 + \sum_{m \ne y}\log\Phi(t_q + a_m)\Big), \qquad t_q = \hat t + qh, \qquad h = \pi\sqrt{\frac{2}{C\,E}}, \quad E = 25 \tag{138}$$
+
+$\hat t$ is the peak of the integrand, found by Newton steps, and the points reach 8.5 to each side of it. The largest term is taken out before the exponentials, so that nearly impossible outcomes do not become 0.
+
+**Why this step.** The integrand has no poles. Moved to $t + iv$ it grows at most about like $e^{Cv^2/2}$: one factor $e^{v^2/2}$ from $\varphi$ and one from each $\Phi$. Moving the sum by $v = 2\pi/(hC)$ gives an error of about $e^{-2\pi^2/(h^2C)} = e^{-E}$, relative to $P$. This argument is made here and is not a proof, so it was tried on 36 sets of indices
+with 3, 5 and 8 categories and $\log P$ down to −242, against 30-digit arithmetic:
+
+| $E$ | Largest error of $\log P$ | Most points |
+| --- | --- | --- |
+| 20 | $3 \times 10^{-9}$ | 51 |
+| **25** | $2 \times 10^{-11}$ | 57 |
+| 30 | $9 \times 10^{-14}$ | 61 |
+
+$\Phi$ and $\varphi/\Phi$ are computed for eight points at once. The Mills ratio $\Phi(-x)/\varphi(x)$ times $1 + x$ is a smooth function of $(x - 5)/(x + 5)$ for all $x \ge 0$ (Shepherd & Laframboise 1981). A polynomial of degree 23 was fitted to it for this app in 40-digit arithmetic. Compared with 40-digit values, the
+largest relative error is $6 \times 10^{-14}$ for $\Phi$, reached far in the tail, and $4 \times 10^{-15}$ for the ratio.
+
+There are no random draws in it. Stata's `mprobit` uses 15 Gauss–Laguerre points by default, so small differences from it are expected.
+
+### Gradient and Hessian
+
+With $E_t[\cdot]$ the average over (137), as in (8), $z_m = t + a_m$, $r_m = \varphi(z_m)/\Phi(z_m)$ and $m, k \ne y$:
+
+$$\frac{\partial\log P}{\partial a_m} = E_t[r_m], \qquad
+\frac{\partial^2\log P}{\partial a_m\,\partial a_k} = \mathrm{Cov}_t(r_m, r_k) - [m = k]\,E_t[r_m(z_m + r_m)], \qquad
+\frac{\partial a_m}{\partial\eta_c} = \sqrt2\left([c = y] - [c = m]\right) \tag{139}$$
+
+Let $g_{ic}$ and $H_{icm}$ be the derivatives of $\log P(y_i)$ in the indices that follow. With $\omega_{ic}$ and $\Omega_{ic}$ the derivatives of the indices in $\theta$, as in (113) and (129), a row has
+
+$$s_i = \sum_{c \ge 1}g_{ic}\,\omega_{ic}, \qquad h_i = \sum_{c \ge 1}g_{ic}\,\Omega_{ic} + \sum_{c \ge 1}\sum_{m \ge 1}H_{icm}\,\omega_{ic}\,\omega_{im}' \tag{140}$$
+
+in place of the terms of (113) and (129). For the logit the two agree. The gradient and Hessian of the whole likelihood then follow from (89) with draws, and from (47) and (49) with groups.
+
+### Why the errors are independent
+
+In general the errors may have any covariance matrix. Only differences count, and
+
+$$P\left(\eta, S\right) = P\left(k\eta, k^2S\right) \quad\text{for every } k > 0 \tag{141}$$
+
+where $S$ is the covariance matrix of the $C - 1$ differences with the base. One variance therefore has to be fixed, and $C(C - 1)/2 - 1$ numbers are left (Train 2009, pp. 101–102), 2 for three categories. The probability then has $C - 1$ dimensions and is usually simulated, with $S = LL'$ and uniform draws $u$, by the GHK simulator (Train 2009, section 5.6.3). For the base category and $C = 3$:
+
+$$P(0) = E_u\left[\Phi(q_1)\,\Phi(q_2)\right], \qquad q_1 = \frac{-\eta_1}{L_{11}}, \quad q_2 = \frac{-\eta_2 - L_{21}\,\Phi^{-1}\!\left(u\,\Phi(q_1)\right)}{L_{22}} \tag{142}$$
+
+**The app does not estimate $S$.** Every variable here describes the row and none describes a category, such as the price of each option. In that case the data say very little about $S$: Keane (1992, p. 193) finds identification "extremely tenuous" when no variable is left out of some category. Fits to simulated data with three categories, one number as
+variable and independent errors, so that the true standard deviation of the second difference is 1 and the true correlation 0.5. 40 data sets for each line, probabilities by numerical integration, three starting points:
+
+| Rows | Standard deviation of the second difference: middle half | Smallest and largest | Correlation: middle half | Middle half of the second slope, divided by the one with independent errors | Outside 0.5 to 2, or a correlation beyond 0.95 |
+| --- | --- | --- | --- | --- | --- |
+| 1,000 | 0.27 to 3.13 | 0.01, 113 | 0.42 to 0.76 | 0.08 to 4.93 | 28 of 40 |
+| 5,000 | 0.52 to 1.88 | 0.02, 25.7 | 0.43 to 0.59 | 0.48 to 2.24 | 18 of 40 |
+
+The coefficients move with $S$, because their scale depends on it. $S$ belongs together with variables that differ between the alternatives, which are not in the app yet. (142) is written down here for that step.
+
+**What this means for the user.** With independent errors the probabilities of the multinomial probit are usually close to those of the multinomial logit. Like the logit, the ordinary model says nothing about which categories are closer substitutes. Random coefficients change this: the covariance of two utilities in a unit or group is then
+
+$$\mathrm{Cov}(U_{ic}, U_{i'm}) = \mathrm{Cov}(\eta_{ic}, \eta_{i'm}) + \tfrac12[i = i'][c = m]$$
+
+with the first term from (115).
+
+### Random parameters
+
+Sections 5, 6, 7 and 10 hold with (137) and (140) in place of (111) and (113): the distributions, the draws, placed draws, up to ten random coefficients, the starting values and the tests. In (124) the matrix $-H_{icm}$ of (139) takes the place of $-\ell''$. It is never negative, because $\log P$ is concave.
+
+- **Random constants without a panel variable are refused**, as in section 7. Here the reason is exact: normal random constants of the same row only change $S$, which is the case above.
+- **Without a panel variable, a random coefficient of a variable is allowed with the warning** of section 7.
+- (114) holds, because all $C$ errors have the same variance. The rules on shares and on (115), and all warnings of section 7, stay.
+
+### Random intercepts and slopes by group
+
+Section 11 holds with (137) and (140): up to three normal random effects, (130) with
+
+$$N = I_d - \sum_i\sum_{c,m}H_{icm}\,a_{ijc}\,a_{ijm}'$$
+
+the step (131), the sum over a grid and the centers of its cells, the check to $10^{-8}$ in every group, the boundary, and the tests. In (132) $g$ and $H$ of (139) take the places of $d - p$ and of the second factor. The rule of the step was made for the logit, so it was tried again with random groups of 1 to 60 rows:
+
+| Standard deviations | Categories and random effects | Groups | Largest error of $\log L_j$, first grid alone | Largest error, rule | Points: middle, largest |
+| --- | --- | --- | --- | --- | --- |
+| 0.02 to 2 | 3, two intercepts | 100 | $3 \times 10^{-10}$ | $2 \times 10^{-11}$ | 620; 3,500 |
+| | 3, intercept and slope of one category | 100 | $6 \times 10^{-9}$ | $2 \times 10^{-10}$ | 620; 2,900 |
+| | 4, three intercepts | 12 | $2 \times 10^{-9}$ | $8 \times 10^{-12}$ | 8,600; 146,000 |
+| 0.02 to 6 | 3, two intercepts | 100 | $1 \times 10^{-6}$ | $9 \times 10^{-9}$ | 630; 33,000 |
+| | 3, intercept and slope of one category | 100 | $1 \times 10^{-8}$ | $5 \times 10^{-10}$ | 630; 25,000 |
+
+No group needed more than 500,000 points. Each point needs the sum (138), with about 50 terms, for every row, so these fits are slower than those of the logit.
+
+**Outcomes that never mix.** (133) belongs to the logit. Here too a common random term added to all indices of a part $A$ makes the outcomes in $A$ either nearly certain or nearly impossible, and the shares inside $A$ tend to fixed values. The estimate of its spread is then expected to grow without limit. For a part with one category in data with two this is the case of
+section 1. For larger parts it is not proven here, because the size of the largest utility in $A$ depends slightly on which category has it. The app refuses the model by the same rule.
+
+**Few groups.** Three categories, 15 rows in each group, a number as variable, two correlated random intercepts with standard deviations of 0.7 and a correlation of 0.4:
+
+| Groups | Data sets | First standard deviation: middle half; range | Second | Correlation: middle half; range | Slopes, true 0.6 and −0.5: middle half |
+| --- | --- | --- | --- | --- | --- |
+| 20 | 60 | 0.57 to 0.79; 0.27 to 1.15 | 0.54 to 0.85; 0.39 to 1.26 | 0.24 to 0.63; −0.37 to 0.90 | 0.52 to 0.69; −0.57 to −0.39 |
+| 50 | 60 | 0.62 to 0.75; 0.53 to 0.97 | 0.63 to 0.76; 0.45 to 0.93 | 0.27 to 0.57; −0.09 to 0.77 | 0.56 to 0.64; −0.56 to −0.46 |
+
+The warning below 20 groups stays.
+
+### What is reported
+
+- **Coefficients** $b_c$: how much one unit more of a variable moves the utility of $c$ compared with the base, in units of the standard deviation of the difference of two errors. There is no relative risk ratio in a probit.
+- **Averages over units or groups.** For normal random effects the probability of a new row is again a multinomial normal probability,
+
+$$\int P_c\big(\eta(v)\big)\,\varphi_d(v)\,dv = P\left(U_c > U_m \text{ for all } m \ne c\right), \qquad U \sim N\left(\bar\eta,\; \mathrm{Cov}(\eta) + \tfrac12I_C\right) \tag{143}$$
+
+  where $\bar\eta$ holds the indices with the average coefficients. The app computes the left side, by the grid of (134) or by the draws. The right side is used to check it.
+- **Marginal effects.** With $\beta_m$ the coefficient of the variable in the index of $m$ and $g^{(c)}$, $H^{(c)}$ the derivatives (139) for outcome $c$,
+
+$$\frac{\partial P_c}{\partial x} = P_c\sum_{m \ge 1}g^{(c)}_m\beta_m, \qquad \frac{\partial^2P_c}{\partial\eta\,\partial\eta'} = P_c\left(H^{(c)} + g^{(c)}g^{(c)\prime}\right) \tag{144}$$
+
+  averaged over $v$. The second one gives the standard errors.
+- **Intraclass correlation**, for a category with a random intercept and no random slope: the correlation of $U_c - U_0$ between two rows of a group with the same values,
+
+$$\rho_c = \frac{\sigma_c^2}{\sigma_c^2 + 1} \tag{145}$$
+
+### Differences from other software
+
+| Here | Elsewhere | Why |
+| --- | --- | --- |
+| The difference of two errors has variance 1 | Stata's `mprobit` has 2 unless `probitparam` is chosen: its coefficients are $\sqrt2$ times larger | The same scale as the binary probit |
+| Independent errors | Stata's `cmmprobit` can estimate the covariance matrix | It needs variables that differ between the alternatives |
+| Points around the peak of (137) | 15 Gauss–Laguerre points in `mprobit` | The error is known also for unlikely outcomes |
+
+### Checks
+
+| Script | What it checks |
+| --- | --- |
+| [multinomial_probit.py](../Validation/maths/multinomial_probit.py) | 30 checks: (137) against the normal probabilities of SciPy; the variance 1 and covariance 1/2 of the differences for any base; (139) and the concavity in 30-digit arithmetic; (138), with the table above; (141); (142); (143) |
+| [multinomial_probit.R](../Validation/maths/multinomial_probit.R) | 21 checks, written separately, most with numDeriv: (136) against (137); (139); (140) with (89) and with (49) for four models with three or four categories, with points and with draws; the binary probit as a special case; (114); (144) |
+| [multinomial_probit_grid.py](../Validation/maths/multinomial_probit_grid.py) | The table under *Random intercepts and slopes by group* |
+| [multinomial_probit_fits.py](../Validation/maths/multinomial_probit_fits.py) | The tables on the covariance matrix of the errors and on few groups |
+
+**The app.** `Validation/run.sh` compares it with separate programs in R and Python. The ordinary model is in the first part, with the other models without random effects. Eleven more have random parameters, with a panel, single rows or placed draws, or random intercepts and slopes by group. The programs use the same draws, but their own formulas for (137): a fixed grid in
+[probit_rows.c](../Validation/probit_rows.c) and Gauss–Hermite points around the peak in [probit_rows.py](../Validation/probit_rows.py). All 1,695 quantities of the eleven models, and the 181 of the ordinary one, agree within $10^{-6}$ in all four configurations of the engine.
+
+**Simulation study** (`oas-study probit`). Three categories, a number of the row and a yes/no variable of the unit, 200 data sets for each case. The panels have 100 units with 5 to 15 rows, the groups have 8 to 24 rows. The last two columns are how often the 95% limits contain the truth, for the parameter where it is lowest and highest:
+
+| Case | Fitted | Standard deviation: true; mean estimates | Correlation: true; mean estimate | Coefficients | Standard deviations and correlation |
+| --- | --- | --- | --- | --- | --- |
+| Panel, two random constants, correlated | 200 | 0.7; 0.694, 0.694 | 0.5; 0.496 | 92.5% to 97.0% | 94.5% to 96.5% |
+| Panel, a random variable | 200 | 0.5; 0.496, 0.499 | | 91.0% to 97.0% | 94.5% to 97.0% |
+| 3,000 single rows, a random variable | 200 | 0.8; 0.798, 0.809 | | 92.0% to 96.0% | 95.5% to 96.5% |
+| 50 groups, two intercepts, correlated | 200 | 0.6; 0.583, 0.581 | 0.4; 0.382 | 93.0% to 95.5% | 95.0% to 96.5% |
+| 12 groups of 15 to 45 rows, the same | 192 | 0.6; 0.520, 0.545 | 0.4; 0.381 | 90.6% to 97.4% | 97.4% to 98.4% |
+| 50 groups, intercept and slope of one category | 200 | 0.6; 0.578, 0.587 | 0.4; 0.396 | 93.0% to 97.5% | 94.5% to 97.5% |
+
+The mean estimates of the coefficients are within 0.02 of the truth, and within 0.03 with 12 groups. The eight fits that are missing ended on the boundary. When a constant does not differ between units, the test finds a difference in 6.5% of 200 data sets, and in 3.0% when an intercept does not differ between groups; 5% is expected.
+In 115 data sets with two random constants and 60 with a random variable in a panel, the app warned that the draws may be too few or that there are several solutions.
+
+### References
+
+- Shepherd, M. M., & Laframboise, J. G. (1981). Chebyshev approximation of (1 + 2x)exp(x²)erfc x in 0 ≤ x < ∞. *Mathematics of Computation*, 36(153), 249–253.
+- Dunnett, C. W. (1989). Algorithm AS 251: Multivariate normal probability integrals with product correlation structure. *Applied Statistics*, 38(3), 564–579. Cited in the Stata manual.
+- StataCorp. *Stata base reference manual*: mprobit, multinomial probit regression. https://www.stata.com/manuals/rmprobit.pdf
+- Train (2009) is listed in section 5, Keane (1992) in section 7.

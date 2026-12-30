@@ -74,6 +74,49 @@ Rscript --vanilla validate_multinomial.R data > reference/r_multinomial.csv
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_multinomial.py data > reference/python_multinomial.csv
 "$PYTHON" compare.py reference/r_multinomial.csv reference/python_multinomial.csv "$@" || FAILED=1
 
+# The multinomial logit with random intercepts and slopes by group.
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend groups > "$OUT/groups-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/groups-$method-$backend.csv"
+  done
+done
+Rscript --vanilla validate_multinomial_groups.R data > reference/r_multinomial_groups.csv
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_multinomial_groups.py data > reference/python_multinomial_groups.csv
+"$PYTHON" compare.py reference/r_multinomial_groups.csv reference/python_multinomial_groups.csv "$@" || FAILED=1
+
+# The multinomial probit with random parameters and with groups. The ordinary one is in the first part.
+PROBIT="probit.mode probit.mode.correlated probit.mode.correlated.lognormal probit.mode.bounded probit.road"
+PROBIT_GROUPS="probit.groups probit.groups.one probit.groups.slopes probit.groups.category probit.groups.four"
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend probit > "$OUT/probit-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/probit-$method-$backend.csv"
+  done
+done
+Rscript --vanilla validate_multinomial.R data $PROBIT probit.paid > reference/r_multinomial_probit.csv
+Rscript --vanilla validate_multinomial_groups.R data $PROBIT_GROUPS >> reference/r_multinomial_probit.csv
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+"$PYTHON" validate_multinomial.py data $PROBIT > reference/python_multinomial_probit.csv
+"$PYTHON" validate_placed.py data probit.paid >> reference/python_multinomial_probit.csv
+"$PYTHON" validate_multinomial_groups.py data $PROBIT_GROUPS >> reference/python_multinomial_probit.csv
+"$PYTHON" compare.py reference/r_multinomial_probit.csv reference/python_multinomial_probit.csv "$@" || FAILED=1
+
+# Draws placed around each unit, with more than five random parameters.
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend placed > "$OUT/placed-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/placed-$method-$backend.csv"
+  done
+done
+Rscript --vanilla validate_random.R data placed > reference/r_placed.csv
+Rscript --vanilla validate_multinomial.R data paid.six >> reference/r_placed.csv
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_placed.py data > reference/python_placed.csv
+"$PYTHON" compare.py reference/r_placed.csv reference/python_placed.csv "$@" || FAILED=1
+
 # The numbers behind the plots, and the hypothesis tests. These take seconds.
 for part in plots tests series; do
   set --

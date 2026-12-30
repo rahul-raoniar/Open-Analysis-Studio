@@ -36,6 +36,19 @@ let dataFolder = URL(fileURLWithPath: #filePath)
         try compare(.multinomialParameters, method: .newtonRaphson, usesAccelerate: usesAccelerate)
     }
 
+    @Test(arguments: [true, false])
+    func multinomialGroupsMatch(usesAccelerate: Bool) throws {
+        try compare(.multinomialGroups, method: .newtonRaphson, usesAccelerate: usesAccelerate)
+    }
+
+    @Test func multinomialProbitMatches() throws {
+        try compare(.multinomialProbit, method: .newtonRaphson, usesAccelerate: true)
+    }
+
+    @Test func placedDrawsMatch() throws {
+        try compare(.placedDraws, method: .newtonRaphson, usesAccelerate: true)
+    }
+
     @Test(arguments: [ValidationPart.plots, .tests, .series], [true, false])
     func plotsAndTestsMatch(part: ValidationPart, usesAccelerate: Bool) throws {
         try compare(part, method: .newtonRaphson, usesAccelerate: usesAccelerate)
@@ -47,6 +60,9 @@ let dataFolder = URL(fileURLWithPath: #filePath)
         for reference in part == .ordinary ? ["r.csv", "python.csv"] : part == .randomSlopes ? ["r_slopes.csv", "python_slopes.csv"]
             : part == .plots ? ["r_plots.csv", "python_plots.csv"] : part == .tests ? ["r_tests.csv", "python_tests.csv"]
             : part == .series ? ["r_series.csv", "python_series.csv"]
+            : part == .placedDraws ? ["r_placed.csv", "python_placed.csv"]
+            : part == .multinomialGroups ? ["r_multinomial_groups.csv", "python_multinomial_groups.csv"]
+            : part == .multinomialProbit ? ["r_multinomial_probit.csv", "python_multinomial_probit.csv"]
             : part == .multinomialParameters ? ["r_multinomial.csv", "python_multinomial.csv"]
             : part == .correlatedParameters ? ["r_correlated.csv", "python_correlated.csv"] : ["r_random.csv", "python_random.csv"] {
             let file = dataFolder.appending(path: "../reference/\(reference)")

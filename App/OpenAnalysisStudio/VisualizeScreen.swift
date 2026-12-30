@@ -156,10 +156,10 @@ private struct PlotOptionsForm: View {
         Form {
             Section {
                 ForEach(kind.roles, id: \.role) { role, isRequired in
-                    Picker(title(role), selection: $design[role]) {
+                    Picker(selection: $design[role]) {
                         if !isRequired { Text("None").tag(Int?.none) }
                         ForEach(variables.filter { kind.accepts($0.column.kind, as: role) }) { Text(verbatim: $0.column.name).tag(Int?.some($0.id)) }
-                    }
+                    } label: { Text(kind.name(of: role)) }
                 }
                 if kind.isMatrix { chosenVariables }
             } header: { header("Variables", "tablecells", .blue) }
@@ -174,16 +174,6 @@ private struct PlotOptionsForm: View {
 
     private func header(_ title: LocalizedStringKey, _ symbol: String, _ color: Color) -> some View {
         Label { Text(title) } icon: { Image(systemName: symbol) }.font(.system(size: 16, weight: .semibold)).foregroundStyle(color)
-    }
-
-    private func title(_ role: PlotKind.Role) -> LocalizedStringKey {
-        switch role {
-        case .x: design.kind.hasGroupsOnAxis ? (design.kind == .bar ? "Categories" : "Groups") : design.kind == .timeSeries ? "Date or time" : [.scatter, .bubble, .line, .heatmap].contains(design.kind) ? "X" : "Variable"
-        case .y: design.kind.hasGroupsOnAxis ? "Variable" : design.kind == .timeSeries ? "Values" : "Y"
-        case .group: "Color by"
-        case .size: "Size by"
-        case .facet: "One panel per"
-        }
     }
 
     @ViewBuilder private var chosenVariables: some View {

@@ -49,7 +49,10 @@ struct RandomParameterStructure: Sendable {
         let position: Int
     }
     var entries: [Entry]
-    let draws: Int
+    var draws: Int
+    /// Most of the way of a climb is made with the first of the draws. Placed ones have to stay a power of two.
+    var roughDraws: Int { kind == .placed ? draws / 4 : draws / 5 }
+    var kind = DrawKind.halton
     /// Whether the normal and lognormal coefficients are correlated with each other. Makes no difference to a single one.
     var allowsCorrelation = false
 
@@ -106,7 +109,7 @@ final class HaltonDraws: Sendable {
         return value
     }
 
-    /// The first `buffer.count` draws of one unit.
+    /// The first `buffer.count` draws of one coefficient in one unit.
     func fill(_ buffer: UnsafeMutableBufferPointer<Double>, position: Int, unit: Int) {
         if stored.isEmpty {
             for r in buffer.indices { buffer[r] = distributions[position].draw(Self.element(position, Self.skipped + unit * count + r + 1)) }
@@ -135,6 +138,8 @@ public struct RandomCoefficient: Sendable, Codable, Identifiable {
 
 /// What the user should know about a model with random parameters. Docs/Maths.md, section 5, *Limits*.
 public enum RandomParameterWarning: Hashable, Sendable, Codable {
+    /// How many units a model with more than five random coefficients needs for each parameter of their spread. A rough guide from simulations.
+    public static let unitsPerSpread = 25
     /// Without a panel variable a random constant is hard to tell from the error of the row.
     case weakConstant
     /// Multinomial model without a panel variable: the spreads are uncertain, also in large samples.
@@ -159,6 +164,10 @@ public enum RandomParameterWarning: Hashable, Sendable, Codable {
     case nearlyPerfect(String, String)
     /// The information matrix is nearly singular, so no standard errors are given.
     case noStandardErrors(String)
+    /// More than five random coefficients, but fewer than 25 units for each parameter of their spread.
+    case fewUnits(units: Int, spreads: Int)
+    /// Many more draws give clearly different standard errors for these.
+    case uncertainErrors([String])
     /// The expected count is infinite for some rows.
     case noExpectedCount(String)
 }

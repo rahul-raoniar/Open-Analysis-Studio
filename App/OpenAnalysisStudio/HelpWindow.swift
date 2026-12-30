@@ -33,13 +33,14 @@ enum HelpTopic: String, CaseIterable, Identifiable {
 
 /// A page of the Help window.
 enum HelpDestination: Hashable {
-    case topic(HelpTopic), guide(Guide), test(HypothesisTest)
+    case topic(HelpTopic), guide(Guide), test(HypothesisTest), plot(PlotKind)
 
     var title: LocalizedStringResource {
         switch self {
         case .topic(let topic): topic.title
         case .guide(let guide): guide.title
         case .test(let test): test.info.title
+        case .plot(let kind): kind.title
         }
     }
 
@@ -48,6 +49,7 @@ enum HelpDestination: Hashable {
         case .topic(let topic): topic.symbol
         case .guide(let guide): guide.symbol
         case .test(let test): test.family.symbol
+        case .plot(let kind): kind.symbol
         }
     }
 }
@@ -82,7 +84,12 @@ struct HelpWindow: View {
                 get: { isSearching ? nil : state.page },
                 set: { if let page = $0 { state.show(page) } })) {
                 Section("General") { ForEach([HelpTopic.start, .data, .otherSoftware]) { row(.topic($0)) } }
-                Section("Plots") { row(.topic(.plots)) }
+                Section("Plots") {
+                    row(.topic(.plots))
+                    ForEach(PlotKind.Purpose.allCases, id: \.self) { purpose in
+                        group("\(Text(purpose.title))", "chart.xyaxis.line", PlotKind.allCases.filter { $0.purpose == purpose }.map(HelpDestination.plot))
+                    }
+                }
                 Section("Hypothesis tests") {
                     row(.topic(.tests))
                     ForEach(HypothesisTest.Family.allCases, id: \.self) { family in
@@ -104,9 +111,10 @@ struct HelpWindow: View {
                     switch state.page {
                     case .topic(let topic):
                         Text(topic.title).font(.largeTitle.bold())
-                        HelpPage(topic: topic)
+                        HelpPage(topic: topic) { state.show($0) }
                     case .guide(let guide): GuidePage(guide: guide)
                     case .test(let test): TestGuidePage(test: test) { state.show(.test($0)) }
+                    case .plot(let kind): PlotGuidePage(kind: kind)
                     }
                 }
                 .id(state.page)
@@ -207,7 +215,7 @@ struct HelpEntry {
     static func matches(_ query: String) -> [Match] {
         let words = query.split(whereSeparator: \.isWhitespace)
         func holds(_ text: String) -> Bool { words.allSatisfy { text.localizedStandardContains($0) } }
-        let found = (HelpTopic.allCases.flatMap { topic in topic.entries.map { (HelpDestination.topic(topic), $0) } } + HypothesisTest.allCases.map { (.test($0), HelpEntry($0.info.title, $0.info.use)) } + Guide.all.map { (.guide($0), $0.entry) }).enumerated().compactMap { i, item in
+        let found = (HelpTopic.allCases.flatMap { topic in topic.entries.map { (HelpDestination.topic(topic), $0) } } + HypothesisTest.allCases.map { (.test($0), HelpEntry($0.info.title, $0.info.use)) } + PlotKind.allCases.map { (.plot($0), HelpEntry($0.title, $0.use)) } + Guide.all.map { (.guide($0), $0.entry) }).enumerated().compactMap { i, item in
             let title = String(localized: item.1.title)
             let text = String(localized: item.1.text).replacing("**", with: "")
             return holds(title + " " + text) ? (match: Match(id: i, page: item.0, entry: item.1), isInTitle: holds(title)) : nil
@@ -233,11 +241,12 @@ private extension HelpTopic {
 
 private struct HelpPage: View {
     let topic: HelpTopic
+    let open: (HelpDestination) -> Void
 
     var body: some View {
         ForEach(topic.entries.indices, id: \.self) { HelpSection(entry: topic.entries[$0]) }
         if topic == .models { ModelAdvice() }
-        if topic == .plots { PlotAdvice() }
+        if topic == .plots { PlotAdvice { open(.plot($0)) } }
     }
 }
 
@@ -259,7 +268,7 @@ private extension HelpEntry {
         HelpEntry("2. Check the variable types", "The Data Types screen shows what each column was read as. Change any type that is wrong, such as a severity code of 1, 2, 3 that was read as a number."),
         HelpEntry("3. Look at the numbers", "The Descriptive Statistics screen summarises every variable. Look for impossible values, such as a speed of 999, before you fit a model."),
         HelpEntry("4. Test or plot, if you like", "**Hypothesis Tests** compares groups and checks relationships, and **Visualize** draws plots. Neither is needed for a model."),
-        HelpEntry("5. Fit a model", "Every model has its own guide under **Models** in this window, with an example data sheet. On the Model screen, open a group with **+** and select a model. Then choose the outcome and the explanatory variables, and click **Fit Model**. Select several models of the group to compare them. If something is missing, the bar at the bottom says what. **Stop** ends a fit that takes too long."),
+        HelpEntry("5. Fit a model", "Every model has its own guide under **Models** in this window, with an example data sheet. **Try This Example** in a guide opens that sheet with every choice filled in, and tests and plots have the same button. On the Model screen, open a group with **+** and select a model. Then choose the outcome and the explanatory variables, and click **Fit Model**. Select several models of the group to compare them. If something is missing, the bar at the bottom says what. While a slow model is being fitted, a panel shows one block for each part of the work and fills it when that part is done: your model, the test of each variable and the average effects. The line under it shows the current search climbing. The parts can take different times. **Stop** ends the fit and keeps your choices."),
         HelpEntry("5. Read the results", "The Results screen has the coefficients, tests, marginal effects where they apply, plots, and a form for predictions. After a comparison it shows the ranking first. Click **Open** to see one model, and **Back to Comparison** to return."),
         HelpEntry("6. Go back to earlier models", "Every model you fit is kept on the **Fitted Models** screen until you open other data or quit. Click a name to change it, and **Open** to see the results again. Tick two or more to see their coefficients side by side."),
         HelpEntry("7. Use the results elsewhere", "**Copy Table** puts a table on the clipboard as it is shown, ready for Word or Excel. The **Save** menu at the top right of the Results screen saves every table of the model to Excel or CSV with all digits. **Save Plot** first asks for the size, the resolution (DPI), the size of the axis labels and tick labels and the words on the axes, shows the result, and then saves a PDF or a PNG image on a white background."),
@@ -305,14 +314,15 @@ private extension HelpEntry {
     static let models = [
         HelpEntry("Start from the outcome", "The kind of outcome you want to explain decides which models fit."),
         HelpEntry("Compare models", "Select two or more models in a group, choose the outcome and variables once, and click **Compare**. Each model is fitted and ranked, and a progress bar shows how many are done. Only one group can be used at a time, because models of different kinds of outcome cannot be compared. Click **Clear** to use another group. Zero-inflated models and heterogeneous CMP have a second list of variables: for the extra zeros, and for the dispersion. A row with a missing value in any chosen variable is left out of every model, so that the ranking is fair."),
-        HelpEntry("Random effects", "Use a random intercept when several rows come from the same site, person or other group. Rows of one group are alike, and ignoring that usually makes standard errors too small. Open **Random effects** on the Model screen, select **Random intercept and slopes**, and choose the variable that names the groups. For the linear mixed-effects model, choose the groups under **Groups** instead. It is available for that model and for logit, probit, Poisson, negative binomial, Poisson–Lindley, ordered logit, ordered probit, exponential, Weibull, log-normal and log-logistic models. The groups need several rows each, and with fewer than about 20 groups the results are less reliable. If the groups do not differ, the app tells you to use the model without random effects."),
-        HelpEntry("Random slopes", "Use a random slope when the effect of a variable may differ between groups, such as a treatment working better at some clinics than at others. Tick the variable under **Effects that differ between groups**. The variable must vary within the groups, preferably in 20 or more of them. A group can have up to three random effects, counting the intercept, because data can rarely tell more apart. In the linear mixed-effects model a fit takes a moment. In the other models each further effect multiplies the calculation time: a fit with two takes about a second for a few hundred rows; with three it can take half a minute or more, and **Stop** ends it."),
+        HelpEntry("Random effects", "Use a random intercept when several rows come from the same site, person or other group. Rows of one group are alike, and ignoring that usually makes standard errors too small. Open **Random effects** on the Model screen, select **Random intercept and slopes**, and choose the variable that names the groups. For the linear mixed-effects model, choose the groups under **Groups** instead. It is available for that model and for logit, probit, Poisson, negative binomial, Poisson–Lindley, ordered logit, ordered probit, multinomial logit, multinomial probit, exponential, Weibull, log-normal and log-logistic models. In the multinomial models you choose the intercepts and slopes for each outcome category, up to three in all. The groups need several rows each, and with fewer than about 20 groups the results are less reliable. If the groups do not differ, the app tells you to use the model without random effects."),
+        HelpEntry("Random slopes", "Use a random slope when the effect of a variable may differ between groups, such as a treatment working better at some clinics than at others. Tick the variable under **Effects that differ between groups**. The variable must vary within the groups, preferably in 20 or more of them. A group can have up to three random effects, counting the intercept, because data can rarely tell more apart. In the multinomial models, random parameters with the groups as the panel variable allow up to ten. In the linear mixed-effects model a fit takes a moment. In the other models each further effect multiplies the calculation time: a fit with two takes about a second for a few hundred rows; with three it can take half a minute or more, and **Stop** ends it."),
         HelpEntry("Correlated or independent", "Correlated random effects are the usual choice: groups with a higher intercept may also have a stronger or weaker slope. With independent effects the results depend on where a variable has its zero, so choose them only when the correlations cannot be estimated. If a variance is estimated as zero, or a correlation as 1 or −1, the app says which part to leave out."),
-        HelpEntry("Random parameters", "Use random parameters when the effect of a variable may differ from one row to the next for reasons that were not measured, such as price mattering more to some people than to others. Open **Random effects** on the Model screen, select **Random parameters**, and choose a distribution for each coefficient that differs. They are available for logit, probit, Poisson, negative binomial, Poisson–Lindley, ordered logit, ordered probit, multinomial logit, exponential, Weibull, log-normal and log-logistic models. In the multinomial logit you choose the coefficients for each outcome category, and random constants need a panel variable."),
+        HelpEntry("Random parameters", "Use random parameters when the effect of a variable may differ from one row to the next for reasons that were not measured, such as price mattering more to some people than to others. Open **Random effects** on the Model screen, select **Random parameters**, and choose a distribution for each coefficient that differs. They are available for logit, probit, Poisson, negative binomial, Poisson–Lindley, ordered logit, ordered probit, multinomial logit, multinomial probit, exponential, Weibull, log-normal and log-logistic models. In the multinomial models you choose the coefficients for each outcome category, and random constants need a panel variable."),
         HelpEntry("Correlated random parameters", "With **Independent**, the random parameters vary separately. The results then depend on where a variable has its zero, or which category is the reference. With **Correlated**, those on whom one variable has a strong effect may also react more, or less, to another. All normal and lognormal coefficients are then correlated with each other; uniform and triangular ones stay independent. Correlations need much data and many units with several rows. Compare both choices: the Tests section shows whether the correlations improve the model. Some correlations can never be estimated, such as that of the constant and a yes-or-no variable without a panel variable, and the app then says so."),
         HelpEntry("Panel variable", "If the same person or site appears in several rows, choose the variable that names it. Its rows then share their random coefficients, which makes them much easier to estimate. Without a panel variable, a random constant and random coefficients of variables with two values are hard to tell apart from the error of the model: the app warns, and it refuses a normal constant in probit, ordered probit and log-normal models, where it cannot be done at all."),
         HelpEntry("Choosing a distribution", "**Normal** is the usual choice. **Uniform** and **triangular** keep every coefficient within limits. **Lognormal** gives everyone a coefficient of the same sign, which suits effects such as cost; choose the sign yourself. The app always reports the mean and the standard deviation. Some programs report the half-width of uniform and triangular distributions instead, which is 1.73 and 2.45 times the standard deviation. In count models a lognormal coefficient can make the expected count infinite; the app then leaves out marginal effects and predictions and says why."),
-        HelpEntry("Halton draws", "These models are fitted by simulation: the likelihood is averaged over many draws of the random coefficients. Halton draws spread evenly and are not random numbers, so the same choices always give the same results, on any Mac. More draws are more precise and take longer. Under the coefficients, **Check** fits the model again with twice the draws and shows how much each result changes. If there are too few, a button above the results fits the model again with more."),
+        HelpEntry("Draws", "These models are fitted by simulation: the likelihood is averaged over many draws of the random coefficients. Halton draws spread evenly and are not random numbers, so the same choices always give the same results, on any Mac. More draws are more precise and take longer. Under the coefficients, **Check** fits the model again with twice the draws and shows how much each result changes. If there are too few, a button above the results fits the model again with more, or with placed draws."),
+        HelpEntry("Placed draws and more than five random parameters", "With ordinary draws, few land near the coefficients that fit the rows of one unit, above all for counts, units with many rows, or many random parameters. Placed draws first look for these values in every unit, put most of the draws around them, and correct for it with weights, so the model stays the same. With a panel variable, up to ten coefficients can then be random. Each one adds a number to estimate, and correlated ones add many more: ten correlated coefficients have 55. As a rough guide, have 25 units for each of these numbers. Such models can take many minutes, and **Stop** ends a fit at any time. If a standard error is still uncertain, a note above the results names it."),
         HelpEntry("Models that are not ranked", "A model that does not suit the data is listed below the ranking with the reason. Cox is always listed there, because its likelihood is on a different scale. CMP and heterogeneous CMP often are: they cannot describe counts that vary much more than Poisson, and then they have no estimate at all. Negative binomial can."),
     ]
 
@@ -321,7 +331,7 @@ private extension HelpEntry {
         HelpEntry("Coefficient", "The change in the model's scale for a one-unit increase in a numeric variable, or for moving from the reference category to the one shown. The sign gives the direction. For most models the size is easier to read from the ratio or the marginal effect."),
         HelpEntry("Ratios", "Odds, rate, time and hazard ratios multiply. 1.20 means 20% higher and 0.80 means 20% lower, with the other variables held fixed."),
         HelpEntry("p-value and 95% interval", "A small p-value means the data would be surprising if the variable had no effect. It does not say that the effect is large or important. The interval shows the range of effects that fit the data."),
-        HelpEntry("Average marginal effects", "The average change in the probability or the expected count, in the outcome's own units. They are often the clearest numbers to report."),
+        HelpEntry("Average marginal effects", "The average change in the probability or the expected count, in the outcome's own units. They are often the clearest numbers to report. The plot above the tables shows them with their 95% intervals. Choose points or bars, the variables, the outcomes, the colors and the order, and select **Save Plot** for a PDF or PNG image."),
         HelpEntry("Random intercept", "Coefficients compare rows of the same group. For binary and ordered outcomes, odds ratios over all groups together are closer to 1 than those within a group; for counts and durations the ratios are the same. Marginal effects and predictions are averaged over the groups, so they describe the whole population. The standard deviation between groups shows how much the groups differ. The intraclass correlation is the share of the unexplained variance that lies between them. Counts have none, because their variance depends on the mean."),
         HelpEntry("Random slopes", "The coefficient is the average effect over the groups, and the standard deviation shows how much the effect differs between them. With an average of 0.3 and a standard deviation of 0.2, the effect lies between about −0.1 and 0.7 in 95% of groups. The correlation says whether groups with a higher intercept have stronger or weaker slopes; it applies where the variable is 0, so it changes if you shift the variable. There is no intraclass correlation, because the share of variance between groups then differs from row to row."),
         HelpEntry("Random parameters", "The coefficient of a random parameter is its mean, and the standard deviation shows how much it differs. “Above 0” is the share of rows, or of panel units, whose coefficient is positive: with a mean of 0.3 and a standard deviation of 0.4, the effect is positive for 77% and negative for 23%. With correlated random parameters, a correlation of 0.5 between two coefficients says that a high value of one tends to go with a high value of the other. A ratio belongs to a row with the mean coefficient and is not the average ratio. Marginal effects and predictions are averaged over the draws. The log-likelihood is simulated, so a difference in AIC of 1 or 2 between two such models means little."),
@@ -345,7 +355,7 @@ private extension HelpEntry {
         HelpEntry("AIC and BIC in linear regression", "This app counts the error variance as a parameter, as R does. Programs that leave it out show an AIC that is lower by 2."),
         HelpEntry("Mixed effects", "This app uses maximum likelihood. Some programs use REML by default, such as R's lme4 and nlme, which gives slightly larger variances when there are few groups. Switch REML off there before you compare."),
         HelpEntry("Random intercept and slopes", "The linear mixed-effects model needs no approximation. For the other models the app integrates over the random effects until the result no longer changes. Many programs use an approximation by default, such as the Laplace method of R's lme4, or a fixed number of points. Ask them for more points, such as nAGQ = 25 in lme4, before you compare. With random slopes lme4 offers only the Laplace method; R's GLMMadaptive allows more points."),
-        HelpEntry("Random parameters", "Results of simulated models depend on the draws. Programs use different numbers and kinds of draws, so results agree only roughly unless both use many. This app uses Halton sequences with the primes 2, 3, 5, 7 and 11, leaves out the first 100 elements, and gives each row or panel unit its own part of the sequence. Tests of standard deviations allow for the fact that these cannot be negative; programs that do not show larger p-values."),
+        HelpEntry("Random parameters", "Results of simulated models depend on the draws. Programs use different numbers and kinds of draws, so results agree only roughly unless both use many. This app uses Halton sequences with the primes 2, 3, 5, 7 and 11, leaves out the first 100 elements, and gives each row or panel unit its own part of the sequence. Placed draws are scrambled Sobol numbers, moved by importance sampling. Tests of standard deviations allow for the fact that these cannot be negative; programs that do not show larger p-values."),
         HelpEntry("Dispersion in CMP", "Here ν above 1 means less variation than Poisson. Some programs report 1/ν instead."),
         HelpEntry("Quartiles", "They follow the rule used by R, Python and Excel. Other rules give slightly different values."),
         HelpEntry("NB–Lindley and Bayesian studies", "The Lindley parameter θ and the constant both set the average count, and data can hardly tell them apart. Bayesian studies handle this with a prior that keeps the Lindley mean near 1. This app holds it at exactly 1, which makes θ = √2, and estimates everything else by maximum likelihood."),
@@ -386,6 +396,7 @@ extension ModelFamily {
         case .heterogeneousCMP: "CMP in which the dispersion depends on variables you choose, for example when counts at signalised sites are steadier than elsewhere."
         case .orderedLogit: "For categories from low to high. It assumes each variable has the same effect at every step of the scale. The app does not test that yet."
         case .orderedProbit: "Like ordered logit, but with normal errors."
+        case .multinomialProbit: "Like multinomial logit, but with normal errors. The two usually lead to the same conclusions. The errors of the categories are independent, so this model does not show which categories are close substitutes. With random effects or random parameters it takes much longer than the multinomial logit, from seconds to several minutes."
         case .multinomial: "For categories with no order, or when the ordered models' assumption looks wrong. It estimates a separate set of coefficients for each category except the base. It assumes that the odds between two categories do not depend on the others."
         case .exponential: "The simplest duration model. It assumes the chance of ending does not depend on how long the duration has lasted, which is rarely true. It can predict a median duration."
         case .logNormal: "For durations whose chance of ending first rises and then falls, as is common for repair and recovery times. Compare its AIC with the other duration models."

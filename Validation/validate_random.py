@@ -49,13 +49,15 @@ CORRELATED = [(f"{m}.routes.correlated", "routes", m, BOTH, True) for m in FAMIL
     ("logNormal.routes.correlated.uniform", "routes", "logNormal", {"Constant": "normal", "traffic_thousands": "uniform", "curvature": "normal"}, True),
     ("logLogistic.routes.correlated.category", "routes", "logLogistic", {"curvature": "normal", "surface": "normal"}, True)]
 DRAWS = 500
-DATA["drivers"] = {**DATA["trips"], "panel": "driver", "count": "alerts"}
+DATA["drivers"] = {**DATA["trips"], "file": "trips", "panel": "driver", "count": "alerts"}
 
 
 class Simulated(Model):
+    steps, log_weight = 300, 0.0  # placed.py changes them
+
     def __init__(self, folder, data, model, random, correlated=False):
         d = DATA[data]
-        with open(os.path.join(folder, ("trips" if data == "drivers" else data) + ".csv")) as f:
+        with open(os.path.join(folder, d.get("file", data) + ".csv")) as f:
             table = [r for r in csv.DictReader(f) if "NA" not in r.values()]
         column = lambda v: np.array([r[v] for r in table])
         self.model, self.n = model, len(table)
@@ -149,7 +151,7 @@ class Simulated(Model):
     def likelihood(self, p, columns, random, want="score"):
         betas, r = self.betas(p, columns, random, self.group), self.parts(p, columns, random)[2]
         eta = self.index(self.X, betas, self.offset)
-        rows, totals = self.rows(eta, r), np.zeros((self.units, DRAWS))
+        rows, totals = self.rows(eta, r), np.zeros((self.units, DRAWS)) + self.log_weight
         np.add.at(totals, self.group, rows)
         value = sp.logsumexp(totals, axis=1, keepdims=True)
         if want == "value":
@@ -202,7 +204,7 @@ class Simulated(Model):
             if fixed is not None:
                 score = np.where(np.arange(len(score)) == fixed, 0, score)
             return (-value, -score * scale) if np.isfinite(value) and np.all(np.isfinite(score)) else (1e10, np.zeros(len(u)))
-        best = scipy.optimize.minimize(down, np.zeros(len(start)), jac=True, method="BFGS", options={"gtol": 1e-4, "maxiter": 300})
+        best = scipy.optimize.minimize(down, np.zeros(len(start)), jac=True, method="BFGS", options={"gtol": 1e-4, "maxiter": self.steps})
         return start + best.x * scale, np.sqrt(np.diag(best.hess_inv)) * scale, -best.fun
 
     def best(self, columns, random, apart=False):
@@ -275,12 +277,12 @@ class Simulated(Model):
         return self.known[key]
 
 
-def report(folder, name, data, model, distributions, correlated=False):
+def report(folder, name, data, model, distributions, correlated=False, maker=Simulated):
     lines = []
 
     def out(key, value):
         lines.append(f"{name}.{key},{float(value):.17g}")
-    m = Simulated(folder, data, model, distributions, correlated)
+    m = maker(folder, data, model, distributions, correlated)
     m.known = {}
     everything, random, d, first = list(range(m.X.shape[1])), m.random, len(m.random), 1 if m.is_ordered else 0
     signed = lambda j: m.kind.get(j) in ("positive", "negative")
@@ -395,7 +397,7 @@ def report(folder, name, data, model, distributions, correlated=False):
                         out(f"extra.{end}{label}", np.tanh(np.arctanh(r) + z * s / (1 - r ** 2)))
 
     # Averages over draws: the own ones of each row, or those of all units for a chosen row.
-    def average(f, p, X, shift=0.0, few=DRAWS):
+    def average(f, p, X, shift=0.0, few=None):
         betas = m.betas(p, everything, random, m.group)
         return f(m.index(X, betas, shift))[:, :few].mean(axis=1)
 

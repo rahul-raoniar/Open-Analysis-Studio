@@ -146,8 +146,11 @@ private struct PlotBuilder {
         guard !rows.isEmpty else { return }
         let split = Dictionary(grouping: rows) { facets?.ofRow[$0] ?? 0 }, titles = facets?.names ?? [""]
         let shared = kind == .heatmap ? cells(rows) : nil
-        let bins = min(PlotContent.mostBins, max(1, design.bins ?? (kind == .histogram ? PlotStatistics.suggestedBins(rows.map { xs[$0]! }) : 20)))
-        let range = kind == .histogram ? rows.map { xs[$0]! }.min()!...rows.map { xs[$0]! }.max()! : 0...0
+        let drawn = kind == .histogram ? rows.map { xs[$0]! } : [], (bins, range, isWhole) = Self.bins(drawn, design.bins, PlotStatistics.suggestedBins(drawn), most: PlotContent.mostBins)
+        // Few enough whole numbers are all named under their bars.
+        if isWhole, bins <= 15, range.upperBound - range.lowerBound == Double(bins) {
+            content.xTicks = (0..<bins).map { let x = range.lowerBound + 0.5 + Double($0); return .init(value: x, name: x.formatted()) }
+        }
         let largest = sizes.compactMap { $0 }.map(abs).max() ?? 1
         for (p, title) in titles.enumerated() {
             let members = split[p] ?? []
@@ -163,7 +166,7 @@ private struct PlotBuilder {
                 return .init(x: kind.hasGroupsOnAxis ? Double(places?.ofRow[i] ?? 0) : xs[i]!, y: ys.isEmpty ? 0 : ys[i]!, series: s)
             }
             switch kind {
-            case .histogram: histogram(&panel, all.map { of($0).map { xs[$0]! } }, bins, range)
+            case .histogram: histogram(&panel, all.map { of($0).map { xs[$0]! } }, bins, range, isWhole)
             case .density:
                 for s in all {
                     let v = of(s).map { xs[$0]! }
@@ -256,10 +259,9 @@ private struct PlotBuilder {
             content.isDate = true
             let days = content.panels.flatMap { $0.points.map(\.x) + $0.paths.flatMap { $0.points.map(\.x) } }
             if let low = days.min(), let high = days.max() {
-                let step = (high - low) / 4
-                var places: [Double] = [low.rounded()]
-                if high > low { for k in 1...4 { places.append((low + step * Double(k)).rounded()) } }
                 if design.kind == .timeSeries { return timeTicks(low, high) }
+                // Away from both ends, where a date would be cut off.
+                let places = Set([1, 3, 5, 7].map { (low + (high - low) * $0 / 8).rounded() }).sorted()
                 content.xTicks = places.map { PlotContent.Tick(value: $0, name: ExcelDate(serial: $0).description) }
             }
         }
@@ -297,7 +299,22 @@ private struct PlotBuilder {
     }
     private var hasTwoLines: Bool { design.barLabel == .both && !design.isHorizontal }
 
-    private mutating func histogram(_ panel: inout PlotContent.Panel, _ values: [[Double]], _ bins: Int, _ range: ClosedRange<Double>) {
+    /// Equal ranges for numbers. Those of whole numbers have their edges halfway between them.
+    private static func bins(_ values: [Double], _ chosen: Int?, _ suggested: Int, most: Int) -> (count: Int, range: ClosedRange<Double>, isWhole: Bool) {
+        guard let low = values.min(), let high = values.max() else { return (1, 0...0, false) }
+        let chosen = chosen.map { min(most, max(1, $0)) }, suggested = min(most, max(1, suggested))
+        if let whole = PlotStatistics.wholeNumberBins(values, suggested: suggested, chosen: chosen) { return (whole.bins, whole.range, true) }
+        return (chosen ?? suggested, low...high, false)
+    }
+
+    /// The numbers in a range. A value on its upper edge belongs to the next one.
+    private static func range(_ r: ClosedRange<Double>, _ isWhole: Bool) -> String {
+        let low = isWhole ? r.lowerBound.rounded(.up) : r.lowerBound, high = isWhole ? r.upperBound.rounded(.up) - 1 : r.upperBound
+        func text(_ x: Double) -> String { isWhole ? x.formatted() : Format.number(x) }
+        return low == high ? text(low) : "\(text(low)) – \(text(high))"
+    }
+
+    private mutating func histogram(_ panel: inout PlotContent.Panel, _ values: [[Double]], _ bins: Int, _ range: ClosedRange<Double>, _ isWhole: Bool) {
         let total = Double(max(1, values.reduce(0) { $0 + $1.count }))
         var floor = [Double](repeating: 0, count: bins), counts = floor, last = [Int?](repeating: nil, count: bins)
         let isAbove = design.barLabelPlace == .above
@@ -307,7 +324,7 @@ private struct PlotBuilder {
                 panel.rects.append(.init(id: id(), x: (bin.lower + gap)...(bin.upper - gap), y: floor[k]...(floor[k] + height), series: s, text: isAbove ? "" : barText(Double(bin.count), Double(bin.count) / total)))
                 let names = content.series.isEmpty ? [] : [content.series[s]]
                 panel.zones.append(.init(x: bin.lower...bin.upper, y: floor[k]...(floor[k] + height),
-                                         lines: ["\(Format.number(bin.lower)) – \(Format.number(bin.upper))"] + names + [Self.rows(Double(bin.count)), String(localized: "\(Self.share(Double(bin.count) / total)) of all rows")]))
+                                         lines: [Self.range(bin.lower...bin.upper, isWhole)] + names + [Self.rows(Double(bin.count)), String(localized: "\(Self.share(Double(bin.count) / total)) of all rows")]))
                 floor[k] += height
                 counts[k] += Double(bin.count)
                 last[k] = panel.rects.count - 1
@@ -460,8 +477,9 @@ private struct PlotBuilder {
         var names: [String]?
         var ofRow: [Int?]
         var edges: [ClosedRange<Double>]
+        var isWhole = false
         func middle(_ row: Int) -> Double? { ofRow[row].map { (edges[$0].lowerBound + edges[$0].upperBound) / 2 } }
-        func title(_ place: Int) -> String { names?[place] ?? "\(Format.number(edges[place].lowerBound)) – \(Format.number(edges[place].upperBound))" }
+        func title(_ place: Int) -> String { names?[place] ?? PlotBuilder.range(edges[place], isWhole) }
     }
     private struct Cells { let x: Side, y: Side }
 
@@ -472,8 +490,9 @@ private struct PlotBuilder {
                 return Side(names: g.names, ofRow: g.ofRow, edges: g.names.indices.map { (Double($0) - 0.5)...(Double($0) + 0.5) })
             }
             let v = numbers(column), known = rows.compactMap { v[$0] }
-            let bins = PlotStatistics.histogram(known, bins: min(60, max(1, design.bins ?? 20))), width = (bins.last?.upper ?? 1) - (bins.first?.lower ?? 0)
-            return Side(names: nil, ofRow: v.map { $0.map { min(bins.count - 1, max(0, Int(($0 - bins[0].lower) / width * Double(bins.count)))) } }, edges: bins.map { $0.lower...$0.upper })
+            let (count, range, isWhole) = Self.bins(known, design.bins, 20, most: 60)
+            let bins = PlotStatistics.histogram(known, bins: count, over: range), width = (bins.last?.upper ?? 1) - (bins.first?.lower ?? 0)
+            return Side(names: nil, ofRow: v.map { $0.map { min(bins.count - 1, max(0, Int(($0 - bins[0].lower) / width * Double(bins.count)))) } }, edges: bins.map { $0.lower...$0.upper }, isWhole: isWhole)
         }
         return Cells(x: side(design.x), y: side(design.y))
     }

@@ -1630,6 +1630,187 @@ mlogit.severity.predict.upper[Serious],0.22170585134408621
 mlogit.severity.predict[Fatal],0.024676802068973755
 mlogit.severity.predict.lower[Fatal],-0.014594456908579703
 mlogit.severity.predict.upper[Fatal],0.063948061046527213
+mprobit.severity.n,588
+mprobit.severity.loglik,-482.93079727904586
+mprobit.severity.loglik.null,-561.96040596091666
+mprobit.severity.aic,1001.8615945580917
+mprobit.severity.bic,1080.642679620267
+mprobit.severity.overall.stat,158.0592173637416
+mprobit.severity.overall.p,5.9997302855840222e-26
+mprobit.severity.pseudo.r2,0.14063198731365278
+mprobit.severity.coef[Minor:Constant],-1.607179467536864
+mprobit.severity.se[Minor:Constant],0.19749784854811347
+mprobit.severity.stat[Minor:Constant],-8.1377062046593931
+mprobit.severity.p[Minor:Constant],4.0283692232448024e-16
+mprobit.severity.lower[Minor:Constant],-1.9942681377153126
+mprobit.severity.upper[Minor:Constant],-1.2200907973584154
+mprobit.severity.coef[Minor:speed_limit],0.017010081913560026
+mprobit.severity.se[Minor:speed_limit],0.0026133747850514604
+mprobit.severity.stat[Minor:speed_limit],6.5088566748473768
+mprobit.severity.p[Minor:speed_limit],7.5724928374097756e-11
+mprobit.severity.lower[Minor:speed_limit],0.011887961456754059
+mprobit.severity.upper[Minor:speed_limit],0.022132202370365991
+mprobit.severity.coef[Minor:aadt],7.2327654779736072e-06
+mprobit.severity.se[Minor:aadt],5.0361001921833613e-06
+mprobit.severity.stat[Minor:aadt],1.4361837934042172
+mprobit.severity.p[Minor:aadt],0.15095004938897275
+mprobit.severity.lower[Minor:aadt],-2.6378095212410254e-06
+mprobit.severity.upper[Minor:aadt],1.7103340477188241e-05
+mprobit.severity.coef[Minor:lighting=Dark - lit],0.0040734606249009384
+mprobit.severity.se[Minor:lighting=Dark - lit],0.14111160928935151
+mprobit.severity.stat[Minor:lighting=Dark - lit],0.028866941886746149
+mprobit.severity.p[Minor:lighting=Dark - lit],0.97697071118105927
+mprobit.severity.lower[Minor:lighting=Dark - lit],-0.27250021138271574
+mprobit.severity.upper[Minor:lighting=Dark - lit],0.28064713263251762
+mprobit.severity.coef[Minor:lighting=Dark - unlit],0.25256211786203386
+mprobit.severity.se[Minor:lighting=Dark - unlit],0.17515424655925829
+mprobit.severity.stat[Minor:lighting=Dark - unlit],1.4419411622805667
+mprobit.severity.p[Minor:lighting=Dark - unlit],0.14931897277379846
+mprobit.severity.lower[Minor:lighting=Dark - unlit],-0.090733897133361052
+mprobit.severity.upper[Minor:lighting=Dark - unlit],0.59585813285742883
+mprobit.severity.coef[Minor:helmet=Yes],-0.32849724689269416
+mprobit.severity.se[Minor:helmet=Yes],0.11884645073984645
+mprobit.severity.stat[Minor:helmet=Yes],-2.7640475996356924
+mprobit.severity.p[Minor:helmet=Yes],0.005708921062122025
+mprobit.severity.lower[Minor:helmet=Yes],-0.56143201003320686
+mprobit.severity.upper[Minor:helmet=Yes],-0.09556248375218146
+mprobit.severity.coef[Serious:Constant],-2.7951406110401296
+mprobit.severity.se[Serious:Constant],0.27226735729964041
+mprobit.severity.stat[Serious:Constant],-10.266161315709883
+mprobit.severity.p[Serious:Constant],1.0010912047845038e-24
+mprobit.severity.lower[Serious:Constant],-3.3287748255133236
+mprobit.severity.upper[Serious:Constant],-2.2615063965669355
+mprobit.severity.coef[Serious:speed_limit],0.027098283887209324
+mprobit.severity.se[Serious:speed_limit],0.0034116948765413875
+mprobit.severity.stat[Serious:speed_limit],7.9427630159823268
+mprobit.severity.p[Serious:speed_limit],1.9772649754766136e-15
+mprobit.severity.lower[Serious:speed_limit],0.020411484802948378
+mprobit.severity.upper[Serious:speed_limit],0.033785082971470273
+mprobit.severity.coef[Serious:aadt],1.6310705963622286e-05
+mprobit.severity.se[Serious:aadt],5.3915412750351407e-06
+mprobit.severity.stat[Serious:aadt],3.0252399326231583
+mprobit.severity.p[Serious:aadt],0.0024843595825655455
+mprobit.severity.lower[Serious:aadt],5.7434792433922469e-06
+mprobit.severity.upper[Serious:aadt],2.6877932683852324e-05
+mprobit.severity.coef[Serious:lighting=Dark - lit],-0.035031592614167453
+mprobit.severity.se[Serious:lighting=Dark - lit],0.18236202698778162
+mprobit.severity.stat[Serious:lighting=Dark - lit],-0.19209916226975585
+mprobit.severity.p[Serious:lighting=Dark - lit],0.8476645311033072
+mprobit.severity.lower[Serious:lighting=Dark - lit],-0.39245459765794077
+mprobit.severity.upper[Serious:lighting=Dark - lit],0.32239141242960589
+mprobit.severity.coef[Serious:lighting=Dark - unlit],0.037814888178476433
+mprobit.severity.se[Serious:lighting=Dark - unlit],0.2397654496965628
+mprobit.severity.stat[Serious:lighting=Dark - unlit],0.15771616897402602
+mprobit.severity.p[Serious:lighting=Dark - unlit],0.87468045896088054
+mprobit.severity.lower[Serious:lighting=Dark - unlit],-0.4321167579638367
+mprobit.severity.upper[Serious:lighting=Dark - unlit],0.50774653432078953
+mprobit.severity.coef[Serious:helmet=Yes],-0.48300426754309556
+mprobit.severity.se[Serious:helmet=Yes],0.15504876975179366
+mprobit.severity.stat[Serious:helmet=Yes],-3.1151763946034663
+mprobit.severity.p[Serious:helmet=Yes],0.0018383493903576869
+mprobit.severity.lower[Serious:helmet=Yes],-0.78689427210385454
+mprobit.severity.upper[Serious:helmet=Yes],-0.17911426298233663
+mprobit.severity.coef[Fatal:Constant],-3.2336171465469223
+mprobit.severity.se[Fatal:Constant],0.38211988395541435
+mprobit.severity.stat[Fatal:Constant],-8.462310605443971
+mprobit.severity.p[Fatal:Constant],2.6213123559557699e-17
+mprobit.severity.lower[Fatal:Constant],-3.9825583568761593
+mprobit.severity.upper[Fatal:Constant],-2.4846759362176853
+mprobit.severity.coef[Fatal:speed_limit],0.028128175210537669
+mprobit.severity.se[Fatal:speed_limit],0.0047174158127077778
+mprobit.severity.stat[Fatal:speed_limit],5.9626236751837673
+mprobit.severity.p[Fatal:speed_limit],2.4821964533902242e-09
+mprobit.severity.lower[Fatal:speed_limit],0.018882210117530676
+mprobit.severity.upper[Fatal:speed_limit],0.037374140303544662
+mprobit.severity.coef[Fatal:aadt],2.433115477160884e-05
+mprobit.severity.se[Fatal:aadt],5.7519023468011642e-06
+mprobit.severity.stat[Fatal:aadt],4.2301056771487531
+mprobit.severity.p[Fatal:aadt],2.3358155540262645e-05
+mprobit.severity.lower[Fatal:aadt],1.3057633329287142e-05
+mprobit.severity.upper[Fatal:aadt],3.560467621393054e-05
+mprobit.severity.coef[Fatal:lighting=Dark - lit],-0.78816104816844623
+mprobit.severity.se[Fatal:lighting=Dark - lit],0.36646095112161314
+mprobit.severity.stat[Fatal:lighting=Dark - lit],-2.1507367858871502
+mprobit.severity.p[Fatal:lighting=Dark - lit],0.031496981098358787
+mprobit.severity.lower[Fatal:lighting=Dark - lit],-1.5064113141071012
+mprobit.severity.upper[Fatal:lighting=Dark - lit],-0.069910782229791302
+mprobit.severity.coef[Fatal:lighting=Dark - unlit],-0.37959214094538934
+mprobit.severity.se[Fatal:lighting=Dark - unlit],0.37067993327499921
+mprobit.severity.stat[Fatal:lighting=Dark - unlit],-1.0240428652062434
+mprobit.severity.p[Fatal:lighting=Dark - unlit],0.30581502886961176
+mprobit.severity.lower[Fatal:lighting=Dark - unlit],-1.1061114599560982
+mprobit.severity.upper[Fatal:lighting=Dark - unlit],0.34692717806531942
+mprobit.severity.coef[Fatal:helmet=Yes],-0.58120981865630295
+mprobit.severity.se[Fatal:helmet=Yes],0.21336079819025058
+mprobit.severity.stat[Fatal:helmet=Yes],-2.7240703240060387
+mprobit.severity.p[Fatal:helmet=Yes],0.0064482774569711602
+mprobit.severity.lower[Fatal:helmet=Yes],-0.99938929882191285
+mprobit.severity.upper[Fatal:helmet=Yes],-0.16303033849069304
+mprobit.severity.test.stat[speed_limit],102.13034125011916
+mprobit.severity.test.p[speed_limit],5.4123668553226594e-22
+mprobit.severity.vif[speed_limit],1.0112366450133246
+mprobit.severity.test.stat[aadt],23.054123523920111
+mprobit.severity.test.p[aadt],3.9347484591432812e-05
+mprobit.severity.vif[aadt],1.0144393235525926
+mprobit.severity.test.stat[lighting],10.303900495171433
+mprobit.severity.test.p[lighting],0.11242379604859634
+mprobit.severity.vif[lighting],1.0060184158123122
+mprobit.severity.test.stat[helmet],16.310159194441553
+mprobit.severity.test.p[helmet],0.0009794595954559452
+mprobit.severity.vif[helmet],1.0065214225492485
+mprobit.severity.share.correct,0.66666666666666663
+mprobit.severity.ame[No injury:speed_limit],-0.0068891686033647455
+mprobit.severity.ame.se[No injury:speed_limit],0.00061353554615089232
+mprobit.severity.ame[Minor:speed_limit],0.0029402070282271114
+mprobit.severity.ame.se[Minor:speed_limit],0.00064438345285978624
+mprobit.severity.ame[Serious:speed_limit],0.0027677244007950513
+mprobit.severity.ame.se[Serious:speed_limit],0.00047781289642678945
+mprobit.severity.ame[Fatal:speed_limit],0.0011812371743426787
+mprobit.severity.ame.se[Fatal:speed_limit],0.00033733982799014848
+mprobit.severity.ame[No injury:aadt],-3.7119907865798106e-06
+mprobit.severity.ame.se[No injury:aadt],1.4629558904833414e-06
+mprobit.severity.ame[Minor:aadt],6.758110926407052e-07
+mprobit.severity.ame.se[Minor:aadt],1.3365992418096472e-06
+mprobit.severity.ame[Serious:aadt],1.6968442336069404e-06
+mprobit.severity.ame.se[Serious:aadt],6.985606737809605e-07
+mprobit.severity.ame[Fatal:aadt],1.3393354603322211e-06
+mprobit.severity.ame.se[Fatal:aadt],3.7437413412008746e-07
+mprobit.severity.ame[No injury:lighting=Dark - lit],0.020057422160667235
+mprobit.severity.ame.se[No injury:lighting=Dark - lit],0.041618319862031204
+mprobit.severity.ame[Minor:lighting=Dark - lit],0.017720966502823347
+mprobit.severity.ame.se[Minor:lighting=Dark - lit],0.039622769337140928
+mprobit.severity.ame[Serious:lighting=Dark - lit],0.006093225025621876
+mprobit.severity.ame.se[Serious:lighting=Dark - lit],0.02699238095385266
+mprobit.severity.ame[Fatal:lighting=Dark - lit],-0.043871613689112451
+mprobit.severity.ame.se[Fatal:lighting=Dark - lit],0.013760902513921659
+mprobit.severity.ame[No injury:lighting=Dark - unlit],-0.052647926071902967
+mprobit.severity.ame.se[No injury:lighting=Dark - unlit],0.056108940416153115
+mprobit.severity.ame[Minor:lighting=Dark - unlit],0.089112980231685554
+mprobit.severity.ame.se[Minor:lighting=Dark - unlit],0.055347465482643077
+mprobit.severity.ame[Serious:lighting=Dark - unlit],-0.0026641838318156191
+mprobit.severity.ame.se[Serious:lighting=Dark - unlit],0.033915402851637598
+mprobit.severity.ame[Fatal:lighting=Dark - unlit],-0.033800870327967004
+mprobit.severity.ame.se[Fatal:lighting=Dark - unlit],0.018578414948644779
+mprobit.severity.ame[No injury:helmet=Yes],0.13345823490505135
+mprobit.severity.ame.se[No injury:helmet=Yes],0.035974382694634217
+mprobit.severity.ame[Minor:helmet=Yes],-0.059380444769159511
+mprobit.severity.ame.se[Minor:helmet=Yes],0.033997666728606574
+mprobit.severity.ame[Serious:helmet=Yes],-0.047408548193536376
+mprobit.severity.ame.se[Serious:helmet=Yes],0.022856598932559213
+mprobit.severity.ame[Fatal:helmet=Yes],-0.026669241942355461
+mprobit.severity.ame.se[Fatal:helmet=Yes],0.015055111844077807
+mprobit.severity.predict[No injury],0.49463004976517777
+mprobit.severity.predict.lower[No injury],0.35484332007820207
+mprobit.severity.predict.upper[No injury],0.63441677945215347
+mprobit.severity.predict[Minor],0.36652707517615302
+mprobit.severity.predict.lower[Minor],0.23281443673108274
+mprobit.severity.predict.upper[Minor],0.50023971362122333
+mprobit.severity.predict[Serious],0.11948096266167946
+mprobit.severity.predict.lower[Serious],0.0232896312432678
+mprobit.severity.predict.upper[Serious],0.21567229408009111
+mprobit.severity.predict[Fatal],0.019361912396989794
+mprobit.severity.predict.lower[Fatal],-0.019480660966667143
+mprobit.severity.predict.upper[Fatal],0.058204485760646726
 exponential.incidents.n,394
 exponential.incidents.loglik,-1552.7202761311942
 exponential.incidents.loglik.null,-1579.971636115979

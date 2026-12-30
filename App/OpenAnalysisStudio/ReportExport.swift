@@ -31,6 +31,13 @@ struct ReportDocument {
         self.init(title: name, parts: parts)
     }
 
+    private init(_ content: ReportContent) { self.content = content }
+
+    /// Says first that the data are made up.
+    var markedAsExample: ReportDocument {
+        ReportDocument(ReportContent(title: content.title, parts: [.heading(String(localized: "Example data")), .paragraph(String(localized: Example.warning))] + content.parts))
+    }
+
     static func parts(_ tables: [ExportTable]) -> [ReportContent.Part] {
         tables.flatMap { table -> [ReportContent.Part] in
             let shown = table.shown
@@ -58,6 +65,12 @@ struct ReportDocument {
         } else if !fit.family.isCategorical {
             add(String(localized: "Residuals and fitted values"), ScatterPlot(points: result.residuals, line: .zero, x: "Fitted value", y: "Residual"))
             add(String(localized: "Normal Q–Q"), ScatterPlot(points: result.quantiles, line: .diagonal, x: "Normal quantile", y: "Standardised residual"))
+        }
+        if !fit.marginalEffects.isEmpty {
+            let height = options.height, rows = MarginalEffectPlot.rows(fit).count * max(2, MarginalEffectPlot.categories(fit).count)
+            options.height = min(560, max(height, 70 + 17 * Double(rows)))
+            add(String(localized: "Average marginal effects with 95% intervals"), MarginalEffectPlot(fit: fit))
+            options.height = height
         }
         for c in fit.randomCoefficients { add(String(localized: "How the coefficient of \(c.name) differs"), DistributionPlot(coefficient: c)) }
         return plots
@@ -210,27 +223,33 @@ extension UTType {
 /// The ways to save a report and its tables, for use in any menu.
 struct ReportButtons: View {
     let name: String
+    var isExample = false
     let document: () -> ReportDocument
     let tables: () -> [ExportTable]
 
     var body: some View {
-        Button("Report to Word…") { SavePanel.save(document().word, name: name, type: .docx) }
-        Button("Report to PDF…") { SavePanel.save(document().pdf, name: name, type: .pdf) }
+        let name = isExample ? Example.fileName(name) : name
+        Button("Report to Word…") { SavePanel.save(report.word, name: name, type: .docx) }
+        Button("Report to PDF…") { SavePanel.save(report.pdf, name: name, type: .pdf) }
         Divider()
-        Button("All Tables to Excel…") { SavePanel.save(TableExport.excel(tables()), name: name, type: .xlsx) }
-        Button("All Tables to CSV…") { SavePanel.save(TableExport.csv(tables()), name: name, type: .commaSeparatedText) }
+        Button("All Tables to Excel…") { SavePanel.save(TableExport.excel(marked), name: name, type: .xlsx) }
+        Button("All Tables to CSV…") { SavePanel.save(TableExport.csv(marked), name: name, type: .commaSeparatedText) }
     }
+
+    private var report: ReportDocument { isExample ? document().markedAsExample : document() }
+    private var marked: [ExportTable] { isExample ? Example.marked(tables()) : tables() }
 }
 
 struct ReportMenu: View {
     let name: String
+    let isExample: Bool
     let document: () -> ReportDocument
     let tables: () -> [ExportTable]
 
-    init(name: String, document: @escaping () -> ReportDocument, tables: @escaping () -> [ExportTable]) { (self.name, self.document, self.tables) = (name, document, tables) }
+    init(name: String, isExample: Bool, document: @escaping () -> ReportDocument, tables: @escaping () -> [ExportTable]) { (self.name, self.isExample, self.document, self.tables) = (name, isExample, document, tables) }
 
     var body: some View {
-        Menu("Save", systemImage: "square.and.arrow.down") { ReportButtons(name: name, document: document, tables: tables) }
+        Menu("Save", systemImage: "square.and.arrow.down") { ReportButtons(name: name, isExample: isExample, document: document, tables: tables) }
             .help("Save these results for Word, PDF, Excel or other programs")
     }
 }

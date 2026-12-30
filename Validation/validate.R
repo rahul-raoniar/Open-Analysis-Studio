@@ -200,7 +200,8 @@ for (link in c("logit", "probit")) {
 # stop at looser tolerances or use other kinds of standard error, so the estimates are
 # polished, and the observed information found, by differentiating an independently written
 # log-likelihood numerically.
-source(file.path(dirname(sub("--file=", "", grep("^--file=", commandArgs(), value = TRUE))), "helpers.R"))
+here <- dirname(sub("--file=", "", grep("^--file=", commandArgs(), value = TRUE)))
+source(file.path(here, "helpers.R"))
 tight <- glm.control(epsilon = 1e-15, maxit = 200)
 
 # Counts
@@ -264,7 +265,7 @@ for (family in c("poisson", "nb", "lindley")) for (exposure in c(TRUE, FALSE)) {
 
 # Ordered and multinomial outcomes
 severity <- c("No injury", "Minor", "Serious", "Fatal")
-for (model in c("ologit", "oprobit", "mlogit")) {
+for (model in c("ologit", "oprobit", "mlogit", "mprobit")) {
   name <- paste0(model, ".severity")
   m <- prepare(d, "severity", c("speed_limit", "aadt", "lighting", "helmet"), list(lighting = "Daylight", helmet = "No"))
   m$data$severity <- factor(m$data$severity, severity)
@@ -284,6 +285,18 @@ for (model in c("ologit", "oprobit", "mlogit")) {
     prob <- function(p, X) {
       e <- cbind(0, X %*% matrix(p, ncol = 3))
       exp(e - apply(e, 1, max)) / rowSums(exp(e - apply(e, 1, max)))
+    }
+    labels <- c(outer(m$labels, severity[-1], function(a, b) paste0(b, ":", a)))
+    null <- sum(log(table(y)[y] / length(y)))
+  } else if (model == "mprobit") {
+    # No package here fits it, so the likelihood is that of probitRows, and it is climbed with its gradient.
+    indices <- function(p, X) lapply(1:3, function(c) X %*% matrix(p, ncol = 3)[, c])
+    prob <- function(p, X) sapply(0:3, function(c) exp(probitRows(indices(p, X), c)$log))
+    run <- function(vars) {
+      own <- c(1, 1 + which(m$assign[-1] %in% match(vars, m$vars))); u <- sqrt(colMeans(m$X[, own, drop = FALSE]^2)); X <- t(t(m$X[, own, drop = FALSE]) / u)
+      f <- optim(numeric(3 * length(own)), function(p) -sum(probitRows(indices(p, X), y - 1)$log),
+                 function(p) -unlist(lapply(probitRows(indices(p, X), y - 1)$g, function(g) crossprod(X, g))), method = "BFGS", control = list(reltol = 1e-16, maxit = 1000))
+      list(par = f$par / u, value = -f$value)
     }
     labels <- c(outer(m$labels, severity[-1], function(a, b) paste0(b, ":", a)))
     null <- sum(log(table(y)[y] / length(y)))
@@ -307,7 +320,7 @@ for (model in c("ologit", "oprobit", "mlogit")) {
   est <- mlreport(name, m, run, ll, labels, null)
   fitted <- prob(est$par, m$X)
   out(paste0(name, ".share.correct"), mean(max.col(fitted, "first") == y))
-  if (model != "mlogit") for (c in 1:3) {
+  if (startsWith(model, "o")) for (c in 1:3) {
     s <- sqrt(est$V[k - 1 + c, k - 1 + c]); z <- est$par[k - 1 + c]
     put <- function(key, v) out(paste0(name, ".", key, "[", severity[c], "|", severity[c + 1], "]"), v)
     put("extra", z); put("extra.se", s); put("extra.lower", z - crit * s); put("extra.upper", z + crit * s)

@@ -1,8 +1,9 @@
-"""Reference results from Python for the multinomial logit with random parameters (Docs/Maths.md, section 7). Prints key,value pairs.
+"""Reference results from Python for the multinomial logit with random parameters (Docs/Maths.md, section 7) and, for the
+names that start with probit, the multinomial probit (section 12). Prints key,value pairs.
 
 The draws, the Cholesky factor and the climbs are those of validate_random.py. Every coefficient of every category counts as a column
 there. Here are the probabilities, written with SciPy's softmax, and what is reported. Derivatives of the averages are numerical.
-Usage: validate_multinomial.py <data folder> [names of models]
+Usage: validate_multinomial.py <data folder> [names of models]; without names, all of the logit
 """
 import csv
 import os
@@ -13,11 +14,14 @@ import numpy as np
 import scipy.special as sp
 import scipy.stats as st
 
+import probit_rows
+import validate_random
 from validate_random import DRAWS, Simulated
 from validate_slopes import CRIT, mixture, slope
 
 VARIABLES, REFERENCES = ["distance_km", "income_thousands", "weather", "travel_card"], {"weather": "Clear", "travel_card": "No"}
 AT = {"distance_km": 12, "income_thousands": 40, "weather": "Snow", "travel_card": "Yes"}
+SOURCE = ("commutes.csv", "person")
 OUTCOMES = {"mode": ["Car", "Bus", "Train"], "road": ["Highway", "Arterial", "Local"]}
 # Name, outcome, whether the rows of a person share their coefficients, the random coefficients, correlated.
 CASES = [
@@ -30,11 +34,24 @@ CASES = [
     ("road", "road", False, {("Arterial", "distance_km"): "normal", ("Local", "distance_km"): "normal"}, False),
     ("road.correlated", "road", False, {("Arterial", "distance_km"): "normal", ("Local", "distance_km"): "normal"}, True),
     ("road.lognormal", "road", False, {("Local", "distance_km"): "negative"}, False)]
+PROBIT_DRAWS = 200
+PROBITS = [
+    ("probit.mode", "mode", True, {("Bus", "Constant"): "normal", ("Train", "Constant"): "normal", ("Train", "distance_km"): "normal"}, False),
+    ("probit.mode.correlated", "mode", True, {("Bus", "Constant"): "normal", ("Train", "Constant"): "normal"}, True),
+    ("probit.mode.correlated.lognormal", "mode", True, {("Bus", "Constant"): "normal", ("Train", "distance_km"): "positive"}, True),
+    ("probit.mode.bounded", "mode", True, {("Bus", "Constant"): "uniform", ("Train", "Constant"): "normal", ("Train", "distance_km"): "triangular"}, False),
+    ("probit.road", "road", False, {("Arterial", "distance_km"): "normal", ("Local", "distance_km"): "normal"}, False)]
 
 
 class Choice(Simulated):
+    is_probit = False
+
+    def shares(self, index):
+        """All probabilities from indices with a zero for the base."""
+        return probit_rows.shares(index[..., 1:]) if self.is_probit else sp.softmax(index, axis=-1)
+
     def __init__(self, folder, outcome, has_panel, random, correlated):
-        with open(os.path.join(folder, "commutes.csv")) as f:
+        with open(os.path.join(folder, SOURCE[0])) as f:
             table = [r for r in csv.DictReader(f) if "NA" not in r.values()]
         column = lambda v: np.array([r[v] for r in table])
         self.n, self.q, self.known = len(table), 0, {}
@@ -42,7 +59,7 @@ class Choice(Simulated):
         self.names = OUTCOMES[outcome]
         self.choice = np.array([self.names.index(c) for c in column(outcome)])
         self.grade = self.choice  # only for starting values that are not used here
-        self.group = np.unique(column("person"), return_inverse=True)[1] if has_panel else np.arange(self.n)
+        self.group = np.unique(column(SOURCE[1]), return_inverse=True)[1] if has_panel else np.arange(self.n)
         self.units = self.group.max() + 1
         Z, self.terms, self.own, x = [np.ones(self.n)], ["Constant"], {"Constant": [0]}, [1.0]
         for v in VARIABLES:
@@ -75,24 +92,29 @@ class Choice(Simulated):
 
     def likelihood(self, p, columns, random, want="score"):
         betas = self.betas(p, columns, random, self.group)
-        logs, totals = sp.log_softmax(self.indices(self.Z, betas), axis=2), np.zeros((self.units, DRAWS))
-        np.add.at(totals, self.group, logs[np.arange(self.n), :, self.choice])
+        index, totals = self.indices(self.Z, betas), np.zeros((self.units, DRAWS)) + self.log_weight
+        if self.is_probit:
+            own, slopes_in, _ = probit_rows.probit(index[:, :, 1:], self.choice[:, None])
+        else:
+            logs = sp.log_softmax(index, axis=2)
+            own, slopes_in = logs[np.arange(self.n), :, self.choice], (self.choice[:, None] == np.arange(1, 3))[:, None, :] - np.exp(logs[:, :, 1:])
+        np.add.at(totals, self.group, own)
         value = sp.logsumexp(totals, axis=1, keepdims=True)
         share, score = np.exp(totals - value)[self.group], np.zeros(len(p))
-        first = share[:, :, None] * ((self.choice[:, None] == np.arange(3))[:, None, :] - np.exp(logs))
+        first = share[:, :, None] * slopes_in
         for g, (_, slopes) in betas.items():
             for at, factor in slopes:
-                score[at] += np.sum(self.Z[:, [g % self.width]] * first[:, :, g // self.width + 1] * factor)
+                score[at] += np.sum(self.Z[:, [g % self.width]] * first[:, :, g // self.width] * factor)
         return value.sum() - self.units * np.log(DRAWS), score
 
 
-def report(folder, name, outcome, has_panel, distributions, correlated):
+def report(folder, name, outcome, has_panel, distributions, correlated, maker=Choice):
     lines = []
 
     def out(key, value):
         if value is not None:
             lines.append(f"multinomial.{name}.{key},{float(value):.17g}")
-    m = Choice(folder, outcome, has_panel, distributions, correlated)
+    m = maker(folder, outcome, has_panel, distributions, correlated)
     everything, random = m.everywhere(range(m.width)), m.random
     k, signed = len(everything), lambda g: m.kind.get(g) in ("positive", "negative")
     p, value = m.best(everything, random)
@@ -189,11 +211,11 @@ def report(folder, name, outcome, has_panel, distributions, correlated):
 
     # Averages over draws: the own ones of each row, or those of all units for a chosen row.
     def shares(p, Z):
-        return sp.softmax(m.indices(Z, m.betas(p, everything, random, m.group)), axis=2).mean(axis=1)
+        return m.shares(m.indices(Z, m.betas(p, everything, random, m.group))).mean(axis=1)
 
     def pooled(p):
         betas = m.betas(p, everything, random)
-        return sp.softmax(m.indices(np.tile(m.x, (m.units, 1)), betas), axis=2).mean(axis=(0, 1))
+        return m.shares(m.indices(np.tile(m.x, (m.units, 1)), betas)).mean(axis=(0, 1))
 
     def effect(v, j, p):
         if v not in REFERENCES:
@@ -217,11 +239,19 @@ def report(folder, name, outcome, has_panel, distributions, correlated):
     return lines
 
 
+class Probit(Choice):
+    is_probit = True
+
+
 def run(case):
+    global DRAWS
+    if case[0].startswith("probit"):
+        DRAWS = validate_random.DRAWS = PROBIT_DRAWS
+        return report(sys.argv[1], *case, maker=Probit)
     return report(sys.argv[1], *case)
 
 
 if __name__ == "__main__":
     with ProcessPoolExecutor(max(2, os.cpu_count() - 4)) as pool:
-        for lines in pool.map(run, [c for c in CASES if len(sys.argv) < 3 or c[0] in sys.argv[2:]]):
+        for lines in pool.map(run, [c for c in (CASES if len(sys.argv) < 3 else CASES + PROBITS) if len(sys.argv) < 3 or c[0] in sys.argv[2:]]):
             print("\n".join(lines))

@@ -99,7 +99,7 @@ public enum WordExport {
     public static func columnWidths(_ headers: [String], _ rows: [[String]], total: Double) -> [Double] {
         let wanted = headers.indices.map { j -> Double in
             let longest = rows.map { j < $0.count ? $0[j].count : 0 }.max() ?? 0, word = headers[j].split(separator: " ").map(\.count).max() ?? 0
-            return Double(min(40, max(4, longest, word)) + 2)
+            return Double(min(40, max(4, longest, word + 1)) + 3)
         }
         let sum = wanted.reduce(0, +)
         return wanted.map { total * $0 / sum }

@@ -139,7 +139,7 @@ import Testing
             spec.correlatesRandomParameters = true
             let design = try Design(spec, columns: columns), structure = try #require(design.randomParameters), source = HaltonDraws(structure, units: design.unitCount)
             let estimator = Estimator(family: family, design: design, groupName: "", outcomeName: "y", backend: LinearAlgebra.defaultBackend, method: .newtonRaphson,
-                                      isCancelled: { false }, haltonDraws: source)
+                                      isCancelled: { false }, drawSource: source)
             let extra: [Double] = family == .orderedLogit ? [-0.5, 0.8] : family == .weibull ? [0.4] : []
             let p = (family == .orderedLogit ? [] : [0.2]) + [0.6, -0.7] + extra + [-0.3, 0.45, -0.6]
             func values(_ p: [Double], _ v: Matrix) throws -> [(value: Double, error: Double)] {

@@ -35,19 +35,21 @@ extension Estimator {
     static let fewDraws = 5.0, moreStarts = 12
     /// Below this many the standard errors can be too small, and the user is told.
     static let enoughDraws = 15.0
+    /// A spread is four standard errors from zero where the standard error of log σ is this. Then the model without it is no candidate.
+    static let clearSpread = 0.25
 
     /// The likelihood of a model with the columns `columns` of the design matrix and these random coefficients.
     func simulated(_ columns: [Int], _ structure: RandomParameterStructure, draws: Int) -> any DrawObjective {
-        if family == .multinomial {
-            return SimulatedMultinomial(x: design.x, y: design.y, places: columns, equations: design.equations, structure, members: design.unitRows,
-                                        source: haltonDraws!, draws: draws)
+        if family.isMultinomial {
+            return SimulatedMultinomial(x: design.x, y: design.y, places: columns, equations: design.equations, isProbit: family == .multinomialProbit, structure, members: design.unitRows,
+                                        source: drawSource!, draws: draws)
         }
         let used = family.isOrdered ? columns.filter { $0 != 0 } : columns, y = design.y
         let x = Matrix(rows: design.x.rows, columns: used.count, columnMajor: used.flatMap(design.x.column))
         let z = Matrix(rows: design.x.rows, columns: structure.entries.count, columnMajor: structure.entries.flatMap { design.x.column($0.column) })
         func model(_ rows: some RowLikelihood) -> any DrawObjective {
             SimulatedLikelihood(x: x, z: z, places: structure.entries.map { used.firstIndex(of: $0.column) }, structure,
-                                offset: design.exposure?.map { log($0) }, rows: rows, members: design.unitRows, source: haltonDraws!, draws: draws)
+                                offset: design.exposure?.map { log($0) }, rows: rows, members: design.unitRows, source: drawSource!, draws: draws)
         }
         switch family {
         case .logit, .probit: return model(BinaryRows(y: y, link: BinaryLink(family)!))
@@ -86,6 +88,8 @@ extension Estimator {
     func fitRandomParameters(_ full: RandomParameterStructure, isReduced: Bool, near: [Double]?, dropped: Set<Int>, isThorough: Bool = false) throws -> Result {
         let columns = (0..<design.coefficientCount).filter { !dropped.contains($0) }, structure = full.without(dropped)
         let first = family.isOrdered ? 1 : 0, coefficients = columns.count - first
+        // With different places, the likelihoods of two models are not simulated with the same error.
+        let slack = structure.kind == .placed ? Self.placedSlack : Self.drawSlack
         let x = ordinaryMatrix(columns)
         let ordinary = try fit(x, as: family, isReduced: isReduced)
         guard !structure.entries.isEmpty else { return ordinary }
@@ -110,13 +114,31 @@ extension Estimator {
         let sizes = Dictionary(uniqueKeysWithValues: structure.entries.map { ($0.column, size(ofColumn: $0.column) / unit) })
 
         var known: [Set<Int>: Peak] = [[]: start]
+        /// The simpler models that the climbs point to: without the spreads that were lost, and with all but one of them.
+        /// Leaving out every column in turn would go through every combination of them, 1,024 for ten.
+        func withoutLost(_ members: Set<Int>, _ ends: [Peak]) -> [Set<Int>] {
+            var found: Set<Set<Int>> = []
+            for end in ends {
+                let lost: Set<Int>
+                switch end.kind {
+                case .zero(let columns), .endless(let columns), .wrongSign(let columns): lost = columns.intersection(members)
+                default: continue
+                }
+                let kept = members.subtracting(lost)
+                if !kept.isEmpty { found.insert(kept) }
+                if lost.count > 1 { for j in lost { found.insert(kept.union([j])) } }
+            }
+            return found.filter { $0.count < members.count }.sorted { $0.sorted().lexicographicallyPrecedes($1.sorted()) }
+        }
+
         /// The best result with random coefficients for these columns only.
         func best(_ members: Set<Int>) throws -> Peak {
             if let peak = known[members] { return peak }
+            defer { if !isReduced || isThorough { finishedModel(members, of: structure) } }
             let part = structure.without(structure.columns.subtracting(members))
             let exact = simulated(columns, part, draws: full.draws)
             // Most of the way is climbed with the first fifth of the draws.
-            let rough = full.draws >= 200 ? simulated(columns, part, draws: full.draws / 5) : exact
+            let rough = full.draws >= 200 ? simulated(columns, part, draws: full.roughDraws) : exact
             var ends: [Peak] = [], starts: [[Double]] = []
             func climb(from peak: Peak, size: Double, isClose: Bool = false) throws {
                 var p = columns.dropFirst(first).map { j -> Double in
@@ -140,37 +162,51 @@ extension Estimator {
             // The simpler models: they give more places to start from, and no result may fit worse than they do.
             var simpler: [Peak] = [start]
             if (!isReduced || isThorough) && members == structure.columns || !ends.contains(where: \.isInterior) {
-                if members.count > 1 { simpler = try members.sorted().map { try best(members.subtracting([$0])) } }
-                for peak in simpler where members.count > 1 { try climb(from: peak, size: 0.3) }
+                if structure.kind == .placed && members != structure.columns {
+                    simpler += try withoutLost(members, ends).map(best)
+                } else if members.count > 1 { simpler = try members.sorted().map { try best(members.subtracting([$0])) } }
+                for peak in simpler where members.count > 1 && !(structure.kind == .placed && peak.logs.isEmpty) { try climb(from: peak, size: 0.3) }
                 if !ends.contains(where: \.isInterior) { for size in [0.02, 2] { try climb(from: start, size: size) } }
+            }
+            // The smaller models of the tests can also fit best without a spread that is small for its standard error.
+            if isReduced && !isThorough || members != structure.columns, structure.kind != .placed, members.count > 1,
+               let top = ends.filter(\.isInterior).max(by: { $0.value < $1.value }), case .interior(let hessian) = top.kind {
+                let errors = Self.covariance(hessian, backend).diagonal.suffix(part.entries.count)
+                for (e, variance) in zip(part.entries, errors) where !(variance.squareRoot() < Self.clearSpread) {
+                    simpler.append(try best(members.subtracting([e.column])))
+                }
             }
             let floor = simpler.max { $0.value < $1.value }!
             var chosen = floor
-            if let top = ends.filter(\.isInterior).max(by: { $0.value < $1.value }), top.value >= floor.value - Self.drawSlack {
+            if let top = ends.filter(\.isInterior).max(by: { $0.value < $1.value }), top.value >= floor.value - slack {
                 chosen = top
             } else if case .interior = floor.kind { chosen.kind = .zero(members.subtracting(floor.logs.keys)) }
             else if case .zero(let more) = floor.kind { chosen.kind = .zero(more.union(members.subtracting(floor.logs.keys))) }
             else if case .limit = floor.kind { chosen.kind = .zero(members) }
             // A climb that was lost at a higher point shows that there is more to find.
-            for end in ends where !end.isInterior && end.value > chosen.value + Self.drawSlack {
+            for end in ends where !end.isInterior && end.value > chosen.value + slack {
                 if case .zero = end.kind { continue }
                 chosen = end
             }
             // A sign that does not fit takes the variable out of the model, which is worse than the ordinary model.
             if !chosen.isInterior, let end = ends.first(where: { if case .wrongSign = $0.kind { true } else { false } }) { chosen.kind = end.kind }
+            if case .interior = chosen.kind, exact.usesPlaces {
+                let end = try finish(exact, part, columns, from: chosen.parameters, sizes: sizes, isExact: true)
+                if end.isInterior { chosen = end }
+            }
             known[members] = chosen
             return chosen
         }
 
         var peak = try best(structure.columns), hasSeveralPeaks = false
         if case .interior(let hessian) = peak.kind, !isReduced || isThorough {
-            let exact = simulated(columns, structure, draws: full.draws)
+            let exact = simulated(columns, structure, draws: full.draws).placed(at: peak.parameters)
             // Where few draws carry the likelihood of a unit it is rough, and can have many false peaks; (103).
             if exact.effectiveDraws(at: peak.parameters).contains(where: { $0 < Self.fewDraws }) {
                 for p in otherPlaces(around: peak.parameters, hessian) {
-                    let other = try finish(exact, structure, columns, from: p, sizes: sizes)
+                    let other = try finish(exact, structure, columns, from: p, sizes: sizes, isExact: true)
                     guard other.isInterior else { continue }
-                    if abs(other.value - peak.value) > 1e-4 { hasSeveralPeaks = true }
+                    if abs(other.value - peak.value) > (exact.usesPlaces ? 1e-2 : 1e-4) { hasSeveralPeaks = true }
                     if other.value > peak.value { peak = other }
                 }
                 known[structure.columns] = peak
@@ -194,9 +230,10 @@ extension Estimator {
         var result = Result(parameters: peak.parameters, value: peak.value, covariance: Self.covariance(hessian, backend), iterations: peak.iterations)
         result.hasSeveralPeaks = hasSeveralPeaks
         guard !isReduced else { return result }
-        result.shortUnits = simulated(columns, structure, draws: full.draws).effectiveDraws(at: peak.parameters).filter { $0 < Self.enoughDraws }
+        result.shortUnits = simulated(columns, structure, draws: full.draws).placed(at: peak.parameters).effectiveDraws(at: peak.parameters).filter { $0 < Self.enoughDraws }
+        result.uncertainErrors = uncertainErrors(structure, result)
         // The models in which one variable, or the constant, has the same coefficient for everyone.
-        for columns in coefficientsByTerm where !columns.isDisjoint(with: structure.columns) {
+        for columns in skipsSpreadTests ? [] : coefficientsByTerm where !columns.isDisjoint(with: structure.columns) {
             let kept = structure.columns.subtracting(columns), simpler = try best(kept)
             if case .failed = simpler.kind { continue }
             // A lognormal coefficient has a sign, which the fixed one must share for this to be a simpler model.
@@ -226,9 +263,25 @@ extension Estimator {
         let columns = Array(0..<design.coefficientCount), first = family.isOrdered ? 1 : 0
         let unit = DurationDistribution(family)?.hasShape == true ? exp(-p[columns.count - first]) : 1
         let sizes = Dictionary(uniqueKeysWithValues: structure.entries.map { ($0.column, size(ofColumn: $0.column) / unit) })
-        let peak = try finish(simulated(columns, structure, draws: structure.draws), structure, columns, from: p, sizes: sizes)
+        let peak = try finish(simulated(columns, structure, draws: structure.draws), structure, columns, from: p, sizes: sizes, isExact: true)
         guard case .interior(let hessian) = peak.kind else { throw ModelError.didNotConverge }
         return Result(parameters: peak.parameters, value: peak.value, covariance: Self.covariance(hessian, backend), iterations: peak.iterations)
+    }
+
+    /// The parameters whose standard error changes by more than a quarter with four times the draws, placed for the same estimates.
+    func uncertainErrors(_ structure: RandomParameterStructure, _ result: Result) -> [Int] {
+        guard structure.kind == .placed, !isCancelled() else { return [] }
+        var more = structure
+        more.draws *= 4
+        var other = self
+        other.drawSource = OASModels.drawSource(more, units: design.unitCount)
+        let columns = Array(0..<design.coefficientCount), p = result.parameters
+        let objective = other.simulated(columns, more, draws: more.draws).placed(at: p)
+        let errors = Self.covariance(objective.hessian(at: p), backend).diagonal
+        return zip(errors, result.covariance.diagonal).enumerated().filter { _, pair in
+            let ratio = (pair.1 / pair.0).squareRoot()
+            return !(ratio > 0.8 && ratio < 1.25)
+        }.map(\.offset)
     }
 
     // MARK: Climbing
@@ -248,28 +301,29 @@ extension Estimator {
         return !endless.isEmpty ? .endless(endless) : !wrong.isEmpty ? .wrongSign(wrong) : !zero.isEmpty ? .zero(zero) : nil
     }
 
-    private func approach(_ objective: any Objective, _ part: RandomParameterStructure, _ columns: [Int], from start: [Double],
+    private func approach(_ objective: any DrawObjective, _ part: RandomParameterStructure, _ columns: [Int], from start: [Double],
                           sizes: [Int: Double]) throws -> [Double] {
-        var optimizer = Optimizer(method: method, maxIterations: 60, tolerance: 1e-4, backend: backend, isCancelled: isCancelled)
+        var optimizer = self.optimizer(method, maxIterations: 60, tolerance: 1e-4)
+        startClimb()
         optimizer.shouldStop = { self.escape($0, part, columns, sizes) != nil }
-        let end = optimizer.maximize(DirectObjective(objective), from: start)
+        let end = maximize(optimizer, objective, from: start, isRough: true)
         if isCancelled() { throw CancellationError() }
         // Fewer draws can lead somewhere that more draws would not.
         return end.value.isFinite && end.status != .stopped && end.status != .invalidStart ? end.parameters : start
     }
 
-    private func finish(_ objective: any Objective, _ part: RandomParameterStructure, _ columns: [Int], from start: [Double],
-                        sizes: [Int: Double]) throws -> Peak {
+    private func finish(_ objective: any DrawObjective, _ part: RandomParameterStructure, _ columns: [Int], from start: [Double],
+                        sizes: [Int: Double], isExact: Bool = false) throws -> Peak {
         let first = family.isOrdered ? 1 : 0, coefficients = columns.count - first
         func run(_ method: Optimizer.Method) -> OptimizationResult {
-            var optimizer = Optimizer(method: method, backend: backend, isCancelled: isCancelled)
+            var optimizer = self.optimizer(method)
             optimizer.shouldStop = { p in
                 self.escape(p, part, columns, sizes) != nil || self.family == .negativeBinomial && p[coefficients] < -12
             }
-            return optimizer.maximize(DirectObjective(objective), from: start)
+            return maximize(optimizer, objective, from: start, isExact: isExact)
         }
         var result = run(method)
-        if !result.converged, result.status != .stopped { result = run(method == .bfgs ? .newtonRaphson : .bfgs) }
+        if !result.converged, result.status != .stopped, !(objective.usesPlaces && result.status == .iterationLimit) { result = run(method == .bfgs ? .newtonRaphson : .bfgs) }
         if isCancelled() { throw CancellationError() }
         let p = result.parameters
         var peak = Peak(kind: .failed(result.status), value: result.value, b: Dictionary(uniqueKeysWithValues: zip(columns.dropFirst(first), p)),
@@ -399,7 +453,12 @@ extension Estimator {
     func warnings(_ structure: RandomParameterStructure, _ result: Result, _ coefficients: [RandomCoefficient]) -> [RandomParameterWarning] {
         var warnings: [RandomParameterWarning] = []
         let hasPanel = design.panelVariable != nil, first = family.isOrdered ? 1 : 0
-        if family == .multinomial, !hasPanel { warnings.append(.weakSpreads) }
+        /// The coefficient that a parameter belongs to.
+        func name(_ k: Int) -> String {
+            let entries = structure.covariance.entries, spreads = result.parameters.count - entries.count
+            return k >= spreads ? coefficients[entries[k - spreads].row].name : k + first < design.coefficientCount ? design.name(ofPlace: k + first) : ""
+        }
+        if family.isMultinomial, !hasPanel { warnings.append(.weakSpreads) }
         if structure.columns.contains(0), !hasPanel, family.absorbsRandomConstant { warnings.append(.weakConstant) }
         for term in design.terms where !structure.columns.isDisjoint(with: design.places(of: term.columns)) {
             if hasPanel, let units = design.groupsWithVariation[term.id], units < 20 { warnings.append(.rarelyVaries(term.name, units: units)) }
@@ -429,12 +488,16 @@ extension Estimator {
             }
         }
         if result.covariance.storage.contains(where: \.isNaN) {
-            let h = simulated(Array(0..<design.coefficientCount), structure, draws: structure.draws).hessian(at: result.parameters)
+            let h = simulated(Array(0..<design.coefficientCount), structure, draws: structure.draws).placed(at: result.parameters).hessian(at: result.parameters)
             let k = Self.scaledEigen(Matrix(rows: h.rows, columns: h.columns, columnMajor: h.storage.map { -$0 }), backend)?.parameter
-            let entries = structure.covariance.entries, spreads = result.parameters.count - entries.count
-            let name = k.map { $0 >= spreads ? coefficients[entries[$0 - spreads].row].name : $0 + first < design.coefficientCount ? design.name(ofPlace: $0 + first) : "" } ?? ""
-            warnings.append(.noStandardErrors(name))
+            warnings.append(.noStandardErrors(k.map(name) ?? ""))
+        } else if !result.uncertainErrors.isEmpty {
+            var names: [String] = []
+            for own in result.uncertainErrors.map(name) where !own.isEmpty && !names.contains(own) { names.append(own) }
+            warnings.append(.uncertainErrors(names))
         }
+        let spreadCount = structure.covariance.entries.count, isWide = structure.entries.count > ModelSpecification.mostWithHaltonDraws
+        if isWide, design.unitCount < RandomParameterWarning.unitsPerSpread * spreadCount { warnings.append(.fewUnits(units: design.unitCount, spreads: spreadCount)) }
         return warnings
     }
 }

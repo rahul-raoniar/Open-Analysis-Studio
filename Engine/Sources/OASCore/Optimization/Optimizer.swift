@@ -13,12 +13,21 @@ public struct OptimizationResult: Sendable {
         case stopped
     }
 
-    public let status: Status
-    public let parameters: [Double]
+    public package(set) var status: Status
+    public package(set) var parameters: [Double]
     public let value: Double
     public let gradient: [Double]
     public let hessian: Matrix
-    public let iterations: Int
+    public var iterations: Int
+
+    package init(status: Status, parameters: [Double], value: Double, gradient: [Double], hessian: Matrix, iterations: Int) {
+        self.status = status
+        self.parameters = parameters
+        self.value = value
+        self.gradient = gradient
+        self.hessian = hessian
+        self.iterations = iterations
+    }
 
     public var converged: Bool { status == .converged }
 
@@ -54,8 +63,19 @@ public struct Optimizer {
     public var backend: any LinearAlgebraBackend
     /// Asked before every step, possibly from several threads, so that a slow fit can be stopped.
     public var isCancelled: @Sendable () -> Bool
+    /// Told the value after every step, to show how far a climb has come.
+    package var onStep: (@Sendable (Double) -> Void)?
     /// Ends the climb at the first point for which this returns true.
     public var shouldStop: ([Double]) -> Bool = { _ in false }
+
+    /// What BFGS has learned about the curvature, for a climb that goes on with a slightly different function.
+    package final class Curvature {
+        var inverse: Matrix?
+        package init() {}
+    }
+
+    /// Where BFGS begins and what it leaves behind. Without it every climb starts afresh.
+    package var curvature: Curvature?
 
     public init(method: Method = .newtonRaphson, maxIterations: Int = 200, tolerance: Double = 1e-12,
                 backend: any LinearAlgebraBackend = LinearAlgebra.defaultBackend,
@@ -101,6 +121,11 @@ public struct Optimizer {
                 return OptimizationResult(status: .stopped, parameters: point.x, value: point.value, gradient: point.gradient,
                                           hessian: Matrix(rows: point.x.count, columns: point.x.count, repeating: .nan), iterations: iteration)
             }
+            if curvature != nil, method == .bfgs, iteration >= maxIterations {
+                // This climb will go on, and does not need the Hessian yet.
+                return OptimizationResult(status: .iterationLimit, parameters: point.x, value: point.value, gradient: point.gradient,
+                                          hessian: Matrix(rows: point.x.count, columns: point.x.count, repeating: .nan), iterations: iteration)
+            }
             let hessian = objective.hessian(at: point.x)
             func finish(_ status: OptimizationResult.Status) -> OptimizationResult {
                 OptimizationResult(status: status, parameters: point.x, value: point.value,
@@ -134,6 +159,7 @@ public struct Optimizer {
             }
             point = next
             iteration += 1
+            onStep?(point.value)
         }
     }
 
@@ -186,9 +212,13 @@ public struct Optimizer {
     private func climbWithBFGS(_ objective: some Objective, _ point: inout Point) -> Int {
         let n = point.x.count
         // Start from a diagonal guess in the natural units of each parameter.
-        let scales = NumericalDerivatives.curvatureScales(at: point.x, gradient: objective.gradient)
-        var b = Matrix(rows: n, columns: n)  // approximates (−H)⁻¹
-        for i in 0..<n { b[i, i] = scales[i] * scales[i] }
+        var b: Matrix  // approximates (−H)⁻¹
+        if let known = curvature?.inverse, known.rows == n { b = known } else {
+            let scales = NumericalDerivatives.curvatureScales(at: point.x, gradient: objective.gradient)
+            b = Matrix(rows: n, columns: n)
+            for i in 0..<n { b[i, i] = scales[i] * scales[i] }
+        }
+        defer { curvature?.inverse = b }
 
         for iteration in 0..<maxIterations {
             if isCancelled() || shouldStop(point.x) { return iteration }
@@ -210,6 +240,7 @@ public struct Optimizer {
                 }
             }
             point = next
+            onStep?(point.value)
         }
         return maxIterations
     }
