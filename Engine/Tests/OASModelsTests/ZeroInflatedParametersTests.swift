@@ -90,8 +90,10 @@ struct ZeroInflatedParametersTests {
         let constant = try FittedModel(Self.specification([:]), columns: Self.columns)
         #expect(abs(fit.slopeTests[1]!.statistic - 2 * (fit.logLikelihood - constant.logLikelihood)) < 1e-5)
         // The chances of all counts add up, and the average of the expected counts is near that of the data.
-        #expect(abs(fit.countShares(upTo: 3000).reduce(0, +) - 1) < 1e-4)
-        #expect(abs(fit.fitted.reduce(0, +) / fit.design.y.reduce(0, +) - 1) < 0.1)
+        let chances: Double = fit.countShares(upTo: 3000).reduce(0, +)
+        let expected: Double = fit.fitted.reduce(0, +), counted: Double = fit.design.y.reduce(0, +)
+        #expect(abs(chances - 1) < 1e-4)
+        #expect(abs(expected / counted - 1) < 0.1)
         #expect(fit.marginalEffects.map(\.variable) == ["x", "w"] && fit.marginalEffects.allSatisfy { $0.standardError > 0 })
         let one = try fit.predict([1: .number(0.4), 2: .number(-0.2)])
         #expect(one.lower < one.value && one.value < one.upper)
@@ -116,7 +118,9 @@ struct ZeroInflatedParametersTests {
         }
         for e in fit.marginalEffects {
             let j = e.variable == "x" ? 1 : 2, h = 1e-4
-            #expect(abs(e.value - (try average(j, h) - average(j, -h)) / (2 * h)) < 1e-5 * max(1, abs(e.value)))
+            let above: Double = try average(j, h), below: Double = try average(j, -h)
+            let slope: Double = (above - below) / (2 * h)
+            #expect(abs(e.value - slope) < 1e-5 * max(1, abs(e.value)))
         }
     }
 

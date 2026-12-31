@@ -55,8 +55,9 @@ struct ZeroInflatedSlopesTests {
         let exponentials = Lanes.exp(at), arguments = SIMD8<Double>(0, 1e-18, 3e-9, 0.02, 0.9, 1.1, 700, 1e200), logs = Lanes.log1p(arguments)
         for k in 0..<8 {
             #expect(abs(exponentials[k] / exp(at[k]) - 1) < 1e-15 * max(4, abs(at[k])))
-            #expect(abs(logs[k] - log1p(arguments[k])) <= 1e-15 * abs(log1p(arguments[k])))
-            #expect(abs(Lanes.log(at + 701)[k] - log(at[k] + 701)) < 2e-15 * max(1, abs(log(at[k] + 701))))
+            let near: Double = log1p(arguments[k]), far: Double = log(at[k] + 701)
+            #expect(abs(logs[k] - near) <= 1e-15 * abs(near))
+            #expect(abs(Lanes.log(at + 701)[k] - far) < 2e-15 * max(1, abs(far)))
         }
         func check(_ rows: some LaneRowEvaluator, _ row: Int) {
             let index = SIMD8<Double>(-30, -4, -1, 0, 0.5, 2, 5, 12), lanes = rows.lanes(row: row, index), values = rows.values(row: row, index)
