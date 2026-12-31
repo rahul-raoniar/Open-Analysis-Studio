@@ -1,0 +1,651 @@
+zip.clinics.n,1297
+zip.clinics.loglik,-2711.2428181275295
+zip.clinics.loglik.null,-3195.3702445268523
+zip.clinics.aic,5436.485636255059
+zip.clinics.bic,5472.6603005452744
+zip.clinics.overall.stat,968.25485279864552
+zip.clinics.overall.p,7.2046833616479871e-210
+zip.clinics.coef[Constant],-0.82524379978376938
+zip.clinics.se[Constant],0.074610034570881556
+zip.clinics.stat[Constant],-11.060761525311523
+zip.clinics.p[Constant],1.9443960117895135e-28
+zip.clinics.lower[Constant],-0.97147678042798558
+zip.clinics.upper[Constant],-0.67901081913955319
+zip.clinics.coef[age_score],0.27076547555072822
+zip.clinics.se[age_score],0.058614166005906375
+zip.clinics.stat[age_score],4.6194545448867084
+zip.clinics.p[age_score],3.8475015432778812e-06
+zip.clinics.lower[age_score],0.15588382119529975
+zip.clinics.upper[age_score],0.38564712990615668
+zip.clinics.coef[plan=Plus],0.23212316295569912
+zip.clinics.se[plan=Plus],0.038355183728917504
+zip.clinics.stat[plan=Plus],6.0519371930603532
+zip.clinics.p[plan=Plus],1.4311427099478276e-09
+zip.clinics.lower[plan=Plus],0.15694838422660412
+zip.clinics.upper[plan=Plus],0.30729794168479413
+zip.clinics.second.coef[Constant],-0.60630194648862734
+zip.clinics.second.se[Constant],0.06985451421913684
+zip.clinics.second.coef[distance_score],0.37221439416969904
+zip.clinics.second.se[distance_score],0.071056939837828001
+zip.clinics.second.test.stat[distance_score],28.98780540311418
+zip.clinics.second.test.p[distance_score],7.283536472247932e-08
+zip.clinics.test.stat[age_score],914.28544288488865
+zip.clinics.test.p[age_score],1.498676319083637e-199
+zip.clinics.vif[age_score],1.000169153968725
+zip.clinics.slope.stat[age_score],456.09264780258582
+zip.clinics.slope.p[age_score],1.7028500188705055e-101
+zip.clinics.test.stat[plan],36.524736127117649
+zip.clinics.test.p[plan],1.5074110136105342e-09
+zip.clinics.vif[plan],1.000169153968725
+zip.clinics.slope.stat[Constant],595.90986697463268
+zip.clinics.slope.p[Constant],6.4924789231468285e-132
+zip.clinics.extra.stat,1506.1247073956492
+zip.clinics.extra.p,0
+zip.clinics.extra[sd Constant],0.60646258726515068
+zip.clinics.extra.se[sd Constant],0.056684747809340047
+zip.clinics.extra.lower[sd Constant],0.50494496388437393
+zip.clinics.extra.upper[sd Constant],0.7283900148701381
+zip.clinics.random.mean[Constant],-0.82524379978376938
+zip.clinics.random.sd[Constant],0.60646258726515068
+zip.clinics.random.positive[Constant],0.086796397088313215
+zip.clinics.extra[sd age_score],0.46094618771689561
+zip.clinics.extra.se[sd age_score],0.047781771855062813
+zip.clinics.extra.lower[sd age_score],0.37619629082770412
+zip.clinics.extra.upper[sd age_score],0.56478863069931307
+zip.clinics.random.mean[age_score],0.27076547555072822
+zip.clinics.random.sd[age_score],0.46094618771689561
+zip.clinics.random.positive[age_score],0.72153659361551792
+zip.clinics.extra.zeros,0.36221350306972322
+zip.clinics.count.share[0],0.433511120666981
+zip.clinics.count.share[1],0.095146608486328735
+zip.clinics.count.share[2],0.090961763580642063
+zip.clinics.count.share[3],0.077035268979897528
+zip.clinics.ame[age_score],1.070508658207926
+zip.clinics.ame.se[age_score],0.27391387712276283
+zip.clinics.ame[plan=Plus],0.76484292355749517
+zip.clinics.ame.se[plan=Plus],0.1440189156631215
+zip.clinics.ame[distance_score],-0.42101398770657134
+zip.clinics.ame.se[distance_score],0.083085717674182796
+zip.clinics.predict,0.87190341665188675
+zip.clinics.predict.lower,0.72782450393400666
+zip.clinics.predict.upper,1.0445039482184897
+zinb.clinics.n,1297
+zinb.clinics.loglik,-2587.7966959070768
+zinb.clinics.loglik.null,-2663.4757274162462
+zinb.clinics.aic,5191.5933918141536
+zinb.clinics.bic,5232.9358652886849
+zinb.clinics.overall.stat,151.35806301833873
+zinb.clinics.overall.p,7.3898890320397993e-33
+zinb.clinics.coef[Constant],-0.87088666917787272
+zinb.clinics.se[Constant],0.081178918800173139
+zinb.clinics.stat[Constant],-10.727990493709498
+zinb.clinics.p[Constant],7.5213987886869844e-27
+zinb.clinics.lower[Constant],-1.0299944263301135
+zinb.clinics.upper[Constant],-0.71177891202563193
+zinb.clinics.coef[age_score],0.2671160154908041
+zinb.clinics.se[age_score],0.058156951550174488
+zinb.clinics.stat[age_score],4.5930195509018681
+zinb.clinics.p[age_score],4.3687811535508062e-06
+zinb.clinics.lower[age_score],0.15313048500182125
+zinb.clinics.upper[age_score],0.38110154597978696
+zinb.clinics.coef[plan=Plus],0.2460367374015946
+zinb.clinics.se[plan=Plus],0.061501420759848387
+zinb.clinics.stat[plan=Plus],4.0005049373139254
+zinb.clinics.p[plan=Plus],6.3207468317014407e-05
+zinb.clinics.lower[plan=Plus],0.12549616771424776
+zinb.clinics.upper[plan=Plus],0.36657730708894143
+zinb.clinics.second.coef[Constant],-0.7716912907248179
+zinb.clinics.second.se[Constant],0.085881356219319874
+zinb.clinics.second.coef[distance_score],0.41521254930936946
+zinb.clinics.second.se[distance_score],0.07984686931670637
+zinb.clinics.second.test.stat[distance_score],29.499108075418917
+zinb.clinics.second.test.p[distance_score],5.5942441069435371e-08
+zinb.clinics.test.stat[age_score],138.09939539872721
+zinb.clinics.test.p[age_score],5.4878278712767739e-31
+zinb.clinics.vif[age_score],1.000169153968725
+zinb.clinics.slope.stat[age_score],59.133320573020683
+zinb.clinics.slope.p[age_score],7.3671499494860838e-15
+zinb.clinics.test.stat[plan],15.862006704363012
+zinb.clinics.test.p[plan],6.8132875499385409e-05
+zinb.clinics.vif[plan],1.000169153968725
+zinb.clinics.slope.stat[Constant],159.77079551365932
+zinb.clinics.slope.p[Constant],6.3488779419174282e-37
+zinb.clinics.extra.stat,198.29939317376738
+zinb.clinics.extra.p,8.7063052527223102e-44
+zinb.clinics.extra[overdispersion],0.26538235202541188
+zinb.clinics.extra.se[overdispersion],0.036842456472773816
+zinb.clinics.extra.lower[overdispersion],0.20216295375871665
+zinb.clinics.extra.upper[overdispersion],0.34837140760515334
+zinb.clinics.extra[sd Constant],0.59606540742737368
+zinb.clinics.extra.se[sd Constant],0.061100776798680291
+zinb.clinics.extra.lower[sd Constant],0.48757333282943049
+zinb.clinics.extra.upper[sd Constant],0.72869852801374335
+zinb.clinics.random.mean[Constant],-0.87088666917787272
+zinb.clinics.random.sd[Constant],0.59606540742737368
+zinb.clinics.random.positive[Constant],0.071999638885610187
+zinb.clinics.extra[sd age_score],0.40230471993557282
+zinb.clinics.extra.se[sd age_score],0.053204530214800524
+zinb.clinics.extra.lower[sd age_score],0.31044473077903217
+zinb.clinics.extra.upper[sd age_score],0.52134590036781892
+zinb.clinics.random.mean[age_score],0.2671160154908041
+zinb.clinics.random.sd[age_score],0.40230471993557282
+zinb.clinics.random.positive[age_score],0.74664345456378456
+zinb.clinics.extra.zeros,0.32765658059618957
+zinb.clinics.count.share[0],0.43245022413187917
+zinb.clinics.count.share[1],0.1139261853649856
+zinb.clinics.count.share[2],0.09583948048801795
+zinb.clinics.count.share[3],0.07504554575255748
+zinb.clinics.ame[age_score],0.98120360941727247
+zinb.clinics.ame.se[age_score],0.24815294687673861
+zinb.clinics.ame[plan=Plus],0.79260779647303359
+zinb.clinics.ame.se[plan=Plus],0.21361500587126539
+zinb.clinics.ame[distance_score],-0.41262103807402578
+zinb.clinics.ame.se[distance_score],0.080629086910447123
+zinb.clinics.predict,0.87723749802238937
+zinb.clinics.predict.lower,0.72413359080710338
+zinb.clinics.predict.upper,1.0627122366728809
+zip.clinics.correlated.n,1297
+zip.clinics.correlated.loglik,-2710.6253074497495
+zip.clinics.correlated.loglik.null,-3195.3702445268523
+zip.clinics.correlated.aic,5437.2506148994989
+zip.clinics.correlated.bic,5478.5930883740302
+zip.clinics.correlated.overall.stat,969.48987415420561
+zip.clinics.correlated.overall.p,7.6738162785114551e-209
+zip.clinics.correlated.coef[Constant],-0.82673762570147125
+zip.clinics.correlated.se[Constant],0.074791573297644715
+zip.clinics.correlated.stat[Constant],-11.053887346524188
+zip.clinics.correlated.p[Constant],2.0992357054350066e-28
+zip.clinics.correlated.lower[Constant],-0.97332641571194245
+zip.clinics.correlated.upper[Constant],-0.68014883569100004
+zip.clinics.correlated.coef[age_score],0.25949259573613609
+zip.clinics.correlated.se[age_score],0.059925213711844949
+zip.clinics.correlated.stat[age_score],4.3302740142726304
+zip.clinics.correlated.p[age_score],1.4892391023848714e-05
+zip.clinics.correlated.lower[age_score],0.14204133509505418
+zip.clinics.correlated.upper[age_score],0.376943856377218
+zip.clinics.correlated.coef[plan=Plus],0.23429758379070459
+zip.clinics.correlated.se[plan=Plus],0.038397210904257489
+zip.clinics.correlated.stat[plan=Plus],6.101942778472111
+zip.clinics.correlated.p[plan=Plus],1.047868921788648e-09
+zip.clinics.correlated.lower[plan=Plus],0.15904043331157125
+zip.clinics.correlated.upper[plan=Plus],0.30955473426983793
+zip.clinics.correlated.second.coef[Constant],-0.60812926511771803
+zip.clinics.correlated.second.se[Constant],0.070024278013898517
+zip.clinics.correlated.second.coef[distance_score],0.37401104491175108
+zip.clinics.correlated.second.se[distance_score],0.07119274013208661
+zip.clinics.correlated.second.test.stat[distance_score],29.185083199146902
+zip.clinics.correlated.second.test.p[distance_score],6.5783717049190665e-08
+zip.clinics.correlated.test.stat[age_score],915.52046424044875
+zip.clinics.correlated.test.p[age_score],1.981903751002532e-198
+zip.clinics.correlated.vif[age_score],1.000169153968725
+zip.clinics.correlated.slope.stat[age_score],457.32766915814591
+zip.clinics.correlated.slope.p[age_score],2.5550717650779438e-100
+zip.clinics.correlated.test.stat[plan],37.125323265855513
+zip.clinics.correlated.test.p[plan],1.1077575165704205e-09
+zip.clinics.correlated.vif[plan],1.000169153968725
+zip.clinics.correlated.slope.stat[Constant],597.14488833019277
+zip.clinics.correlated.slope.p[Constant],1.1079900504011212e-130
+zip.clinics.correlated.extra.stat,1507.3597287512093
+zip.clinics.correlated.extra.p,0
+zip.clinics.correlated.extra[sd Constant],0.606986349535096
+zip.clinics.correlated.extra.se[sd Constant],0.057487784966768984
+zip.clinics.correlated.extra.lower[sd Constant],0.50415197752571739
+zip.clinics.correlated.extra.upper[sd Constant],0.73079635694406775
+zip.clinics.correlated.random.mean[Constant],-0.82673762570147125
+zip.clinics.correlated.random.sd[Constant],0.606986349535096
+zip.clinics.correlated.random.positive[Constant],0.08659316691391461
+zip.clinics.correlated.extra[sd age_score],0.46187880687618238
+zip.clinics.correlated.extra.se[sd age_score],0.048286559977923145
+zip.clinics.correlated.extra.lower[sd age_score],0.37630518446557543
+zip.clinics.correlated.extra.upper[sd age_score],0.56691228568731422
+zip.clinics.correlated.random.mean[age_score],0.25949259573613609
+zip.clinics.correlated.random.sd[age_score],0.46187880687618238
+zip.clinics.correlated.random.positive[age_score],0.71288055320694099
+zip.clinics.correlated.correlation.stat,1.2350213555600931
+zip.clinics.correlated.correlation.p,0.26643272186453898
+zip.clinics.correlated.extra[cor Constant;age_score],0.16553115686314529
+zip.clinics.correlated.extra.se[cor Constant;age_score],0.14594772687654425
+zip.clinics.correlated.extra.lower[cor Constant;age_score],-0.12636360661219362
+zip.clinics.correlated.extra.upper[cor Constant;age_score],0.43104504073406374
+zip.clinics.correlated.extra.zeros,0.36186568843516659
+zip.clinics.correlated.count.share[0],0.43298114906194457
+zip.clinics.correlated.count.share[1],0.096058255614563992
+zip.clinics.correlated.count.share[2],0.091916249360080235
+zip.clinics.correlated.count.share[3],0.07759456478732453
+zip.clinics.correlated.ame[age_score],1.2259916501643451
+zip.clinics.correlated.ame.se[age_score],0.34709662929867569
+zip.clinics.correlated.ame[plan=Plus],0.78112229681963186
+zip.clinics.correlated.ame.se[plan=Plus],0.14887594915315225
+zip.clinics.correlated.ame[distance_score],-0.4273044184600493
+zip.clinics.correlated.ame.se[distance_score],0.085288363222268793
+zip.clinics.correlated.predict,0.88834858327295063
+zip.clinics.correlated.predict.lower,0.73165138670180496
+zip.clinics.correlated.predict.upper,1.0786054940188248
+zinb.clinics.correlated.n,1297
+zinb.clinics.correlated.loglik,-2586.3315238868317
+zinb.clinics.correlated.loglik.null,-2663.4757274162462
+zinb.clinics.correlated.aic,5190.6630477736635
+zinb.clinics.correlated.bic,5237.1733304325116
+zinb.clinics.correlated.overall.stat,154.28840705882885
+zinb.clinics.correlated.overall.p,1.3827274959206775e-32
+zinb.clinics.correlated.coef[Constant],-0.87567335801585611
+zinb.clinics.correlated.se[Constant],0.081082127634703016
+zinb.clinics.correlated.stat[Constant],-10.799832016754694
+zinb.clinics.correlated.p[Constant],3.4483386578744992e-27
+zinb.clinics.correlated.lower[Constant],-1.0345914079697538
+zinb.clinics.correlated.upper[Constant],-0.71675530806195842
+zinb.clinics.correlated.coef[age_score],0.24366009767040475
+zinb.clinics.correlated.se[age_score],0.059809089400289984
+zinb.clinics.correlated.stat[age_score],4.0739643441089299
+zinb.clinics.correlated.p[age_score],4.6219560855403643e-05
+zinb.clinics.correlated.lower[age_score],0.12643643649770009
+zinb.clinics.correlated.upper[age_score],0.36088375884310941
+zinb.clinics.correlated.coef[plan=Plus],0.25347178604683229
+zinb.clinics.correlated.se[plan=Plus],0.061727897382526875
+zinb.clinics.correlated.stat[plan=Plus],4.106276040411216
+zinb.clinics.correlated.p[plan=Plus],4.0208893839681861e-05
+zinb.clinics.correlated.lower[plan=Plus],0.13248733033569535
+zinb.clinics.correlated.upper[plan=Plus],0.37445624175796921
+zinb.clinics.correlated.second.coef[Constant],-0.77877229836372464
+zinb.clinics.correlated.second.se[Constant],0.086711181797383824
+zinb.clinics.correlated.second.coef[distance_score],0.42085605232991341
+zinb.clinics.correlated.second.se[distance_score],0.080368285467556172
+zinb.clinics.correlated.second.test.stat[distance_score],30.01872998656745
+zinb.clinics.correlated.second.test.p[distance_score],4.2789322846950928e-08
+zinb.clinics.correlated.test.stat[age_score],141.02973943921734
+zinb.clinics.correlated.test.p[age_score],1.2522102031630133e-30
+zinb.clinics.correlated.vif[age_score],1.000169153968725
+zinb.clinics.correlated.slope.stat[age_score],62.063664613510809
+zinb.clinics.correlated.slope.p[age_score],1.8335758803731136e-14
+zinb.clinics.correlated.test.stat[plan],16.722428336294797
+zinb.clinics.correlated.test.p[plan],4.3266467359055653e-05
+zinb.clinics.correlated.vif[plan],1.000169153968725
+zinb.clinics.correlated.slope.stat[Constant],162.70113955415036
+zinb.clinics.correlated.slope.p[Constant],2.4834904683737281e-36
+zinb.clinics.correlated.extra.stat,201.22973721425751
+zinb.clinics.correlated.extra.p,2.2879485211434803e-43
+zinb.clinics.correlated.extra[overdispersion],0.26813024445352895
+zinb.clinics.correlated.extra.se[overdispersion],0.037349655049985983
+zinb.clinics.correlated.extra.lower[overdispersion],0.20406862967637551
+zinb.clinics.correlated.extra.upper[overdispersion],0.35230220394346168
+zinb.clinics.correlated.extra[sd Constant],0.59531758816894109
+zinb.clinics.correlated.extra.se[sd Constant],0.061114045135221146
+zinb.clinics.correlated.extra.lower[sd Constant],0.4868174785055091
+zinb.clinics.correlated.extra.upper[sd Constant],0.72799980779505702
+zinb.clinics.correlated.random.mean[Constant],-0.87567335801585611
+zinb.clinics.correlated.random.sd[Constant],0.59531758816894109
+zinb.clinics.correlated.random.positive[Constant],0.07065437502319305
+zinb.clinics.correlated.extra[sd age_score],0.40444429864893305
+zinb.clinics.correlated.extra.se[sd age_score],0.053551069199659775
+zinb.clinics.correlated.extra.lower[sd age_score],0.31199962253166885
+zinb.clinics.correlated.extra.upper[sd age_score],0.52428009169473921
+zinb.clinics.correlated.random.mean[age_score],0.24366009767040475
+zinb.clinics.correlated.random.sd[age_score],0.40444429864893305
+zinb.clinics.correlated.random.positive[age_score],0.72656484559167356
+zinb.clinics.correlated.correlation.stat,2.9303440404901266
+zinb.clinics.correlated.correlation.p,0.086928965983313247
+zinb.clinics.correlated.extra[cor Constant;age_score],0.29498061187098956
+zinb.clinics.correlated.extra.se[cor Constant;age_score],0.16392515745299288
+zinb.clinics.correlated.extra.lower[cor Constant;age_score],-0.047858750227539125
+zinb.clinics.correlated.extra.upper[cor Constant;age_score],0.57564247799657198
+zinb.clinics.correlated.extra.zeros,0.32637994222381267
+zinb.clinics.correlated.count.share[0],0.43152008396235519
+zinb.clinics.correlated.count.share[1],0.11551925693372786
+zinb.clinics.correlated.count.share[2],0.09711393591109517
+zinb.clinics.correlated.count.share[3],0.075679869196314142
+zinb.clinics.correlated.ame[age_score],1.1767668028059797
+zinb.clinics.correlated.ame.se[age_score],0.32624030493865686
+zinb.clinics.correlated.ame[plan=Plus],0.82940993458378731
+zinb.clinics.correlated.ame.se[plan=Plus],0.2211978792529288
+zinb.clinics.correlated.ame[distance_score],-0.42235660476603903
+zinb.clinics.correlated.ame.se[distance_score],0.08327983927061082
+zinb.clinics.correlated.predict,0.90105981407497593
+zinb.clinics.correlated.predict.lower,0.73254722714704112
+zinb.clinics.correlated.predict.upper,1.1083364436486485
+zip.clinics.bounded.n,1297
+zip.clinics.bounded.loglik,-2703.6776872993764
+zip.clinics.bounded.loglik.null,-3208.1856489409311
+zip.clinics.bounded.aic,5423.3553745987529
+zip.clinics.bounded.bic,5464.6978480732841
+zip.clinics.bounded.overall.stat,1009.0159232831093
+zip.clinics.bounded.coef[Constant],-0.75605246928961301
+zip.clinics.bounded.se[Constant],0.076854103721866893
+zip.clinics.bounded.stat[Constant],-9.8375029136472438
+zip.clinics.bounded.p[Constant],7.7613263562793719e-23
+zip.clinics.bounded.lower[Constant],-0.90668374464857782
+zip.clinics.bounded.upper[Constant],-0.60542119393064819
+zip.clinics.bounded.coef[age_score],0.33130618880245849
+zip.clinics.bounded.se[age_score],0.064737176035322821
+zip.clinics.bounded.stat[age_score],5.1177114772767736
+zip.clinics.bounded.p[age_score],3.0926521254161633e-07
+zip.clinics.bounded.lower[age_score],0.20442365531239629
+zip.clinics.bounded.upper[age_score],0.45818872229252072
+zip.clinics.bounded.coef[plan=Plus],0.21465057837485205
+zip.clinics.bounded.se[plan=Plus],0.048818544238227221
+zip.clinics.bounded.lower[plan=Plus],0.13744883484351975
+zip.clinics.bounded.upper[plan=Plus],0.33521470625133337
+zip.clinics.bounded.second.coef[Constant],-0.62093739500632306
+zip.clinics.bounded.second.se[Constant],0.070693638482793003
+zip.clinics.bounded.second.coef[distance_score],0.37424208025157446
+zip.clinics.bounded.second.se[distance_score],0.071637777550123252
+zip.clinics.bounded.second.test.stat[distance_score],28.784681394840845
+zip.clinics.bounded.second.test.p[distance_score],8.0888369644663003e-08
+zip.clinics.bounded.test.stat[age_score],860.85823385984986
+zip.clinics.bounded.test.p[age_score],5.9926493400579799e-188
+zip.clinics.bounded.vif[age_score],1.000169153968725
+zip.clinics.bounded.slope.stat[age_score],433.52974690862538
+zip.clinics.bounded.slope.p[age_score],1.3855306937861664e-96
+zip.clinics.bounded.test.stat[plan],71.496221246740788
+zip.clinics.bounded.vif[plan],1.000169153968725
+zip.clinics.bounded.slope.stat[plan],38.277845550941493
+zip.clinics.bounded.slope.p[plan],3.0677639101559638e-10
+zip.clinics.bounded.slope.stat[Constant],421.21239166673513
+zip.clinics.bounded.slope.p[Constant],6.6454712283709398e-94
+zip.clinics.bounded.extra.stat,1521.2549690519554
+zip.clinics.bounded.extra.p,0
+zip.clinics.bounded.extra[sd Constant],0.68152762964588187
+zip.clinics.bounded.extra.se[sd Constant],0.052962689114652996
+zip.clinics.bounded.extra.lower[sd Constant],0.58524151405348668
+zip.clinics.bounded.extra.upper[sd Constant],0.79365509591700689
+zip.clinics.bounded.random.mean[Constant],-0.75605246928961289
+zip.clinics.bounded.random.sd[Constant],0.68152762964588187
+zip.clinics.bounded.random.positive[Constant],0.17975832697153749
+zip.clinics.bounded.extra[sd age_score],0.53479394320894569
+zip.clinics.bounded.extra.se[sd age_score],0.041391159105822938
+zip.clinics.bounded.extra.lower[sd age_score],0.45952219437205305
+zip.clinics.bounded.extra.upper[sd age_score],0.6223955343088583
+zip.clinics.bounded.random.mean[age_score],0.33130618880245843
+zip.clinics.bounded.random.sd[age_score],0.53479394320894569
+zip.clinics.bounded.random.positive[age_score],0.7209288932186102
+zip.clinics.bounded.extra[sd plan=Plus],0.38056040099721916
+zip.clinics.bounded.extra.se[sd plan=Plus],0.14535247419161348
+zip.clinics.bounded.extra.lower[sd plan=Plus],0.18001675014999211
+zip.clinics.bounded.extra.upper[sd plan=Plus],0.80451523920131485
+zip.clinics.bounded.extra[log mean plan=Plus],-2.24948765935325
+zip.clinics.bounded.extra.se[log mean plan=Plus],0.42767164400982111
+zip.clinics.bounded.extra.lower[log mean plan=Plus],-3.0877086788215347
+zip.clinics.bounded.extra.upper[log mean plan=Plus],-1.4112666398849654
+zip.clinics.bounded.extra[log sd plan=Plus],1.1922616068129024
+zip.clinics.bounded.extra.se[log sd plan=Plus],0.24796289459428822
+zip.clinics.bounded.extra.lower[log sd plan=Plus],0.79312435338260656
+zip.clinics.bounded.extra.upper[log sd plan=Plus],1.7922633859590389
+zip.clinics.bounded.random.mean[plan=Plus],0.21465057837485205
+zip.clinics.bounded.random.sd[plan=Plus],0.38056040099721916
+zip.clinics.bounded.random.positive[plan=Plus],1
+zip.clinics.bounded.extra.zeros,0.35900778423580654
+zip.clinics.bounded.count.share[0],0.43492495614395371
+zip.clinics.bounded.count.share[1],0.093243826031717603
+zip.clinics.bounded.count.share[2],0.084127737125944513
+zip.clinics.bounded.count.share[3],0.068937808149920149
+zip.clinics.single.n,1297
+zip.clinics.single.loglik,-2772.6674898794627
+zip.clinics.single.loglik.null,-3825.6930049027751
+zip.clinics.single.aic,5557.3349797589253
+zip.clinics.single.bic,5588.3418348648238
+zip.clinics.single.overall.stat,2106.0510300466249
+zip.clinics.single.overall.p,0
+zip.clinics.single.coef[Constant],-0.79773695865758587
+zip.clinics.single.se[Constant],0.038229710491887815
+zip.clinics.single.stat[Constant],-20.86693695540442
+zip.clinics.single.p[Constant],1.0697223569270552e-96
+zip.clinics.single.lower[Constant],-0.87266581436107904
+zip.clinics.single.upper[Constant],-0.7228081029540927
+zip.clinics.single.coef[age_score],0.29165871943875049
+zip.clinics.single.se[age_score],0.049356657557604343
+zip.clinics.single.stat[age_score],5.9092072654708128
+zip.clinics.single.p[age_score],3.4375796305785047e-09
+zip.clinics.single.lower[age_score],0.19492144822856933
+zip.clinics.single.upper[age_score],0.38839599064893165
+zip.clinics.single.coef[plan=Plus],0.2927821812258759
+zip.clinics.single.se[plan=Plus],0.055089293516743486
+zip.clinics.single.stat[plan=Plus],5.3146838983674671
+zip.clinics.single.p[plan=Plus],1.0684263328909018e-07
+zip.clinics.single.lower[plan=Plus],0.18480914999930276
+zip.clinics.single.upper[plan=Plus],0.40075521245244905
+zip.clinics.single.second.coef[Constant],-0.58211966290814299
+zip.clinics.single.second.se[Constant],0.070038407106720657
+zip.clinics.single.second.coef[distance_score],0.35035076016602668
+zip.clinics.single.second.se[distance_score],0.070687553712679457
+zip.clinics.single.second.test.stat[distance_score],26.028473639140429
+zip.clinics.single.second.test.p[distance_score],3.3641894961490816e-07
+zip.clinics.single.test.stat[age_score],2059.3521649894865
+zip.clinics.single.test.p[age_score],0
+zip.clinics.single.vif[age_score],1.000169153968725
+zip.clinics.single.slope.stat[age_score],1383.2753638917839
+zip.clinics.single.slope.p[age_score],4.5259901419411298e-303
+zip.clinics.single.test.stat[plan],27.898742662060613
+zip.clinics.single.test.p[plan],1.2783280855220068e-07
+zip.clinics.single.vif[plan],1.000169153968725
+zip.clinics.single.extra.stat,1383.2753638917839
+zip.clinics.single.extra.p,4.5259901419411298e-303
+zip.clinics.single.extra[sd age_score],0.89218190899457006
+zip.clinics.single.extra.se[sd age_score],0.053264775148384291
+zip.clinics.single.extra.lower[sd age_score],0.79366135654692793
+zip.clinics.single.extra.upper[sd age_score],1.002932235733881
+zip.clinics.single.random.mean[age_score],0.29165871943875049
+zip.clinics.single.random.sd[age_score],0.89218190899457006
+zip.clinics.single.random.positive[age_score],0.62813012719479455
+zip.clinics.single.extra.zeros,0.36692515798967174
+zip.clinics.single.count.share[0],0.43348603343991277
+zip.clinics.single.count.share[1],0.086102364820769647
+zip.clinics.single.count.share[2],0.087673237215048244
+zip.clinics.single.count.share[3],0.078894143527870858
+zip.clinics.single.ame[age_score],3.0441416826916252
+zip.clinics.single.ame.se[age_score],0.88141889649511895
+zip.clinics.single.ame[plan=Plus],1.3738095526503811
+zip.clinics.single.ame.se[plan=Plus],0.3093897491369908
+zip.clinics.single.ame[distance_score],-0.56880818027710967
+zip.clinics.single.ame.se[distance_score],0.12409503089852374
+zip.clinics.single.predict,0.86032693418550432
+zip.clinics.single.predict.lower,0.76206775163737883
+zip.clinics.single.predict.upper,0.9712554193439048
+zinb.clinics.halton.n,1297
+zinb.clinics.halton.loglik,-2616.8168120006908
+zinb.clinics.halton.loglik.null,-2661.8793656795365
+zinb.clinics.halton.aic,5249.6336240013816
+zinb.clinics.halton.bic,5290.9760974759129
+zinb.clinics.halton.overall.stat,90.125107357691377
+zinb.clinics.halton.overall.p,2.6889430038837576e-20
+zinb.clinics.halton.coef[Constant],-0.80349277305864031
+zinb.clinics.halton.se[Constant],0.082416026047915911
+zinb.clinics.halton.stat[Constant],-9.7492297504310272
+zinb.clinics.halton.p[Constant],1.8587316486627186e-22
+zinb.clinics.halton.lower[Constant],-0.9650252158614705
+zinb.clinics.halton.upper[Constant],-0.64196033025581012
+zinb.clinics.halton.coef[age_score],0.31578657435415947
+zinb.clinics.halton.se[age_score],0.033758168572779093
+zinb.clinics.halton.stat[age_score],9.3543751839901059
+zinb.clinics.halton.p[age_score],8.4095279301352482e-21
+zinb.clinics.halton.lower[age_score],0.24962177976748051
+zinb.clinics.halton.upper[age_score],0.38195136894083842
+zinb.clinics.halton.coef[plan=Plus],0.23155193426527293
+zinb.clinics.halton.se[plan=Plus],0.068150855035462199
+zinb.clinics.halton.stat[plan=Plus],3.3976379921394266
+zinb.clinics.halton.p[plan=Plus],0.00067970298514076727
+zinb.clinics.halton.lower[plan=Plus],0.097978712880156832
+zinb.clinics.halton.upper[plan=Plus],0.36512515565038905
+zinb.clinics.halton.second.coef[Constant],-0.74304044459445917
+zinb.clinics.halton.second.se[Constant],0.1126331593888964
+zinb.clinics.halton.second.coef[distance_score],0.41340579859346649
+zinb.clinics.halton.second.se[distance_score],0.081825804696830054
+zinb.clinics.halton.second.coef[plan=Plus],-0.16033788929292217
+zinb.clinics.halton.second.se[plan=Plus],0.15767264846597098
+zinb.clinics.halton.second.test.stat[distance_score],28.127557662131949
+zinb.clinics.halton.second.test.p[distance_score],1.1357706232698134e-07
+zinb.clinics.halton.second.test.stat[plan],1.0395817699991312
+zinb.clinics.halton.second.test.p[plan],0.30791876108555488
+zinb.clinics.halton.test.stat[age_score],79.440123681010846
+zinb.clinics.halton.test.p[age_score],4.9706331513089689e-19
+zinb.clinics.halton.vif[age_score],1.000169153968725
+zinb.clinics.halton.test.stat[plan],11.452189333408569
+zinb.clinics.halton.test.p[plan],0.00071409816576010012
+zinb.clinics.halton.vif[plan],1.000169153968725
+zinb.clinics.halton.slope.stat[Constant],139.73990792292534
+zinb.clinics.halton.slope.p[Constant],1.5172608031352665e-32
+zinb.clinics.halton.extra.stat,139.73990792292534
+zinb.clinics.halton.extra.p,1.5172608031352665e-32
+zinb.clinics.halton.extra[overdispersion],0.42551778942736296
+zinb.clinics.halton.extra.se[overdispersion],0.049984709909045723
+zinb.clinics.halton.extra.lower[overdispersion],0.33800942157012315
+zinb.clinics.halton.extra.upper[overdispersion],0.53568148567594276
+zinb.clinics.halton.extra[sd Constant],0.59483491663959642
+zinb.clinics.halton.extra.se[sd Constant],0.062413947435462282
+zinb.clinics.halton.extra.lower[sd Constant],0.48426474446969026
+zinb.clinics.halton.extra.upper[sd Constant],0.73065112026915568
+zinb.clinics.halton.random.mean[Constant],-0.80349277305864031
+zinb.clinics.halton.random.sd[Constant],0.59483491663959642
+zinb.clinics.halton.random.positive[Constant],0.088382510013718774
+zinb.clinics.halton.extra.zeros,0.32027019545555169
+zinb.clinics.halton.count.share[0],0.4323422792563717
+zinb.clinics.halton.count.share[1],0.11443153049768681
+zinb.clinics.halton.count.share[2],0.094008280271916739
+zinb.clinics.halton.count.share[3],0.073194798617786619
+zinb.clinics.halton.ame[age_score],0.99594941992154451
+zinb.clinics.halton.ame.se[age_score],0.13823372754825583
+zinb.clinics.halton.ame[plan=Plus],0.90509464391866867
+zinb.clinics.halton.ame.se[plan=Plus],0.2520178805796659
+zinb.clinics.halton.ame[distance_score],-0.39922883860367503
+zinb.clinics.halton.ame.se[distance_score],0.079447813267853981
+zinb.clinics.halton.predict,0.97805689930999673
+zinb.clinics.halton.predict.lower,0.80565629154813556
+zinb.clinics.halton.predict.upper,1.1873491317863447
+zinb.clinics.single.n,1297
+zinb.clinics.single.loglik,-2669.0883161344482
+zinb.clinics.single.loglik.null,-2746.3464443123921
+zinb.clinics.single.aic,5354.1766322688964
+zinb.clinics.single.bic,5395.5191057434276
+zinb.clinics.single.overall.stat,154.51625635588789
+zinb.clinics.single.overall.p,1.2355395325776897e-32
+zinb.clinics.single.coef[Constant],-0.78631859325416797
+zinb.clinics.single.se[Constant],0.054224437020717026
+zinb.clinics.single.stat[Constant],-14.501185009145352
+zinb.clinics.single.p[Constant],1.1907627881871888e-47
+zinb.clinics.single.lower[Constant],-0.89259653689673368
+zinb.clinics.single.upper[Constant],-0.68004064961160227
+zinb.clinics.single.coef[age_score],0.33604593814049394
+zinb.clinics.single.se[age_score],0.044343498113208014
+zinb.clinics.single.stat[age_score],7.5782460211545724
+zinb.clinics.single.p[age_score],3.5025775139523033e-14
+zinb.clinics.single.lower[age_score],0.24913427889008638
+zinb.clinics.single.upper[age_score],0.4229575973909015
+zinb.clinics.single.coef[distance_score],-0.1195213173667531
+zinb.clinics.single.se[distance_score],0.040581801404951406
+zinb.clinics.single.stat[distance_score],-2.9451949698854483
+zinb.clinics.single.p[distance_score],0.0032275121203942264
+zinb.clinics.single.lower[distance_score],-0.19906018654821483
+zinb.clinics.single.upper[distance_score],-0.039982448185291383
+zinb.clinics.single.coef[plan=Plus],0.30837681784015136
+zinb.clinics.single.se[plan=Plus],0.073695026827573853
+zinb.clinics.single.stat[plan=Plus],4.1844997025602355
+zinb.clinics.single.p[plan=Plus],2.8579482144908903e-05
+zinb.clinics.single.lower[plan=Plus],0.16393721941839354
+zinb.clinics.single.upper[plan=Plus],0.45281641626190916
+zinb.clinics.single.second.coef[Constant],-0.7792395092984693
+zinb.clinics.single.second.se[Constant],0.095810955832963729
+zinb.clinics.single.second.coef[distance_score],0.31433159299150193
+zinb.clinics.single.second.se[distance_score],0.083825712925331933
+zinb.clinics.single.second.test.stat[distance_score],14.439260034077961
+zinb.clinics.single.second.test.p[distance_score],0.00014475294930109395
+zinb.clinics.single.test.stat[age_score],129.41029986097965
+zinb.clinics.single.test.p[age_score],4.2374567442975474e-29
+zinb.clinics.single.vif[age_score],1.0019686505125669
+zinb.clinics.single.slope.stat[age_score],25.13494273845572
+zinb.clinics.single.slope.p[age_score],2.6727703096660654e-07
+zinb.clinics.single.test.stat[distance_score],8.6546139075362589
+zinb.clinics.single.test.p[distance_score],0.0032623419874913658
+zinb.clinics.single.vif[distance_score],1.0019206474309506
+zinb.clinics.single.test.stat[plan],17.551138873946911
+zinb.clinics.single.test.p[plan],2.7968321882804916e-05
+zinb.clinics.single.vif[plan],1.0002787539735385
+zinb.clinics.single.extra.stat,25.13494273845572
+zinb.clinics.single.extra.p,2.6727703096660654e-07
+zinb.clinics.single.extra[overdispersion],0.54395974085602983
+zinb.clinics.single.extra.se[overdispersion],0.078887884247676995
+zinb.clinics.single.extra.lower[overdispersion],0.40937475949904834
+zinb.clinics.single.extra.upper[overdispersion],0.72279053069671961
+zinb.clinics.single.extra[sd age_score],0.42367022393289683
+zinb.clinics.single.extra.se[sd age_score],0.066523493700667916
+zinb.clinics.single.extra.lower[sd age_score],0.31144021943627981
+zinb.clinics.single.extra.upper[sd age_score],0.57634321916497266
+zinb.clinics.single.random.mean[age_score],0.33604593814049394
+zinb.clinics.single.random.sd[age_score],0.42367022393289683
+zinb.clinics.single.random.positive[age_score],0.78616296396746588
+zinb.clinics.single.extra.zeros,0.32224394263554268
+zinb.clinics.single.count.share[0],0.43545608908774741
+zinb.clinics.single.count.share[1],0.11228080427596794
+zinb.clinics.single.count.share[2],0.093199089874253335
+zinb.clinics.single.count.share[3],0.073702197100455932
+zinb.clinics.single.ame[age_score],1.245014237146187
+zinb.clinics.single.ame.se[age_score],0.20058299854668551
+zinb.clinics.single.ame[distance_score],-0.67340672415861591
+zinb.clinics.single.ame.se[distance_score],0.12876995659712667
+zinb.clinics.single.ame[plan=Plus],0.98478401432406226
+zinb.clinics.single.ame.se[plan=Plus],0.24729848426706924
+zinb.clinics.single.predict,0.81764056073326163
+zinb.clinics.single.predict.lower,0.70081502116008998
+zinb.clinics.single.predict.upper,0.95394086366691355
+zip.clinics.plain.n,1297
+zip.clinics.plain.loglik,-2722.1284832142369
+zip.clinics.plain.loglik.null,-3209.8274291914881
+zip.clinics.plain.aic,5456.2569664284738
+zip.clinics.plain.bic,5487.2638215343723
+zip.clinics.plain.overall.stat,975.39789195450248
+zip.clinics.plain.overall.p,2.0326141479861712e-211
+zip.clinics.plain.coef[Constant],-0.83964614126620096
+zip.clinics.plain.se[Constant],0.059440394198789798
+zip.clinics.plain.stat[Constant],-14.125850822222443
+zip.clinics.plain.p[Constant],2.6320166788252396e-45
+zip.clinics.plain.lower[Constant],-0.95614717312269248
+zip.clinics.plain.upper[Constant],-0.72314510940970944
+zip.clinics.plain.coef[age_score],0.24655856757302644
+zip.clinics.plain.se[age_score],0.043085853280025239
+zip.clinics.plain.stat[age_score],5.7224947123730727
+zip.clinics.plain.p[age_score],1.0497111256100243e-08
+zip.clinics.plain.lower[age_score],0.162111846901
+zip.clinics.plain.upper[age_score],0.33100528824505288
+zip.clinics.plain.coef[plan=Plus],0.23029201117987882
+zip.clinics.plain.se[plan=Plus],0.037409582214862624
+zip.clinics.plain.stat[plan=Plus],6.1559631929913685
+zip.clinics.plain.p[plan=Plus],7.46225545451475e-10
+zip.clinics.plain.lower[plan=Plus],0.15697057736205794
+zip.clinics.plain.upper[plan=Plus],0.30361344499769971
+zip.clinics.plain.second.coef[Constant],-0.56254959003914984
+zip.clinics.plain.second.se[Constant],0.067087051712581988
+zip.clinics.plain.test.stat[age_score],921.95591271769626
+zip.clinics.plain.test.p[age_score],3.2362352784973535e-201
+zip.clinics.plain.vif[age_score],1.000169153968725
+zip.clinics.plain.slope.stat[age_score],461.77984214172284
+zip.clinics.plain.slope.p[age_score],9.8523195821706744e-103
+zip.clinics.plain.test.stat[plan],37.552937326127903
+zip.clinics.plain.test.p[plan],8.8965344514109289e-10
+zip.clinics.plain.vif[plan],1.000169153968725
+zip.clinics.plain.slope.stat[Constant],598.60982931862509
+zip.clinics.plain.slope.p[Constant],1.6793561190731458e-132
+zip.clinics.plain.extra.stat,1508.9954452798856
+zip.clinics.plain.extra.p,0
+zip.clinics.plain.extra[sd Constant],0.54309613361133358
+zip.clinics.plain.extra.se[sd Constant],0.027088945287577035
+zip.clinics.plain.extra.lower[sd Constant],0.49251545063188162
+zip.clinics.plain.extra.upper[sd Constant],0.59887138558833775
+zip.clinics.plain.random.mean[Constant],-0.83964614126620096
+zip.clinics.plain.random.sd[Constant],0.54309613361133358
+zip.clinics.plain.random.positive[Constant],0.061047944156199248
+zip.clinics.plain.extra[sd age_score],0.50287444919306579
+zip.clinics.plain.extra.se[sd age_score],0.024679042506072502
+zip.clinics.plain.extra.lower[sd age_score],0.45675787470490187
+zip.clinics.plain.extra.upper[sd age_score],0.55364718520640632
+zip.clinics.plain.random.mean[age_score],0.24655856757302644
+zip.clinics.plain.random.sd[age_score],0.50287444919306579
+zip.clinics.plain.random.positive[age_score],0.68803864139053861
+zip.clinics.plain.extra.zeros,0.36295773926166625
+zip.clinics.plain.count.share[0],0.43358920174627003
+zip.clinics.plain.count.share[1],0.096060625425676963
+zip.clinics.plain.count.share[2],0.092961543916689898
+zip.clinics.plain.count.share[3],0.079126289038843181
+zip.clinics.plain.ame[age_score],0.9720181258004893
+zip.clinics.plain.ame.se[age_score],0.15998462695806545
+zip.clinics.plain.ame[plan=Plus],0.73052795755648603
+zip.clinics.plain.ame.se[plan=Plus],0.12747070204500904
+zip.clinics.plain.predict,0.93694107560502937
+zip.clinics.plain.predict.lower,0.83785184243351507
+zip.clinics.plain.predict.upper,1.0477491779527464

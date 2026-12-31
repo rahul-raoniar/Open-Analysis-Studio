@@ -32,11 +32,12 @@ extension Estimator {
     private static let slack = 1e-6
 
     /// `near` holds the parameters without those of the random effects, and Σ, of a similar model.
-    func fitRandomSlopes(_ x: Matrix, _ random: RandomStructure, isReduced: Bool, near: (head: [Double], covariance: [[Double]])?) throws -> Result {
-        let ordinary = try fitWithoutEffects(x, isReduced: isReduced)
+    /// `z` is the matrix of the extra-zero part of a zero-inflated model.
+    func fitRandomSlopes(_ x: Matrix, second z: Matrix? = nil, _ random: RandomStructure, isReduced: Bool, near: (head: [Double], covariance: [[Double]])?) throws -> Result {
+        let ordinary = try z.map { try fit(x, second: $0, as: family, isReduced: true) } ?? fitWithoutEffects(x, isReduced: isReduced)
         if family == .mixed { try checkRowsWithinGroups(x, random, isReduced: isReduced) }
-        else if random.columns.contains(0) { try checkVariationWithinGroups() }
-        let count = random.columns.count, extra = grouped(x, random).parameterCount - random.covariance.entries.count
+        else if random.columns.contains(0), z == nil { try checkVariationWithinGroups() }
+        let count = random.columns.count, extra = grouped(x, second: z, random).parameterCount - random.covariance.entries.count
         // The scale on which each effect moves the index of a typical row.
         let sizes = random.columns.map { j -> Double in
             let column = design.column(ofPlace: j)
@@ -47,6 +48,13 @@ extension Estimator {
         let unit = DurationDistribution(family)?.hasShape == true ? exp(-head.last!) : 1
         let none = [[Double]](repeating: [Double](repeating: 0, count: count), count: count)
         let start = Summit(kind: .limit, value: ordinary.value, head: head, covariance: none)
+        // The likelihood of a zero-inflated model can have several peaks, so more climbs start from the ordinary model and from one with
+        // few extra zeros.
+        var others: [Summit] = [], hasSeveralPeaks = false
+        if let z {
+            let inCounts = random.columns.contains { !random.isInZeros($0) }
+            others = [start, Summit(kind: .limit, value: ordinary.value, head: try fewExtraZeros(x, z, inCounts: inCounts), covariance: none)]
+        }
         func result(_ summit: Summit, _ values: [Set<Int>: Double]) throws -> Result {
             guard case .interior(let hessian) = summit.kind else {
                 return Result(parameters: [], value: summit.value, covariance: Matrix(rows: 0, columns: 0), iterations: summit.iterations)
@@ -54,15 +62,17 @@ extension Estimator {
             let information = Matrix(rows: hessian.rows, columns: hessian.columns, columnMajor: hessian.storage.map { -$0 })
             guard let covariance = try? LinearAlgebra.inversePositiveDefinite(information, backend: backend) else { throw ModelError.didNotConverge }
             if family == .mixed { return try linearResult(summit, x, random, covariance, values) }
-            return Result(parameters: summit.parameters, value: summit.value, covariance: covariance,
-                          iterations: summit.iterations, valuesByEffects: values)
+            var result = Result(parameters: summit.parameters, value: summit.value, covariance: covariance,
+                                iterations: summit.iterations, valuesByEffects: values)
+            result.hasSeveralPeaks = hasSeveralPeaks
+            return result
         }
 
         /// Climbs from each summit, with a deviation of the given size for the effects in `members` that it lacks.
         /// The climbs start on a rough version of the likelihood, and those that meet there continue as one.
         func climb(_ members: [Int], _ isCorrelated: Bool, from summits: [(Summit, size: Double)]) throws -> [Summit] {
-            let part = RandomStructure(columns: members.map { random.columns[$0] }, isCorrelated: isCorrelated, width: random.width)
-            let objective = grouped(x, part), scales = members.map { sizes[$0] / unit }
+            let part = RandomStructure(columns: members.map { random.columns[$0] }, isCorrelated: isCorrelated, width: random.width, zeroStart: random.zeroStart)
+            let objective = grouped(x, second: z, part), scales = members.map { sizes[$0] / unit }
             var starts: [[Double]] = []
             for (summit, size) in summits {
                 let matrix = members.map { i in
@@ -80,7 +90,7 @@ extension Estimator {
                 if isNew { starts.append(end) }
             }
             return try starts.map { start in
-                try self.climb(objective, part, from: start, sizes: scales) { small in
+                try self.climb(objective, part, second: z, from: start, sizes: scales) { small in
                     var full = none
                     for (a, i) in members.enumerated() { for (b, j) in members.enumerated() { full[i][j] = small[a][b] } }
                     return full
@@ -102,7 +112,12 @@ extension Estimator {
         for mask in (1..<(1 << count)).sorted(by: { ($0.nonzeroBitCount, $0) < ($1.nonzeroBitCount, $1) }) {
             let members = (0..<count).filter { mask >> $0 & 1 == 1 }
             func best(_ isCorrelated: Bool, over simpler: [Summit]) throws -> Summit {
-                var ends = try climb(members, isCorrelated, from: simpler.map { ($0, 0.5) } + (members.count == 1 ? [(start, 2)] : []))
+                let isFull = members.count == count, more = isFull || members.count == 1 ? others.flatMap { [($0, 0.5), ($0, 1.2)] } : []
+                var ends = try climb(members, isCorrelated, from: simpler.map { ($0, 0.5) } + (members.count == 1 && z == nil ? [(start, 2)] : []) + more)
+                if z != nil, isFull {
+                    let maxima = ends.filter(\.isInterior).map(\.value)
+                    hasSeveralPeaks = maxima.contains { abs($0 - maxima[0]) > 1e-4 }
+                }
                 let floor = simpler.max { $0.value < $1.value }!
                 if !ends.contains(where: { $0.isMaximum && $0.value > floor.value + Self.slack }) {
                     // If the likelihood rises from the simpler model at all, a small deviation shows it.
@@ -120,7 +135,9 @@ extension Estimator {
             }
             let smaller = members.map { mask & ~(1 << $0) }
             independent[mask] = try best(false, over: smaller.map { independent[$0]! })
-            correlated[mask] = members.count == 1 || !random.isCorrelated ? independent[mask]
+            // Effects of different parts of a model are never correlated.
+            let pairs = random.isByPart ? Set(members.map { random.isInZeros(random.columns[$0]) }).count < members.count : members.count > 1
+            correlated[mask] = !pairs || !random.isCorrelated ? independent[mask]
                 : try best(true, over: smaller.map { correlated[$0]! } + [independent[mask]!])
         }
 
@@ -131,6 +148,10 @@ extension Estimator {
         case .limit where !isReduced:
             // log α is the last parameter before those of the random effects.
             if family == .negativeBinomial, top.head.last! < -12 { throw ModelError.noOverdispersionWithinGroups }
+            if let z {
+                if let error = limitByPart(top.head, z, inCounts: random.columns.contains { !random.isInZeros($0) }) { throw error }
+                if hasPartWithoutZeros(top.head, z) { throw ModelError.noExcessZerosInPart }
+            }
             throw failure(.noFiniteMaximum, family)
         case .boundary where !isReduced:
             let zero = (0..<count).filter { top.covariance[$0][$0].squareRoot() * sizes[$0] < 2e-3 * unit }
@@ -138,6 +159,10 @@ extension Estimator {
             if zero.count == count { throw ModelError.noGroupVariation(groupName, useInstead: family == .mixed ? .linear : family) }
             throw ModelError.randomEffectsAreZero(zero.map { k in
                 let place = random.columns[k], j = place % design.x.columns
+                if random.isByPart {
+                    let name = design.effectName(place), part = random.isInZeros(place) ? "the extra zeros" : "the counts"
+                    return (name.isEmpty ? "random intercept" : "random slope of \(name)") + " of \(part)"
+                }
                 let category = random.width == nil ? "" : " for \(design.categories[place / design.x.columns + 1])"
                 return (j == 0 ? "random intercept" : "random slope of \(design.label(j))") + category
             })
@@ -189,7 +214,7 @@ extension Estimator {
 
     /// One climb. A diagonal entry of Γ that falls towards zero is set to exactly zero, and stays there if
     /// the likelihood does not rise when it is moved away again, to either side.
-    private func climb(_ objective: any GroupedObjective, _ part: RandomStructure, from start: [Double], sizes: [Double],
+    private func climb(_ objective: any GroupedObjective, _ part: RandomStructure, second z: Matrix?, from start: [Double], sizes: [Double],
                        widen: ([[Double]]) -> [[Double]]) throws -> Summit {
         let entries = part.covariance.entries, first = start.count - entries.count
         let diagonal = entries.indices.filter { entries[$0].row == entries[$0].column }
@@ -203,9 +228,10 @@ extension Estimator {
             func tiny(_ p: [Double]) -> [Int] {
                 diagonal.filter { !fixed.contains(first + $0) && exp(p[first + $0]) * sizes[entries[$0].row] < smallest }
             }
+            func runsAway(_ p: [Double]) -> Bool { z.map { limitByPart(Array(p.prefix(first)), $0, inCounts: true) != nil } ?? false }
             func run(_ method: Optimizer.Method) -> OptimizationResult {
                 var optimizer = self.optimizer(method)
-                optimizer.shouldStop = { !tiny(restricted.full($0)).isEmpty }
+                optimizer.shouldStop = { !tiny(restricted.full($0)).isEmpty || runsAway(restricted.full($0)) }
                 return optimizer.maximize(restricted, from: restricted.free.map { point[$0] })
             }
             func isLevel(_ r: OptimizationResult) -> Bool {
@@ -216,6 +242,7 @@ extension Estimator {
             if isCancelled() { throw CancellationError() }
             iterations += result.iterations
             point = restricted.full(result.parameters)
+            if runsAway(point), result.value.isFinite { return summit(.limit, result.value) }
             if result.status == .stopped {
                 for e in tiny(point) {
                     point[first + e] = -.infinity
@@ -224,6 +251,7 @@ extension Estimator {
                 continue
             }
             if family == .negativeBinomial, point[first - 1] < -12, result.value.isFinite { return summit(.limit, result.value) }
+            if z != nil, result.status == .noFiniteMaximum { return summit(.limit, result.value) }
             guard result.converged || isLevel(result) else { return summit(.failed(result.status), result.value) }
             if fixed.isEmpty { return summit(result.converged ? .interior(result.hessian) : .limit, result.value) }
 

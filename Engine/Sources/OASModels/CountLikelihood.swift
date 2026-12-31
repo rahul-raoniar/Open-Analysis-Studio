@@ -3,7 +3,7 @@ import Foundation
 /// Poisson with mean exp(index) (Cameron & Trivedi, "Regression Analysis of Count Data", ch. 3).
 struct PoissonRows: RowLikelihood, RowEvaluator {
     let y: [Double]
-    private let constant: [Double]
+    let constant: [Double]
 
     init(_ y: [Double]) {
         self.y = y
@@ -26,7 +26,7 @@ struct PoissonRows: RowLikelihood, RowEvaluator {
 /// Σ log(1 + αj) for j < y, which stays accurate as α approaches zero.
 struct NegativeBinomialRows: RowLikelihood {
     let y: [Double]
-    private let constant: [Double]
+    let constant: [Double]
     private let largest: Int
 
     init(_ y: [Double]) {

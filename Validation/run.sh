@@ -104,6 +104,65 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 "$PYTHON" validate_multinomial_groups.py data $PROBIT_GROUPS >> reference/python_multinomial_probit.csv
 "$PYTHON" compare.py reference/r_multinomial_probit.csv reference/python_multinomial_probit.csv "$@" || FAILED=1
 
+# Zero-inflated counts with random intercepts. The R script runs one model at a time, so its models run side by side.
+INFLATED="zip.schools.count zip.schools.zeros zip.schools.both zinb.schools.count zinb.schools.zeros zinb.schools.both zip.schools.plain"
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend inflated > "$OUT/inflated-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/inflated-$method-$backend.csv"
+  done
+done
+JOBS=
+for model in $INFLATED; do
+  Rscript --vanilla validate_zero_inflated_groups.R data $model > "$OUT/r-$model.csv" & JOBS="$JOBS $!"
+done
+for job in $JOBS; do wait $job; done
+for model in $INFLATED; do cat "$OUT/r-$model.csv"; done > reference/r_zero_inflated_groups.csv
+"$PYTHON" validate_zero_inflated_groups.py data > reference/python_zero_inflated_groups.csv
+"$PYTHON" compare.py reference/r_zero_inflated_groups.csv reference/python_zero_inflated_groups.csv "$@" || FAILED=1
+
+# The same with random slopes.
+INFLATED="zip.clinics.count zinb.clinics.count zip.clinics.zeros zinb.clinics.zeros zip.clinics.each zip.clinics.independent zip.clinics.three zinb.clinics.three"
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend inflated-slopes > "$OUT/inflated-slopes-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/inflated-slopes-$method-$backend.csv"
+  done
+done
+JOBS=
+for model in $INFLATED; do
+  Rscript --vanilla validate_zero_inflated_slopes.R data $model > "$OUT/r-$model.csv" & JOBS="$JOBS $!"
+done
+for job in $JOBS; do wait $job; done
+for model in $INFLATED; do cat "$OUT/r-$model.csv"; done > reference/r_zero_inflated_slopes.csv
+"$PYTHON" validate_zero_inflated_slopes.py data > reference/python_zero_inflated_slopes.csv
+"$PYTHON" compare.py reference/r_zero_inflated_slopes.csv reference/python_zero_inflated_slopes.csv "$@" || FAILED=1
+
+# The same with random parameters. Both programs run one model at a time, so the models run side by side.
+INFLATED="zip.clinics zinb.clinics zip.clinics.correlated zinb.clinics.correlated zip.clinics.bounded zip.clinics.single zinb.clinics.halton zinb.clinics.single zip.clinics.plain"
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend inflated-parameters > "$OUT/inflated-parameters-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/inflated-parameters-$method-$backend.csv"
+  done
+done
+JOBS=
+for model in $INFLATED; do
+  Rscript --vanilla validate_random.R data $model > "$OUT/r-$model.csv" & JOBS="$JOBS $!"
+done
+for job in $JOBS; do wait $job; done
+JOBS=
+for model in $INFLATED; do
+  "$PYTHON" validate_zero_inflated_parameters.py data $model > "$OUT/python-$model.csv" & JOBS="$JOBS $!"
+done
+for job in $JOBS; do wait $job; done
+for model in $INFLATED; do cat "$OUT/r-$model.csv"; done > reference/r_zero_inflated_parameters.csv
+for model in $INFLATED; do cat "$OUT/python-$model.csv"; done > reference/python_zero_inflated_parameters.csv
+"$PYTHON" compare.py reference/r_zero_inflated_parameters.csv reference/python_zero_inflated_parameters.csv "$@" || FAILED=1
+
 # Draws placed around each unit, with more than five random parameters.
 set --
 for method in newton bfgs; do

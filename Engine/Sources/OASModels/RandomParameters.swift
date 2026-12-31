@@ -154,6 +154,8 @@ public enum RandomParameterWarning: Hashable, Sendable, Codable {
     case looseSpread(String)
     /// The likelihood of some units rests on very few draws, and different starting values lead to different results.
     case severalPeaks
+    /// Zero-inflated models with random intercepts: different starting values lead to different maxima.
+    case severalMaxima
     /// So few draws carry the likelihood of these units, the least of them `fewest`, that the standard errors can be too small; (103).
     case fewDraws(units: Int, fewest: Int)
     /// Without a panel variable, correlations rest only on how the spread of the outcome changes with the variables.
@@ -176,5 +178,5 @@ extension ModelFamily {
     /// The error of a row is normal, so that a normal random constant cannot be told apart from it.
     public var hasNormalError: Bool { self == .probit || self == .orderedProbit || self == .logNormal }
     /// A random constant without a panel variable is hard to tell apart from the variation the model has already.
-    public var absorbsRandomConstant: Bool { self != .poisson && self != .exponential }
+    public var absorbsRandomConstant: Bool { self != .poisson && self != .zeroInflatedPoisson && self != .exponential }
 }

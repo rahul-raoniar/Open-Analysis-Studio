@@ -288,6 +288,27 @@ extension ExampleSheet {
         ], rows: rows, family: .logit, outcome: "improved", event: "Yes", group: "clinic", predictors: ["sessions", "age"], effects: .mixed, differing: "sessions")
     }
 
+    /// Several rows for each place, for the guide to random intercepts of zero-inflated counts.
+    static func feedingPlaces() -> ExampleSheet {
+        var random = ExampleNumbers(24)
+        let rows: [[ExportTable.Value]] = (1...40).flatMap { place -> [[ExportTable.Value]] in
+            let more = 0.5 * random.normal(), disturbed = 1.1 * random.normal()
+            return (0..<15).map { _ in
+                let temperature = random.uniform(-5, 20), food = random.chance(0.5), noise = random.uniform(30, 80)
+                let isEmpty = random.chance(1 / (1 + exp(4.4 - 0.06 * noise - disturbed)))
+                let mean = exp(1 + more + 0.03 * temperature + (food ? 0.5 : 0))
+                return [.text("F" + String(format: "%02d", place)), .number(isEmpty ? 0 : random.poisson(mean)), .number(temperature), yes(food), .number(noise)]
+            }
+        }
+        return ExampleSheet(fileName: "Example Random effects for zero-inflated counts", story: "Each row is one morning at a feeding place for birds. Every place was watched on 15 mornings, so every place has 15 rows. On some mornings a disturbance kept all birds away, and the sheet does not say when.", columns: [
+            .init(name: "place", meaning: "Where the birds were counted. This names the groups."),
+            .init(name: "birds", meaning: "0, 1, 2 and so on. This is the outcome, a count with many zeros."),
+            .init(name: "temperature", meaning: "The temperature that morning."),
+            .init(name: "food", meaning: "Whether food had been put out, Yes or No."),
+            .init(name: "noise_db", meaning: "The noise near the place. It may explain the mornings without birds."),
+        ], rows: rows, family: .zeroInflatedPoisson, outcome: "birds", group: "place", predictors: ["temperature", "food"], second: ["noise_db"], effects: .mixed)
+    }
+
     /// Several rows for each café, for the guide to random effects of a multinomial logit.
     static func cafes() -> ExampleSheet {
         var random = ExampleNumbers(23)
@@ -307,6 +328,27 @@ extension ExampleSheet {
             .init(name: "temperature", meaning: "The temperature outside. It differs within a café."),
             .init(name: "age", meaning: "The customer's age."),
         ], rows: rows, family: .multinomial, outcome: "drink", base: "Coffee", group: "cafe", predictors: ["temperature", "age"], effects: .mixed)
+    }
+
+    /// Several rows for each person, for the guide to random parameters of zero-inflated counts.
+    static func gymVisits() -> ExampleSheet {
+        var random = ExampleNumbers(25)
+        let rows: [[ExportTable.Value]] = (1...120).flatMap { person -> [[ExportTable.Value]] in
+            let slope = 0.2 + 0.2 * random.normal()
+            return (0..<12).map { _ in
+                let reminders = random.uniform(0, 6, digits: 0), rain = random.uniform(0, 7, digits: 0), holiday = random.chance(0.3)
+                let isEmpty = random.chance(1 / (1 + exp(holiday ? -0.5 : 1.8)))
+                return [.text("M" + String(format: "%03d", person)), .number(isEmpty ? 0 : random.poisson(exp(0.5 + slope * reminders - 0.06 * rain))),
+                        .number(reminders), .number(rain), yes(holiday)]
+            }
+        }
+        return ExampleSheet(fileName: "Example Random parameters for zero-inflated counts", story: "Each row is one week of one member of a gym. Every member was followed for 12 weeks, so every member has 12 rows. In some weeks a member was away and could not come at all.", columns: [
+            .init(name: "member", meaning: "Who the week belongs to. This is the panel variable."),
+            .init(name: "visits", meaning: "0, 1, 2 and so on. This is the outcome, a count with many zeros."),
+            .init(name: "reminders", meaning: "How many reminders the member received that week. People may react to them differently."),
+            .init(name: "rainy_days", meaning: "The number of rainy days that week."),
+            .init(name: "holiday", meaning: "Whether there was a school holiday, Yes or No. It may explain the weeks away."),
+        ], rows: rows, family: .zeroInflatedPoisson, outcome: "visits", group: "member", predictors: ["reminders", "rainy_days"], second: ["holiday"], effects: .randomParameters, differing: "reminders")
     }
 
     /// Several rows for each person, for the guide to random parameters.

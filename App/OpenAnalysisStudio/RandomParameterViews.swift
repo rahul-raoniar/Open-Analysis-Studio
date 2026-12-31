@@ -35,6 +35,9 @@ struct RandomParameterChooser: View {
         } else {
             coefficients(most, count, hasPanel)
         }
+        if draft.families.contains(where: \.isZeroInflated) {
+            caption("In a zero-inflated model these are the coefficients of the expected count. Those of the extra zeros are the same for everyone. If groups may differ there too, choose **Random intercept and slopes** above.")
+        }
         if draft.predictors.isEmpty { caption("Choose explanatory variables to see them here.") }
         caption(hasPanel ? "Up to \(most) random parameters: \(count) chosen."
                 : "Up to \(most) random parameters, or \(ModelSpecification.mostRandomParameters) with a panel variable: \(count) chosen.")
@@ -74,9 +77,9 @@ struct RandomParameterChooser: View {
         if !twoValued.isEmpty, !hasPanel {
             warning("Without a panel variable, the random coefficient of a variable with two values is hard to estimate: \(twoValued.formatted(.list(type: .and))).")
         }
-        DrawsField(hasPanel: hasPanel, needsPlaced: count > ModelSpecification.mostWithHaltonDraws, kind: draft.drawKind(variables), draft: $draft)
+        DrawsField(hasPanel: hasPanel, needsPlaced: count > ModelSpecification.mostWithHaltonDraws, kind: draft.drawKind(variables), placed: draft.placedDraws(variables), draft: $draft)
         caption(draft.drawKind(variables) == .placed
-                ? "Placed draws lie mostly where they fit the data of each \(hasPanel ? "unit" : "row"), so far fewer are needed. 1,024 is usually enough. The same choices always give the same results."
+                ? "Placed draws lie mostly where they fit the data of each \(hasPanel ? "unit" : "row"), so far fewer are needed. \(draft.families.contains(where: \.isZeroInflated) && count <= ModelSpecification.mostWithHaltonDraws ? "512" : "1,024") is usually enough. The same choices always give the same results."
                 : "More draws are more precise and take longer. 500 is often enough, but counts, durations and units with many rows can need 2,000 or more, or placed draws. The results say so if too few draws fit the data. The same choices always give the same results, but sorting the file differently changes them slightly.")
     }
 
@@ -249,6 +252,7 @@ private extension RandomParameterWarning {
             units == 0 ? "\(name) never varies within a unit of the panel, so its random coefficient is poorly identified."
                 : "\(name) varies within only \(units.formatted()) units of the panel, so its random coefficient is uncertain."
         case .tinySpread(let name): "The coefficient of \(name) hardly differs. A simpler model in which it is fixed would do."
+        case .severalMaxima: "The search found more than one solution, and this is the one that fits best."
         case .severalPeaks:
             "The results depend on where the search starts, because very few draws fit some of the rows. This is the best of several searches, but do not rely on it. It often means that the model does not suit the data: for counts, try negative binomial. Otherwise use more draws."
         case .fewDraws(let units, let fewest):
@@ -316,6 +320,7 @@ struct RandomParameterTable: View {
 private struct DrawsField: View {
     let hasPanel: Bool, needsPlaced: Bool
     let kind: DrawKind
+    let placed: Int
     @Binding var draft: ModelDraft
 
     var body: some View {
@@ -330,7 +335,7 @@ private struct DrawsField: View {
             Text("More than \(ModelSpecification.mostWithHaltonDraws) random parameters need placed draws.").font(.subheadline).foregroundStyle(.secondary)
         }
         if kind == .placed {
-            Picker("Placed draws for each \(hasPanel ? "unit" : "row")", selection: $draft.placedDraws) {
+            Picker("Placed draws for each \(hasPanel ? "unit" : "row")", selection: Binding(get: { placed }, set: { draft.chosenPlacedDraws = $0 })) {
                 ForEach(ModelSpecification.placedDraws, id: \.self) { Text($0, format: .number).tag($0) }
             }
             .fixedSize()

@@ -6,19 +6,21 @@ import UniformTypeIdentifiers
 // The step-by-step guides in Help: one for each model, and one for each kind of random effects.
 
 enum Guide: Hashable, Identifiable {
-    case model(ModelFamily), groups, categoryGroups, parameters
+    case model(ModelFamily), groups, zeroGroups, categoryGroups, parameters, zeroParameters
 
     var id: Self { self }
 
-    static let effects: [Guide] = [.groups, .categoryGroups, .parameters]
+    static let effects: [Guide] = [.groups, .zeroGroups, .categoryGroups, .parameters, .zeroParameters]
     static let all = OutcomeType.allCases.flatMap(\.families).map(Guide.model) + effects
 
     var title: LocalizedStringResource {
         switch self {
         case .model(let family): family.title
         case .groups: "Random intercept and slopes"
+        case .zeroGroups: "Random effects for zero-inflated counts"
         case .categoryGroups: "Random effects of a multinomial logit"
         case .parameters: "Random parameters"
+        case .zeroParameters: "Random parameters for zero-inflated counts"
         }
     }
 
@@ -26,8 +28,10 @@ enum Guide: Hashable, Identifiable {
         switch self {
         case .model(let family): family.symbol
         case .groups: "square.stack.3d.up"
+        case .zeroGroups: "0.circle.fill"
         case .categoryGroups: "arrow.triangle.branch"
         case .parameters: "shuffle"
+        case .zeroParameters: "shuffle.circle"
         }
     }
 
@@ -35,16 +39,20 @@ enum Guide: Hashable, Identifiable {
         switch self {
         case .model(let family): .example(family)
         case .groups: .clinics()
+        case .zeroGroups: .feedingPlaces()
         case .categoryGroups: .cafes()
         case .parameters: .purchases()
+        case .zeroParameters: .gymVisits()
         }
     }
 
     var purpose: LocalizedStringResource {
         switch self {
         case .model(let family): family.advice
-        case .groups: "For rows that come in groups, such as patients of the same clinic or pupils of the same school. Each group gets its own intercept, and the effect of a variable can differ between groups. This guide adds them to a binary logit. The steps are the same for every model whose card on the Model screen says that it allows them; the multinomial models have their own guide."
+        case .groups: "For rows that come in groups, such as patients of the same clinic or pupils of the same school. Each group gets its own intercept, and the effect of a variable can differ between groups. This guide adds them to a binary logit. The steps are the same for every model whose card on the Model screen says that it allows them; the zero-inflated and multinomial models have their own guides."
+        case .zeroGroups: "For counts with many zeros and rows that come in groups, such as birds counted on many mornings at each of several places. Some groups may have higher counts, some may have more extra zeros, or both. The effect of a variable can differ between groups too. This guide adds random intercepts to a zero-inflated Poisson model, and random slopes are chosen in the same card. The steps are the same for the zero-inflated negative binomial."
         case .categoryGroups: "For rows that come in groups and an outcome with three or more categories without an order, such as orders in several cafés. Some groups may have more of one category than others, and the effect of a variable can differ between groups too. Each category but the base has its own random effects."
+        case .zeroParameters: "For counts with many zeros in which the effect of a variable on the expected count differs from one person, or one row, to the next. The chance of an extra zero has the same coefficients for everyone. If groups may differ there too, use random effects for zero-inflated counts instead."
         case .parameters: "For effects that differ from one row, or one person, to the next for reasons that were not measured. This guide adds them to a binary logit. The steps are the same for every model whose card on the Model screen says that it allows them; the multinomial models ask for each outcome category."
         }
     }
@@ -52,8 +60,8 @@ enum Guide: Hashable, Identifiable {
     /// How the data must be laid out, beyond one row for each observation.
     var layout: LocalizedStringResource {
         switch self {
-        case .groups, .categoryGroups: "One row for each observation, not one for each group. A column names the group, and its value is repeated in every row of that group. Each group needs several rows, and 20 or more groups are best."
-        case .parameters: "One row for each observation. If the same person or site has several rows, a column names it, and its value is repeated in each of those rows. Values that belong to the person, such as income, are repeated too."
+        case .groups, .zeroGroups, .categoryGroups: "One row for each observation, not one for each group. A column names the group, and its value is repeated in every row of that group. Each group needs several rows, and 20 or more groups are best."
+        case .parameters, .zeroParameters: "One row for each observation. If the same person or site has several rows, a column names it, and its value is repeated in each of those rows. Values that belong to the person, such as income, are repeated too."
         case .model(.mixed): "One row for each measurement, not one column for each week. A column names the person or site, and its value is repeated in every row of that person or site."
         case .model(let family) where family.isSurvival: "One row for each duration. The duration is a number above 0, in any unit. If some had not ended when recording stopped, add a column with two values that says which ones ended."
         case .model(let family) where family.isCount: "One row for each unit that was counted, such as a person, a site or an hour. The counts are whole numbers from 0. Keep the rows with 0: the model needs them."
@@ -112,18 +120,27 @@ private extension Guide {
             list.append(.init("group", "Groups", .required, "The variable that names the group of each row."))
             list.append(.init("intercept", "Random intercept", .optional, "On from the start. Every group gets its own level. Leave it on unless you have a clear reason."))
             list += Self.slopes
+        case .zeroGroups:
+            list.append(.init("effects", "Random intercept and slopes", .required, "Select it under Random effects."))
+            list.append(.init("group", "Groups", .required, "The variable that names the group of each row."))
+            list.append(.init("intercept", "Expected count", .optional, "Ticked from the start. Some groups have higher counts than others."))
+            list.append(.init("zeros", "Chance of an extra zero", .optional, "Tick it if some groups may have more extra zeros than others. At least one random effect is needed."))
+            list.append(.init("slopes", "Effects that differ between groups", .optional, "Tick a variable to give it a random slope, for the expected count or for the extra zeros. It must vary within the groups. Up to three random effects in all, counting the intercepts. Slopes of the extra zeros need 50 or more groups."))
+            list.append(.init("correlated", "Correlated or independent", .optional, "Starts as Correlated. It matters only with two or more random effects of the same part."))
         case .categoryGroups:
             list.append(.init("effects", "Random intercept and slopes", .required, "Select it under Random effects."))
             list.append(.init("group", "Groups", .required, "The variable that names the group of each row. Groups with one row only say nothing about how groups differ."))
             list.append(.init("intercept", "Intercept", .optional, "One box for each category that is compared with the base. All are ticked from the start if there are three or fewer. A ticked one means that groups differ in how common that category is."))
             list.append(.init("slopes", "Boxes beside each variable", .optional, "Tick a category to let the effect of the variable on it differ between groups. The variable must vary within the groups. Up to three random effects in all, counting the intercepts."))
             list.append(.init("correlated", "Correlated or independent", .optional, "Starts as Correlated, which is the usual choice. With the same random effects in every category, the results then do not depend on the base."))
-        case .parameters:
+        case .parameters, .zeroParameters:
             list.append(.init("effects", "Random parameters", .required, "Select it under Random effects."))
             list.append(.init("panel", "Panel variable", .optional, "The variable that names the person or site, if it has several rows. Those rows then share their coefficients. Use it whenever you can, because it makes the results much more reliable."))
             list.append(.init("distribution", "Distribution of each coefficient", .required, "Fixed means the same for everyone. Choose Normal, Uniform, Triangular or Lognormal for at least one coefficient. Up to five are possible, or ten with a panel variable. A few well-chosen ones usually serve better than many."))
             list.append(.init("correlated", "Independent or correlated", .optional, "Starts as Independent. Correlated also estimates whether two random coefficients go together. It needs two of them, and much data."))
-            list.append(.init("draws", "Draws", .optional, "Starts with 500 Halton draws. More draws are more precise and take longer. Placed draws lie where they fit the data of each unit, so fewer are needed: choose them for counts, for units with many rows, or if the results say that there were too few draws. More than five random coefficients always use them."))
+            list.append(.init("draws", "Draws", .optional, self == .zeroParameters
+                              ? "Starts with 512 placed draws, which lie where they fit the data of each unit. Halton draws are possible too, but these models need many more of them."
+                              : "Starts with 500 Halton draws. More draws are more precise and take longer. Placed draws lie where they fit the data of each unit, so fewer are needed: choose them for counts, for units with many rows, or if the results say that there were too few draws. More than five random coefficients always use them."))
         case .model:
             if family != .mixed, family.supports(.randomParameters) {
                 list.append(.init("effects", "Random effects", .optional, family.supports(.mixed)
@@ -166,11 +183,15 @@ private extension Guide {
         if let differing = sheet.differing, let group = sheet.group {
             if sheet.effects == .randomParameters {
                 steps.append("Under **Random effects (optional)**, select **Random parameters**, and choose **\(group)** as the **Panel variable**.")
-                steps.append("Beside **\(differing)**, choose **Normal**. Leave the others at **Fixed**, and the draws at 500.")
+                steps.append("Beside **\(differing)**, choose **Normal**. Leave the others at **Fixed**, and the draws as they are.")
             } else {
                 if sheet.effects == .mixed { steps.append("Under **Random effects (optional)**, select **Random intercept and slopes**, and choose **\(group)** at **Groups**.") }
                 steps.append("Leave **Random intercept** on. If the effect of a variable may differ between groups, tick it under **Effects that differ between groups**, here **\(differing)**. This is optional.")
             }
+        }
+        if family.isZeroInflated, sheet.effects == .mixed, let group = sheet.group {
+            steps.append("Under **Random effects (optional)**, select **Random intercept and slopes**, and choose **\(group)** at **Groups**.")
+            steps.append("Leave **Expected count** ticked, and tick **Chance of an extra zero** too. If the groups differ in only one of the two, the app says so and names the simpler model.")
         }
         if family.isMultinomial, sheet.effects == .mixed, let group = sheet.group {
             steps.append("Under **Random effects (optional)**, select **Random intercept and slopes**, and choose **\(group)** at **Groups**.")
@@ -192,6 +213,8 @@ extension Guide {
     var expected: LocalizedStringResource {
         switch self {
         case .groups: return "More sessions make an improvement more likely, and a higher age makes it less likely. The standard deviations are clearly above 0: the clinics differ in how many patients improve, and in how much the sessions help."
+        case .zeroGroups: return "Food and warm mornings raise the number of birds, and noise makes an extra zero more likely. Both standard deviations are clearly above 0: the places differ in how many birds come, and in how often none can come."
+        case .zeroParameters: return "Reminders raise the number of visits and rain lowers it a little. A holiday makes an extra zero much more likely. The standard deviation of the reminders is about 0.2, so they help some people much more than others."
         case .categoryGroups: return "Juice is chosen more often on warm days, and tea more often by older people. The standard deviations are clearly above 0: the cafés differ in how much juice and tea they sell."
         case .parameters: return "A higher price makes a purchase less likely, and a discount makes it more likely. The standard deviation of the price is about 0.3, so people react differently to the price. For about nine in ten people the effect is negative."
         case .model(let family):

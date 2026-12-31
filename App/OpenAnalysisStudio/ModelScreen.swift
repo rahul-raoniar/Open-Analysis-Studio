@@ -441,7 +441,7 @@ struct RandomEffectsCard: View {
                     RolePicker(title: "Groups", none: "Choose…", variables: variables.filter {
                         [.numeric, .binary, .categorical].contains($0.column.kind) && $0.id != draft.outcome
                     }, selection: draft.group) { draft.setGroup($0) }
-                    if draft.canHaveSlopes {
+                    if draft.hasInterceptsByPart { InterceptChooser(draft: $draft) } else if draft.canHaveSlopes {
                         Toggle("Random intercept", isOn: $draft.hasRandomIntercept)
                     }
                     if draft.type == .duration, draft.hasRandomIntercept {
@@ -452,6 +452,21 @@ struct RandomEffectsCard: View {
                 }
                 if draft.effects == .randomParameters { RandomParameterChooser(draft: $draft, variables: variables) }
             }
+        }
+    }
+}
+
+/// Which parts of a zero-inflated model differ between groups.
+private struct InterceptChooser: View {
+    @Binding var draft: ModelDraft
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Random intercepts")
+            Toggle("Expected count", isOn: $draft.hasRandomIntercept).toggleStyle(.checkbox)
+            Toggle("Chance of an extra zero", isOn: $draft.hasRandomZeroIntercept).toggleStyle(.checkbox)
+            note("Tick the first if some groups have higher counts than others, and the second if some have more extra zeros. With both, the two are independent of each other, and a fit takes several times as long.")
+            if draft.isComparison { note("What you choose for the extra zeros is used only by the zero-inflated models.") }
         }
     }
 }
@@ -468,23 +483,18 @@ private struct RandomSlopeChooser: View {
             if draft.predictors.isEmpty {
                 note("Choose explanatory variables first.")
             } else {
-                ForEach(variables.filter { draft.predictors.contains($0.id) }) { variable in
-                    let isOn = draft.randomSlopes.contains(variable.id), needed = ModelDraft.randomEffects(of: variable)
-                    HStack(spacing: 8) {
-                        Toggle(variable.column.name, isOn: Binding(get: { isOn }, set: { _ in draft.toggleSlope(variable) }))
-                            .toggleStyle(.checkbox)
-                            .disabled(!isOn && count + needed > most)
-                        if needed > 1 { note("uses \(needed)") }
-                        if isOn, let group = draft.group {
-                            VariationWarning(variable: variable, group: variables[group])
-                        }
-                    }
-                }
+                if draft.hasInterceptsByPart { note("On the expected count") }
+                choices(draft.predictors, count, isForZeros: false)
+            }
+            if draft.hasInterceptsByPart, !draft.secondPredictors.isEmpty {
+                note("On the chance of an extra zero")
+                choices(draft.secondPredictors, count, isForZeros: true)
+                note("Data say little about which zeros are extra ones, so these need 50 or more groups.")
             }
             note("Up to \(most) random effects for each group, counting the intercept: \(count) chosen. A categorical variable uses one for each category except the reference. Data can rarely tell more apart.")
             if draft.family != .mixed { note("Each further random effect multiplies the calculation time.") }
         }
-        if !draft.randomSlopes.isEmpty, !draft.hasRandomIntercept {
+        if !draft.randomSlopes.isEmpty && !draft.hasRandomIntercept || !draft.randomZeroSlopes.isEmpty && !draft.hasRandomZeroIntercept {
             Label("Without a random intercept, all groups are assumed to be equal where these variables are 0. That is seldom true.",
                   systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.callout)
         }
@@ -495,10 +505,28 @@ private struct RandomSlopeChooser: View {
         .pickerStyle(.segmented)
         .fixedSize()
         .disabled(count < 2)
+        if draft.hasInterceptsByPart, count > 1 { note("This holds within each part. Random effects of the expected count and of the extra zeros are always independent of each other.") }
         note(count < 2 ? "Correlation needs at least two random effects: tick a variable above, or the random intercept as well."
              : draft.correlatesRandomEffects
              ? "Groups with a higher intercept may also have stronger or weaker slopes. This is the usual choice."
              : "Simpler, but the results then depend on where each variable has its zero. Use it when the correlations cannot be estimated.")
+    }
+}
+
+private extension RandomSlopeChooser {
+    func choices(_ chosen: Set<Variable.ID>, _ count: Int, isForZeros: Bool) -> some View {
+        ForEach(variables.filter { chosen.contains($0.id) }) { variable in
+            let isOn = (isForZeros ? draft.randomZeroSlopes : draft.randomSlopes).contains(variable.id), needed = ModelDraft.randomEffects(of: variable)
+            HStack(spacing: 8) {
+                Toggle(variable.column.name, isOn: Binding(get: { isOn }, set: { _ in isForZeros ? draft.toggleZeroSlope(variable) : draft.toggleSlope(variable) }))
+                    .toggleStyle(.checkbox)
+                    .disabled(!isOn && count + needed > ModelSpecification.mostRandomEffects)
+                if needed > 1 { note("uses \(needed)") }
+                if isOn, let group = draft.group {
+                    VariationWarning(variable: variable, group: variables[group], enough: isForZeros ? 50 : 20)
+                }
+            }
+        }
     }
 }
 
@@ -508,16 +536,18 @@ struct VariationWarning: View {
     let group: Variable
     /// The groups are the units of a panel.
     var isPanel = false
+    /// Fewer groups than this are too few.
+    var enough = 20
     @State private var varying: Int?
 
     private struct Choice: Equatable { let variable: Variable.ID, group: Variable.ID }
 
     var body: some View {
         HStack(spacing: 0) {
-            if let varying, varying < 20 {
+            if let varying, varying < enough {
                 Label(isPanel ? "Varies within only \(varying) units, so this is hard to estimate."
                       : varying == 0 ? "Never varies within a group, so its random slope is poorly identified."
-                      : "Varies within only \(varying) groups. Fewer than 20 give an unreliable random slope.",
+                      : "Varies within only \(varying) groups. Fewer than \(enough) give an unreliable random slope.",
                       systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.subheadline)
             }
         }

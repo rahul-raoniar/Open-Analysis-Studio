@@ -27,6 +27,12 @@ public enum ValidationPart: CaseIterable, Sendable {
     case placedDraws
     /// The multinomial probit with random parameters or groups: the models named probit in the scripts of the multinomial logit.
     case multinomialProbit
+    /// Zero-inflated counts with random intercepts, in Validation/validate_zero_inflated_groups.R and validate_zero_inflated_groups.py.
+    case zeroInflatedGroups
+    /// Zero-inflated counts with random slopes, in Validation/validate_zero_inflated_slopes.R and validate_zero_inflated_slopes.py.
+    case zeroInflatedSlopes
+    /// Zero-inflated counts with random parameters, in Validation/validate_random.R (inflated) and validate_zero_inflated_parameters.py.
+    case zeroInflatedParameters
 }
 
 /// Every engine quantity that is compared with R and Python, as key-value pairs.
@@ -54,7 +60,7 @@ public func validationReport(
     // Models
     func report(_ name: String, _ table: DataTable, _ family: ModelFamily, outcome: String, event: String? = nil,
                 order: [String] = [], base: String? = nil, status: String? = nil, group: String? = nil, effects: RandomEffects = .none,
-                slopes: [String] = [], intercept: Bool = true, isCorrelated: Bool = true, exposure: String? = nil,
+                slopes: [String] = [], intercept: Bool = true, zeroIntercept: Bool = false, zeroSlopes: [String] = [], isCorrelated: Bool = true, exposure: String? = nil,
                 random: [String: CoefficientDistribution] = [:], constant: CoefficientDistribution? = nil,
                 byCategory: [(variable: String?, category: String, CoefficientDistribution)] = [], groupEffects: [(variable: String?, category: String)] = [], panel: String? = nil, hasCorrelations: Bool = false, draws: Int = 500, kind: DrawKind = .halton,
                 second: [(name: String, reference: String?, at: FittedModel.Value)] = [],
@@ -71,6 +77,8 @@ public func validationReport(
         spec.effects = effects
         spec.randomSlopes = Set(slopes.map { table[$0]!.id })
         spec.hasRandomIntercept = intercept
+        spec.hasRandomZeroIntercept = zeroIntercept
+        spec.randomZeroSlopes = Set(zeroSlopes.map { table[$0]!.id })
         spec.correlatesRandomEffects = isCorrelated
         spec.randomCoefficients = Dictionary(uniqueKeysWithValues: random.map { (table[$0]!.id, $1) })
         spec.randomConstant = constant
@@ -108,6 +116,11 @@ public func validationReport(
             }
         }
         for g in fit.groupEffects.prefix(5) { put("group[\(g.name)]", g.value) }
+        for g in fit.zeroGroupEffects.prefix(5) { put("group.zeros[\(g.name)]", g.value) }
+        for (kind, test) in fit.interceptTests {
+            put("intercept.stat[\(kind)]", test.statistic)
+            put("intercept.p[\(kind)]", test.pValue)
+        }
         if let curves = fit.survival {
             for time in [10.0, 30, 60] {
                 put("km[\(Int(time))]", curves.observed.last { $0.time <= time }!.share)
@@ -144,6 +157,8 @@ public func validationReport(
             case .correlation(let a, let b): "cor \(a.isEmpty ? "intercept" : plain(a));\(plain(b))"
             case .coefficientCorrelation(let a, let b): "cor \(plain(a));\(plain(b))"
             case .logCorrelation(let a, let b): "cor log \(plain(a));\(plain(b))"
+            case .extraZeroSlopeDeviation(let name): "zeros sd \(plain(name))"
+            case .extraZeroCorrelation(let a, let b): "zeros cor \(a.isEmpty ? "intercept" : plain(a));\(plain(b))"
             default: "\(e.kind)"
             }
             put("extra[\(kind)]", e.value)
@@ -154,6 +169,15 @@ public func validationReport(
         for slope in fit.randomSlopes {
             put("slope.positive[\(plain(slope.name))]", slope.sharePositive)
             for g in slope.groups.prefix(5) { put("slope.group[\(plain(slope.name));\(g.name)]", g.value) }
+        }
+        for slope in fit.zeroRandomSlopes {
+            put("zeros.slope.positive[\(plain(slope.name))]", slope.sharePositive)
+            for g in slope.groups.prefix(5) { put("zeros.slope.group[\(plain(slope.name));\(g.name)]", g.value) }
+        }
+        for d in fit.secondDiagnostics {
+            guard let test = fit.zeroSlopeTests[d.id] else { continue }
+            put("zeros.slope.stat[\(d.name)]", test.statistic)
+            put("zeros.slope.p[\(d.name)]", test.pValue)
         }
         for e in fit.categoryEffects {
             let name = plain(e.name)
@@ -231,7 +255,7 @@ public func validationReport(
                 ("surface", "Good", .level("Poor")), ("median", "No", .level("Yes")),
             ])
         }
-        for family in ModelFamily.allCases where family.supports(.mixed) && !family.isMultinomial { try routesReport(family) }
+        for family in ModelFamily.allCases where family.supports(.mixed) && family.supportsRandomSlopes && !family.isMultinomial && !family.isZeroInflated { try routesReport(family) }
         try routesReport(.logit, ".independent", isCorrelated: false)
         try routesReport(.poisson, ".alone", intercept: false)
         try routesReport(.orderedLogit, ".category", slopes: ["surface"])
@@ -247,6 +271,71 @@ public func validationReport(
                 ("surface", "Good", .level("Poor")), ("median", "No", .level("Yes")),
             ])
         }
+        return results
+    }
+
+    if part == .zeroInflatedGroups {
+        let schools = try TextTable.read(contentsOf: dataFolder.appending(path: "schools.csv"))
+        func schoolsReport(_ name: String, _ family: ModelFamily, _ intercept: Bool, _ zeroIntercept: Bool, hasSecond: Bool = true) throws {
+            guard name.isWanted else { return }
+            try report(name, schools, family, outcome: "days_absent", group: "school", effects: .mixed,
+                       intercept: intercept, zeroIntercept: zeroIntercept, exposure: "months",
+                       second: hasSecond ? [("distance_km", nil, .number(4)), ("club", "No", .level("Yes"))] : [], [
+                ("distance_km", nil, .number(4)), ("age", nil, .number(12)), ("travel", "Walk", .level("Bus")),
+            ])
+        }
+        for (name, family) in [("zip", ModelFamily.zeroInflatedPoisson), ("zinb", .zeroInflatedNegativeBinomial)] {
+            try schoolsReport("\(name).schools.count", family, true, false)
+            try schoolsReport("\(name).schools.zeros", family, false, true)
+            try schoolsReport("\(name).schools.both", family, true, true)
+        }
+        try schoolsReport("zip.schools.plain", .zeroInflatedPoisson, true, false, hasSecond: false)
+        return results
+    }
+
+    if part == .zeroInflatedSlopes {
+        let clinics = try TextTable.read(contentsOf: dataFolder.appending(path: "clinic_visits.csv"))
+        func clinicsReport(_ name: String, _ family: ModelFamily, _ intercept: Bool, _ slope: Bool, _ zeroIntercept: Bool, _ zeroSlope: Bool, isCorrelated: Bool = true) throws {
+            guard name.isWanted else { return }
+            try report(name, clinics, family, outcome: "visits", group: "clinic", effects: .mixed,
+                       slopes: slope ? ["age_score"] : [], intercept: intercept, zeroIntercept: zeroIntercept, zeroSlopes: zeroSlope ? ["distance_score"] : [],
+                       isCorrelated: isCorrelated, exposure: "months", second: [("distance_score", nil, .number(1))], [
+                ("age_score", nil, .number(0.5)), ("plan", "Basic", .level("Plus")),
+            ])
+        }
+        for (name, family) in [("zip", ModelFamily.zeroInflatedPoisson), ("zinb", .zeroInflatedNegativeBinomial)] {
+            try clinicsReport("\(name).clinics.count", family, true, true, false, false)
+            try clinicsReport("\(name).clinics.zeros", family, false, false, true, true)
+        }
+        try clinicsReport("zip.clinics.each", .zeroInflatedPoisson, false, true, false, true)
+        try clinicsReport("zip.clinics.independent", .zeroInflatedPoisson, true, true, false, false, isCorrelated: false)
+        try clinicsReport("zip.clinics.three", .zeroInflatedPoisson, true, false, true, true)
+        try clinicsReport("zinb.clinics.three", .zeroInflatedNegativeBinomial, true, true, true, false)
+        return results
+    }
+
+    if part == .zeroInflatedParameters {
+        let clinics = try TextTable.read(contentsOf: dataFolder.appending(path: "clinic_visits.csv"))
+        let ages: (name: String, reference: String?, at: FittedModel.Value) = ("age_score", nil, .number(0.5)), distance = ("distance_score", String?.none, FittedModel.Value.number(1))
+        let plan: (name: String, reference: String?, at: FittedModel.Value) = ("plan", "Basic", .level("Plus"))
+        func clinicsReport(_ name: String, _ family: ModelFamily, hasPanel: Bool = true, draws: Int = 512, constant: CoefficientDistribution? = .normal,
+                           random: [String: CoefficientDistribution] = ["age_score": .normal], isCorrelated: Bool = false,
+                           second: [(name: String, reference: String?, at: FittedModel.Value)],
+                           _ predictors: [(name: String, reference: String?, at: FittedModel.Value)]) throws {
+            guard name.isWanted else { return }
+            try report(name, clinics, family, outcome: "visits", effects: .randomParameters, exposure: "months", random: random, constant: constant,
+                       panel: hasPanel ? "clinic" : nil, hasCorrelations: isCorrelated, draws: draws, kind: draws == 512 ? .placed : .halton, second: second, predictors)
+        }
+        let poisson = ModelFamily.zeroInflatedPoisson, negativeBinomial = ModelFamily.zeroInflatedNegativeBinomial
+        for (name, family) in [("zip", poisson), ("zinb", negativeBinomial)] {
+            try clinicsReport("\(name).clinics", family, second: [distance], [ages, plan])
+            try clinicsReport("\(name).clinics.correlated", family, isCorrelated: true, second: [distance], [ages, plan])
+        }
+        try clinicsReport("zip.clinics.bounded", poisson, constant: .uniform, random: ["age_score": .triangular, "plan": .lognormal], second: [distance], [ages, plan])
+        try clinicsReport("zip.clinics.single", poisson, hasPanel: false, constant: nil, second: [distance], [ages, plan])
+        try clinicsReport("zinb.clinics.halton", negativeBinomial, draws: 500, random: [:], second: [distance, plan], [ages, plan])
+        try clinicsReport("zinb.clinics.single", negativeBinomial, hasPanel: false, draws: 500, constant: nil, second: [distance], [ages, distance, plan])
+        try clinicsReport("zip.clinics.plain", poisson, draws: 500, second: [], [ages, plan])
         return results
     }
 
@@ -409,7 +498,7 @@ public func validationReport(
             ])
         }
         if hasCorrelations {
-            for family in ModelFamily.allCases where family.supports(.randomParameters) && family != .poisson && !family.isMultinomial { try routesReport(family, ".correlated") }
+            for family in ModelFamily.allCases where family.supports(.randomParameters) && family != .poisson && !family.isMultinomial && !family.isZeroInflated { try routesReport(family, ".correlated") }
             try driversReport(".correlated")
             try tripsReport(.negativeBinomial, ".correlated")
             try tripsReport(.logit, ".correlated", ["curvature": .lognormal, "visibility": .negativeLognormal])
@@ -419,7 +508,7 @@ public func validationReport(
             try routesReport(.logLogistic, ".correlated.category", constant: nil, ["curvature": .normal, "surface": .normal])
             return results
         }
-        for family in ModelFamily.allCases where family.supports(.randomParameters) && !family.isMultinomial {
+        for family in ModelFamily.allCases where family.supports(.randomParameters) && !family.isMultinomial && !family.isZeroInflated {
             // The counts of the routes have extra variation, for which the simulated likelihood of Poisson has many false peaks.
             if family != .poisson { try routesReport(family) }
             try tripsReport(family)

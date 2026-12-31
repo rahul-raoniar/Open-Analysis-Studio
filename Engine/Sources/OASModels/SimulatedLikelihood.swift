@@ -83,6 +83,8 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
     private let layout: DrawLayout
     /// Row after row: the variables of all coefficients, and once more those of the random ones for each entry of Γ.
     private let loads: [Double]
+    /// Row after row, the variables of the second index if the model has one, and their number.
+    private let second: [Double], secondCount: Int
     private var units = UnitSums()
 
     /// `x` lacks the columns that are not in the model, and the constant in ordered models. `places` says where
@@ -97,6 +99,9 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
         layout = DrawLayout(columns: x.columns, places: places, structure)
         let spreads = layout.spreads
         loads = (0..<x.rows).flatMap { i in (0..<x.columns).map { x[i, $0] } + spreads.map { z[i, $0.row] } }
+        let other = rows.second
+        secondCount = other?.columns ?? 0
+        second = other.map { t in (0..<t.rows).flatMap { i in (0..<t.columns).map { t[i, $0] } } } ?? []
     }
 
     var parameterCount: Int { layout.loadCount + rows.extraCount }
@@ -164,11 +169,13 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
 
         func value(_ parts: UnsafePointer<Double>) -> Double {
             var sum = 0.0
+            let evaluator = self.evaluator
             for t in own.indices { sum += evaluator.value(row: own[t], index: index(t, parts)) }
             return sum
         }
 
         func add(_ parts: UnsafePointer<Double>, gradient: inout [Double], curvature: inout [Double]) {
+            let evaluator = self.evaluator
             for t in own.indices {
                 let at = evaluator.derivatives(row: own[t], index: index(t, parts)), bend = max(0, -at.indexIndex)
                 for a in 0..<k {
@@ -193,6 +200,9 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
         let model: SimulatedLikelihood, evaluator: Rows.Evaluator, coefficients: DrawnCoefficients
         var sums = SimulatedSums()
         private let r: Int, f: Int, m: Int, q: Int, k: Int
+        /// Extra parameters by themselves, or one index for the first `s` of them, and what each parameter is multiplied with there.
+        private let s: Int, h: Int
+        private var lift: [(channel: Int, value: Double)]
         /// The log-likelihood of the unit for each draw, then the weight π of the draw.
         private var weights: [Double]
         /// The variables of one row times their scales, for correlated coefficients.
@@ -203,6 +213,10 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
             self.evaluator = evaluator
             self.coefficients = coefficients
             (r, f, m, q, k) = (model.draws, model.layout.factorCount, model.layout.loadCount, model.rows.extraCount, model.layout.columns)
+            s = model.secondCount
+            h = s == 0 ? q : q - s + 1
+            let s = s
+            lift = (0..<q).map { (s == 0 ? $0 : $0 < s ? 0 : $0 - s + 1, 1) }
             weights = [Double](repeating: 0, count: r)
             sums.gradient = [Double](repeating: 0, count: m + q)
             sums.hessian = [Double](repeating: 0, count: (m + q) * (m + q))
@@ -218,7 +232,8 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
         private func place(_ j: Int) -> Int { j < k ? j : j + q }
 
         func add(_ u: Int, needsDerivatives: Bool) {
-            let own = model.members[u]
+            // Read once: the evaluator of a type parameter is slow to reach inside the loops.
+            let own = model.members[u], evaluator = self.evaluator
             coefficients.move(to: u)
             for d in 0..<r { weights[d] = coefficients.weights[d] }
             model.loads.withUnsafeBufferPointer { loads in
@@ -246,6 +261,7 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
         }
 
         private func addDerivatives(_ own: [Int], _ loads: UnsafePointer<Double>) {
+            let evaluator = self.evaluator
             let n = m + q, isSingle = own.count == 1, factorOf = model.layout.factorOf, pairs = model.layout.bends, e = pairs.count
             // Scores of each draw, for units with several rows.
             var scores = [Double](repeating: 0, count: isSingle ? 0 : r * n)
@@ -254,7 +270,7 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
             // and the same with the extra parameters. For units with several rows the squares are added draw by draw instead.
             var first = [Double](repeating: 0, count: f), second = [Double](repeating: 0, count: f * f)
             var bend = [Double](repeating: 0, count: e)
-            var extra = [Double](repeating: 0, count: q), extraFirst = [Double](repeating: 0, count: q * f), extraSecond = [Double](repeating: 0, count: q * q)
+            var extra = [Double](repeating: 0, count: h), extraFirst = [Double](repeating: 0, count: h * f), extraSecond = [Double](repeating: 0, count: h * h)
             let c = coefficients.factors, bends = coefficients.bends
             for i in own {
                 let own = loads + i * m, index = coefficients.index(own) + (model.offset?[i] ?? 0)
@@ -265,9 +281,10 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
                 for a in 0..<(f * f) { second[a] = 0 }
                 for a in 0..<e { bend[a] = 0 }
                 if q > 0 {
-                    for a in 0..<q { extra[a] = 0 }
-                    for a in 0..<(q * f) { extraFirst[a] = 0 }
-                    for a in 0..<(q * q) { extraSecond[a] = 0 }
+                    for a in 0..<h { extra[a] = 0 }
+                    for a in 0..<(h * f) { extraFirst[a] = 0 }
+                    for a in 0..<(h * h) { extraSecond[a] = 0 }
+                    for a in 0..<s { lift[a].value = model.second[i * s + a] }
                 }
                 coefficients.withShifts(own + k) { shifts in
                     first.withUnsafeMutableBufferPointer { first in
@@ -285,15 +302,15 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
                                     let mixed = w * (at.indexA + (isSingle ? at.index * at.dA : 0))
                                     extra[at.a] += w * at.dA
                                     for a in 0..<f { extraFirst[at.a * f + a] += mixed * c[a] }
-                                    extraSecond[at.a * q + at.a] += w * (at.dAA + (isSingle ? at.dA * at.dA : 0))
+                                    extraSecond[at.a * h + at.a] += w * (at.dAA + (isSingle ? at.dA * at.dA : 0))
                                 }
                                 if at.b >= 0 {
                                     let mixed = w * (at.indexB + (isSingle ? at.index * at.dB : 0)), both = w * (at.dAB + (isSingle ? at.dA * at.dB : 0))
                                     extra[at.b] += w * at.dB
                                     for a in 0..<f { extraFirst[at.b * f + a] += mixed * c[a] }
-                                    extraSecond[at.b * q + at.b] += w * (at.dBB + (isSingle ? at.dB * at.dB : 0))
-                                    extraSecond[at.a * q + at.b] += both
-                                    extraSecond[at.b * q + at.a] += both
+                                    extraSecond[at.b * h + at.b] += w * (at.dBB + (isSingle ? at.dB * at.dB : 0))
+                                    extraSecond[at.a * h + at.b] += both
+                                    extraSecond[at.b * h + at.a] += both
                                 }
                                 if !isSingle {
                                     scores.withUnsafeMutableBufferPointer { scores in
@@ -304,8 +321,13 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
                                             }
                                         }
                                     }
-                                    if at.a >= 0 { scores[d * n + k + at.a] += at.dA }
-                                    if at.b >= 0 { scores[d * n + k + at.b] += at.dB }
+                                    if s > 0 {
+                                        for a in 0..<s { scores[d * n + k + a] += at.dA * lift[a].value }
+                                        if at.b >= 0 { scores[d * n + k + s] += at.dB }
+                                    } else {
+                                        if at.a >= 0 { scores[d * n + k + at.a] += at.dA }
+                                        if at.b >= 0 { scores[d * n + k + at.b] += at.dB }
+                                    }
                                 }
                             }
                         }
@@ -322,12 +344,17 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
                         addPair(at, place(l), sum)
                     }
                     for a in 0..<q {
-                        addPair(k + a, at, row[j] * extraFirst[a * f + factorOf[j]] - (isSingle ? gradient(j) * extra[a] : 0))
+                        let (c, t) = lift[a]
+                        addPair(k + a, at, t * (row[j] * extraFirst[c * f + factorOf[j]] - (isSingle ? gradient(j) * extra[c] : 0)))
                     }
                 }
                 for a in 0..<q {
-                    sums.gradient[k + a] += extra[a]
-                    for b in 0..<q { sums.hessian[(k + a) * n + k + b] += extraSecond[a * q + b] - (isSingle ? extra[a] * extra[b] : 0) }
+                    let (c, t) = lift[a]
+                    sums.gradient[k + a] += t * extra[c]
+                    for b in 0..<q {
+                        let (e, u) = lift[b]
+                        sums.hessian[(k + a) * n + k + b] += t * u * (extraSecond[c * h + e] - (isSingle ? extra[c] * extra[e] : 0))
+                    }
                 }
                 // The second derivatives of the index itself; (87) and (106).
                 for a in 0..<e { addPair(place(k + pairs[a].0), place(k + pairs[a].1), row[k + pairs[a].0] * bend[a]) }

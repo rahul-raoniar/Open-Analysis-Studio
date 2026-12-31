@@ -66,7 +66,7 @@ extension Estimator {
             guard let result = try independent(full) else { throw ModelError.didNotConverge }
             return result
         }
-        let x = ordinaryMatrix(columns), ordinary = try fit(x, as: family, isReduced: true)
+        let x = ordinaryMatrix(columns), ordinary = try fit(x, second: second, as: family, isReduced: true)
         let extraCount = simulated(columns, structure, draws: 1).parameterCount - (columns.count - first) - structure.covariance.entries.count
         let shape = (ordinary.parameters.isEmpty ? near.map { Array($0.dropLast(entries.count)) } : ordinary.parameters)?.last
         let unit = DurationDistribution(family)?.hasShape == true ? exp(-(shape ?? 0)) : 1
@@ -248,7 +248,7 @@ extension Estimator {
             case .endless(let columns): throw ModelError.randomParametersAreEndless(names(columns))
             case .wrongSign(let columns): throw ModelError.lognormalSignDoesNotFit(names(columns))
             case .failed(let status): throw failure(status, family)
-            default: throw ModelError.noOverdispersionLeft
+            default: throw limitError(top.extra)
             }
         }
         var result = Result(parameters: top.parameters, value: top.value, covariance: Self.covariance(hessian, backend), iterations: top.iterations)
@@ -373,7 +373,7 @@ extension Estimator {
                 var optimizer = self.optimizer(method)
                 optimizer.shouldStop = {
                     let p = restricted.full($0)
-                    return !tiny(p).isEmpty || self.escape(p, slope) != nil || self.family == .negativeBinomial && p[coefficients] < -12
+                    return !tiny(p).isEmpty || self.escape(p, slope) != nil || self.reachesLimit(p, coefficients)
                 }
                 return maximize(optimizer, objective, from: restricted.free.map { point[$0] }, point: point, free: restricted.free, isExact: isExact)
             }
@@ -384,7 +384,7 @@ extension Estimator {
             point = restricted.full(result.parameters)
             if !result.converged {
                 if let kind = escape(point, slope) { return summit(kind, result.value) }
-                if family == .negativeBinomial, point[coefficients] < -12 { return summit(.limit, result.value) }
+                if reachesLimit(point, coefficients) || endsLevel(result) { return summit(.limit, result.value) }
                 guard result.status == .stopped else { return summit(.failed(result.status), result.value) }
                 for e in tiny(point) {
                     point[first + e] = -.infinity

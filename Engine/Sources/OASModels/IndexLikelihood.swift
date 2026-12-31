@@ -29,6 +29,13 @@ protocol RowLikelihood {
     var extraCount: Int { get }
     /// Nil if the extra parameters are not valid.
     func evaluator(_ extra: [Double]) -> Evaluator?
+    /// The variables of a second index, whose coefficients come first among the extra parameters. `RowDerivatives` then has the
+    /// derivatives in that index as `a`, and those in a further parameter as `b`.
+    var second: Matrix? { get }
+}
+
+extension RowLikelihood {
+    var second: Matrix? { nil }
 }
 
 /// The log-likelihood of any model in which each row depends on one index x′b plus a few

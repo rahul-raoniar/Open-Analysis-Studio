@@ -9,10 +9,21 @@ struct RandomStructure: Sendable {
     let isCorrelated: Bool
     /// Of the multinomial model only: the number of columns of the design matrix.
     var width: Int?
+    /// Of the zero-inflated models only: the number of columns of the design matrix. The columns of the extra-zero part are counted on
+    /// from there, as its coefficients are.
+    var zeroStart: Int?
+    var isByPart: Bool { zeroStart != nil }
+    func isInZeros(_ column: Int) -> Bool { zeroStart.map { column >= $0 } ?? false }
+    /// Random intercepts alone, in either part or in both.
+    var hasOnlyIntercepts: Bool { columns.allSatisfy { $0 == 0 || $0 == zeroStart } }
 
     /// A random intercept alone, in a model with one index.
-    var isIntercept: Bool { width == nil && columns == [0] }
-    var covariance: RandomCovariance { RandomCovariance(size: columns.count, isCorrelated: isCorrelated) }
+    var isIntercept: Bool { width == nil && !isByPart && columns == [0] }
+    /// Effects of different parts are independent.
+    var covariance: RandomCovariance {
+        isByPart ? RandomCovariance(parts: columns.map { isInZeros($0) ? 1 : 0 }, isCorrelated: isCorrelated)
+            : RandomCovariance(size: columns.count, isCorrelated: isCorrelated)
+    }
 }
 
 /// The covariance matrix Σ = ΓΓ′ of a group's random effects, by the entries of its Cholesky
@@ -33,6 +44,12 @@ struct RandomCovariance: Sendable {
         entries = isCorrelated.indices.flatMap { row in
             (0...row).filter { $0 == row || isCorrelated[row] && isCorrelated[$0] }.map { (row, $0) }
         }
+    }
+
+    /// Only effects of the same part are correlated.
+    init(parts: [Int], isCorrelated: Bool) {
+        size = parts.count
+        entries = parts.indices.flatMap { row in (0...row).filter { $0 == row || isCorrelated && parts[$0] == parts[row] }.map { (row, $0) } }
     }
 
     func position(_ row: Int, _ column: Int) -> Int? { entries.firstIndex { $0.row == row && $0.column == column } }

@@ -23,6 +23,11 @@ enum ResultTables {
                 title: String(localized: "Random slopes"), headers: [String(localized: "Variable"), String(localized: "Average"), String(localized: "Std. deviation"), String(localized: "Share above 0")],
                 rows: fit.randomSlopes.map { [.text($0.name), .number($0.mean), .number($0.deviation), .number($0.sharePositive)] }))
         }
+        if !fit.zeroRandomSlopes.isEmpty {
+            tables.append(ExportTable(
+                title: String(localized: "Random slopes, extra zeros"), headers: [String(localized: "Variable"), String(localized: "Average"), String(localized: "Std. deviation"), String(localized: "Share above 0")],
+                rows: fit.zeroRandomSlopes.map { [.text($0.name), .number($0.mean), .number($0.deviation), .number($0.sharePositive)] }))
+        }
         if !fit.categoryEffects.isEmpty {
             tables.append(ExportTable(
                 title: String(localized: "Random effects"),
@@ -40,13 +45,14 @@ enum ResultTables {
         }
         tables.append(tests(fit))
         if !fit.marginalEffects.isEmpty { tables.append(estimates(fit.marginalEffects, title: String(localized: "Average marginal effects"), fit, ratio: nil)) }
-        let groups = (fit.groupEffects.isEmpty ? [] : [(name: String(localized: "Intercept"), effects: fit.groupEffects)]) + fit.randomSlopes.map { (name: $0.name, effects: $0.groups) }
-            + fit.categoryEffects.map { (name: $0.name, effects: $0.groups) }
+        let groups = (fit.groupEffects.isEmpty ? [] : [(name: fit.family.isZeroInflated ? String(localized: "Expected count") : String(localized: "Intercept"), effects: fit.groupEffects)])
+            + (fit.zeroGroupEffects.isEmpty ? [] : [(name: String(localized: "Extra zeros"), effects: fit.zeroGroupEffects)]) + fit.randomSlopes.map { (name: $0.name, effects: $0.groups) }
+            + fit.zeroRandomSlopes.map { (name: String(localized: "\($0.name), extra zeros"), effects: $0.groups) } + fit.categoryEffects.map { (name: $0.name, effects: $0.groups) }
         if !groups.isEmpty {
             tables.append(ExportTable(
                 title: String(localized: "Group effects"), headers: [String(localized: "Effect"), String(localized: "Group"), String(localized: "Rows"), String(localized: "Value")],
                 rows: groups.flatMap { group in group.effects.map { [.text(group.name), .text($0.name), .number(Double($0.rows)), .number($0.value)] } },
-                notes: fit.randomSlopes.isEmpty && !fit.categoryEffects.contains { $0.variable != nil } ? []
+                notes: fit.randomSlopes.isEmpty && fit.zeroRandomSlopes.isEmpty && !fit.categoryEffects.contains { $0.variable != nil } ? []
                     : [String(localized: "For an intercept, the value is how far the group lies from the average. For a variable, it is the group's own effect.")]))
         }
         return tables
@@ -119,6 +125,9 @@ enum ResultTables {
         add(String(localized: "Random constant"), fit.randomConstantTest)
         for d in fit.diagnostics { add(d.name, d.test, vif: d.vif) }
         for d in fit.diagnostics { add(String(localized: "Random coefficient of \(d.name)"), fit.slopeTests[d.id]) }
+        for d in fit.secondDiagnostics { add(String(localized: "Random coefficient of \(d.name), extra zeros"), fit.zeroSlopeTests[d.id]) }
+        add(String(localized: "Random intercept of the expected count"), fit.interceptTests[.groupDeviation])
+        add(String(localized: "Random intercept of the extra zeros"), fit.interceptTests[.extraZeroDeviation])
         for e in fit.categoryEffects { add(String(localized: "Random effect of \(e.name)"), e.test) }
         for d in fit.secondDiagnostics { add(fit.family.isZeroInflated ? String(localized: "\(d.name), extra zeros") : String(localized: "\(d.name), dispersion"), d.test) }
         return ExportTable(title: String(localized: "Tests"), headers: [String(localized: "Tested"), String(localized: "Test"), String(localized: "Statistic"), "df", String(localized: "Residual df"),

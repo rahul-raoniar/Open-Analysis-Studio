@@ -20,6 +20,10 @@ The equations behind the models with random effects, one section per model, each
 | [10. More random coefficients](#10-more-random-coefficients) | In the app |
 | [11. Multinomial logit with random intercepts and slopes](#11-multinomial-logit-with-random-intercepts-and-slopes) | In the app |
 | [12. Multinomial probit](#12-multinomial-probit) | In the app |
+| [13. Zero-inflated counts with random intercepts](#13-zero-inflated-counts-with-random-intercepts) | In the app |
+| [14. Conway–Maxwell–Poisson counts with a random intercept](#14-conwaymaxwellpoisson-counts-with-a-random-intercept) | Equations only, not in the app |
+| [15. Zero-inflated counts with random slopes](#15-zero-inflated-counts-with-random-slopes) | In the app |
+| [16. Zero-inflated counts with random parameters](#16-zero-inflated-counts-with-random-parameters) | In the app |
 
 ## 1. Binary logit and probit with a random intercept
 
@@ -2315,3 +2319,773 @@ In 115 data sets with two random constants and 60 with a random variable in a pa
 - Dunnett, C. W. (1989). Algorithm AS 251: Multivariate normal probability integrals with product correlation structure. *Applied Statistics*, 38(3), 564–579. Cited in the Stata manual.
 - StataCorp. *Stata base reference manual*: mprobit, multinomial probit regression. https://www.stata.com/manuals/rmprobit.pdf
 - Train (2009) is listed in section 5, Keane (1992) in section 7.
+
+## 13. Zero-inflated counts with random intercepts
+
+A zero-inflated model has two parts. Some rows can only be zero, such as a road where nobody cycles. The others have a count, which can also be zero. The groups can differ in the counts, in the chance of such an extra zero, or in both.
+Only what differs from sections 1 to 3 is written here.
+
+**Sources.** Hall (2000, section 5.1, p. 1035) gives the zero-inflated Poisson model with a normal random intercept in the count part, and its likelihood as his eq. (5). Lee et al. (2006, p. 49) put independent normal random intercepts in both parts; their model is not numbered. The models without random effects are those of Lambert (1992) and Greene (1994).
+
+### Model
+
+Row $i$ of group $j$ has two indices, one for the count and one for the extra zeros:
+
+$$\eta_{ij} = x_{ij}'b + o_{ij} + \sigma_c v_{j1}, \qquad \zeta_{ij} = z_{ij}'g + \sigma_z v_{j2}, \qquad v_{j1}, v_{j2} \sim N(0, 1) \text{ independently} \tag{146}$$
+
+$$\log L = \sum_{j=1}^{J}\log L_j, \qquad L_j = \int\!\!\int\varphi(v_1)\varphi(v_2)\prod_{i=1}^{n_j}P(y_{ij} \mid \eta_{ij}, \zeta_{ij})\,dv_1\,dv_2 \tag{147}$$
+
+| Symbol | Meaning |
+| --- | --- |
+| $b$, $o_{ij}$ | Coefficients and offset of the count part |
+| $g$ | Coefficients of the extra-zero part. Its variables $z$ can differ from $x$ |
+| $\mu = e^{\eta}$ | Expected count of a row that is not an extra zero |
+| $\pi = 1/(1 + e^{-\zeta})$ | Chance that the row is an extra zero |
+| $\sigma_c$, $\sigma_z$ | Standard deviations between groups, on the log scale for the count and on the logit scale for the extra zeros |
+| $f(y)$ | The Poisson probability, or the negative binomial (NB2) one with $\alpha = e^r$ |
+
+The user chooses the count part, the extra-zero part, or both. With one of them the other $\sigma$ is 0 and its integral disappears. With both, the two effects are independent.
+
+### One row
+
+With $c = \log f(y)$ from section 2, and $c = \log f(0)$ for a zero: $-\mu$ for Poisson and $-\log(1 + \alpha\mu)/\alpha$ for NB2.
+
+$$y > 0: \quad \ell = c - \log(1 + e^{\zeta}) \tag{148}$$
+
+$$y = 0: \quad \ell = \log\left(e^{\zeta} + e^{c}\right) - \log(1 + e^{\zeta}) \tag{149}$$
+
+Let $R$ be the chance that a zero is an extra one, $R = 1/(1 + e^{c - \zeta})$, with $R = 0$ if $y > 0$, and $Q = 1 - R$. Subscripts 1, 2 and 3 are derivatives in $\eta$, $\zeta$ and $r$; $c'$, $c''$, $c_r$, $c'_r$ and $c_{rr}$ are those of section 2.
+
+$$\begin{aligned}
+\ell_1 &= Q\,c', & \ell_2 &= R - \pi, & \ell_3 &= Q\,c_r, \\
+\ell_{11} &= Q\,c'' + RQ\,c'^2, & \ell_{12} &= -RQ\,c', & \ell_{13} &= Q\,c'_r + RQ\,c'c_r, \\
+\ell_{22} &= RQ - \pi(1 - \pi), & \ell_{23} &= -RQ\,c_r, & \ell_{33} &= Q\,c_{rr} + RQ\,c_r^2
+\end{aligned} \tag{150}$$
+
+### Gradient and Hessian
+
+$\theta = (b, g, r, \lambda_c, \lambda_z)$ with $\lambda = \log\sigma$; $r$ only for NB2, and only the $\lambda$ that are in the model. Let $w_1$, $w_2$ and $w_3$ be the derivatives of $\eta$, $\zeta$ and $r$ in $\theta$: $w_1 = (x, 0, 0, \sigma_c v_1, 0)$, $w_2 = (0, z, 0, 0, \sigma_z v_2)$, $w_3 = (0, 0, 1, 0, 0)$.
+
+$$s = \sum_i\sum_{a}\ell_a w_a, \qquad h = \sum_i\sum_{a,b}\ell_{ab}\,w_a w_b' + \mathrm{diag}(0, 0, 0, s_{\lambda_c}, s_{\lambda_z}) \tag{151}$$
+
+$$\nabla\log L_j = E_j[s], \qquad \nabla^2\log L_j = E_j[h + ss'] - E_j[s]\,E_j[s]' \tag{152}$$
+
+$E_j$ is the average over $v$ with weights proportional to the integrand of (147), as in sections 1 to 3.
+
+### Integration
+
+**Why the earlier rule is not enough.** Sections 1 to 3 go from the peak outwards until the integrand has become negligible. That is right for one peak. But $\ell$ of a zero is not concave: $\ell_{11}$ and $\ell_{22}$ in (150) can be positive. A group with many zeros and a few large counts can have two peaks of similar height with a deep valley between them.
+One peak says that the average count is high and the zeros are extra ones, the other that it is low. For 200 zeros and eight counts of 19, with $\pi = 0.1$ for the average group and $\sigma_c = 2$, the earlier rule finds only one peak and $\log L_j$ is off by 9.8.
+
+**A search that cannot miss a peak.** Let $G(v) = \sum_i\ell - (v_1^2 + v_2^2)/2$. In a box $[a, b] \times [c, d]$ it has an upper bound, because the rows are simple in each direction:
+
+$$G \le \sum_{y = 0}\ell(a, d) - \sum_{y > 0}\log(1 + e^{\zeta(c)}) + \max_{[a, b]}\Big[\sum_{y > 0}c(v_1) - \tfrac12 v_1^2\Big] - \tfrac12\min_{[c, d]}v_2^2 \tag{153}$$
+
+- A zero becomes less likely as $\eta$ grows and more likely as $\zeta$ grows, so its largest value is in one corner.
+- The bracket is concave. It is at most its value at an end if it does not rise inside, and otherwise the height at which the tangents at the two ends cross.
+
+The search starts from the square $\lvert v_k\rvert \le \sqrt{2(\bar\ell - G(0) + 40)}$, where $\bar\ell$ is the sum of the largest possible $c$ of the positive counts. Outside it $G$ is at least 40 below its maximum. Boxes whose bound (153) is 40 below the best value found are left out, and the others are halved, until no side is longer than 1, $1/\sigma_k$ or $2/\sqrt{N_k}$, with
+
+$$N_k = 1 + \sigma_k^2\sum_i\lvert\ell_{kk}\rvert, \qquad h_k = 0.9\,\min\Big(\frac{1}{\sigma_k},\; \min_{\text{boxes}}\frac{1}{\sqrt{N_k}}\Big) \tag{154}$$
+
+$N_k$ is taken in the middle of a box. The integral is the sum over a grid with steps $h_k$ inside the remaining boxes. As in (51), it is compared with the sum over the centers of the cells, and the steps are halved until the two agree to $10^{-8}$.
+
+The rule was tried on random groups of 1 to 200 rows, and on difficult ones with 20 to 300 zeros and 1 to 11 large counts. The reference is a separate, finer grid that is moved sideways. With one random effect it covers the whole starting square without the search:
+
+| Standard deviations | Random intercept in | Groups | More than one peak | Earlier rule wrong by over $10^{-6}$ | Largest error, rule above | Points: middle, largest |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.02 to 3, random | Count part | 997 | 0.2% | 0 | $1 \times 10^{-10}$ | 46; 350 |
+| | Extra-zero part | 1,000 | 0% | 0 | $2 \times 10^{-13}$ | 44; 336 |
+| | Both | 250 | | | $8 \times 10^{-13}$ | 932; 15,800 |
+| 0.5 to 3, difficult | Count part | 1,000 | 3.5% | 12 (by up to 110) | $4 \times 10^{-12}$ | 72; 216 |
+| | Extra-zero part | 1,000 | 0% | 0 | $8 \times 10^{-13}$ | 88; 312 |
+| | Both | 250 | | | $4 \times 10^{-14}$ | 3,170; 29,300 |
+| 0.02 to 6, random | Count part | 591 | 0.2% | 0 | $7 \times 10^{-11}$ | 48; 812 |
+| | Extra-zero part | 600 | 0% | 0 | $5 \times 10^{-13}$ | 44; 516 |
+| | Both | 150 | | | $5 \times 10^{-13}$ | 998; 42,100 |
+| 0.5 to 6, difficult | Count part | 600 | 3.5% | 8 (by up to 120) | $5 \times 10^{-12}$ | 72; 286 |
+| | Extra-zero part | 600 | 0.2% | 0 | $1 \times 10^{-12}$ | 104; 486 |
+| | Both | 150 | | | $4 \times 10^{-14}$ | 3,360; 64,800 |
+
+For 12 other groups the reference would have needed more than 3,000,000 points, and they were not compared. Every group settled.
+
+### Starting values
+
+The ordinary zero-inflated model comes first, with all the starting points that the app already uses for it. The model with a random intercept starts from its estimates with $\sigma = 0.5$ and with $\sigma = 1.2$, and from the count model with a random intercept and few extra zeros ($g_0 = -3$). With both intercepts it also starts from each model with one. The highest maximum is kept, and the user is **warned** when two starting points end in different maxima.
+
+### When σ is zero
+
+At $\sigma = 0$ the slope of $\log L$ in $\sigma^2$ is half of
+
+$$T_k = \sum_j\Big[\Big(\sum_i\ell_k\Big)^2 + \sum_i\ell_{kk}\Big], \qquad k = 1 \text{ for the count part}, \; 2 \text{ for the extra-zero part} \tag{155}$$
+
+at the estimates of the model without that intercept. If $T_k \le 0$ the likelihood does not rise from $\sigma_k = 0$. As in section 1, an estimate on the boundary is not shown and the user is told which simpler model to fit:
+
+| What vanishes | Model to fit |
+| --- | --- |
+| $\sigma_c$ or $\sigma_z$ | The same model without that random intercept |
+| $\alpha \to 0$ | Zero-inflated Poisson with the same random intercepts |
+| $\pi \to 0$ | Poisson or NB2 with a random intercept (section 2) |
+
+### Tests
+
+$D = 2(\log L - \log L_0)$, where both models use the same groups.
+
+| Question | Compared with |
+| --- | --- |
+| Do the groups differ in this part? | Equal mixture of $\chi^2_0$ and $\chi^2_1$ |
+| Do they differ at all, with both intercepts? | (64), shown as "p at most" |
+| Does a variable matter in one part, or in both? | $\chi^2$ with the number of coefficients removed |
+
+There is no test here for whether extra zeros exist. $\pi = 0$ is at $g_0 \to -\infty$, where the other coefficients of that part have no meaning, and the usual results do not hold. AIC and BIC compare the models.
+
+### Limits of what the data can tell
+
+- **Every group has one row.** Refused, as in section 1.
+- **Every group is all zeros or has no zeros.** With a random intercept in the extra-zero part, the likelihood rises without limit in $\sigma_z$: each group is then either always or never an extra zero. In a simulated example the largest log-likelihood at $\sigma_z = 1, 3, 10, 30$ was −48.24, −41.57, −38.14 and −37.19. The app **refuses** the model before fitting it.
+- **Three explanations for the same zeros.** A low average count, much variation ($\alpha$ or $\sigma_c$) and extra zeros all give zeros. The part that explains them is found from the positive counts and from how the zeros are spread over the groups. Few groups or few positive counts leave this open, so the app shows how many rows are zero and how many groups contain a zero.
+- **Few groups.** The study below shows what happens with 20. The warning below 20 groups is that of section 1.
+
+100 simulated data sets for each line, ten rows in each group, a number in the count part and a yes/no variable in the extra-zero part, about half of the rows zero. The truth is $\sigma_c = 0.6$, $\sigma_z = 1$ and $\alpha = 0.5$. The last three columns are the mean estimate and how often the 95% limits contain the truth:
+
+| Model, random intercept in | Groups | With an estimate | Limits cover: coefficients, lowest and highest | $\sigma_c$ | $\sigma_z$ | $\alpha$ |
+| --- | --- | --- | --- | --- | --- | --- |
+| Poisson, count part | 20 | 100 | 93% to 96% | 0.57; 98% |  |  |
+| Poisson, count part | 50 | 100 | 92% to 96% | 0.59; 96% |  |  |
+| Poisson, count part | 100 | 100 | 95% to 97% | 0.59; 98% |  |  |
+| Poisson, extra-zero part | 20 | 100 | 95% to 97% |  | 1.00; 98% |  |
+| Poisson, extra-zero part | 50 | 100 | 92% to 98% |  | 0.93; 99% |  |
+| Poisson, extra-zero part | 100 | 100 | 89% to 95% |  | 0.99; 94% |  |
+| Poisson, both parts | 20 | 95 | 86% to 97% | 0.58; 95% | 0.98; 93% |  |
+| Poisson, both parts | 50 | 100 | 92% to 98% | 0.59; 93% | 0.98; 100% |  |
+| Poisson, both parts | 100 | 100 | 93% to 96% | 0.59; 98% | 0.98; 96% |  |
+| NB2, count part | 20 | 95 | 91% to 97% | 0.57; 99% |  | 0.47; 97% |
+| NB2, count part | 50 | 100 | 93% to 94% | 0.59; 97% |  | 0.49; 100% |
+| NB2, count part | 100 | 100 | 94% to 99% | 0.59; 97% |  | 0.51; 94% |
+| NB2, extra-zero part | 20 | 94 | 94% to 97% |  | 1.02; 100% | 0.51; 96% |
+| NB2, extra-zero part | 50 | 100 | 92% to 97% |  | 1.00; 97% | 0.49; 94% |
+| NB2, extra-zero part | 100 | 100 | 93% to 97% |  | 1.00; 97% | 0.49; 97% |
+| NB2, both parts | 20 | 86 | 87% to 97% | 0.56; 95% | 1.05; 99% | 0.48; 98% |
+| NB2, both parts | 50 | 100 | 91% to 95% | 0.59; 92% | 0.98; 96% | 0.49; 98% |
+| NB2, both parts | 100 | 100 | 92% to 100% | 0.59; 98% | 0.98; 99% | 0.50; 95% |
+
+With 20 groups up to 14 of 100 data sets have no estimate. In nearly all of them the highest point has a standard deviation of 0, and in the others no extra zeros. With 50 groups every data set has one. Two starting points never ended in different maxima. Each fit used a fixed grid, whose error in $\log L$ was at most $7 \times 10^{-5}$. The app uses the rule above; its own study is under *Checks*.
+
+### What is reported
+
+**Each random intercept**: its standard deviation with the limits of (52), and the group effects $E_j[\sigma_c v_1]$ and $E_j[\sigma_z v_2]$. One standard deviation in the count part multiplies the expected count by $e^{\sigma_c}$, and in the extra-zero part the odds of an extra zero by $e^{\sigma_z}$.
+
+**Ratios.** $e^{b}$ is a ratio of expected counts among rows that are not extra zeros, for one group. $e^{g}$ is an odds ratio for an extra zero, for one group.
+
+**Averages over groups**, for a row from a group not yet seen. $M$ is the averaged logistic function of (17), and $M'$, $M''$ and $M'''$ are its derivatives in $\zeta$. Because the two effects are independent, the average of the product is the product of the averages:
+
+$$m = E[Y] = (1 - M(\zeta, \sigma_z))\,E, \qquad E = e^{\eta + \sigma_c^2/2} \tag{156}$$
+
+Its limits are found on the log scale, from the derivatives of $\log m$ in $b$, $g$, $\lambda_c$ and $\lambda_z$:
+
+$$x, \qquad -\frac{M'}{1 - M}\,z, \qquad \sigma_c^2, \qquad -\frac{\sigma_z^2 M''}{1 - M} \tag{157}$$
+
+The marginal effect of a variable that may be in both parts, with coefficients $b_k$ and $g_k$ (0 in a part without it), and its derivatives:
+
+$$A_k = \frac{\partial m}{\partial x_k} = E\left[(1 - M)\,b_k - M'g_k\right] \tag{158}$$
+
+$$\begin{aligned}
+\frac{\partial A_k}{\partial b_l} &= A_k x_l + [k = l]\,E(1 - M), & \frac{\partial A_k}{\partial\lambda_c} &= \sigma_c^2 A_k, \\
+\frac{\partial A_k}{\partial g_l} &= -E\,(M'b_k + M''g_k)\,z_l - [k = l]\,E M', & \frac{\partial A_k}{\partial\lambda_z} &= -\sigma_z^2 E\,(M''b_k + M'''g_k)
+\end{aligned} \tag{159}$$
+
+For a yes/no variable the difference of $m$ is used. The chance of a zero, for the chart of observed and expected counts, is
+
+$$P(Y = 0) = M + (1 - M)\int\varphi(v)\,f(0 \mid \eta + \sigma_c v)\,dv \tag{160}$$
+
+There is no intraclass correlation, as for the other counts in section 2.
+
+### Not part of this section
+
+- Random slopes, which are in section 15, and a correlation between the two intercepts. Lee et al. (2006, p. 50) take them as independent too.
+- Hurdle models, in which every zero comes from the first part.
+
+### Differences from published descriptions and from other software
+
+| Here | Elsewhere | Why |
+| --- | --- | --- |
+| Integral over a searched range, refined until it settles | Hall (2000, pp. 1035–1036) uses the EM algorithm with Gaussian quadrature | Several peaks are possible, and the error is checked in every group |
+| Maximum likelihood | Lee et al. (2006) use a penalized likelihood, with variances by restricted maximum likelihood | The likelihood is comparable with those of the other models |
+| Integral | `glmmTMB` uses the Laplace approximation, which replaces the integral by one peak | As above |
+| A model on the boundary is not shown | Other programs show it | Its standard errors have no meaning |
+
+### Checks
+
+| Script | What it checks |
+| --- | --- |
+| [zero_inflated_effects.py](../Validation/maths/zero_inflated_effects.py) | 31 checks with SymPy: (149), (150), what (153) relies on, (151) and (152) for two rows and two points with 50 digits, (156) to (159) |
+| [zero_inflated_effects.R](../Validation/maths/zero_inflated_effects.R) | 24 checks, most with numDeriv: gradient and Hessian for six models; (155) to (160); the refused case; and the package `GLMMadaptive`, whose log-likelihood agrees to $2 \times 10^{-12}$ and whose estimates agree to $2 \times 10^{-6}$ once its stopping rule is made stricter |
+| [zero_inflated_grid.py](../Validation/maths/zero_inflated_grid.py) | The table under *Integration* |
+| [zero_inflated_fits.py](../Validation/maths/zero_inflated_fits.py) | The table under *Limits of what the data can tell* |
+
+**Against `glmmTMB`.** Its public data `Salamanders` have 644 counts at 23 sites. Each part has the variable *mined* and an intercept. The package uses the Laplace approximation, so its log-likelihood differs a little from the integral:
+
+| Model, random intercept in | Log-likelihood, `glmmTMB` | The integral (147) at its estimates | Highest value of (147) | $\sigma$, `glmmTMB` | $\sigma$ here |
+| --- | --- | --- | --- | --- | --- |
+| Poisson, count part | −949.2348 | −949.2291 | −949.2289 | 0.280 | 0.282 |
+| Poisson, extra-zero part | −949.9788 | −949.8339 | −949.8321 | 0.677 | 0.687 |
+| Poisson, both | −941.5915 | −941.3943 | −941.3906 | 0.228 and 0.648 | 0.229 and 0.662 |
+| NB2, count part | −864.7108 | −864.6580 | −864.6570 | 0.366 | 0.373 |
+
+The app's engine gives the last log-likelihood and the last $\sigma$ of each line.
+
+**Against R and Python.** Seven models with [schools.csv](../Validation/data/schools.csv), 603 simulated pupils in 45 schools: Poisson and NB2, each with a random intercept in the count part, in the extra-zero part and in both, and Poisson with the same chance of an extra zero in every row. The scripts [validate_zero_inflated_groups.R](../Validation/validate_zero_inflated_groups.R) and [validate_zero_inflated_groups.py](../Validation/validate_zero_inflated_groups.py) are written separately. Neither searches for peaks: R uses Gauss–Legendre points on short intervals side by side, and Python an even grid. All 623 quantities agree within $10^{-6}$ in all four configurations of the engine.
+
+**Study with the app's own code** (`oas-study inflated`): 200 data sets for each line, true values $\sigma_c = 0.5$ and $\sigma_z = 1$ where the groups differ, 50 groups of 8 to 24 rows unless stated.
+
+| Data | Estimated | 95% intervals of the coefficients cover the truth in | Mean $\hat\sigma_c$; covers | Mean $\hat\sigma_z$; covers |
+| --- | --- | --- | --- | --- |
+| Zero-inflated Poisson, counts differ | 200 of 200 | 92.0% to 98.0% | 0.491; 95.0% | – |
+| Zero-inflated Poisson, extra zeros differ | 200 of 200 | 91.5% to 96.5% | – | 0.965; 93.5% |
+| Zero-inflated Poisson, both differ | 200 of 200 | 92.5% to 95.5% | 0.483; 93.5% | 1.003; 97.0% |
+| Zero-inflated negative binomial, counts differ | 200 of 200 | 93.0% to 99.5% | 0.477; 92.5% | – |
+| Zero-inflated negative binomial, both differ | 200 of 200 | 93.0% to 97.0% | 0.477; 96.5% | 0.989; 96.5% |
+| Zero-inflated Poisson, both differ, 12 groups of 15 to 45 rows | 200 of 200 | 87.5% to 97.0% | 0.434; 85.5% | 0.954; 98.5% |
+
+With only 12 groups the intervals are too narrow and $\sigma_c$ is too small, which is why the app warns below 20 groups.
+
+When the groups did not differ, the 5% test found a difference in 3.0% of the data sets (counts), 4.5% (extra zeros) and 0.5% (both tested together, with "p at most"). No fit warned of several solutions.
+
+### References
+
+- Hall, D. B. (2000). Zero-inflated Poisson and binomial regression with random effects: a case study. *Biometrics*, 56(4), 1030–1039.
+- Lee, A. H., Wang, K., Scott, J. A., Yau, K. K. W., & McLachlan, G. J. (2006). Multi-level zero-inflated Poisson regression modelling of correlated count data with excess zeros. *Statistical Methods in Medical Research*, 15(1), 47–61.
+- Lambert, D. (1992). Zero-inflated Poisson regression, with an application to defects in manufacturing. *Technometrics*, 34(1), 1–14.
+- Greene, W. H. (1994). Accounting for excess zeros and sample selection in Poisson and negative binomial regression models. Working paper EC-94-10, Stern School of Business, New York University.
+
+## 14. Conway–Maxwell–Poisson counts with a random intercept
+
+The Conway–Maxwell–Poisson (CMP) distribution allows counts to vary more or less than Poisson. The groups differ in their expected count. The dispersion, which may depend on variables, stays the same for all groups.
+Only what differs from sections 1, 2 and 13 is written here.
+
+**Sources.** Huang (2017, eqs. (2.1) and (2.2), p. 3) gives the distribution by its mean, and the regression for the dispersion on p. 5. Morris & Sellers (2022, eq. (9), p. 4) give the likelihood with a normal random intercept, but for the rate $\lambda$, not the mean. Here Huang's distribution gets their random intercept.
+
+### Model
+
+$$\eta_{ij} = x_{ij}'b + o_{ij} + \sigma v_j, \quad \zeta_{ij} = z_{ij}'g, \quad v_j \sim N(0, 1), \qquad
+P(y \mid \mu, \nu) = \frac{e^{\tau y}}{(y!)^{\nu}\,Z(\tau, \nu)}, \quad Z = \sum_{k \ge 0}\frac{e^{\tau k}}{(k!)^{\nu}} \tag{161}$$
+
+$\mu = e^{\eta}$ is the expected count, $\nu = e^{\zeta}$ the dispersion, and $\tau = \log\lambda$ is found for each row so that the mean is $\mu$. The likelihood is (3) and (4).
+
+| Symbol | Meaning |
+| --- | --- |
+| $b$, $o_{ij}$ | Coefficients and offset of the expected count |
+| $g$ | Coefficients of $\log\nu$: only a constant in the CMP model, also variables in the heterogeneous one |
+| $\nu$ | 1 is Poisson. Above 1 the counts of a group vary less than Poisson, below 1 more |
+| $\sigma$ | Standard deviation between groups on the log scale. **The group effect multiplies the expected count of the group** by $e^{\sigma v_j}$ |
+
+### One row
+
+With $l = \log y!$, let $L = E[l]$, $V = \mathrm{Var}(y)$, $C = \mathrm{Cov}(y, l)$, $W = \mathrm{Var}(l)$ and $k_{ab} = E[(y - \mu)^a(l - L)^b]$. In an exponential family the derivatives of moments are the next moments:
+
+$$\begin{aligned}
+&\frac{\partial\log Z}{\partial\tau} = \mu, \quad \frac{\partial\mu}{\partial\tau} = V, \quad \frac{\partial L}{\partial\tau} = C, \quad \frac{\partial V}{\partial\tau} = k_{30}, \quad \frac{\partial C}{\partial\tau} = k_{21}, \\
+&\frac{\partial\log Z}{\partial\nu} = -L, \quad \frac{\partial\mu}{\partial\nu} = -C, \quad \frac{\partial L}{\partial\nu} = -W, \quad \frac{\partial V}{\partial\nu} = -k_{21}, \quad \frac{\partial C}{\partial\nu} = -k_{12}
+\end{aligned} \tag{162}$$
+
+Holding $\nu$ fixed gives $\partial\tau/\partial\mu = 1/V$, and holding $\mu$ fixed $\partial\tau/\partial\nu = C/V$. With $a = \mu/V$, $\beta = C/V$, $r = y - \mu$ and $D = r\beta - (l - L)$, and subscripts 1 for $\eta$ and 2 for $\zeta$:
+
+$$\begin{aligned}
+\ell_1 &= ra, \qquad \ell_2 = \nu D, \qquad \ell_{11} = -\mu a + ra\left(1 - \frac{a\,k_{30}}{V}\right), \qquad \ell_{12} = -\frac{\nu r a\,(\beta k_{30} - k_{21})}{V}, \\
+\ell_{22} &= \nu D + \nu^2\left[\frac{r\,\big(\beta k_{21} - k_{12} - \beta(\beta k_{30} - k_{21})\big)}{V} + \beta C - W\right]
+\end{aligned} \tag{163}$$
+
+$\ell_1$ is Huang's score for the mean (p. 6). The gradient and Hessian of a group are (151) and (152) with $\theta = (b, g, \lambda)$, $w_1 = (x, 0, \sigma v)$, $w_2 = (0, z, 0)$ and no third term.
+
+### Integration
+
+$$\ell_1 = \frac{(y - \mu)\,\mu}{V} \quad\Rightarrow\quad \ell \text{ rises until } \eta = \log y \text{ and falls after it} \tag{164}$$
+
+So each row has one peak, but it need not be concave. In a table of $\nu$ from 0.05 to 30, means up to 40 and counts up to 200, $\ell_{11}$ was negative everywhere for $\nu \le 1$. For $\nu > 1$ it can be positive when the count is far above the mean. Then a sum of rows could have several peaks, so the search of section 13 is used here too. For a large $\nu$ the variance almost vanishes where $\mu$ is a whole number, and $\ell$ has near-kinks there. The curvature at these points
+would ask for a needlessly small step, so the first step uses the curvature without them:
+
+$$h = 0.9\,\min\Big(\frac{1}{\sigma},\; \min_{\text{boxes}}\Big(1 + \sigma^2\nu\sum_i\mu_i\Big)^{-1/2}\Big) \tag{165}$$
+
+and it is halved until two sums agree to $10^{-8}$. With different $\nu$ in the rows, $\nu\mu_i$ becomes $\nu_i\mu_i$. By (164), $G(v) = \sum_i\ell - v^2/2$ in an interval $[a, b]$ is at most
+
+$$G \le \sum_i\ell\big(\eta_i(\hat v_i)\big) - \tfrac12\min_{[a, b]}v^2, \qquad \hat v_i = \text{the point of } [a, b] \text{ nearest to } \frac{\log y_i - \eta_i(0)}{\sigma} \tag{166}$$
+
+where $\eta_i(0)$ is the index at $v = 0$. For $y_i = 0$ that is the end $a$. The search starts from $\lvert v\rvert \le \sqrt{2(\bar\ell - G(0) + 40)}$, with $\bar\ell$ the sum of $\ell$ at $\mu_i = y_i$.
+
+Random groups of 1 to 60 rows, with a separate finer grid as the reference:
+
+| Dispersion | $\sigma$ | Groups | More than one peak | Largest error, rule here | Points: middle, largest |
+| --- | --- | --- | --- | --- | --- |
+| $\nu$ 0.1 to 1 | up to 2 | 91 | 0 | $3 \times 10^{-13}$ | 51; 234 |
+| $\nu$ 1 to 5 | up to 2 | 97 | 0 | $2 \times 10^{-12}$ | 61; 244 |
+| $\nu$ 5 to 10 | up to 2 | 100 | 0 | $4 \times 10^{-12}$ | 71; 827 |
+| $\nu$ 10 to 20 | up to 2 | 100 | 0 | $3 \times 10^{-8}$ | 156; 6,591 |
+| $\nu$ 0.1 to 1 | up to 3 | 35 | 0 | $1 \times 10^{-13}$ | 46; 297 |
+| $\nu$ 1 to 5 | up to 3 | 36 | 0 | $2 \times 10^{-13}$ | 52; 290 |
+| $\nu$ 5 to 10 | up to 3 | 39 | 0 | $3 \times 10^{-13}$ | 65; 439 |
+| $\nu$ 10 to 20 | up to 3 | 40 | 0 | $4 \times 10^{-10}$ | 182; 4,926 |
+
+Every group settled. 22 of the 560 groups are not counted, because the reference would have needed too many terms. The rule of section 1 was wrong by $4 \times 10^{-6}$ in one group with $\nu$ above 10, and by less than $10^{-6}$ in all others.
+
+**Cost.** Each value needs a root and a sum over the counts. Rows of a group with the same $x$, $z$ and offset are computed once, and so are the terms that do not depend on $v$. Along the grid the root of one point is the start for the next. Beyond the limits that the app already has for one distribution (a mean of 100,000 or 200,000 terms), a point is only skipped if (166) shows that it does not matter; otherwise the fit stops with the existing message that the counts are too dispersed.
+
+### Starting values
+
+The model without the random intercept, with $\sigma = 0.5$ and $\sigma = 1.2$, and the Poisson model with a random intercept, with $\nu = 1$. The user is warned if they end in different maxima.
+
+### When σ is zero
+
+(155) with (163), for $k = 1$. If the estimate is on the boundary, the user is told to fit the same model without the random intercept.
+
+### Tests
+
+| Question | Compared with |
+| --- | --- |
+| Do the groups differ? | Equal mixture of $\chi^2_0$ and $\chi^2_1$ |
+| Is $\nu = 1$? Compared with Poisson with the same random intercept | $\chi^2_1$: unlike $\alpha = 0$ in the negative binomial, $\nu = 1$ is not on a boundary (Huang 2017, p. 4) |
+| Does the dispersion depend on variables? | $\chi^2$ with the number of coefficients of $g$ except the constant |
+
+### Limits of what the data can tell
+
+- **Every group has one row.** Refused, as in section 1.
+- **Two kinds of variation.** Differences between groups go into $\sigma$, and variation inside a group into $\nu$. Without the random intercept the second has to explain both. So $\nu$ is often larger with a random intercept than without it, and counts that seemed to vary more than Poisson may vary less within the groups.
+- **Very strong variation** ($\nu \to 0$). The existing messages "too dispersed" stay. The negative binomial with a random intercept is the alternative.
+- **Hardly any variation** ($\nu$ above about 20). The kinks above make the integral expensive. The limit of 500,000 points of section 3 applies.
+- **Few groups.** The warning below 20 groups is that of section 1.
+
+40 simulated data sets for each line, ten rows in each group. The truth is $b_1 = 0.4$ and $\sigma = 0.5$. "Covered" is how often the 95% limits contain the truth:
+
+| $\nu$ | Groups | With an estimate | Covered: $b_0$, $b_1$ | Mean $b_1$ | Mean $\nu$; covered | Mean $\sigma$; covered |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.5 | 10 | 39 | 95%, 92% | 0.400 | 0.55; 95% | 0.453; 100% |
+| 0.5 | 20 | 40 | 92%, 92% | 0.385 | 0.53; 85% | 0.481; 98% |
+| 0.5 | 50 | 40 | 95%, 95% | 0.405 | 0.51; 95% | 0.484; 92% |
+| 0.5 | 100 | 40 | 90%, 95% | 0.407 | 0.50; 95% | 0.498; 98% |
+| 2 | 10 | 40 | 95%, 95% | 0.401 | 2.16; 95% | 0.449; 95% |
+| 2 | 20 | 40 | 98%, 92% | 0.388 | 2.11; 88% | 0.485; 95% |
+| 2 | 50 | 40 | 92%, 92% | 0.404 | 2.00; 95% | 0.489; 90% |
+| 2 | 100 | 40 | 88%, 95% | 0.404 | 2.01; 90% | 0.497; 92% |
+
+With 40 data sets, each coverage is uncertain by about 7 points. With few groups $\sigma$ is somewhat too small and $\nu$ somewhat too large.
+
+### What is reported
+
+As for the other counts in section 2. $e^{b}$ is a ratio of expected counts, within a group and also over all groups together. The mean and variance of a row from a group not yet seen are
+
+$$E[Y] = e^{\eta + \sigma^2/2} \tag{167}$$
+
+$$\mathrm{Var}(Y) = \int\varphi(v)\,V(e^{\eta + \sigma v}, \nu)\,dv + e^{2\eta + \sigma^2}\left(e^{\sigma^2} - 1\right) \tag{168}$$
+
+Marginal effects and their limits follow from (37), and do not depend on $\nu$. The chart of observed and expected counts averages the CMP probabilities over $v$. $\nu$ is shown with the note that it describes the variation **within** a group. There is no intraclass correlation.
+
+### Not part of this section
+
+- Random intercepts in the dispersion, and random slopes.
+- Zero-inflated CMP models.
+
+### Differences from published descriptions and from other software
+
+| Here | Elsewhere | Why |
+| --- | --- | --- |
+| The group effect multiplies the mean | Morris & Sellers (2022): it multiplies the rate $\lambda$ | $e^{b}$ and $e^{\sigma v}$ are then ratios of expected counts |
+| Integral, refined until it settles | `glmmTMB` uses the Laplace approximation | The error is checked in every group |
+| $\nu$ | `glmmTMB` shows $1/\nu$ as its dispersion | $\nu$ is what the app already shows |
+
+### Checks
+
+| Script | What it checks |
+| --- | --- |
+| [cmp_effects.py](../Validation/maths/cmp_effects.py) | 14 checks: (162) with SymPy; (163) against numerical derivatives with 60 digits, for five rows, to $2 \times 10^{-20}$; Poisson and geometric as special cases; (164) |
+| [cmp_effects.R](../Validation/maths/cmp_effects.R) | 15 checks, most with numDeriv: gradient and Hessian for four models; (155), (167) and (168); Poisson as a special case; `glmmTMB` |
+| [cmp_grid.py](../Validation/maths/cmp_grid.py) | The table under *Integration* |
+| [cmp_fits.py](../Validation/maths/cmp_fits.py) | The table under *Limits of what the data can tell* |
+
+**Against `glmmTMB`**, with 25 simulated groups of 8 to 10 rows:
+
+| True $\nu$ | Log-likelihood, `glmmTMB` | The integral at its estimates | Highest value of the integral | $\sigma$, `glmmTMB` and here | $\nu$, `glmmTMB` and here |
+| --- | --- | --- | --- | --- | --- |
+| 0.6 | −482.0795 | −482.0645 | −482.0644 | 0.597 and 0.598 | 0.693 and 0.694 |
+| 2 | −403.6122 | −403.5184 | −403.5180 | 0.587 and 0.587 | 2.111 and 2.112 |
+
+### References
+
+- Huang, A. (2017). Mean-parametrized Conway–Maxwell–Poisson regression models for dispersed counts. *Statistical Modelling*, 17(6), 359–380. Page numbers are those of arXiv:1606.03214.
+- Morris, D. S., & Sellers, K. F. (2022). A flexible mixed model for clustered count data. *Stats*, 5(1), 52–69.
+- Shmueli, G., Minka, T. P., Kadane, J. B., Borle, S., & Boatwright, P. (2005). A useful distribution for fitting discrete data: revival of the Conway–Maxwell–Poisson distribution. *Journal of the Royal Statistical Society C*, 54(1), 127–142. Cited in Huang (2017).
+
+## 15. Zero-inflated counts with random slopes
+
+Section 13 lets the groups differ in the average count and in the chance of an extra zero. Here the effect of a variable can differ too: warm weather may bring more visitors to some places than to others, or noise may keep them away at some places only.
+The section joins sections 3 and 13. Only what is new is written out.
+
+**Sources.** The rows are those of Lambert (1992) and Greene (1994), as in section 13. The random part is that of section 3: a Cholesky factor times independent standard normal terms (Rabe-Hesketh, Skrondal & Pickles, 2002). Joining them, the bound (171) and the rule below are worked out here, not taken from a paper.
+
+### Model
+
+$$\eta_{ij} = x_{ij}'b + o_{ij} + u_{ij}'\Gamma_c v_{j1}, \qquad \zeta_{ij} = z_{ij}'g + w_{ij}'\Gamma_z v_{j2}, \qquad v_j = (v_{j1}, v_{j2}) \sim N(0, I_d) \tag{169}$$
+
+| Symbol | Meaning |
+| --- | --- |
+| $u_{ij}$ | What differs in the count part: 1 for the random intercept, if chosen, then each variable with a random slope there |
+| $w_{ij}$ | The same for the extra-zero part |
+| $\Gamma_c$, $\Gamma_z$ | Lower triangular matrices with a positive diagonal, as in (44). $\Sigma_c = \Gamma_c\Gamma_c'$ and $\Sigma_z = \Gamma_z\Gamma_z'$ |
+| $d = d_c + d_z$ | Number of random effects in both parts together, 1 to 3 |
+| $p_{ij} = \Gamma_c'u_{ij}$, $q_{ij} = \Gamma_z'w_{ij}$ | The random parts are $p'v_1$ and $q'v_2$, with variances $s_c^2 = u'\Sigma_c u$ and $s_z^2 = w'\Sigma_z w$ |
+
+- A variable with a random slope in a part also has its coefficient in that part, which is the average effect. The same variable can have a random slope in both parts.
+- Within a part the random effects are **correlated** or **independent**, as the user chooses for both parts together. Between the parts they are always independent, as in section 13.
+- With only intercepts this is section 13. Without extra zeros the count part is section 3.
+
+$$\log L = \sum_{j=1}^{J}\log\int_{\mathbb{R}^d}\varphi_d(v)\prod_{i=1}^{n_j}P(y_{ij} \mid \eta_{ij}, \zeta_{ij})\,dv \tag{170}$$
+
+### Gradient and Hessian
+
+$\theta = (b, g, r, \theta_c, \theta_z)$, where $\theta_c$ and $\theta_z$ are the entries of $\Gamma_c$ and $\Gamma_z$ in the order of (44). (151) and (152) hold with
+
+$$w_1 = (x, 0, 0, \partial\eta/\partial\theta_c, 0), \qquad w_2 = (0, z, 0, 0, \partial\zeta/\partial\theta_z), \qquad w_3 = (0, 0, 1, 0, 0)$$
+
+The derivatives in the entries are those of (46): $u_k v_m$ for $\gamma_{km}$ and $e^{\lambda_k}u_k v_k$ for $\lambda_k$. The diagonal term of (151) has the score of every $\lambda$ in its place.
+
+### Integration
+
+As in section 13, $G(v) = \sum_i\ell_{ij} - v'v/2$ can have several peaks. In section 13 all rows of a group move together with $v$, so one corner of a box was the best for every row. With slopes, rows can move in opposite directions, and the bound needs a new form.
+
+**New coordinates.** The random effects of a group are often strongly related given its data, for example the intercept and a slope of a variable far from 0. $G$ is then a narrow ridge. With $v = Kw$ and
+
+$$KK' = \Big(I_d + \sum_i\big[\lvert\ell_{11}\rvert\,\bar p_i\bar p_i' + \lvert\ell_{22}\rvert\,\bar q_i\bar q_i'\big]\Big)^{-1}, \qquad \bar p = (p, 0), \; \bar q = (0, q)$$
+
+at a peak found from $v = 0$, the ridge is about as wide in every direction. Any invertible $K$ gives the same integral, so this choice affects only the speed.
+
+**The bound.** Take a box with center $m$ and half sides $h_k$ in the coordinates $w$. The index of row $i$ lies between $\eta_i(m) \pm \sum_k h_k\lvert(K'\bar p_i)_k\rvert$, and $\zeta_i$ in the same way. A zero is most likely at the lowest $\eta$ and the highest $\zeta$. The counts above zero, $c(\eta) - \log(1 + e^{\zeta})$, and the normal density are concave in $w$, so they lie below their tangent plane at $m$. With $C(w)$ the sum of these concave terms:
+
+$$G \le \sum_{y = 0}\ell\big(\eta_i^{\text{low}}, \zeta_i^{\text{high}}\big) + C(m) + \sum_k h_k\left\lvert\frac{\partial C(m)}{\partial w_k}\right\rvert \tag{171}$$
+
+The bound approaches $G(m)$ as the box shrinks. So the search of section 13 works as before: it starts from a box around all $v$ with $\lvert v\rvert \le \sqrt{2(\bar\ell - G + 40)}$, leaves out every box whose bound is 40 below the best value found, and halves the others until no side is longer than $2/\sqrt{N_k}$.
+**No peak that matters can be missed.** $N_k$ and the steps are
+
+$$N_k = (K'K)_{kk} + \sum_i\left[\lvert\ell_{11}\rvert(K'\bar p_i)_k^2 + \lvert\ell_{22}\rvert(K'\bar q_i)_k^2\right], \qquad h_k = 0.9\,\min\Big(\min_{\text{boxes}}\frac{1}{\sqrt{N_k}},\; \min_i\frac{1}{\lvert(K'\bar p_i)_k\rvert},\; \min_i\frac{1}{\lvert(K'\bar q_i)_k\rvert}\Big) \tag{172}$$
+
+The sum over the grid is compared with the sum over the centers of its cells, as in (51), and the steps are made smaller until the two agree to $2 \times 10^{-8}$. The average of the two is used.
+
+It was tried on 2,000 random groups of 1 to 119 rows, both count distributions, standard deviations of 0.05 to 1.5 and any correlation. Half of them are hard on purpose: many zeros and a few large counts. The reference is a finer grid at other places, over a wider range.
+
+| Random effects | Largest error of $\log L_j$, first grid alone | Largest error, rule above | Typical points | Most points |
+| --- | --- | --- | --- | --- |
+| Intercept and slope of the count | $2 \times 10^{-5}$ | $1 \times 10^{-8}$ | 1,200–1,600 | 9,100 |
+| Intercept and slope of the extra zeros | $7 \times 10^{-8}$ | $3 \times 10^{-9}$ | 800–1,200 | 8,600 |
+| Intercept and slope of the count, intercept of the extra zeros | $6 \times 10^{-8}$ | $3 \times 10^{-12}$ | 23,000–41,000 | 605,000 |
+| Intercept of the count, intercept and slope of the extra zeros | $8 \times 10^{-8}$ | $1 \times 10^{-9}$ | 19,000–33,000 | 409,000 |
+| Intercept and two slopes of the count | $5 \times 10^{-7}$ | $1 \times 10^{-9}$ | 19,000–37,000 | 395,000 |
+
+All 2,000 settled. With two random effects a fit should take seconds. With three it can take minutes, because each group needs 20 to 30 times as many points.
+
+**The limit of three** is that of section 3, counted over both parts. A third random effect needs 20 to 30 times as many points as two.
+
+### Starting values, and when a variance is zero
+
+The climb starts from the ordinary zero-inflated model with $\sigma_k = 0.5$ and $1.2$ in the units of section 3, and from every model with one random effect fewer. Correlated effects also start from the independent ones. The highest maximum is kept, and the user is **warned** when two starting points end in different maxima, as in section 13.
+
+(54) and (55) hold in each part, with $\ell_1$, $\ell_{11}$ and $u$ in the count part and $\ell_2$, $\ell_{22}$ and $w$ in the extra-zero part:
+
+$$T_c = \sum_j\left[\Big(\sum_i\ell_1u_i\Big)\Big(\sum_i\ell_1u_i\Big)' + \sum_i\ell_{11}u_iu_i'\right], \qquad T_z = \sum_j\left[\Big(\sum_i\ell_2w_i\Big)\Big(\sum_i\ell_2w_i\Big)' + \sum_i\ell_{22}w_iw_i'\right] \tag{173}$$
+
+A model with a standard deviation of 0, a correlation of ±1, $\alpha \to 0$ or no extra zeros is not shown, and the user is told which simpler model to fit, as in sections 3 and 13.
+
+### Tests
+
+Those of section 3, within each part. For a slope that is correlated with $q$ other random effects **of the same part**, the statistic is compared with an equal mixture of $\chi^2_q$ and $\chi^2_{q + 1}$. If two or more random effects are removed, (64) gives "p at most".
+
+### Limits of what the data can tell
+
+The limits of sections 3 and 13 hold together: a slope needs variables that vary within the groups, and the extra zeros are seen only indirectly.
+
+- **A random slope in the extra-zero part asks much of the data.** The app never sees which zeros are extra ones, so each group tells little about its own effect there. The study below shows it.
+- **Every group is all zeros or has none**, with a random intercept in the extra-zero part: refused, as in section 13.
+
+**How much data slopes need.** 100 simulated data sets for each line, zero-inflated Poisson, 15 rows in each group. True values: standard deviations of 0.5 and 0.3 for the intercept and slope of the count, 1 and 0.7 for those of the extra zeros, and a correlation of 0.4 within a part. Each cell has the mean estimate and how often the 95% interval covers the truth.
+
+| Random effects | Groups | With an estimate | Coefficients: intervals cover | Count: intercept | Slope | Correlation | Extra zeros: intercept | Slope | Correlation |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Count: intercept and slope | 20 | 97 of 100 | 93% to 96% | 0.48; 94% | 0.28; 93% | 0.44; 99% | – | – | – |
+| Count: intercept and slope | 50 | 99 of 100 | 92% to 97% | 0.49; 100% | 0.29; 93% | 0.42; 96% | – | – | – |
+| Count: intercept and slope | 100 | 100 of 100 | 93% to 99% | 0.49; 87% | 0.29; 94% | 0.41; 97% | – | – | – |
+| Extra zeros: intercept and slope | 20 | 82 of 100 | 89% to 95% | – | – | – | 0.96; 99% | 0.73; 96% | 0.36; 100% |
+| Extra zeros: intercept and slope | 50 | 95 of 100 | 88% to 95% | – | – | – | 0.97; 98% | 0.71; 94% | 0.39; 97% |
+| Extra zeros: intercept and slope | 100 | 100 of 100 | 96% to 98% | – | – | – | 1.00; 97% | 0.70; 97% | 0.38; 96% |
+| Count: intercept and slope; extra zeros: intercept | 20 | 94 of 100 | 91% to 98% | 0.47; 99% | 0.28; 98% | 0.40; 97% | 0.98; 97% | – | – |
+| Count: intercept and slope; extra zeros: intercept | 50 | 100 of 100 | 90% to 99% | 0.49; 91% | 0.29; 96% | 0.43; 99% | 0.96; 98% | – | – |
+| Count: intercept and slope; extra zeros: intercept | 100 | 100 of 100 | 94% to 97% | 0.50; 95% | 0.30; 97% | 0.40; 93% | 0.98; 96% | – | – |
+| Count: intercept; extra zeros: intercept and slope | 20 | 83 of 100 | 92% to 99% | 0.48; 96% | – | – | 1.00; 98% | 0.69; 98% | 0.40; 100% |
+| Count: intercept; extra zeros: intercept and slope | 50 | 98 of 100 | 92% to 99% | 0.49; 95% | – | – | 1.02; 97% | 0.71; 99% | 0.43; 99% |
+| Count: intercept; extra zeros: intercept and slope | 100 | 100 of 100 | 93% to 99% | 0.50; 97% | – | – | 1.01; 95% | 0.72; 95% | 0.42; 99% |
+
+- The other data sets have their highest point at a standard deviation of 0 or a correlation of ±1, where the app would suggest a simpler model.
+- **Slopes of the count** can be estimated well even with 20 groups. **Slopes of the extra zeros** gave no estimate in 17 or 18 of 100 data sets with 20 groups and in 2 to 5 with 50. The warning below 20 groups stays, and for a random slope of the extra zeros the app warns below 50.
+- Two starting points ended in different maxima in 5 of the 1,200 data sets, so several starting points and the warning are needed.
+
+### What is reported
+
+Standard deviations and correlations of each part follow (52) and (53), and group effects are $E_j[\Gamma_c v_1]$ and $E_j[\Gamma_z v_2]$.
+
+**Averages over groups**, for a row from a group not yet seen. $M = M(\zeta, s_z)$ is the averaged logistic function of (57):
+
+$$m = E[Y] = (1 - M)\,E, \qquad E = e^{\eta + s_c^2/2} \tag{174}$$
+
+The derivatives of $\log m$, with $a_{km}$ from (52):
+
+$$\frac{\partial}{\partial b} = x, \qquad \frac{\partial}{\partial g} = -\frac{M'}{1 - M}z, \qquad \frac{\partial}{\partial\theta^c_{km}} = a_{km}u_kp_m, \qquad \frac{\partial}{\partial\theta^z_{km}} = -\frac{M''}{1 - M}a_{km}w_kq_m \tag{175}$$
+
+A variable can act in four ways: through its coefficient and its random slope in each part. With $b_k$ and $g_k$ its coefficients, $\kappa_c = (\Sigma_cu)_k$ and $\kappa_z = (\Sigma_zw)_k$, each 0 where the variable has none, and $B = b_k + \kappa_c$:
+
+$$A_k = \frac{\partial m}{\partial x_k} = E\left[(1 - M)B - M'g_k - M''\kappa_z\right] \tag{176}$$
+
+$$\begin{aligned}
+\frac{\partial A_k}{\partial b_l} &= A_kx_l + 1_{[l = k]}E(1 - M) \\
+\frac{\partial A_k}{\partial g_l} &= -E\left(M'B + M''g_k + M'''\kappa_z\right)z_l - 1_{[l = k]}EM' \\
+\frac{\partial A_k}{\partial\theta^c_{lm}} &= a_{lm}\left[A_ku_lp_m + E(1 - M)\left(1_{[l = k]}p_m + \gamma^c_{km}u_l\right)\right] \\
+\frac{\partial A_k}{\partial\theta^z_{lm}} &= -a_{lm}E\left[\left(M''B + M'''g_k + M''''\kappa_z\right)w_lq_m + M''\left(1_{[l = k]}q_m + \gamma^z_{km}w_l\right)\right]
+\end{aligned} \tag{177}$$
+
+For a category the difference of $m$ is used, where the indices and both spreads change. The chance of a zero is (160) with $s_c$ in place of $\sigma_c$.
+
+**Ratios.** For a variable with a random slope in the count part, $e^{b_k}$ is the ratio in a group with the average slope, not the ratio over all groups together. For the other variables of the count part it is both.
+
+### Not part of this section
+
+- Correlations between the two parts. The data would have to show them through zeros whose kind is not known.
+- Random parameters that are estimated by simulation, with other distributions or without groups.
+
+### Checks
+
+| Script | What it checks |
+| --- | --- |
+| [zero_inflated_slopes.py](../Validation/maths/zero_inflated_slopes.py) | 17 checks: the derivatives of the index (169); (57); (175) to (177) for a variable with a random slope in both parts, by SymPy; and that no point of 4,000 random boxes lies above the bound (171) |
+| [zero_inflated_slopes.R](../Validation/maths/zero_inflated_slopes.R) | 22 comparisons: the gradient and Hessian of (170) with `numDeriv` for eight models of one to three random effects; (173); (174) by a double integral; (175) to (177) |
+| [zero_inflated_slopes_grid.py](../Validation/maths/zero_inflated_slopes_grid.py) | The table under *Integration* |
+| [zero_inflated_slopes_fits.py](../Validation/maths/zero_inflated_slopes_fits.py) | The table under *Limits of what the data can tell* |
+
+**Against R and Python.** Eight models with [clinic_visits.csv](../Validation/data/clinic_visits.csv), 1,297 simulated rows in 80 clinics: Poisson and NB2, each with an intercept and a slope in the count part, in the extra-zero part, and with three random effects over both parts; and Poisson with a slope in each part and with independent effects. The scripts [validate_zero_inflated_slopes.R](../Validation/validate_zero_inflated_slopes.R) and [validate_zero_inflated_slopes.py](../Validation/validate_zero_inflated_slopes.py) are written separately and integrate in their own way. All 653 quantities agree within $10^{-6}$, with both optimizers and both linear algebra libraries.
+
+**Study with the app's own code** (`oas-study inflated-slopes`): 200 data sets for each line. True values: $\sigma = 0.5$ and 0.3 for the intercept and slope of the count, 1 and 0.7 for those of the extra zeros, and correlations of 0.4. Groups have 8 to 24 rows, or 15 to 45 where there are 12. The last three columns are the mean estimate and how often the 95% intervals contain the truth.
+
+| Data | Groups | With an estimate | Coefficients: intervals cover | Intercept | Slope | Correlation |
+| --- | --- | --- | --- | --- | --- | --- |
+| Poisson, count: intercept and slope | 50 | 199 of 200 | 92.5% to 96.5% | 0.485; 94.0% | 0.285; 92.0% | 0.42; 97.0% |
+| Poisson, count: intercept and slope | 12 | 181 of 200 | 87.8% to 95.6% | 0.444; 89.5% | 0.279; 98.3% | 0.44; 99.4% |
+| NB2, count: intercept and slope | 50 | 186 of 200 | 91.4% to 97.3% | 0.480; 93.5% | 0.299; 97.3% | 0.42; 95.2% |
+| Poisson, extra zeros: intercept and slope | 100 | 199 of 200 | 93.5% to 97.5% | 0.999; 93.5% | 0.684; 96.0% | 0.40; 97.0% |
+| Poisson, extra zeros: intercept and slope | 50 | 196 of 200 | 91.3% to 97.4% | 1.006; 97.4% | 0.694; 95.9% | 0.42; 97.4% |
+| NB2, extra zeros: intercept and slope | 100 | 200 of 200 | 94.0% to 96.5% | 0.994; 94.0% | 0.692; 98.0% | 0.42; 98.0% |
+| Poisson, a slope in each part, no intercepts | 100 | 200 of 200 | 92.0% to 98.5% | – | count 0.298; 94.0%, extra zeros 0.689; 95.5% | – |
+| Poisson, count: intercept and slope; extra zeros: intercept | 50 | 200 of 200 | 94.5% to 95.5% | count 0.484; 91.5%, extra zeros 0.981; 96.5% | 0.293; 96.0% | 0.42; 93.0% |
+
+With 12 groups the standard deviations are too small and some intervals too narrow, as in section 13, and the app warns. When the slopes did not differ, the test found a difference in 5.0% of 200 data sets, and most of those fits ended on the boundary, which the app reports. No fit warned of several solutions.
+
+**Against the package `GLMMadaptive`.** It integrates with adaptive Gauss–Hermite points, and has the same model where each part has at most one random effect or only the count part has them. The app's results for the same data:
+
+| Random effects | Counts | Points in each direction | Log-likelihood, app | Log-likelihood, package | Largest difference of an estimate |
+| --- | --- | --- | --- | --- | --- |
+| Intercept and slope of the count | Poisson | 21 | −2710.609498 | −2710.609498 | 0.0002 of a standard error |
+| Intercept and slope of the count | NB2 | 21 | −2586.323178 | −2586.323181 | 0.0001 of a standard error |
+| A slope in each part | Poisson | 7 | −3003.450387 | −3003.450004 | 0.002 of a standard error |
+| A slope in each part | Poisson | 11 | −3003.450387 | −3003.450392 | 0.001 of a standard error |
+| A slope in each part | Poisson | 15 | −3003.450387 | −3003.450387 | 0.0004 of a standard error |
+
+Standard errors of the coefficients agree within 0.1%. More points bring the package closer to the app.
+
+**Against `glmmTMB`**, which has all these models but uses the Laplace approximation, one point for each group:
+
+| Random effects | Counts | Log-likelihood, app | Log-likelihood, package | Largest difference of an estimate |
+| --- | --- | --- | --- | --- |
+| Intercept and slope of the count | Poisson | −2710.609 | −2711.099 | 0.20 of a standard error |
+| Intercept and slope of the count | NB2 | −2586.323 | −2586.976 | 0.05 of a standard error |
+| Intercept and slope of the extra zeros | Poisson | −3430.945 | −3432.812 | 0.44 of a standard error |
+| Intercept and slope of the extra zeros | NB2 | −2656.435 | −2660.050 | 1.1 standard errors |
+| Intercept of the count, intercept and slope of the extra zeros | Poisson | −2910.970 | −2913.496 | 0.61 of a standard error |
+
+A group tells little about its extra zeros, so its integral is far from the shape that the approximation assumes. The script is [packages_zero_inflated.R](../Validation/packages_zero_inflated.R).
+
+### References
+
+- Rabe-Hesketh et al. (2002) is listed in section 1, and Lambert (1992), Greene (1994) and Lee et al. (2006) in section 13.
+
+## 16. Zero-inflated counts with random parameters
+
+Section 5 lets coefficients differ between observations, or between the units of a panel. Here this is done for the count part of the zero-inflated Poisson and negative binomial models: rain may reduce the number of visitors a lot for some rows and little for others, while some rows are zero for another reason.
+The section joins sections 5, 6, 10 and 13. Only what is new is written out.
+
+**Sources.** The rows are those of Lambert (1992) and Greene (1994), as in section 13. Random coefficients and the simulated likelihood are those of Train (2009) and Sarrias (2016), as in section 5, and the placed draws those of section 10. Joining them, (179) to (182) are worked out here, not taken from a paper.
+
+### Model
+
+$$\eta_i = x_i'b + o_i + \sum_{k=1}^{K}z_{ik}\,\beta_k(w_{uk}), \qquad \zeta_i = t_i'g \tag{178}$$
+
+| Symbol | Meaning |
+| --- | --- |
+| $\eta_i$ | Index of the count: (81), with the four distributions of section 5, or with correlated coefficients (104) |
+| $t_i$, $g$ | Variables of the extra-zero part, and their coefficients. They are the same for every unit |
+| $u$, $w_u$, $R$ | Units, random terms and number of draws, as in section 5 |
+
+The likelihood is (82) and its simulated form (83), with the row log-likelihoods (148) and (149). A variable with a random coefficient may also be in the extra-zero part, where its coefficient is an ordinary one.
+
+### Gradient and Hessian
+
+$\zeta$ does not depend on the draw, so $g$ enters a row in the same way as $r$ does. Section 5 therefore applies with $(g, r)$ in the place of $r$. In (88), with the derivatives (150):
+
+$$\partial_g\ell = \ell_2\,t, \quad \partial_g\ell' = \ell_{12}\,t, \quad \partial^2_{gg}\ell = \ell_{22}\,tt', \quad \partial^2_{gr}\ell = \ell_{23}\,t, \qquad \ell' = \ell_1, \quad \ell'' = \ell_{11}, \quad \partial_r\ell = \ell_3, \quad \partial_r\ell' = \ell_{13}, \quad \partial^2_{rr}\ell = \ell_{33} \tag{179}$$
+
+(89) follows unchanged, and with correlated coefficients so does (106).
+
+**One row for each unit.** The draws can then be averaged before the extra zeros are added:
+
+$$\tilde L_i = \pi_i\,[y_i = 0] + (1 - \pi_i)\,\frac1R\sum_{r=1}^{R}f\big(y_i \mid \eta_i(w_{ir})\big) \tag{180}$$
+
+so the model is an ordinary zero-inflated one, whose count distribution is the simulated one of section 5.
+
+### Draws
+
+**Placed draws.** (121) to (123), (125) and (126) hold as they are. In the curvature (124), $-\ell_{11}$ takes the place of $-\ell''$. For a zero, $\ell_{11}$ can be positive, see (150), and then counts as 0, as section 10 already says. So
+
+$$H_u = I + \sum_{i \in S_u}\max(0, -\ell_{11,i})\,J_iJ_i' \tag{181}$$
+
+is positive definite. A unit with many zeros and a few large counts can have two peaks, see section 13. The places are found around one of them. The quarter of the draws that stays, and the two renewals (125) with all draws, are what covers the other.
+
+**The draws of section 5 are often not enough.** Root mean square error of $\log\tilde L$ at the true parameters, 100 units with ten rows, three data sets for each line, normal coefficients. The reference is an even grid, refined until it settles, for one and two random coefficients, and 32,768 placed draws with another scrambling for three. The hard data have standard deviations three times as large and counts up to 160,000:
+
+| Data | Counts | Random coefficients | Halton, $R = 500$ | Halton, 2,000 | Placed, 512 | Placed, 1,024 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Usual | Poisson | 1 | 0.444 | 0.013 | 0.001 | 0.001 |
+| Usual | Poisson | 2 | 1.528 | 0.492 | 0.013 | 0.005 |
+| Usual | Poisson | 3 | 0.607 | 0.201 | 0.012 | 0.009 |
+| Usual | NB2 | 1 | 0.310 | 0.136 | 0.000 | 0.000 |
+| Usual | NB2 | 2 | 0.129 | 0.011 | 0.011 | 0.003 |
+| Usual | NB2 | 3 | 0.475 | 0.079 | 0.018 | 0.003 |
+| Hard | Poisson | 1 | 46 | 20 | 0.005 | 0.001 |
+| Hard | Poisson | 2 | 1,903 | 277 | 0.006 | 0.007 |
+| Hard | Poisson | 3 | 1,729 | 605 | 0.026 | 0.014 |
+| Hard | NB2 | 1 | 0.098 | 0.015 | 0.004 | 0.002 |
+| Hard | NB2 | 2 | 3.261 | 0.160 | 0.017 | 0.001 |
+| Hard | NB2 | 3 | 5.491 | 1.824 | 0.059 | 0.015 |
+
+With Halton draws the smallest number of effective draws (103) was 17 in the best of these cases and 1 or 2 in most. With 512 placed draws it was never below 275.
+
+**So these models use placed draws unless the user chooses otherwise**: 512 with up to five random coefficients, and 1,024 with more, as in section 10. This holds with and without a panel variable. Halton draws can still be chosen, with the warning of section 5. The limits stay: ten random coefficients, and more than five only with a panel variable.
+
+### When something vanishes
+
+(90) holds with $\ell_1$ and $\ell_{11}$ of (150). As in sections 5 and 13, a result on the boundary is not shown and the user is told which simpler model to fit: without that random coefficient ($\sigma_k = 0$), zero-inflated Poisson ($\alpha \to 0$), or the count model of section 5 without extra zeros ($\pi \to 0$).
+
+The climb starts as in section 5, from the ordinary zero-inflated model with all the starting points the app already uses for it, and also from the count model with the same random coefficients and few extra zeros ($g_0 = -3$).
+
+### Tests
+
+Those of sections 5 and 6. A variable of the extra-zero part is tested with $\chi^2$, as in section 13. If a variable is in both parts, each part has its own test. There is no test of whether extra zeros exist, for the reason given in section 13.
+
+### Limits of what the data can tell
+
+- **Without a panel variable, a random constant** makes the count part a mixture of its own: Poisson–lognormal instead of Poisson. That is allowed. For the negative binomial it adds a second term for the same extra variation, so the app warns, as in section 5.
+- **Extra zeros and random coefficients both give zeros.** A strongly negative coefficient in some rows makes zeros too. The two are told apart by the positive counts, and by the variables.
+- (109) and the refusals that follow from it hold for the count part. Those of section 5 for a normal error do not arise.
+- The warnings about few units, few effective draws (103) and a badly determined $\sigma_k$ stay.
+
+**How well they are estimated.** 100 simulated data sets for each line: 1,500 single rows, 100 units with ten rows, or 20 units with twenty. Normal coefficients of the constant ($\sigma = 0.5$), a number (0.4) and a yes/no variable (0.4), as listed, and $\alpha = 0.5$ for NB2. The last columns have the mean estimate of each $\sigma$ and how often its 95% limits contain the truth, and the mean standard error of $\log\sigma$ divided by the spread of its estimates, which should be 1:
+
+| Counts | Random coefficients | Draws | With an estimate | Coefficients: limits cover | $\sigma$, in the order listed | Standard error / spread |
+| --- | --- | --- | --- | --- | --- | --- |
+| Poisson | Single rows, number | 500 Halton | 100 | 92% to 97% | 0.40; 88% | 0.91 |
+| Poisson | Single rows, number | 512 placed | 100 | 93% to 97% | 0.40; 95% | 1.01 |
+| NB2 | Single rows, number | 500 Halton | 100 | 90% to 96% | 0.40; 97% | 0.72 |
+| Poisson | Single rows, constant and number | 500 Halton | 100 | 86% to 95% | 0.49; 90%, 0.41; 72% | 0.82, 0.51 |
+| Poisson | Single rows, constant and number | 512 placed | 100 | 91% to 96% | 0.49; 95%, 0.40; 92% | 0.93, 0.83 |
+| NB2 | Single rows, constant | 500 Halton | 93 | 90% to 98% | 0.47; 98% | 0.85 |
+| Poisson | 100 units, constant and number | 500 Halton | 100 | 89% to 97% | 0.51; 79%, 0.41; 77% | 0.67, 0.60 |
+| Poisson | 100 units, constant and number | 512 placed | 100 | 93% to 98% | 0.50; 95%, 0.40; 98% | 1.00, 1.09 |
+| NB2 | 100 units, constant and number | 500 Halton | 100 | 94% to 95% | 0.49; 96%, 0.39; 99% | 0.93, 0.96 |
+| NB2 | 100 units, constant and number | 512 placed | 100 | 94% to 96% | 0.49; 96%, 0.39; 100% | 0.93, 0.97 |
+| Poisson | 100 units, all three | 512 placed | 100 | 93% to 99% | 0.50; 97%, 0.39; 94%, 0.39; 98% | 1.00, 1.00, 1.00 |
+| Poisson | 20 units, constant and number | 512 placed | 100 | 90% to 97% | 0.48; 92%, 0.37; 93% | 0.84, 0.80 |
+
+- **With Halton draws the intervals for Poisson are too narrow**: those of $\sigma$ contained the truth in only 72% to 90% of the data sets. With placed draws it was 92% to 98%.
+- NB2 with a random constant and single rows gave no estimate in 7 of 100 data sets, and in others $\alpha$ was hardly determined, with a standard error of $\log\alpha$ up to 6.6. That is the overlap named above.
+- With 20 units the standard errors of $\sigma$ are about a fifth too small. The app warns, as in section 5.
+- In a few data sets one unit kept only 2 effective draws even with placed draws. The warning of section 5 below 15 covers this.
+
+**No random coefficients in the extra-zero part.** Without a panel variable they cannot be told from ordinary ones. If $\zeta_i = t_i'g + s_iv$ with a random term $v$ that is independent of the count part, then
+
+$$P(y_i) = \bar\pi_i\,[y_i = 0] + (1 - \bar\pi_i)\,f(y_i), \qquad \bar\pi_i = E_v[\pi(\zeta_i)] \tag{182}$$
+
+Only the average chance $\bar\pi_i$ appears. It is another S-shaped curve in $t_i'g$, so $s_i$ rests on the small difference between two such curves, as in (93), and for zeros of which nobody knows whether they are extra ones. With several rows for each unit, random slopes of the extra zeros are possible, and section 15 has them with exact integration.
+
+### What is reported
+
+The random coefficients are described by (94) to (97), and with correlations by (107) and (108). $e^{b_k}$ is a ratio of expected counts among rows that are not extra zeros, for a unit with the average coefficient.
+
+**Averages over the random coefficients**, with $D$ the draws of (98) and
+
+$$E = \frac{1}{\lvert D\rvert}\sum_{w \in D}e^{\eta(w)}, \qquad B_k = \frac{1}{\lvert D\rvert}\sum_{w \in D}e^{\eta(w)}\beta_k(w)$$
+
+the expected count, and the derivatives of its logarithm in the parameters $\theta_c$ of the count part and in $g$, are
+
+$$m = (1 - \pi)E, \qquad \frac{\partial\log m}{\partial\theta_c} = \frac{1}{\lvert D\rvert E}\sum_{w \in D}e^{\eta}\omega, \qquad \frac{\partial\log m}{\partial g} = -\pi\,t \tag{183}$$
+
+**Average marginal effects** of a variable that may be in both parts, with $g_k$ its coefficient in the extra-zero part (0 if it is not there):
+
+$$A_k = \frac{\partial m}{\partial x_k} = (1 - \pi)\left(B_k - \pi g_kE\right) \tag{184}$$
+
+$$\begin{aligned}
+\frac{\partial A_k}{\partial\theta_c} &= (1 - \pi)\,\frac{1}{\lvert D\rvert}\sum_{w \in D}e^{\eta}\left[\left(\beta_k(w) - \pi g_k\right)\omega + \frac{\partial\beta_k(w)}{\partial\theta_c}\right] \\
+\frac{\partial A_k}{\partial g_l} &= -\pi(1 - \pi)\left[t_l\left(B_k + (1 - 2\pi)g_kE\right) + [l = k]\,E\right]
+\end{aligned} \tag{185}$$
+
+For a category the difference of $m$ is used. The chance of each count, for the chart of observed and expected counts, is
+
+$$P(Y = y) = \pi\,[y = 0] + (1 - \pi)\,\frac{1}{\lvert D\rvert}\sum_{w \in D}f\big(y \mid \eta(w)\big) \tag{186}$$
+
+(100) still holds: with a lognormal coefficient and $q_kz_k > 0$ the expected count is infinite, and the app leaves out marginal effects, expected counts and predictions.
+
+### Not part of this section
+
+- Random coefficients in the extra-zero part, for the reason above.
+- Means or variances of the coefficients that depend on other variables, as in section 5.
+
+### Checks
+
+| Script | What it checks |
+| --- | --- |
+| [zero_inflated_parameters.py](../Validation/maths/zero_inflated_parameters.py) | 38 checks with SymPy: (179), (180) and (183) to (185), for both count distributions and for normal and lognormal coefficients |
+| [zero_inflated_parameters.R](../Validation/maths/zero_inflated_parameters.R) | 30 comparisons: the gradient and Hessian (89) with (179) by `numDeriv` for both count distributions, with single rows and a panel, all four distributions, and three correlated coefficients; (183) to (182); and (90) |
+| [zero_inflated_parameters_fits.py](../Validation/maths/zero_inflated_parameters_fits.py) | The tables of this section |
+
+**Against exact integration and the package `GLMMadaptive`.** No R or Python package was found that fits these models with simulated random parameters: `flexCountReg` has random parameters, but not with extra zeros. With normal coefficients and a panel variable, though, the model is that of section 15 with random effects in the count part only, for which the exact fit is known. For the correlated one, `GLMMadaptive` gives the same log-likelihood as section 15, −2710.609498. The data are [clinic_visits.csv](../Validation/data/clinic_visits.csv), with a random constant and a random coefficient of *age_score*:
+
+| Coefficients | Draws | $\log\tilde L$ | Exact | Difference |
+| --- | --- | --- | --- | --- |
+| Independent | 500 Halton | −2707.5681 | −2711.2263 | +3.6581 |
+| Independent | 5,000 Halton | −2711.3188 | −2711.2263 | −0.0925 |
+| Independent | 512 placed | −2711.2428 | −2711.2263 | −0.0165 |
+| Independent | 4,096 placed | −2711.2278 | −2711.2263 | −0.0016 |
+| Correlated | 500 Halton | −2707.5287 | −2710.6095 | +3.0808 |
+| Correlated | 5,000 Halton | −2710.6059 | −2710.6095 | +0.0036 |
+| Correlated | 512 placed | −2710.6253 | −2710.6095 | −0.0158 |
+| Correlated | 4,096 placed | −2710.6097 | −2710.6095 | −0.0002 |
+
+With 500 Halton draws the standard errors of $\log\sigma$ are also only about half of the right size (0.051 and 0.052 instead of 0.094 and 0.104 with independent coefficients).
+
+**Against R and Python.** Nine models with the same data: ZIP and NB2 with a random constant and a random coefficient of *age_score*, independent and correlated, with placed draws; ZIP with a uniform constant, a triangular and a lognormal coefficient; ZIP and NB2 with single rows; and ZIP and NB2 with 500 Halton draws, one of them without variables for the extra zeros. The scripts [validate_random.R](../Validation/validate_random.R) and [validate_zero_inflated_parameters.py](../Validation/validate_zero_inflated_parameters.py) build the same draws and are written separately. All 651 quantities agree within $10^{-6}$ in all three programs, with both optimizers and both linear algebra backends; the largest difference between R and Python is $4 \times 10^{-10}$.
+
+**Study with the app's own code** (`oas-study inflated-parameters`): 100 data sets for each line, ten rows for each unit, and a random constant ($\sigma = 0.5$) and a random coefficient of a number ($\sigma = 0.4$), 500 Halton or 512 placed draws. The last three columns are how often the 95% limits contain the truth:
+
+| Counts | Units | Draws | Fitted | Coefficients | $\sigma$ of the constant | $\sigma$ of the number |
+| --- | --- | --- | --- | --- | --- | --- |
+| Poisson | 100 | Placed | 100 | 91% to 96% | 95% | 97% |
+| NB2 | 100 | Placed | 100 | 94% to 97% | 98% | 99% |
+| Poisson | 100 | Halton | 100 | 86% to 100% | 80% | 80% |
+| Poisson | 20 | Placed | 99 | 93% to 96% | 95% | 95% |
+
+The mean estimates of the coefficients are within 0.04 of the truth, and those of the standard deviations within 0.02, or 0.04 with 20 units. With placed draws no fit was warned about too few draws, and with Halton draws 43 of 100 were. This is why the app starts with placed draws for these models. When the coefficient does not differ, the test finds a difference in 4% of the data sets, and in 60 of 100 the app says that the coefficient can be fixed.
+
+With Halton draws these models have many false peaks. In one of the nine, R and Python first stopped at a lower peak than the app, and the app at a lower one in the test of a variable. All three now start from more places, and agree. With placed draws none of them differed.
+
+### References
+
+- Train (2009) and Sarrias (2016) are listed in section 5, and Lambert (1992) and Greene (1994) in section 13.

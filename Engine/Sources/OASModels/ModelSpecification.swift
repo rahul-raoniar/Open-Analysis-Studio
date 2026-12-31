@@ -43,13 +43,13 @@ public enum RandomEffects: String, CaseIterable, Sendable, Codable {
 
 extension ModelFamily {
     /// Whether the effects of variables can differ between groups too. Only models that have passed validation.
-    public var supportsRandomSlopes: Bool { self == .mixed || supports(.mixed) }
+    public var supportsRandomSlopes: Bool { supports(.mixed) || self == .mixed }
 
     /// Only combinations that have passed validation.
     public func supports(_ effects: RandomEffects) -> Bool {
         switch effects {
         case .none: true
-        case .mixed: isBinary || self == .poisson || self == .negativeBinomial || self == .poissonLindley || isOrdered || isMultinomial || isAcceleratedTime
+        case .mixed: isBinary || self == .poisson || self == .negativeBinomial || self == .poissonLindley || isOrdered || isMultinomial || isAcceleratedTime || isZeroInflated
         case .randomParameters: supports(.mixed)
         }
     }
@@ -95,10 +95,24 @@ public struct ModelSpecification: Equatable, Sendable, Codable {
     public var status: DataColumn.ID?
     /// Adds random effects to a family that has none of its own, so not to the linear mixed-effects model.
     public var effects: RandomEffects = .none
-    /// For the models with groups: whether each group has its own intercept.
+    /// For the models with groups: whether each group has its own intercept. In a zero-inflated model it is that of the counts.
     public var hasRandomIntercept = true
+    /// Missing in models saved by earlier versions.
+    private var savedZeroIntercept: Bool?
+    /// For the zero-inflated models with groups: whether each group has its own intercept for the extra zeros.
+    public var hasRandomZeroIntercept: Bool {
+        get { savedZeroIntercept ?? false }
+        set { savedZeroIntercept = newValue ? true : nil }
+    }
     /// For the models with groups: the explanatory variables whose effect differs between groups.
     public var randomSlopes: Set<DataColumn.ID> = []
+    /// Missing in models saved by earlier versions.
+    private var savedZeroSlopes: Set<DataColumn.ID>?
+    /// For the zero-inflated models with groups: the variables whose effect on the extra zeros differs between groups.
+    public var randomZeroSlopes: Set<DataColumn.ID> {
+        get { savedZeroSlopes ?? [] }
+        set { savedZeroSlopes = newValue.isEmpty ? nil : newValue }
+    }
     /// Missing in models saved by earlier versions.
     private var savedCategoryEffects: Set<CategoryCoefficient>?
     /// For the multinomial model with groups, in place of the two above: the intercepts and effects that differ between groups. Never one
@@ -202,6 +216,11 @@ public enum ModelError: LocalizedError, Equatable {
     case sameDurationsWithinGroups(group: String, outcome: String)
     /// The random intercept explains all the overdispersion.
     case noOverdispersionWithinGroups
+    /// The same for the extra zeros of a zero-inflated model: every group is all zeros or has none.
+    case zerosDoNotVaryWithinGroups(group: String, outcome: String)
+    /// Zero-inflated models with random intercepts.
+    case noOverdispersionBesidesGroups
+    case noExcessZerosWithinGroups
     case unsupportedEffects
     case needsRandomEffect
     case tooManyRandomEffects(Int)
@@ -241,6 +260,9 @@ public enum ModelError: LocalizedError, Equatable {
     case categoryNeverChanges(panel: String, outcome: String, category: String)
     case lognormalSignDoesNotFit([String])
     case noOverdispersionLeft
+    /// Zero-inflated models with random parameters.
+    case noOverdispersionLeftBesidesZeros
+    case noExcessZerosLeft
     case noExpectedCount(String)
     case notDurations(String)
     case unsuitableStatus(String)
@@ -305,6 +327,12 @@ public enum ModelError: LocalizedError, Equatable {
             "The groups of “\(name)” differ no more than chance would produce, so a mixed-effects model has nothing to add. Use linear regression."
         case .noVariationWithinGroups(let group, let outcome):
             "“\(outcome)” is the same in all rows of each group of “\(group)”, so the difference between groups has no finite estimate. Choose larger groups, or use the model without random effects."
+        case .zerosDoNotVaryWithinGroups(let group, let outcome):
+            "In every group of “\(group)” either all rows of “\(outcome)” are zero or none is, so the difference between groups in the chance of an extra zero has no finite estimate. Leave out the random intercept of the extra zeros, or choose larger groups."
+        case .noOverdispersionBesidesGroups:
+            "Apart from the extra zeros and the differences between groups, the counts vary no more than a Poisson model expects. Use zero-inflated Poisson with the same random intercepts."
+        case .noExcessZerosWithinGroups:
+            "Once the groups can differ, there are no more zeros than the counts alone explain, so a zero-inflated model has nothing to add. Use the same count model with a random intercept but without extra zeros."
         case .unsupportedEffects:
             "Random effects are not available for this model yet."
         case .needsRandomEffect:
@@ -355,6 +383,10 @@ public enum ModelError: LocalizedError, Equatable {
             "The data do not support a coefficient with the chosen sign for \(names.joined(separator: ", ")). Choose the other sign or another distribution."
         case .noOverdispersionLeft:
             "With these random parameters the counts vary no more than a Poisson model expects, so the negative binomial has nothing to add. Use Poisson with the same random parameters."
+        case .noOverdispersionLeftBesidesZeros:
+            "Apart from the extra zeros and with these random parameters, the counts vary no more than a Poisson model expects. Use zero-inflated Poisson with the same random parameters."
+        case .noExcessZerosLeft:
+            "With these random parameters there are no more zeros than the counts alone explain, so a zero-inflated model has nothing to add. Use the same count model with the same random parameters but without extra zeros."
         case .noExpectedCount(let name):
             "The expected count is infinite, because the lognormal coefficient of “\(name)” has no upper limit. Use another distribution to get predictions."
         case .sameDurationsWithinGroups(let group, let outcome):

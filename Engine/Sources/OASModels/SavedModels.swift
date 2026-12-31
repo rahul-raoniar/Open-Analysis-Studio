@@ -116,6 +116,10 @@ struct StoredFit: Codable {
     let warnings: [RandomParameterWarning]
     /// Missing in files of earlier versions.
     let categoryEffects: [CategoryEffect]?
+    let zeroGroupEffects: [GroupEffect]?
+    let interceptTests: [ExtraParameter.Kind: SignificanceTest]?
+    let zeroRandomSlopes: [RandomSlope]?
+    let zeroSlopeTests: [DataColumn.ID: SignificanceTest]?
 
     init(_ fit: FittedModel) {
         specification = fit.specification
@@ -154,6 +158,10 @@ struct StoredFit: Codable {
         correlationTest = fit.correlationTest
         warnings = fit.warnings
         categoryEffects = fit.categoryEffects.isEmpty ? nil : fit.categoryEffects
+        zeroGroupEffects = fit.zeroGroupEffects.isEmpty ? nil : fit.zeroGroupEffects
+        interceptTests = fit.interceptTests.isEmpty ? nil : fit.interceptTests
+        zeroRandomSlopes = fit.zeroRandomSlopes.isEmpty ? nil : fit.zeroRandomSlopes
+        zeroSlopeTests = fit.zeroSlopeTests.isEmpty ? nil : fit.zeroSlopeTests
     }
 }
 
@@ -162,7 +170,7 @@ extension FittedModel {
     init(_ stored: StoredFit, columns: [DataColumn]) throws {
         let damaged = SavedModels.Problem.damaged, spec = stored.specification
         let used = [spec.outcome] + [spec.status, spec.group, spec.exposure, spec.panel].compactMap { $0 }
-            + (spec.predictors + spec.secondPredictors).map(\.column) + spec.alsoComplete + spec.randomSlopes
+            + (spec.predictors + spec.secondPredictors).map(\.column) + spec.alsoComplete + spec.randomSlopes + spec.randomZeroSlopes
             + spec.randomCoefficients.keys + spec.randomCategoryCoefficients.keys.compactMap(\.variable)
             + spec.randomCategoryEffects.compactMap(\.variable)
         guard used.allSatisfy(columns.indices.contains), spec.effects != .randomParameters || spec.hasValidDraws,
@@ -222,5 +230,9 @@ extension FittedModel {
         correlationTest = stored.correlationTest
         warnings = stored.warnings
         categoryEffects = stored.categoryEffects ?? []
+        zeroGroupEffects = stored.zeroGroupEffects ?? []
+        interceptTests = stored.interceptTests ?? [:]
+        zeroRandomSlopes = stored.zeroRandomSlopes ?? []
+        zeroSlopeTests = stored.zeroSlopeTests ?? [:]
     }
 }

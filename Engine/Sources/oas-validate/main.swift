@@ -1,12 +1,12 @@
 // Prints the engine's results as key,value pairs for Validation/compare.py.
-// Usage: oas-validate <data folder> [newton|bfgs] [accelerate|swift] [slopes|random|correlated|multinomial|groups|placed|probit|plots|tests|series]
+// Usage: oas-validate <data folder> [newton|bfgs] [accelerate|swift] [slopes|random|correlated|multinomial|groups|placed|probit|inflated|inflated-slopes|inflated-parameters|plots|tests|series]
 import Foundation
 import OASCore
 import OASValidation
 
 let arguments = CommandLine.arguments
 guard arguments.count >= 2 else {
-    FileHandle.standardError.write(Data("usage: oas-validate <data folder> [newton|bfgs] [accelerate|swift] [slopes|random|correlated|multinomial|groups|placed|probit|plots|tests|series]\n".utf8))
+    FileHandle.standardError.write(Data("usage: oas-validate <data folder> [newton|bfgs] [accelerate|swift] [slopes|random|correlated|multinomial|groups|placed|probit|inflated|inflated-slopes|inflated-parameters|plots|tests|series]\n".utf8))
     exit(2)
 }
 for (key, value) in try validationReport(
@@ -14,6 +14,9 @@ for (key, value) in try validationReport(
         : arguments.contains("correlated") ? .correlatedParameters
         : arguments.contains("groups") ? .multinomialGroups
         : arguments.contains("placed") ? .placedDraws
+        : arguments.contains("inflated") ? .zeroInflatedGroups
+        : arguments.contains("inflated-slopes") ? .zeroInflatedSlopes
+        : arguments.contains("inflated-parameters") ? .zeroInflatedParameters
         : arguments.contains("probit") ? .multinomialProbit
         : arguments.contains("multinomial") ? .multinomialParameters : .ordinary, dataFolder: URL(fileURLWithPath: arguments[1]),
     method: arguments.contains("bfgs") ? .bfgs : .newtonRaphson,

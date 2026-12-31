@@ -34,6 +34,7 @@ public enum ModelComparison {
             specification.family = $0
             if !$0.supports(base.effects) { specification.effects = .none }
             if !$0.hasSecondPart { specification.secondPredictors = [] }
+            if !$0.isZeroInflated { (specification.hasRandomZeroIntercept, specification.randomZeroSlopes) = (false, []) }
             specification.alsoComplete = Set(needed)
             return specification
         }

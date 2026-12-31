@@ -4,7 +4,8 @@
 # plain sum over all draws of all rows, held in memory. Python uses SciPy's Halton sequence instead.
 # Correlated coefficients (section 6) have the entries of a Cholesky factor in place of each log standard deviation.
 # Section 10, with draws placed around each unit, is in placed.R.
-# Usage: validate_random.R <data folder> [correlated | placed | names of models]
+# Zero-inflated counts (section 16) have the coefficients of the extra zeros before log alpha, and their variables beside the counts in y.
+# Usage: validate_random.R <data folder> [correlated | placed | inflated | names of models]
 arguments <- commandArgs(trailingOnly = TRUE)
 here <- dirname(sub("--file=", "", grep("^--file=", commandArgs(), value = TRUE)))
 load <- function(name) read.csv(file.path(arguments[1], name), na.strings = c("NA", ""), check.names = FALSE)
@@ -56,27 +57,55 @@ placed <- list(
   list("orderedLogit.visits.six", "visits", "orderedLogit", normal(six), FALSE, 512),
   list("weibull.visits.mixed", "visits", "weibull", replace(normal(six), 2:4, c("triangular", "negative", "uniform")), TRUE, 512),
   list("probit.trips.placed", "trips", "probit", c(curvature = "normal", grade = "normal"), FALSE, 1024))
+sources$clinics <- list(file = "clinic_visits.csv", count = "visits", exposure = "months", panel = "clinic", vars = c("age_score", "plan"), refs = list(plan = "Basic"),
+  at = list(age_score = 0.5, distance_score = 1, plan = "Plus"), zeros = "distance_score")
+sources$people <- replace(sources$clinics, "panel", list(NULL))
+sources$near <- replace(sources$people, "vars", list(c("age_score", "distance_score", "plan")))
+sources$plans <- replace(sources$clinics, "zeros", list(c("distance_score", "plan"))); sources$counts <- replace(sources$clinics, "zeros", list(character()))
+age <- c(age_score = "normal"); clinic <- c(Constant = "normal", age)
+inflated <- list(
+  list("zip.clinics", "clinics", "zip", clinic, FALSE, 512), list("zinb.clinics", "clinics", "zinb", clinic, FALSE, 512),
+  list("zip.clinics.correlated", "clinics", "zip", clinic, TRUE, 512), list("zinb.clinics.correlated", "clinics", "zinb", clinic, TRUE, 512),
+  list("zip.clinics.bounded", "clinics", "zip", c(Constant = "uniform", age_score = "triangular", plan = "positive"), FALSE, 512),
+  list("zip.clinics.single", "people", "zip", age, FALSE, 512), list("zinb.clinics.halton", "plans", "zinb", c(Constant = "normal")),
+  list("zinb.clinics.single", "near", "zinb", age), list("zip.clinics.plain", "counts", "zip", clinic))
 halton <- function(t, prime) { value <- numeric(length(t)); place <- 1; while (any(t > 0)) {
   place <- place / prime; value <- value + place * (t %% prime); t <- t %/% prime }; value }
 # w with mean 0 and variance 1; (table under (81)).
 shape <- function(kind, u) switch(kind, uniform = sqrt(3) * (2 * u - 1),
   triangular = sqrt(6) * ifelse(u < 1 / 2, sqrt(2 * u) - 1, 1 - sqrt(2 * (1 - u))), qnorm(u))
 
-report <- function(name, source, model, kinds, isCorrelated = FALSE, placedDraws = NULL) {
+report <- function(name, source, model, kinds, isCorrelated = FALSE, placedDraws = NULL, zeros = sources[[source]]$zeros, onlyValue = FALSE) {
   logWeight <- 0; if (!is.null(placedDraws)) R <- placedDraws
   put <- function(key, value) if (!is.na(value)) out(paste0(name, ".", key), value)
   a <- sources[[source]]; if (source == "trips" && model == "poisson") a$count <- "stops"
-  m <- prepare(load(if (!is.null(a$file)) a$file else if (source == "routes") "routes.csv" else "trips.csv"), c(a$binary, a$count, a$exposure, a$time, a$ended, "comfort", a$panel), a$vars, a$refs)
-  isBinary <- model %in% c("logit", "probit"); isCount <- model %in% c("poisson", "negativeBinomial", "poissonLindley")
+  isInflated <- model %in% c("zip", "zinb"); columns <- c(a$binary, a$count, a$exposure, a$time, a$ended, if (!isInflated) "comfort", a$panel)
+  read <- function(vars) prepare(load(if (!is.null(a$file)) a$file else if (source == "routes") "routes.csv" else "trips.csv"), c(columns, setdiff(c(a$vars, a$zeros), vars)), vars, a$refs[intersect(names(a$refs), vars)])
+  m <- read(a$vars)
+  isBinary <- model %in% c("logit", "probit"); isCount <- model %in% c("poisson", "negativeBinomial", "poissonLindley", "zip", "zinb")
   isOrdered <- model %in% c("orderedLogit", "orderedProbit"); isDuration <- !(isBinary || isCount || isOrdered)
-  rowModel <- if (isBinary) models$binary(model) else models[[model]]
-  if (model == "negativeBinomial") rowModel$d <- function(y, eta, r) {  # without the sums over counts
+  rowModel <- if (isBinary) models$binary(model) else if (isInflated) list(extra = 0) else models[[model]]
+  nbSlopes <- function(y, eta, r) {  # without the sums over counts
     a <- exp(-r); mu <- exp(eta)
     list(e = (y - mu) * a / (a + mu), r = cbind(-a * (digamma(y + a) - digamma(a) + log(a / (a + mu)) + (mu - y) / (a + mu))))
   }
-  ended <- m$data[[a$ended]] == "Yes"; time <- m$data[[a$time]]
+  if (model == "negativeBinomial") rowModel$d <- nbSlopes
+  ended <- if (isDuration) m$data[[a$ended]] == "Yes"; time <- if (isDuration) m$data[[a$time]]
   y <- if (isBinary) as.numeric(m$data[[a$binary]] == "Yes") else if (isCount) m$data[[a$count]] else
     if (isOrdered) match(m$data$comfort, comfort) - 1 else cbind(log(time), ended)
+  if (isInflated) {
+    zeroPart <- if (length(zeros)) read(zeros) else list(X = matrix(1, nrow(m$X), 1), labels = "Constant", assign = 0, vars = character())
+    z <- ncol(zeroPart$X); isNB <- model == "zinb"; y <- cbind(y, zeroPart$X)
+    chance <- function(y, eta, r) if (isNB) dnbinom(y, exp(-r[z + 1]), mu = exp(eta), log = TRUE) else dpois(y, exp(eta), log = TRUE)
+    rowModel <- list(extra = z + isNB, l = function(y, eta, r) {
+      zeta <- drop(y[, -1, drop = FALSE] %*% r[1:z]); own <- plogis(-zeta, log.p = TRUE) + chance(y[, 1], eta, r); none <- plogis(zeta, log.p = TRUE)
+      top <- pmax(own, none); ifelse(y[, 1] == 0, top + log1p(exp(pmin(own, none) - top)), own)
+    }, d = function(y, eta, r) {
+      zeta <- drop(y[, -1, drop = FALSE] %*% r[1:z]); extra <- ifelse(y[, 1] == 0, plogis(zeta - chance(y[, 1], eta, r)), 0)
+      count <- if (isNB) nbSlopes(y[, 1], eta, r[z + 1]) else list(e = y[, 1] - exp(eta))
+      list(e = ifelse(extra < 1, (1 - extra) * count$e, 0), r = cbind(y[, -1, drop = FALSE] * (extra - plogis(zeta)), if (isNB) ifelse(extra < 1, (1 - extra) * count$r, 0)))
+    })
+  }
   off <- if (isCount) log(m$data[[a$exposure]]) else rep(0, nrow(m$X))
   q <- if (isOrdered) 3 else rowModel$extra; n <- nrow(m$X)
   if (isOrdered) {  # two cut-points in rows.R stand for any number here
@@ -140,13 +169,15 @@ report <- function(name, source, model, kinds, isCorrelated = FALSE, placedDraws
       starts <- lapply(c(0.5, 0.15), function(spread) { p <- plain
         for (j in random[isLog[random]]) { i <- match(j, used(columns)); b <- p[i] * sign[j]; p[i] <- log(if (b > 0) b else 0.1 * size[j]) }
         c(p, log(spread * ifelse(isLog[random], 1, size[random] * per))) })
+      if (isInflated && is.null(placedDraws) && free) starts <- c(starts, unlist(lapply(c(plain[k + 1], -3), function(share) lapply(c(0.3, 0.6, 1), function(spread) {
+        p <- starts[[1]]; p[k + 1] <- share; p[k + q + seq_along(random)] <- log(spread * ifelse(isLog[random], 1, size[random])); p })), recursive = FALSE))
       if (!free) {
         apart <- fit(columns, random, TRUE); simpler <- max(simpler, apart$value); entries <- entriesOf(random); diagonal <- entries[, 1] == entries[, 2]
         widen <- function(p) { v <- numeric(nrow(entries)); v[diagonal] <- p[k + q + seq_along(random)]; c(p[seq_len(k + q)], v) }
         starts <- lapply(c(if (!is.null(apart$par)) list(apart$par), starts), widen)
       }
     } else {
-      first <- if (isCount) log(sum(y) / sum(exp(off))) else if (isDuration) mean(y[, 1]) + 0.5 else 0
+      first <- if (isCount) log(sum(m$data[[a$count]]) / sum(exp(off))) else if (isDuration) mean(y[, 1]) + 0.5 else 0
       share <- if (isOrdered) cumsum(table(factor(y, 0:3)))[1:3] / n
       starts <- list(c(ifelse(used(columns) == 1, first, 0), if (isOrdered) (if (model == "orderedLogit") qlogis else qnorm)(share) else rep(0, q)))
     }
@@ -200,7 +231,7 @@ report <- function(name, source, model, kinds, isCorrelated = FALSE, placedDraws
   }
   if (!is.null(placedDraws)) source(file.path(here, "placed.R"), local = TRUE)
 
-  est <- fit(all, random); p <- est$par; value <- est$value; entries <- entriesOf(random)
+  est <- fit(all, random); if (onlyValue) return(est$value); p <- est$par; value <- est$value; entries <- entriesOf(random)
   V <- solve(informationAt(p, all, random, c(rep(0.02, length(all) - isOrdered + q), ifelse(entries[, 1] == entries[, 2], 0.02, 0.1 * ifelse(isLog[entries[, 1]], 1, size[entries[, 1]]))))); est$V <- V <- solve(informationAt(p, all, random, 0.03 * sqrt(diag(V)))); se <- sqrt(diag(V))
   first <- if (isOrdered) 1 else 0; k <- length(all) - first
   # A lognormal coefficient that leaves the model has no known distribution of the statistic.
@@ -229,9 +260,15 @@ report <- function(name, source, model, kinds, isCorrelated = FALSE, placedDraws
   }
   if (1 %in% random) test("slope", "[Constant]", compare(all, setdiff(random, 1)))
   test("extra", "", compare(all, integer(0)))
+  if (isInflated) {
+    for (j in 1:z) { put(paste0("second.coef[", zeroPart$labels[j], "]"), p[k + j]); put(paste0("second.se[", zeroPart$labels[j], "]"), se[k + j]) }
+    for (v in zeros) { g <- 2 * (value - report(name, source, model, kinds, isCorrelated, placedDraws, setdiff(zeros, v), TRUE))
+      test("second.test", paste0("[", v, "]"), c(g, pchisq(g, sum(zeroPart$assign == match(v, zeros)), lower.tail = FALSE))) }
+    if (isNB) extra(name, "overdispersion", p[k + z + 1], se[k + z + 1])
+  }
   plainExtra <- function(kind, a, s) { put(paste0("extra", kind), a); put(paste0("extra.se", kind), s)
     put(paste0("extra.lower", kind), a - crit * s); put(paste0("extra.upper", kind), a + crit * s) }
-  if (isOrdered) for (c in 1:3) plainExtra(paste0("[", comfort[c], "|", comfort[c + 1], "]"), p[k + c], se[k + c]) else if (q) {
+  if (isOrdered) for (c in 1:3) plainExtra(paste0("[", comfort[c], "|", comfort[c + 1], "]"), p[k + c], se[k + c]) else if (q && !isInflated) {
     kindOf <- switch(model, negativeBinomial = "overdispersion", weibull = "weibullShape", "durationScale")
     extra(name, kindOf, if (kindOf == "durationScale") -p[k + 1] else p[k + 1], se[k + 1])
   }
@@ -271,6 +308,22 @@ report <- function(name, source, model, kinds, isCorrelated = FALSE, placedDraws
   endless <- isCount && any(sapply(random[isLog[random]], function(j) any(m$X[, j] * sign[j] > 0)))
   link <- if (isBinary) (if (model == "logit") plogis else pnorm) else exp
   chances <- function(mean, p) { cum <- cbind(0, matrix(sapply(p[k + 1:3], function(z) mean(function(e) F(z - e))), ncol = 3), 1); cum[, -1, drop = FALSE] - cum[, -5, drop = FALSE] }
+  if (isInflated) {  # the expected count is that of the counts times the chance of no extra zero
+    shareOf <- function(p, T) plogis(drop(T %*% p[k + 1:z])); T <- zeroPart$X; put("extra.zeros", mean(shareOf(p, T)))
+    for (count in 0:3) put(paste0("count.share[", count, "]"), mean((count == 0) * shareOf(p, T) + (1 - shareOf(p, T)) *
+      average(function(e) exp(chance(count, e, p[k + seq_len(q)])), p, m$X, off, 1:few)))
+    if (endless) return(invisible())
+    change <- function(M, variable, column, how) { own <- which(M$assign == match(variable, M$vars, -1)); A <- M$X
+      if (is.character(how)) A[, own] <- rep(as.numeric(M$labels[own] == how), each = n) else A[, own] <- A[, own] + how
+      A }
+    for (v in union(a$vars, zeros)) for (label in unique(c(m$labels[m$assign == match(v, m$vars, -1)], zeroPart$labels[zeroPart$assign == match(v, zeroPart$vars, -1)]))) {
+      total <- function(p, how) mean((1 - shareOf(p, change(zeroPart, v, label, how))) * average(exp, p, change(m, v, label, how), off))
+      effect <- function(p) if (v %in% names(a$refs)) total(p, label) - total(p, "none") else richardson(function(h) (total(p, 0.05 * h) - total(p, -0.05 * h)) / (0.1 * h))
+      put(paste0("ame[", label, "]"), effect(p)); put(paste0("ame.se[", label, "]"), drop(delta(effect, est)))
+    }
+    t0 <- if (length(zeros)) row(zeroPart, a$at) else matrix(1); middle <- function(p) log(2 * (1 - shareOf(p, t0)) * pooled(exp, p)); v <- middle(p); s <- drop(delta(middle, est))
+    put("predict", exp(v)); put("predict.lower", exp(v - crit * s)); put("predict.upper", exp(v + crit * s)); return(invisible())
+  }
   if (!isDuration && !endless) ames(name, m, est, function(p, X) if (isOrdered) chances(function(f) average(f, p, X), p) else cbind(average(link, p, X, off)),
                                     if (isOrdered) comfort else "")
   if (isOrdered) {
@@ -299,8 +352,8 @@ report <- function(name, source, model, kinds, isCorrelated = FALSE, placedDraws
   v <- middle(p); s <- drop(delta(middle, est))
   put("predict", forward(v)); put("predict.lower", forward(v - crit * s)); put("predict.upper", forward(v + crit * s))
 }
-chosen <- if (length(arguments) == 1) cases else if (arguments[2] == "correlated") correlated else if (arguments[2] == "placed") placed else
-  Filter(function(c) c[[1]] %in% arguments[-1], c(cases, correlated, placed))
+chosen <- if (length(arguments) == 1) cases else if (arguments[2] == "correlated") correlated else if (arguments[2] == "placed") placed else if (arguments[2] == "inflated") inflated else
+  Filter(function(c) c[[1]] %in% arguments[-1], c(cases, correlated, placed, inflated))
 printed <- parallel::mclapply(chosen, function(c) capture.output(do.call(report, c)), mc.cores = max(2, parallel::detectCores() - 4), mc.preschedule = FALSE)
 for (part in printed) if (!is.character(part) || inherits(part, "try-error")) stop(part)
 cat(unlist(printed), sep = "\n")

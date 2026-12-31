@@ -5,11 +5,11 @@
 <p align="center">A free, open-source Mac app that brings statistical models together in one place, for any field of research.</p>
 
 <p align="center">
-  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.5.0 for Mac"></a>
+  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.6.0 for Mac"></a>
 </p>
 
 <p align="center">
-  <b>Version 0.5.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
+  <b>Version 0.6.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
   <sub>OpenAnalysisStudio.dmg, 7.2 MB, notarised by Apple</sub>
 </p>
 
@@ -69,7 +69,7 @@ It needs macOS 15 or later and runs on Apple silicon and Intel Macs. The app is 
 | Unordered categories | Multinomial logit, multinomial probit |
 | Durations | Exponential, Weibull, log-normal, log-logistic, Cox; all with censoring |
 
-Thirteen of these models can also have random effects:
+Fifteen of these models can also have random effects:
 
 | Models | Random intercept and slopes by group | Random parameters |
 | --- | :---: | :---: |
@@ -78,15 +78,17 @@ Thirteen of these models can also have random effects:
 | Exponential, Weibull, log-normal, log-logistic | ✓ | ✓ |
 | Multinomial logit and probit | ✓ | ✓ |
 | Mixed effects (linear) | ✓ | – |
-| Linear, negative binomial–Lindley, zero-inflated Poisson and negative binomial, CMP, heterogeneous CMP, Cox | – | – |
+| Zero-inflated Poisson and negative binomial | Intercepts and slopes, in either part or both | ✓, of the expected count |
+| Linear, negative binomial–Lindley, CMP, heterogeneous CMP, Cox | – | – |
 
 - **Random intercept and slopes.** When several rows come from the same person, site or other group, each group can have
   its own intercept, and the effects of variables can differ between groups. Correlated or independent. In the multinomial
-  models you choose them for each outcome category.
+  models you choose them for each outcome category. In the zero-inflated models the groups can differ in the expected
+  count, in the chance of an extra zero, or in both.
 - **Random parameters.** Coefficients differ between rows, or between the units of a panel. Choose a normal, uniform,
   triangular or lognormal distribution for each, up to five, or ten with a panel, independent or correlated. They are
   estimated by simulation, and you choose how many draws. Halton draws are the usual choice; placed draws, which lie around
-  the values that fit each unit, need fewer. The app warns when there are too few, and when the data say little about a
+  the values that fit each unit, need fewer, and the zero-inflated models start with them. The app warns when there are too few, and when the data say little about a
   correlation. In the multinomial models, each category has its own random coefficients, and random constants need a
   panel, because single rows say too little about them. Poisson with random parameters can need 5,000 Halton draws, or
   placed draws; random intercept and slopes need none.
@@ -127,17 +129,17 @@ of the labels when saving.
 
 ## Future plans
 
-- Random effects for zero-inflated counts and for Conway–Maxwell–Poisson counts
+- Random effects for Conway–Maxwell–Poisson counts
 - Random effects for the negative binomial–Lindley model
 - A Cox model with shared frailty, for durations in groups
-- Random parameters for the zero-inflated and Conway–Maxwell–Poisson models
+- Random parameters for Conway–Maxwell–Poisson counts
 - A Windows app, in the near future
 
 ## How the results were checked
 
 The same data go through R, Python and the app's own engine, and a script compares every number.
 
-**Latest run: 18,476 quantities, 0 mismatches.** Two numbers count as equal only if they differ by no more than
+**Latest run: 20,403 quantities, 0 mismatches.** Two numbers count as equal only if they differ by no more than
 0.000001 (relative to their size for values above 1 or below 0.001).
 
 The quantities include coefficients, standard errors, confidence intervals, p-values, log-likelihoods, AIC, BIC,
@@ -166,11 +168,12 @@ The full table, with the Python column, is in
 | Duration models, Cox | `survival` (`survreg`, `coxph`) |
 | Mixed effects | `nlme` (`lme`) |
 | Models with a random intercept or slopes | `lme4`, `nlme` and `glmmTMB` where they have the model; for all of them, separately written likelihoods in R and Python |
-| Models with random parameters | Separately written simulated likelihoods in R and Python, with exactly the same draws |
+| Models with random parameters, also zero-inflated | Separately written simulated likelihoods in R and Python, with exactly the same draws |
+| Zero-inflated models with random intercepts and slopes | Separately written likelihoods in R and Python, and the packages `GLMMadaptive` and `glmmTMB` |
 | Multinomial logit with random intercepts and slopes | Separately written likelihoods in R and Python |
-| Multinomial logit with random parameters | Separately written simulated likelihoods in R and Python, with exactly the same draws |
+| Multinomial logit with random parameters | Separately written simulated likelihoods in R and Python and the package `mlogit`, all with exactly the same draws |
 | Hypothesis tests, numbers behind the plots | The functions of R, SciPy and statsmodels where they have the test, otherwise the published formula, written separately in R and Python |
-| Poisson–Lindley, negative binomial–Lindley | No package used here has them, so R and Python each use a separately written likelihood |
+| Poisson–Lindley, negative binomial–Lindley | Separately written likelihoods in R and Python, and the probabilities of `flexCountReg` |
 
 Some R functions stop early or use another kind of standard error. For those models, `validate.R` starts from the
 R function's estimates, refines them with a separately written likelihood, and takes the standard errors from it.
@@ -182,11 +185,39 @@ questionnaires, kidney infections, eye disease and sleep ([Validation/real_data.
 binomial agrees with the estimates printed by Booth et al. (2003). The equations and their sources are in
 [Docs/Maths.md](Docs/Maths.md).
 
+Some models were also compared with specialized packages ([packages_choice.R](Validation/packages_choice.R), [packages_zero_inflated.R](Validation/packages_zero_inflated.R),
+[probit_scipy.py](Validation/probit_scipy.py)), on the simulated test data:
+
+| Model | Compared with | Log-likelihood, app | Log-likelihood, package | Largest difference of an estimate |
+| --- | --- | --- | --- | --- |
+| Poisson–Lindley | `flexCountReg`, its probabilities | −609.17663279 | −609.17663279 | 0.000003 of a standard error |
+| Negative binomial–Lindley | `flexCountReg`, its probabilities | −603.51493767 | −603.51493767 | 0.000002 of a standard error |
+| Multinomial logit | `mlogit` | −1250.092 | −1250.092 | 0.00003 of a standard error |
+| Multinomial logit, random parameters by row | `mlogit`, same draws | −1240.593 | −1240.593 | 0.000001 of a standard error |
+| Multinomial logit, random parameters by person | `mlogit`, same draws | −1148.489 | −1148.489 | 0.000002 of a standard error |
+| Multinomial logit, correlated random parameters | `mlogit`, same draws | −1156.057 | −1156.057 | 0.000007 of a standard error |
+| Multinomial probit | `mlogit`, 1,000 draws | −1265.834 | −1265.660, simulated | 0.007 of a standard error |
+| Multinomial probit, random intercepts | SciPy, multivariate normal probabilities at the app's estimates | −1177.1810 | −1177.1815, simulation error 0.0006 | – |
+| Multinomial probit, random parameters | The same, exact where the app uses 5,000 draws | −1251.972 | −1251.992 | – |
+| Poisson, random parameter by group | `flexCountReg`, other draws | −1506.309 | −1506.358; without simulation −1506.320 | 0.17 of a standard error |
+| Negative binomial, random parameter by group | `flexCountReg`, other draws | −1242.326 | −1242.338 | 0.01 of a standard error |
+| Zero-inflated Poisson, random intercept of the count | `GLMMadaptive`, 21 points | −1272.220912 | −1272.220914 | 0.002 of a standard error |
+| Zero-inflated negative binomial, random intercept of the count | `GLMMadaptive`, 21 points | −1193.600381 | −1193.600381 | 0.0007 of a standard error |
+| Zero-inflated Poisson, random intercept and slope of the count | `GLMMadaptive`, 21 points | −2710.609498 | −2710.609498 | 0.0002 of a standard error |
+| Zero-inflated negative binomial, random intercept and slope of the count | `GLMMadaptive`, 21 points | −2586.323178 | −2586.323181 | 0.0001 of a standard error |
+| Zero-inflated Poisson, correlated random parameters by group | `GLMMadaptive`, no simulation | −2710.6253 with 512 placed draws; −2710.6097 with 4,096 | −2710.6095 | – |
+| Zero-inflated Poisson, random slopes in both parts | `GLMMadaptive`, 15 points | −3003.450387 | −3003.450387 | 0.0004 of a standard error |
+| Zero-inflated Poisson, random intercept and slope of the extra zeros | `glmmTMB`, Laplace approximation | −3430.945 | −3432.812 | 0.44 of a standard error |
+
+`glmmTMB` replaces the integral over the groups by an approximation, which is rough where the groups say little, as with extra
+zeros. There the app, R and Python integrate fully and agree with each other. More of these comparisons are in sections 13 and
+15 of [Docs/Maths.md](Docs/Maths.md).
+
 To run the check yourself:
 
     ./Validation/run.sh
 
-It takes several hours, mostly for random slopes and random parameters. It needs R with the packages `glmmTMB`, `lme4`, `urca` and `lmtest`, and Python with NumPy, SciPy, statsmodels, scikit-learn and openpyxl. It
+It takes several hours, mostly for random slopes and random parameters. It needs R with the packages `glmmTMB`, `lme4`, `urca` and `lmtest`, for the comparison with specialized packages also `GLMMadaptive`, `flexCountReg` and `mlogit`, and Python with NumPy, SciPy, statsmodels, scikit-learn and openpyxl. It
 prints the table and fails if any number differs. The engine's own tests repeat the comparison against the saved
 R and Python results, so they need neither installed:
 
@@ -208,7 +239,7 @@ that does not match, please open an issue.
 
 If you use Open Analysis Studio in your work, please credit it with this citation:
 
-> Raoniar, R. (2026). *Open Analysis Studio* (version 0.5.0) [Computer software].
+> Raoniar, R. (2026). *Open Analysis Studio* (version 0.6.0) [Computer software].
 > https://github.com/rahul-raoniar/Open-Analysis-Studio
 
 ```bibtex
@@ -216,7 +247,7 @@ If you use Open Analysis Studio in your work, please credit it with this citatio
   author  = {Raoniar, Rahul},
   title   = {{Open Analysis Studio}},
   year    = {2026},
-  version = {0.5.0},
+  version = {0.6.0},
   url     = {https://github.com/rahul-raoniar/Open-Analysis-Studio}
 }
 ```

@@ -41,6 +41,18 @@ let dataFolder = URL(fileURLWithPath: #filePath)
         try compare(.multinomialGroups, method: .newtonRaphson, usesAccelerate: usesAccelerate)
     }
 
+    @Test func zeroInflatedSlopesMatch() throws {
+        try compare(.zeroInflatedSlopes, method: .newtonRaphson, usesAccelerate: true)
+    }
+
+    @Test func zeroInflatedParametersMatch() throws {
+        try compare(.zeroInflatedParameters, method: .newtonRaphson, usesAccelerate: true)
+    }
+
+    @Test func zeroInflatedGroupsMatch() throws {
+        try compare(.zeroInflatedGroups, method: .newtonRaphson, usesAccelerate: true)
+    }
+
     @Test func multinomialProbitMatches() throws {
         try compare(.multinomialProbit, method: .newtonRaphson, usesAccelerate: true)
     }
@@ -62,6 +74,9 @@ let dataFolder = URL(fileURLWithPath: #filePath)
             : part == .series ? ["r_series.csv", "python_series.csv"]
             : part == .placedDraws ? ["r_placed.csv", "python_placed.csv"]
             : part == .multinomialGroups ? ["r_multinomial_groups.csv", "python_multinomial_groups.csv"]
+            : part == .zeroInflatedParameters ? ["r_zero_inflated_parameters.csv", "python_zero_inflated_parameters.csv"]
+            : part == .zeroInflatedSlopes ? ["r_zero_inflated_slopes.csv", "python_zero_inflated_slopes.csv"]
+            : part == .zeroInflatedGroups ? ["r_zero_inflated_groups.csv", "python_zero_inflated_groups.csv"]
             : part == .multinomialProbit ? ["r_multinomial_probit.csv", "python_multinomial_probit.csv"]
             : part == .multinomialParameters ? ["r_multinomial.csv", "python_multinomial.csv"]
             : part == .correlatedParameters ? ["r_correlated.csv", "python_correlated.csv"] : ["r_random.csv", "python_random.csv"] {

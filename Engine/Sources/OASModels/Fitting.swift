@@ -48,7 +48,8 @@ extension FittedModel {
             let testCount = spec.skipsVariableTests ? 0 : (slopes == 0 ? 0 : 1) + design.terms.count
             estimator.progress = progress
             progress?.plan([.model: estimator.modelCount, .tests: testCount + (design.second?.terms.count ?? 0),
-                            .effects: design.randomParameters == nil || spec.family.isSurvival ? 0 : design.x.columns - 1])
+                            .effects: design.randomParameters == nil || spec.family.isSurvival ? 0 : design.x.columns - 1
+                                + (design.second?.terms.filter { t in !design.terms.contains { $0.id == t.id } }.reduce(0) { $0 + $1.columns.count } ?? 0)])
             var main = estimator
             main.isMain = true
             let result: Estimator.Result
@@ -73,6 +74,12 @@ extension FittedModel {
             func covariances(_ structure: RandomParameterStructure, without columns: some Sequence<Int>) -> Int {
                 let kept = structure.without(columns)
                 return structure.covariance.entries.count - structure.entries.count - (kept.covariance.entries.count - kept.entries.count)
+            }
+            /// The same for the random effects of groups.
+            func covariances(_ random: RandomStructure, without columns: some Sequence<Int>) -> Int {
+                var kept = random
+                kept.columns.removeAll(where: Set(columns).contains)
+                return random.covariance.entries.count - random.columns.count - (kept.covariance.entries.count - kept.columns.count)
             }
             /// Compares with a model that lacks these columns and their random slopes.
             func test(_ value: Double, without columns: Range<Int>) -> SignificanceTest {
@@ -101,6 +108,7 @@ extension FittedModel {
             let random = structure.map { estimator.randomParameters($0, result).coefficients } ?? []
             randomCoefficients = random
             var warnings = structure.map { estimator.warnings($0, result, random) } ?? []
+            if design.random?.isByPart == true, result.hasSeveralPeaks { warnings.append(.severalMaxima) }
             if let name = averages?.endlessVariable { warnings.append(.noExpectedCount(name)) }
             self.warnings = warnings
             extraParameters = estimator.extraParameters(result)
@@ -132,28 +140,62 @@ extension FittedModel {
             } ?? []
             secondDiagnostics = try design.second?.terms.map { term in
                 defer { progress?.finish(.tests) }
+                let places = term.columns.map { $0 + design.x.columns }
                 let reduced = try estimator.fit(design.x, second: Design.matrix(design.second!.x, without: term), isReduced: true,
-                                                near: remaining(term.columns.map { $0 + design.x.columns }))
-                return VariableDiagnostics(id: term.id, name: term.name, test: SignificanceTest(
-                    likelihoodRatio: 2 * (result.value - reduced.value), df: term.columns.count), vif: nil)
+                                                near: remaining(places), dropped: places)
+                let ratio = 2 * (result.value - reduced.value), effects = design.random?.columns.count(where: places.contains) ?? 0
+                return VariableDiagnostics(id: term.id, name: term.name, test: effects == 0 ? SignificanceTest(likelihoodRatio: ratio, df: term.columns.count)
+                    : SignificanceTest(likelihoodRatio: ratio, others: term.columns.count + covariances(design.random!, without: places), effects: effects), vif: nil)
             } ?? []
             let index = spec.family.isCount ? estimator.index(p) : []
             let secondIndex: [Double] = if let z = design.second?.x {
                 (0..<z.rows).map { i in (0..<z.columns).reduce(0) { $0 + z[i, $1] * p[design.x.columns + $1] } }
             } else if spec.family == .cmp { index.map { _ in p.last! } } else { [] }
             countIndex = (index, secondIndex)
-            extraZeroShare = spec.family.isZeroInflated
-                ? secondIndex.reduce(0) { $0 + BinaryLink.logit.probability($1) } / n : nil
+            let byPart = InflatedMean.Spread(design, p)
+            let rowsByPart = spec.family.isZeroInflated ? design.y.indices.map { byPart.row(design, $0) } : []
+            extraZeroShare = spec.family.isZeroInflated ? Parallel.map(rowsByPart.count, cost: 1000) { byPart.extraZero(secondIndex[$0], rowsByPart[$0]) }.reduce(0, +) / n : nil
+            var zeroSlopes: [RandomSlope] = [], zeroTests: [DataColumn.ID: SignificanceTest] = [:]
             var effects: [GroupEffect] = []
             var ranking: [Double]?
             var ownSlopes: [RandomSlope] = [], ownTests: [DataColumn.ID: SignificanceTest] = [:]
             // With random effects, results are averages over the groups.
             let spread = design.random.map { RandomSpread($0, p) }
+            var zeroEffects: [GroupEffect] = [], ownInterceptTests: [ExtraParameter.Kind: SignificanceTest] = [:]
             var deviations: [Double] = [], ownEffects: [CategoryEffect] = []
             // Effects of a linear model have the units of the outcome, so their size is judged by its error.
             let residual = extraParameters.first { $0.kind == .residualDeviation }?.value ?? 1
             if let random = design.random, random.width != nil {
                 ownEffects = estimator.categoryEffects(random, result)
+            } else if let random = design.random, random.isByPart {
+                let start = random.zeroStart!
+                for (k, group) in estimator.randomEffects(random, p).enumerated() {
+                    let place = random.columns[k], isInZeros = random.isInZeros(place)
+                    if place == 0 || place == start {
+                        if isInZeros { zeroEffects = group } else { effects = group }
+                        let isAlone = random.columns.count { random.isInZeros($0) == isInZeros } == 1
+                        if isAlone, random.columns.count > 1, let value = result.valuesByEffects[Set(random.columns).subtracting([place])] {
+                            ownInterceptTests[isInZeros ? .extraZeroDeviation : .groupDeviation] = SignificanceTest(boundaryLikelihoodRatio: 2 * (result.value - value))
+                        }
+                        continue
+                    }
+                    let mean = p[place], column = design.column(ofPlace: place), deviation = spread!.deviation(k).value
+                    let slope = RandomSlope(id: place, name: design.effectName(place), mean: mean, deviation: deviation,
+                                            size: deviation * (column.reduce(0) { $0 + $1 * $1 } / n).squareRoot(),
+                                            groups: group.map { GroupEffect(name: $0.name, rows: $0.rows, value: mean + $0.value) })
+                    if isInZeros { zeroSlopes.append(slope) } else { ownSlopes.append(slope) }
+                }
+                func tests(_ terms: [Design.Term], from start: Int) -> [DataColumn.ID: SignificanceTest] {
+                    var tests: [DataColumn.ID: SignificanceTest] = [:]
+                    for term in terms {
+                        let places = Set(term.columns.map { $0 + start }), removed = places.intersection(random.columns).count
+                        guard removed > 0, let value = result.valuesByEffects[Set(random.columns).subtracting(places)] else { continue }
+                        tests[term.id] = SignificanceTest(likelihoodRatio: 2 * (result.value - value), others: covariances(random, without: places), effects: removed)
+                    }
+                    return tests
+                }
+                ownTests = tests(design.terms, from: 0)
+                zeroTests = tests(design.second!.terms, from: start)
             } else if let spread, let random = design.random {
                 deviations = (0..<design.x.rows).map { i in spread.row { design.x[i, $0] }.deviation }
                 // With a random intercept alone the average rises with the index, so it ranks the rows in the same way.
@@ -192,6 +234,7 @@ extension FittedModel {
                     ?? design.random!.covariance.entries.count - design.random!.columns.count)
             }
             randomSlopes = ownSlopes
+            (zeroRandomSlopes, zeroSlopeTests) = (zeroSlopes, zeroTests)
             categoryEffects = ownEffects
             slopeTests = ownTests
             rowDeviations = deviations
@@ -205,8 +248,8 @@ extension FittedModel {
                 marginalEffects = []
                 categoryProbabilities = []
                 shareCorrect = nil
-            } else if spec.family.isZeroInflated {
-                fitted = zip(index, secondIndex).map { exp($0) * BinaryLink.logit.probability(-$1) }
+            } else if spec.family.isZeroInflated, averages == nil {
+                fitted = Parallel.map(index.count, cost: 1000) { InflatedMean(index[$0], secondIndex[$0], rowsByPart[$0]).value }
                 marginalEffects = Self.inflatedMarginalEffects(design, p, v, (index, secondIndex))
                 categoryProbabilities = []
                 shareCorrect = nil
@@ -254,6 +297,8 @@ extension FittedModel {
                 }) / n
             }
             groupEffects = effects
+            zeroGroupEffects = zeroEffects
+            interceptTests = ownInterceptTests
             survival = design.events.map { SurvivalCurves(design, spec.family, p, events: $0, deviations: deviations, averages: averages) }
             rSquared = nil
             adjustedRSquared = nil
@@ -291,7 +336,10 @@ extension FittedModel {
         secondDiagnostics = []
         countIndex = ([], [])
         groupEffects = []
+        zeroGroupEffects = []
+        interceptTests = [:]
         randomSlopes = []
+        (zeroRandomSlopes, zeroSlopeTests) = ([], [:])
         categoryEffects = []
         correlationTest = nil
         randomCoefficients = []

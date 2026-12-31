@@ -58,6 +58,8 @@ extension Estimator {
         case .poissonLindley: return model(PoissonLindleyRows(y))
         case .orderedLogit, .orderedProbit:
             return model(OrderedRows(y: y, categoryCount: design.categories.count, link: BinaryLink(family)!, reachesTails: true))
+        case .zeroInflatedPoisson: return model(ZeroInflatedDrawRows(y: y, isNegativeBinomial: false, zeros: zeroVariables))
+        case .zeroInflatedNegativeBinomial: return model(ZeroInflatedDrawRows(y: y, isNegativeBinomial: true, zeros: zeroVariables))
         case .exponential, .weibull, .logNormal, .logLogistic:
             return model(DurationRows(DurationDistribution(family)!, y, events: design.events!))
         default: preconditionFailure("\(family) has no random parameters")
@@ -91,7 +93,7 @@ extension Estimator {
         // With different places, the likelihoods of two models are not simulated with the same error.
         let slack = structure.kind == .placed ? Self.placedSlack : Self.drawSlack
         let x = ordinaryMatrix(columns)
-        let ordinary = try fit(x, as: family, isReduced: isReduced)
+        let ordinary = try fit(x, second: second, as: family, isReduced: isReduced)
         guard !structure.entries.isEmpty else { return ordinary }
 
         var close: Peak?
@@ -112,6 +114,9 @@ extension Estimator {
         // Durations can be spread much more or less than 1.
         let unit = DurationDistribution(family)?.hasShape == true ? exp(-(start.extra.last ?? 0)) : 1
         let sizes = Dictionary(uniqueKeysWithValues: structure.entries.map { ($0.column, size(ofColumn: $0.column) / unit) })
+
+        // The random coefficients can explain the zeros instead, which is another place to start from.
+        let few = family.isZeroInflated ? try fewExtraZeros(structure, columns, sizes) : nil
 
         var known: [Set<Int>: Peak] = [[]: start]
         /// The simpler models that the climbs point to: without the spreads that were lost, and with all but one of them.
@@ -158,6 +163,25 @@ extension Estimator {
             if let close { try climb(from: close, size: 0.3, isClose: true) }
             try climb(from: start, size: 0.5)
             if close == nil || !(ends.first?.isInterior ?? false) { try climb(from: start, size: 0.1) }
+            if var few {
+                // Those that are random only in the larger model get the average of their coefficients.
+                for e in structure.entries where !members.contains(e.column) && e.distribution.isLognormal {
+                    few.b[e.column] = Self.moments(e.distribution, few.b[e.column]!, exp(few.logs[e.column]!)).mean
+                }
+                try climb(from: few, size: 0.3)
+                // Draws that are not placed give these models many false peaks, so more spreads are tried,
+                // with all draws, because the peaks of fewer draws lie elsewhere.
+                if structure.kind == .halton {
+                    few.logs = [:]
+                    for e in part.entries where e.distribution.isLognormal {  // back to a coefficient, which the climb turns into a logarithm
+                        few.b[e.column] = e.distribution.sign * exp(few.b[e.column]!)
+                    }
+                    for size in [0.1, 0.3, 0.6, 1] {
+                        try climb(from: start, size: size, isClose: true)
+                        try climb(from: few, size: size, isClose: true)
+                    }
+                }
+            }
 
             // The simpler models: they give more places to start from, and no result may fit worse than they do.
             var simpler: [Peak] = [start]
@@ -224,7 +248,7 @@ extension Estimator {
             case .endless(let columns): throw ModelError.randomParametersAreEndless(names(columns))
             case .wrongSign(let columns): throw ModelError.lognormalSignDoesNotFit(names(columns))
             case .failed(let status): throw failure(status, family)
-            default: throw ModelError.noOverdispersionLeft
+            default: throw limitError(peak.extra)
             }
         }
         var result = Result(parameters: peak.parameters, value: peak.value, covariance: Self.covariance(hessian, backend), iterations: peak.iterations)
@@ -318,7 +342,7 @@ extension Estimator {
         func run(_ method: Optimizer.Method) -> OptimizationResult {
             var optimizer = self.optimizer(method)
             optimizer.shouldStop = { p in
-                self.escape(p, part, columns, sizes) != nil || self.family == .negativeBinomial && p[coefficients] < -12
+                self.escape(p, part, columns, sizes) != nil || self.reachesLimit(p, coefficients)
             }
             return maximize(optimizer, objective, from: start, isExact: isExact)
         }
@@ -332,8 +356,52 @@ extension Estimator {
                         parameters: p, iterations: result.iterations)
         if result.converged { peak.kind = .interior(result.hessian) }
         else if let kind = escape(p, part, columns, sizes) { peak.kind = kind }
-        else if family == .negativeBinomial, p[coefficients] < -12 { peak.kind = .limit }
+        else if reachesLimit(p, coefficients) || endsLevel(result) { peak.kind = .limit }
         return peak
+    }
+
+    /// The variables of the extra zeros.
+    private var zeroVariables: Matrix { second ?? design.second!.x }
+
+    /// Whether a parameter besides the spreads runs to infinity: log α, or the constant of the extra zeros if it stands alone.
+    func reachesLimit(_ p: [Double], _ coefficients: Int) -> Bool {
+        if family == .negativeBinomial { return p[coefficients] < -12 }
+        guard family.isZeroInflated else { return false }
+        let width = zeroVariables.columns
+        return family == .zeroInflatedNegativeBinomial && p[coefficients + width] < -12 || width == 1 && p[coefficients] < -12
+    }
+
+    /// Whether the likelihood of a zero-inflated model has reached its limit while a coefficient still grows.
+    func endsLevel(_ r: OptimizationResult) -> Bool {
+        family.isZeroInflated && r.status != .stopped && r.value.isFinite && zip(r.gradient, r.parameters).allSatisfy { abs($0 * max(1, abs($1))) < 1e-7 }
+    }
+
+    /// Why there is no maximum, from the parameters between the coefficients and the spreads.
+    func limitError(_ extra: [Double]) -> ModelError {
+        guard family.isZeroInflated, !extra.isEmpty else { return .noOverdispersionLeft }
+        let z = zeroVariables
+        if family == .zeroInflatedNegativeBinomial, extra.last! < -12 { return .noOverdispersionLeftBesidesZeros }
+        if z.columns == 1, extra[0] < -12 { return .noExcessZerosLeft }
+        return hasPartWithoutZeros(extra, z) ? .noExcessZerosInPart : failure(.noFiniteMaximum, family)
+    }
+
+    /// The count model with the same random coefficients, near its top, and few extra zeros.
+    private func fewExtraZeros(_ structure: RandomParameterStructure, _ columns: [Int], _ sizes: [Int: Double]) throws -> Peak {
+        let hasAlpha = family == .zeroInflatedNegativeBinomial, x = ordinaryMatrix(columns)
+        var counts = Estimator(family: hasAlpha ? .negativeBinomial : .poisson, design: design, groupName: groupName, outcomeName: outcomeName, backend: backend,
+                               method: method, isCancelled: isCancelled, drawSource: drawSource)
+        counts.progress = progress
+        var p = try counts.fit(x, as: counts.family, isReduced: true).parameters
+        if p.isEmpty { p = try counts.fit(x, as: .poisson).parameters + [-2] }
+        for (k, j) in columns.enumerated() {
+            guard let e = structure.entries.first(where: { $0.column == j }), e.distribution.isLognormal else { continue }
+            p[k] = p[k] * e.distribution.sign > 0 ? log(abs(p[k])) : log(0.1 / sizes[j]!)
+        }
+        p += structure.entries.map { log($0.distribution.isLognormal ? 0.5 : 0.5 / sizes[$0.column]!) }
+        let end = try counts.approach(counts.simulated(columns, structure, draws: structure.draws >= 200 ? structure.roughDraws : structure.draws), structure, columns, from: p, sizes: sizes)
+        let share = [-3] + [Double](repeating: 0, count: zeroVariables.columns - 1)
+        return Peak(kind: .limit, value: 0, b: Dictionary(uniqueKeysWithValues: zip(columns, end)), extra: share + (hasAlpha ? [max(end[columns.count], -3)] : []),
+                    logs: Dictionary(uniqueKeysWithValues: zip(structure.entries.map(\.column), end.suffix(structure.entries.count))))
     }
 
     /// The inverse information, or NaN throughout if the matrix is nearly singular: then no standard error can be trusted.
@@ -456,7 +524,8 @@ extension Estimator {
         /// The coefficient that a parameter belongs to.
         func name(_ k: Int) -> String {
             let entries = structure.covariance.entries, spreads = result.parameters.count - entries.count
-            return k >= spreads ? coefficients[entries[k - spreads].row].name : k + first < design.coefficientCount ? design.name(ofPlace: k + first) : ""
+            return k >= spreads ? coefficients[entries[k - spreads].row].name : k + first < design.coefficientCount ? design.name(ofPlace: k + first)
+                : design.second.flatMap { z in k - design.coefficientCount < z.x.columns ? "\(Design.label(k - design.coefficientCount, z.terms)), extra zeros" : nil } ?? ""
         }
         if family.isMultinomial, !hasPanel { warnings.append(.weakSpreads) }
         if structure.columns.contains(0), !hasPanel, family.absorbsRandomConstant { warnings.append(.weakConstant) }

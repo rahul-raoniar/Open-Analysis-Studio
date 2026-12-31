@@ -20,6 +20,8 @@ struct DrawAverages: Sendable {
     let first: Int
     /// The variable whose lognormal coefficient makes some expected counts infinite; (100).
     let endlessVariable: String?
+    /// Zero-inflated models: the chance of an extra zero in each row, which does not depend on the draws.
+    let extraZeros: [Double]?
 
     init(_ design: Design, _ family: ModelFamily, _ structure: RandomParameterStructure, _ p: [Double], _ source: any DrawSource) {
         self.family = family
@@ -35,6 +37,9 @@ struct DrawAverages: Sendable {
         var unitOf = [Int](repeating: 0, count: design.x.rows)
         for (u, rows) in design.unitRows.enumerated() { for i in rows { unitOf[i] = u } }
         self.unitOf = unitOf
+        extraZeros = design.second.map { z in
+            (0..<z.x.rows).map { i in BinaryLink.logit.probability((0..<z.x.columns).reduce(0) { $0 + z.x[i, $1] * p[columns + $1] }) }
+        }
         endlessVariable = family.isCount ? structure.entries.first { e in
             e.distribution.isLognormal && design.x.column(e.column).contains { $0 * e.distribution.sign > 0 }
         }.map { design.label($0.column) } : nil
@@ -125,7 +130,7 @@ struct DrawAverages: Sendable {
         let link = family.isOrdered ? BinaryLink(family) : nil, cuts = link == nil ? [] : cuts
         let rows = byRow(n, draws: draws) { i, drawn -> [Double] in
             let loads = loads(design.x, i), offset = design.exposure.map { log($0[i]) } ?? 0
-            guard let link else { return [sum(loads, offset: offset, drawn, draws: draws, response).value / Double(draws)] }
+            guard let link else { return [(1 - (extraZeros?[i] ?? 0)) * sum(loads, offset: offset, drawn, draws: draws, response).value / Double(draws)] }
             let below = [0] + cuts.map { cut in sum(loads, offset: 0, drawn, draws: draws) { (link.probability(cut - $0), 0, 0) }.value / Double(draws) } + [1]
             return zip(below.dropFirst(), below).map(-)
         }
@@ -150,6 +155,7 @@ struct DrawAverages: Sendable {
     func marginalEffects(_ design: Design, _ v: Matrix, _ progress: FitProgress? = nil, isCancelled: () -> Bool) throws -> [Estimate] {
         if let multinomial { return try marginalEffects(design, multinomial, v, progress, isCancelled: isCancelled) }
         guard endlessVariable == nil else { return [] }
+        if design.second != nil { return try inflatedMarginalEffects(design, v, progress, isCancelled: isCancelled) }
         let n = design.x.rows, draws = source.count, link = family.isOrdered ? BinaryLink(family) : nil
         let cuts = link == nil ? [] : cuts, limits = max(1, cuts.count)
         return try design.terms.flatMap { term in
@@ -228,18 +234,23 @@ struct DrawAverages: Sendable {
             }
         }
         return Parallel.map(points, cost: 4 * n * draws) { k in
-            index.reduce(0) { $0 + $1.reduce(0) { $0 + body(k, $1) } } / Double(n * draws)
+            var sum = 0.0
+            for (i, own) in index.enumerated() { sum += (extraZeros.map { 1 - $0[i] } ?? 1) * own.reduce(0) { $0 + body(k, $1) } }
+            return sum / Double(n * draws)
         }
     }
 
     func countShares(_ design: Design, upTo largest: Int) -> [Double] {
         let y = (0...largest).map(Double.init)
         func shares<Rows: RowEvaluator>(_ rows: Rows) -> [Double] { averagesOverRows(design, y.count) { exp(rows.value(row: $0, index: $1)) } }
-        return switch family {
-        case .negativeBinomial: shares(NegativeBinomialRows(y).evaluator([parameters[layout.columns]])!)
+        var all = switch family {
+        case .negativeBinomial, .zeroInflatedNegativeBinomial: shares(NegativeBinomialRows(y).evaluator([parameters[layout.columns + extraCount - 1]])!)
         case .poissonLindley: shares(PoissonLindleyRows(y))
         default: shares(PoissonRows(y))
         }
+        // (186)
+        if let extraZeros { all[0] += extraZeros.reduce(0, +) / Double(extraZeros.count) }
+        return all
     }
 
     /// The share of durations still ongoing at these times.
@@ -268,7 +279,8 @@ struct DrawAverages: Sendable {
         return total
     }
 
-    func predict(_ x: [Double], offset: Double, _ covariance: Matrix, _ design: Design) throws -> Prediction {
+    /// `zeros` holds the variables of the extra zeros.
+    func predict(_ x: [Double], zeros: [Double] = [], offset: Double, _ covariance: Matrix, _ design: Design) throws -> Prediction {
         if let multinomial { return predict(x, multinomial, covariance, design) }
         let loads = loads(x), z = Distributions.normalQuantile(0.975)
         if let name = endlessVariable { throw ModelError.noExpectedCount(name) }
@@ -294,7 +306,15 @@ struct DrawAverages: Sendable {
             return result
         }
         if let distribution = DurationDistribution(family) { return median(loads, distribution, covariance) }
-        let average = pooled(loads, offset: offset, response), mean = average.value, slope = gradient(loads, average.slopes)
+        let average = pooled(loads, offset: offset, response)
+        var mean = average.value, slope = gradient(loads, average.slopes)
+        if !zeros.isEmpty {
+            // (183)
+            let share = BinaryLink.logit.probability(zip(zeros, parameters.dropFirst(layout.columns)).reduce(0) { $0 + $1.0 * $1.1 })
+            mean *= 1 - share
+            slope = slope.map { $0 * (1 - share) }
+            for (k, value) in zeros.enumerated() { slope[layout.columns + k] = -share * mean * value }
+        }
         func margin(_ scale: Double) -> Double { z * quadraticForm(slope.map { $0 / scale }, covariance).squareRoot() }
         if let link = BinaryLink(family) {
             // Limits on the scale of the link, so that they stay between 0 and 1.
@@ -343,6 +363,64 @@ struct DrawAverages: Sendable {
         }
         let margin = Distributions.normalQuantile(0.975) * quadraticForm(slope, covariance).squareRoot()
         return Prediction(value: exp(time), lower: exp(time - margin), upper: exp(time + margin), observation: nil)
+    }
+}
+
+/// Zero-inflated models. Docs/Maths.md, section 16, (183) to (185).
+extension DrawAverages {
+    /// Variables of either part are listed as `FittedModel.inflatedMarginalEffects` lists them.
+    private func inflatedMarginalEffects(_ design: Design, _ v: Matrix, _ progress: FitProgress?, isCancelled: () -> Bool) throws -> [Estimate] {
+        let z = design.second!.x, k = layout.columns, n = design.x.rows, draws = source.count, g = Array(parameters[k..<(k + z.columns)])
+        let main = design.terms, second = design.second!.terms
+        let terms = main.map { t in (t, Optional(t), second.first { $0.id == t.id }) } + second.filter { t in !main.contains { $0.id == t.id } }.map { ($0, nil, Optional($0)) }
+        var id = 0
+        return try terms.flatMap { term, inMain, inSecond in
+            try (0..<term.columns.count).map { level in
+                if isCancelled() { throw CancellationError() }
+                defer { progress?.finish(.effects) }
+                let j = inMain.map { $0.columns.lowerBound + level }, m = inSecond.map { $0.columns.lowerBound + level }
+                let c = m.map { g[$0] } ?? 0, size = 64
+                let pieces = Parallel.map((n + size - 1) / size, cost: size * draws * 12) { piece -> (effect: Double, gradient: [Double]) in
+                    var effect = 0.0, total = [Double](repeating: 0, count: parameters.count)
+                    let drawn = coefficients(draws: draws), scale = 1 / Double(draws)
+                    for i in (piece * size)..<min(n, (piece + 1) * size) {
+                        drawn.move(to: unitOf[i])
+                        var x = (0..<design.x.columns).map { design.x[i, $0] }, t = (0..<z.columns).map { z[i, $0] }
+                        let offset = design.exposure.map { log($0[i]) } ?? 0
+                        if term.isNumeric {
+                            let own = loads(x), average = sum(own, offset: offset, drawn, draws: draws, slopeIn: j, response)
+                            let share = extraZeros![i], rest = 1 - share, mean = average.value * scale, slope = average.effect * scale
+                            effect += rest * (slope - share * c * mean)
+                            let byMean = gradient(own, average.slopes), bySlope = j.map { effectGradient(own, average, $0) }
+                            for a in total.indices { total[a] += rest * scale * ((bySlope?[a] ?? 0) - share * c * byMean[a]) }
+                            for a in t.indices { total[k + a] -= share * rest * t[a] * (slope + (1 - 2 * share) * c * mean) }
+                            if let m { total[k + m] -= share * rest * mean }
+                        } else {
+                            for (value, sign) in [(0.0, -1.0), (1, 1)] {
+                                for a in inMain?.columns ?? 0..<0 { x[a] = 0 }
+                                for a in inSecond?.columns ?? 0..<0 { t[a] = 0 }
+                                if let j { x[j] = value }
+                                if let m { t[m] = value }
+                                let own = loads(x), average = sum(own, offset: offset, drawn, draws: draws, response)
+                                let share = BinaryLink.logit.probability(zip(t, g).reduce(0) { $0 + $1.0 * $1.1 }), mean = (1 - share) * average.value * scale
+                                effect += sign * mean
+                                for (a, value) in gradient(own, average.slopes).enumerated() { total[a] += sign * (1 - share) * scale * value }
+                                for a in t.indices { total[k + a] -= sign * share * mean * t[a] }
+                            }
+                        }
+                    }
+                    return (effect, total)
+                }
+                var effect = 0.0, total = [Double](repeating: 0, count: parameters.count)
+                for piece in pieces {
+                    effect += piece.effect
+                    for a in total.indices { total[a] += piece.gradient[a] }
+                }
+                id += 1
+                return FittedModel.estimate(id: id, term: term, column: term.columns.lowerBound + level, value: effect / Double(n),
+                                            standardError: quadraticForm(total.map { $0 / Double(n) }, v).squareRoot(), residualDF: nil)
+            }
+        }
     }
 }
 
@@ -568,8 +646,11 @@ extension ExtraParameter.Kind {
         case .weibullShape: "Shape p"
         case .durationScale: "Scale σ"
         case .groupDeviation: "SD between groups"
+        case .extraZeroDeviation: "SD between groups, extra zeros"
         case .residualDeviation: "SD within groups"
         case .slopeDeviation(let name), .coefficientDeviation(let name): "SD of \(name)"
+        case .extraZeroSlopeDeviation(let name): "SD of \(name), extra zeros"
+        case .extraZeroCorrelation(let a, let b): "Correlation of \(a.isEmpty ? "intercept" : a) and \(b), extra zeros"
         case .correlation(let a, let b): "Correlation of \(a.isEmpty ? "intercept" : a) and \(b)"
         case .logMean(let name): "Mean of log \(name)"
         case .logDeviation(let name): "SD of log \(name)"

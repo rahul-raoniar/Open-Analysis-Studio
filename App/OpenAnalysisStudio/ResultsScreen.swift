@@ -312,6 +312,7 @@ struct CoefficientTable: View {
         if !fit.randomCoefficients.isEmpty { RandomParameterTable(fit: fit) }
         if !fit.extraParameters.isEmpty { ExtraParameterTable(fit: fit) }
         if !fit.randomSlopes.isEmpty { RandomSlopeTable(fit: fit) }
+        if !fit.zeroRandomSlopes.isEmpty { RandomSlopeTable(fit: fit, isForZeros: true) }
         if !fit.categoryEffects.isEmpty { CategoryEffectTable(fit: fit) }
     }
 }
@@ -350,12 +351,13 @@ extension ModelFamily {
 /// Coefficients of the chance of an extra zero, or of the dispersion.
 struct SecondPartTable: View {
     let fit: FittedModel
+    private var hasGroups: Bool { fit.specification.hasRandomZeroIntercept || !fit.zeroRandomSlopes.isEmpty }
 
     var body: some View {
         Card(title: fit.family.isZeroInflated ? "Chance of an extra zero" : "Dispersion (log ν)") {
             NumberTable(
                 headers: ["Coefficient", "Std. error", "z", "p-value", "95% low", "95% high",
-                          fit.family.isZeroInflated ? "Odds ratio" : "Ratio of ν"],
+                          hasGroups ? "Odds ratio within group" : fit.family.isZeroInflated ? "Odds ratio" : "Ratio of ν"],
                 rows: fit.secondCoefficients.map { e in
                     .init(e, values: [Format.number(e.value), Format.number(e.standardError),
                                       Format.statistic(e.statistic), Format.p(e.pValue),
@@ -366,6 +368,13 @@ struct SecondPartTable: View {
                  ? "A positive coefficient makes an extra zero more likely, which lowers the expected count."
                  : "A positive coefficient means counts vary less around their expected value. Software that reports 1/ν, such as R's glmmTMB, shows the opposite signs.")
                 .font(.subheadline).foregroundStyle(.secondary)
+            if !fit.zeroRandomSlopes.isEmpty {
+                Text("The coefficient of \(fit.zeroRandomSlopes.map(\.name).formatted(.list(type: .and))) is the average over the groups; each group has its own.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            if hasGroups {
+                Text("These compare rows of the same group. Over all groups together the odds ratios are closer to 1.").font(.subheadline).foregroundStyle(.secondary)
+            }
         }
     }
 }
@@ -378,11 +387,11 @@ struct ExtraParameterTable: View {
             NumberTable(
                 headers: ["Estimate", "Std. error", "95% low", "95% high"],
                 rows: fit.extraParameters.enumerated().map { i, e in
-                    .init(id: i, name: fit.randomSlopes.isEmpty || e.kind != .groupDeviation ? fit.title(e)
+                    .init(id: i, name: fit.randomSlopes.isEmpty || fit.family.isZeroInflated || e.kind != .groupDeviation ? fit.title(e)
                           : String(localized: "Std. deviation of the intercept"), values: [e.value, e.standardError, e.lower, e.upper].map(Format.number))
                 })
             if let note { Text(note).font(.subheadline).foregroundStyle(.secondary) }
-            if fit.extraParameters.contains(where: { if case .correlation = $0.kind { abs($0.value) > 0.95 } else { false } }) {
+            if fit.extraParameters.contains(where: { switch $0.kind { case .correlation, .extraZeroCorrelation: abs($0.value) > 0.95; default: false } }) {
                 Label("A correlation this close to 1 or −1 means the data can hardly tell the random effects apart. Try independent random effects, or leave one out.",
                       systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
             }
@@ -404,8 +413,14 @@ struct ExtraParameterTable: View {
         if !fit.categoryEffects.isEmpty {
             return "The standard deviations show how much the intercepts and effects of an outcome category, compared with \(fit.design.categories[0]), differ between groups, on the scale of the coefficients. Where a variable has a random slope, those of the intercepts describe groups where it is 0. The intervals of standard deviations never include 0. The Tests section shows whether each is needed."
         }
+        if fit.family.isZeroInflated, !fit.randomSlopes.isEmpty || !fit.zeroRandomSlopes.isEmpty {
+            return "The standard deviations show how much the intercepts and the effects differ between groups, on the scale of the coefficients of their part. That of an intercept, and the correlations with it, describe groups where the variables with random slopes are 0. Random effects of the expected count and of the extra zeros are taken to be independent. The intervals of standard deviations never include 0. The Tests section shows whether each is needed."
+        }
         if !fit.randomSlopes.isEmpty {
             return "The standard deviations show how much the intercept and the effects differ between groups, on the scale of the coefficients. That of the intercept, and the correlations with it, describe groups where the variables with random slopes are 0. The intervals of standard deviations never include 0. The Tests section shows whether each is needed."
+        }
+        if fit.specification.hasRandomZeroIntercept {
+            return "The standard deviation for the extra zeros shows how much the groups differ in the chance of an extra zero, on the scale of the coefficients of that chance. \(fit.specification.hasRandomIntercept ? "The other one shows how much they differ in the expected count, and the model takes the two to be independent. " : "")The intervals never include 0. The Tests section shows whether the groups differ."
         }
         if fit.family.isSurvival {
             return "The standard deviation between groups is on the log-time scale: every duration of a group is longer or shorter by the same factor, known as a shared frailty. The interval never includes 0. The Tests section shows whether the groups differ at all."
@@ -437,8 +452,13 @@ extension ExtraParameter.Kind {
         case .durationScale: String(localized: "Scale (σ)")
         case .weibullShape: String(localized: "Shape (p)")
         case .groupDeviation: String(localized: "Std. deviation between groups")
+        case .extraZeroDeviation: String(localized: "Std. deviation between groups, extra zeros")
         case .residualDeviation: String(localized: "Std. deviation within groups")
         case .slopeDeviation(let name): String(localized: "Std. deviation of the slope of \(name)")
+        case .extraZeroSlopeDeviation(let name): String(localized: "Std. deviation of the slope of \(name), extra zeros")
+        case .extraZeroCorrelation(let a, let b):
+            a.isEmpty ? String(localized: "Correlation of intercept and slope of \(b), extra zeros")
+                : String(localized: "Correlation of slopes of \(a) and \(b), extra zeros")
         case .coefficientDeviation(let name): String(localized: "Std. deviation of \(name)")
         case .logMean(let name): String(localized: "Mean of log coefficient of \(name)")
         case .logDeviation(let name): String(localized: "Std. deviation of log coefficient of \(name)")
@@ -454,12 +474,13 @@ extension ExtraParameter.Kind {
 /// How the effects that differ between groups spread over them.
 struct RandomSlopeTable: View {
     let fit: FittedModel
+    var isForZeros = false
 
     var body: some View {
-        Card(title: "Effects that differ between groups") {
+        Card(title: isForZeros ? "Effects on the extra zeros that differ between groups" : fit.family.isZeroInflated ? "Effects on the expected count that differ between groups" : "Effects that differ between groups") {
             NumberTable(
                 headers: ["Average", "Std. deviation", "95% of groups from", "to", "Above 0"],
-                rows: fit.randomSlopes.map { s in
+                rows: (isForZeros ? fit.zeroRandomSlopes : fit.randomSlopes).map { s in
                     .init(id: s.id, name: s.name, values: [
                         Format.number(s.mean), Format.number(s.deviation), Format.number(s.mean - 1.96 * s.deviation),
                         Format.number(s.mean + 1.96 * s.deviation), Format.percent(s.sharePositive),
@@ -508,12 +529,13 @@ struct TestTable: View {
                     .font(.subheadline).foregroundStyle(.secondary)
             }
         }
-        if !fit.slopeTests.isEmpty || fit.randomConstantTest != nil {
+        if !fit.slopeTests.isEmpty || !fit.zeroSlopeTests.isEmpty || fit.randomConstantTest != nil {
             Card(title: isRandomParameters ? "Does the coefficient differ?" : "Does the effect differ between groups?") {
                 NumberTable(
                     headers: ["LR χ²", "p-value"],
                     rows: ([(id: -1, name: String(localized: "Constant"), test: fit.randomConstantTest)]
-                           + fit.diagnostics.map { (id: $0.id, name: $0.name, test: fit.slopeTests[$0.id]) }).compactMap { d in
+                           + fit.diagnostics.map { (id: $0.id, name: fit.family.isZeroInflated && !isRandomParameters ? String(localized: "\($0.name), expected count") : $0.name, test: fit.slopeTests[$0.id]) }
+                           + fit.secondDiagnostics.map { (id: -2 - $0.id, name: String(localized: "\($0.name), extra zeros"), test: fit.zeroSlopeTests[$0.id]) }).compactMap { d in
                         d.test.map { test in
                             .init(id: d.id, name: d.name, values: [
                                 Format.statistic(test.statistic), test.reference == .upperBound && test.pValue >= 0.001 ? "at most \(Format.p(test.pValue))" : Format.p(test.pValue),
@@ -523,7 +545,21 @@ struct TestTable: View {
                 Text(isRandomParameters ? "Each test compares the model with one where that coefficient\(fit.family.isMultinomial ? ", in every outcome category," : "") is the same for everyone. A small p-value favours the random parameter."
                      : "Each test compares the model with one where that variable has the same effect in every group. A small p-value favours the random slope.")
                     .font(.subheadline).foregroundStyle(.secondary)
-                if (fit.slopeTests.values + [fit.randomConstantTest].compactMap { $0 }).contains(where: { $0.reference == .upperBound }) { Text(boundNote).font(.subheadline).foregroundStyle(.secondary) }
+                if (Array(fit.slopeTests.values) + Array(fit.zeroSlopeTests.values) + [fit.randomConstantTest].compactMap { $0 }).contains(where: { $0.reference == .upperBound }) { Text(boundNote).font(.subheadline).foregroundStyle(.secondary) }
+            }
+        }
+        if !fit.interceptTests.isEmpty {
+            Card(title: "Does each part differ between groups?") {
+                NumberTable(
+                    headers: ["LR χ²", "p-value"],
+                    rows: fit.extraParameters.enumerated().compactMap { i, parameter in
+                        fit.interceptTests[parameter.kind].map { test in
+                            .init(id: i, name: parameter.kind == .groupDeviation ? String(localized: "Expected count") : String(localized: "Chance of an extra zero"),
+                                  values: [Format.statistic(test.statistic), Format.p(test.pValue)], isSignificant: test.pValue < 0.05)
+                        }
+                    })
+                Text("Each test compares the model with one where only the other part differs between groups. A small p-value favours that random intercept.")
+                    .font(.subheadline).foregroundStyle(.secondary)
             }
         }
         if !fit.categoryEffects.isEmpty {
@@ -569,7 +605,7 @@ struct TestTable: View {
                 Text("For a variable with a random effect, the test removes its coefficients, its random effects and their correlations.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
-            if !fit.slopeTests.isEmpty {
+            if !fit.slopeTests.isEmpty || !fit.zeroSlopeTests.isEmpty {
                 Text(isRandomParameters ? "For a variable with a random coefficient, the test removes its mean and its standard deviation. Both are counted in df."
                      : "For a variable with a random slope, the test removes its coefficient, its random slope and their correlations. Both variances and correlations are counted in df.")
                     .font(.subheadline).foregroundStyle(.secondary)
@@ -590,8 +626,11 @@ struct TestTable: View {
 
     private var extraWords: (title: LocalizedStringKey, note: LocalizedStringKey) {
         if fit.specification.effects == .mixed {
-            if !fit.randomSlopes.isEmpty || !fit.categoryEffects.isEmpty {
+            if !fit.randomSlopes.isEmpty || !fit.zeroRandomSlopes.isEmpty || !fit.categoryEffects.isEmpty {
                 return ("Do the groups differ?", "Compared with the same model without random effects. A small p-value favours the random effects.")
+            }
+            if fit.specification.hasRandomIntercept, fit.specification.hasRandomZeroIntercept {
+                return ("Do the groups differ?", "Compared with the same model without random intercepts. A small p-value favours the random intercepts.")
             }
             return ("Do the groups differ?", "Compared with the same model without a random intercept. A small p-value favours the random intercept.")
         }
@@ -648,13 +687,27 @@ struct RandomEffectsNote: View {
     /// "Random intercept and random slopes of curvature"
     private var effects: String {
         if !fit.categoryEffects.isEmpty { return String(localized: "Random effects (\(fit.categoryEffects.map(\.name).formatted(.list(type: .and))))") }
-        guard !fit.randomSlopes.isEmpty else { return String(localized: "Random intercept") }
+        if !fit.zeroRandomSlopes.isEmpty || fit.family.isZeroInflated && !fit.randomSlopes.isEmpty {
+            func part(_ hasIntercept: Bool, _ slopes: [RandomSlope]) -> String? {
+                let names = slopes.map(\.name).formatted(.list(type: .and))
+                return slopes.isEmpty ? hasIntercept ? String(localized: "random intercept") : nil
+                    : hasIntercept ? String(localized: "random intercept and random slope of \(names)") : String(localized: "random slope of \(names)")
+            }
+            return [part(fit.specification.hasRandomIntercept, fit.randomSlopes).map { String(localized: "Expected count: \($0).") },
+                    part(fit.specification.hasRandomZeroIntercept, fit.zeroRandomSlopes).map { String(localized: "Extra zeros: \($0).") }]
+                .compactMap { $0 }.joined(separator: " ") + " " + String(localized: "These are")
+        }
+        if fit.specification.hasRandomZeroIntercept {
+            return fit.specification.hasRandomIntercept ? String(localized: "Random intercepts of the expected count and of the extra zeros") : String(localized: "Random intercept of the extra zeros")
+        }
+        guard !fit.randomSlopes.isEmpty else { return fit.family.isZeroInflated ? String(localized: "Random intercept of the expected count") : String(localized: "Random intercept") }
         let slopes = fit.design.terms.filter { fit.specification.randomSlopes.contains($0.id) }.map(\.name).formatted(.list(type: .and))
         return fit.specification.hasRandomIntercept ? String(localized: "Random intercept and random slope of \(slopes)")
             : String(localized: "Random slope of \(slopes)")
     }
 
-    private var randomCount: Int { !fit.categoryEffects.isEmpty ? fit.categoryEffects.count : fit.randomSlopes.count + (fit.specification.hasRandomIntercept ? 1 : 0) }
+    private var randomCount: Int { !fit.categoryEffects.isEmpty ? fit.categoryEffects.count
+        : fit.randomSlopes.count + fit.zeroRandomSlopes.count + (fit.specification.hasRandomIntercept ? 1 : 0) + (fit.specification.hasRandomZeroIntercept ? 1 : 0) }
 
     private func warning(_ text: LocalizedStringKey) -> some View {
         Label(text, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
@@ -665,22 +718,32 @@ struct RandomEffectsNote: View {
             let sizes = fit.design.groupSizes
             Label("\(effects) for each of the \(sizes.count.formatted()) groups of \(name), which have \(sizes.min() ?? 0) to \(sizes.max() ?? 0) rows.",
                   systemImage: "square.stack.3d.up").foregroundStyle(.secondary)
-            ForEach(fit.design.terms.filter { fit.design.groupsWithVariation[$0.id].map { $0 < 20 } ?? false }, id: \.id) { term in
+            ForEach((fit.design.terms + (fit.design.second?.terms ?? []).filter { term in !fit.design.terms.contains { $0.id == term.id } }).filter { fit.design.groupsWithVariation[$0.id].map { $0 < 20 } ?? false }, id: \.id) { term in
                 let varying = fit.design.groupsWithVariation[term.id]!
                 warning(varying == 0
                         ? "\(term.name) never varies within a group, so its random slope is poorly identified: it rests only on the assumed normal distribution."
                         : "\(term.name) varies within only \(varying) groups, so its random slope is uncertain.")
             }
-            if !fit.randomSlopes.isEmpty || !fit.categoryEffects.isEmpty, (sizes.max() ?? 0) <= randomCount {
+            if !fit.randomSlopes.isEmpty || !fit.zeroRandomSlopes.isEmpty || !fit.categoryEffects.isEmpty, (sizes.max() ?? 0) <= randomCount {
                 warning("No group has more rows than random effects, so the random effects are hard to tell apart.")
             }
-            if !fit.randomSlopes.isEmpty, !fit.specification.hasRandomIntercept {
+            if !fit.randomSlopes.isEmpty && !fit.specification.hasRandomIntercept || !fit.zeroRandomSlopes.isEmpty && !fit.specification.hasRandomZeroIntercept {
                 warning("Without a random intercept, all groups are assumed to be equal where the variables with random slopes are 0.")
             }
             ForEach(fit.randomSlopes.filter { $0.size < 0.01 }) { slope in
                 warning("The effect of \(slope.name) hardly differs between groups. A simpler model without its random slope would do.")
             }
+            ForEach(fit.zeroRandomSlopes.filter { $0.size < 0.01 }) { slope in
+                warning("The effect of \(slope.name) on the extra zeros hardly differs between groups. A simpler model without its random slope would do.")
+            }
+            // The simulation study in Docs/Maths.md, section 15.
+            if !fit.zeroRandomSlopes.isEmpty, sizes.count < 50 {
+                warning("Random slopes of the extra zeros need 50 or more groups to be reliable, because the data do not say which zeros are extra ones.")
+            }
             CategoryEffectNotes(fit: fit)
+            if fit.warnings.contains(.severalMaxima) {
+                warning("The search found more than one solution, and this is the one that fits best. Data often say little about whether a zero is an extra zero or just a low count. Compare the results with a simpler model.")
+            }
             // The simulation study in Validation covers 8 groups.
             if sizes.count < 20 {
                 Label("With this few groups, the difference between them tends to be underestimated, and the standard errors of variables that are constant within a group are too small.",

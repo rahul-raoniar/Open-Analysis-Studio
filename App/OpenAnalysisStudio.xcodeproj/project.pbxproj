@@ -223,7 +223,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				ENABLE_HARDENED_RUNTIME = YES;
 				EXECUTABLE_NAME = OpenAnalysisStudio;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -234,7 +234,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.5.0;
+				MARKETING_VERSION = 0.6.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.openanalysisstudio.OpenAnalysisStudio;
 				PRODUCT_MODULE_NAME = OpenAnalysisStudio;
 				PRODUCT_NAME = "Open Analysis Studio";
@@ -250,7 +250,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				ENABLE_HARDENED_RUNTIME = YES;
 				EXECUTABLE_NAME = OpenAnalysisStudio;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -261,7 +261,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.5.0;
+				MARKETING_VERSION = 0.6.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.openanalysisstudio.OpenAnalysisStudio;
 				PRODUCT_MODULE_NAME = OpenAnalysisStudio;
 				PRODUCT_NAME = "Open Analysis Studio";

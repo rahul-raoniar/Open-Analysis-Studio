@@ -274,6 +274,26 @@ public struct Design: Sendable {
             }
             try Self.checkGroupEffects(structure, data, y, members, categories) { Self.effectName($0, terms, data.count, categories) } neverMeet: { ModelError.categoriesNeverMeet(group: groupColumn!.name, outcome: outcome.name, $0) }
             random = structure
+        } else if spec.usesGroups, spec.family.isZeroInflated {
+            let other = second!
+            func effects(_ hasIntercept: Bool, _ data: [[Double]], _ terms: [Term], _ chosen: Set<DataColumn.ID>) throws -> [Int] {
+                let slopes = terms.filter { chosen.contains($0.id) }
+                for term in slopes {
+                    varying[term.id] = members.count { own in term.columns.contains { j in own.contains { data[j][$0] != data[j][own[0]] } } }
+                    let isFixed = term.columns.filter { j in Set(data[j]).count == 2 && members.allSatisfy { own in own.allSatisfy { data[j][$0] == data[j][own[0]] } } }
+                    if spec.correlatesRandomEffects, isFixed.count > (hasIntercept ? 0 : 1) { throw ModelError.inseparableSlope(term.name) }
+                }
+                return (hasIntercept ? [0] : []) + slopes.flatMap { Array($0.columns) }
+            }
+            let counts = try effects(spec.hasRandomIntercept, data, terms, spec.randomSlopes)
+            let zeros = try effects(spec.hasRandomZeroIntercept, other.data, other.terms, spec.randomZeroSlopes).map { $0 + data.count }
+            let structure = RandomStructure(columns: counts + zeros, isCorrelated: spec.correlatesRandomEffects, zeroStart: data.count)
+            guard !structure.columns.isEmpty else { throw ModelError.needsRandomEffect }
+            guard structure.columns.count <= ModelSpecification.mostRandomEffects else { throw ModelError.tooManyRandomEffects(structure.columns.count) }
+            if spec.hasRandomZeroIntercept, members.allSatisfy({ own in Set(own.map { y[$0] == 0 }).count == 1 }) {
+                throw ModelError.zerosDoNotVaryWithinGroups(group: groupColumn!.name, outcome: outcome.name)
+            }
+            random = structure
         } else if spec.usesGroups, spec.family != .mixed || !slopes.isEmpty || !spec.hasRandomIntercept {
             let structure = RandomStructure(columns: (spec.hasRandomIntercept ? [0] : []) + slopes.flatMap { Array($0.columns) },
                                             isCorrelated: spec.correlatesRandomEffects)
@@ -545,9 +565,15 @@ public struct Design: Sendable {
     }
 
     /// The variable of a coefficient, counted as in `coefficientCount`.
-    func column(ofPlace place: Int) -> [Double] { x.column(place % x.columns) }
+    func column(ofPlace place: Int) -> [Double] {
+        if let second, place >= x.columns { return second.x.column(place - x.columns) }
+        return x.column(place % x.columns)
+    }
     /// A random effect of a group: empty for the intercept, or "bus: intercept" and "bus: speed_limit" in the multinomial model.
-    func effectName(_ place: Int) -> String { equations == 1 ? (place == 0 ? "" : label(place)) : Self.effectName(place, terms, x.columns, categories) }
+    func effectName(_ place: Int) -> String {
+        if let second, place >= x.columns { return place == x.columns ? "" : Self.label(place - x.columns, second.terms) }
+        return equations == 1 ? (place == 0 ? "" : label(place)) : Self.effectName(place, terms, x.columns, categories)
+    }
     private static func effectName(_ place: Int, _ terms: [Term], _ width: Int, _ categories: [String]) -> String {
         "\(categories[place / width + 1]): \(place % width == 0 ? "intercept" : label(place % width, terms))"
     }

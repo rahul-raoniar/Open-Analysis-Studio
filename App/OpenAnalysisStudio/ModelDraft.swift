@@ -19,9 +19,11 @@ struct ModelDraft: Equatable {
     /// Random effects added to the selected models.
     private(set) var effects = RandomEffects.none
     var hasRandomIntercept = true
+    /// Zero-inflated models: whether the groups also differ in the chance of an extra zero.
+    var hasRandomZeroIntercept = false
     var correlatesRandomEffects = true
     /// Variables whose effect differs between groups. Only those that are also explanatory variables count.
-    private var slopes: Set<Variable.ID> = []
+    private var slopes: Set<Variable.ID> = [], zeroSlopes: Set<Variable.ID> = []
     /// The same for the multinomial models, by outcome category. Nil until the user changes the suggested ones.
     private var categoryEffects: Set<CategoryCoefficient>?
     private(set) var group: Variable.ID?
@@ -33,12 +35,18 @@ struct ModelDraft: Equatable {
     var correlatesRandomParameters = false
     private(set) var panel: Variable.ID?
     /// Each kind keeps its own number of draws. More random parameters than Halton draws allow always use placed ones.
-    var haltonDraws = 500, placedDraws = 1024
-    var prefersPlacedDraws = false
+    var haltonDraws = 500
+    /// Nil until the user chooses.
+    var chosenPlacedDraws: Int?, prefersPlacedDraws: Bool?
+    /// Zero-inflated counts need far more Halton draws than other models, so they start with placed ones. Docs/Maths.md, section 16.
+    private var startsPlaced: Bool { families.contains(where: \.isZeroInflated) }
     func drawKind(_ variables: [Variable]) -> DrawKind {
-        prefersPlacedDraws || randomParameterCount(variables) > ModelSpecification.mostWithHaltonDraws ? .placed : .halton
+        prefersPlacedDraws ?? startsPlaced || randomParameterCount(variables) > ModelSpecification.mostWithHaltonDraws ? .placed : .halton
     }
-    func draws(_ variables: [Variable]) -> Int { drawKind(variables) == .placed ? placedDraws : haltonDraws }
+    func placedDraws(_ variables: [Variable]) -> Int {
+        chosenPlacedDraws ?? (startsPlaced && randomParameterCount(variables) <= ModelSpecification.mostWithHaltonDraws ? 512 : 1024)
+    }
+    func draws(_ variables: [Variable]) -> Int { drawKind(variables) == .placed ? placedDraws(variables) : haltonDraws }
     /// The most random parameters with the choices made so far.
     var mostRandomParameters: Int { panel == nil ? ModelSpecification.mostWithHaltonDraws : ModelSpecification.mostRandomParameters }
     private(set) var exposure: Variable.ID?
@@ -71,6 +79,9 @@ struct ModelDraft: Equatable {
     /// The selected models can have slopes that differ between groups. Linear regression next to mixed effects ignores them.
     var canHaveSlopes: Bool { family == .mixed || usesGroups && !family.isMultinomial && families.allSatisfy(\.supportsRandomSlopes) }
 
+    /// In the zero-inflated models, groups can differ in the expected count, in the chance of an extra zero, or in both.
+    var hasInterceptsByPart: Bool { family.isZeroInflated && effects == .mixed }
+
     /// In the multinomial models, the intercept and the effects of each outcome category can differ between groups.
     var hasCategoryEffects: Bool { family.isMultinomial && effects == .mixed }
 
@@ -87,6 +98,8 @@ struct ModelDraft: Equatable {
     mutating func setRandomEffects(_ new: Set<CategoryCoefficient>) { categoryEffects = new }
 
     var randomSlopes: Set<Variable.ID> { canHaveSlopes ? slopes.intersection(predictors) : [] }
+    /// Random slopes of the chance of an extra zero.
+    var randomZeroSlopes: Set<Variable.ID> { hasInterceptsByPart ? zeroSlopes.intersection(secondPredictors) : [] }
 
     /// How many random effects a variable needs: one for each category but the reference.
     static func randomEffects(of variable: Variable) -> Int {
@@ -96,11 +109,16 @@ struct ModelDraft: Equatable {
     /// The random effects of each group with the current choices.
     func randomEffectCount(_ variables: [Variable]) -> Int {
         if hasCategoryEffects { return randomCategoryEffects(variables).reduce(0) { $0 + ($1.variable.map { Self.randomEffects(of: variables[$0]) } ?? 1) } }
-        return (hasRandomIntercept ? 1 : 0) + randomSlopes.reduce(0) { $0 + Self.randomEffects(of: variables[$1]) }
+        return (hasRandomIntercept ? 1 : 0) + (hasInterceptsByPart && hasRandomZeroIntercept ? 1 : 0)
+            + [randomSlopes, randomZeroSlopes].joined().reduce(0) { $0 + Self.randomEffects(of: variables[$1]) }
     }
 
     mutating func toggleSlope(_ variable: Variable) {
         if slopes.remove(variable.id) == nil { slopes.insert(variable.id) }
+    }
+
+    mutating func toggleZeroSlope(_ variable: Variable) {
+        if zeroSlopes.remove(variable.id) == nil { zeroSlopes.insert(variable.id) }
     }
 
     /// Only variables that are also explanatory variables count.
@@ -289,6 +307,9 @@ struct ModelDraft: Equatable {
             if count == 0 { return "Choose a random intercept, or a variable whose effect differs between groups." }
             if count > most { return "Choose at most \(most) random effects. There are \(count) now." }
         }
+        if hasInterceptsByPart, !hasRandomIntercept, randomSlopes.isEmpty, families.contains(where: { !$0.isZeroInflated }) {
+            return "Choose a random intercept or slope for the expected count, because not every selected model has extra zeros."
+        }
         if hasCategoryEffects {
             let count = randomEffectCount(variables), most = ModelSpecification.mostRandomEffects
             if count == 0 { return "Tick at least one intercept or effect that differs between groups." }
@@ -346,6 +367,10 @@ struct ModelDraft: Equatable {
             specification.randomSlopes = randomSlopes
             specification.correlatesRandomEffects = correlatesRandomEffects
         }
+        if hasInterceptsByPart {
+            specification.hasRandomZeroIntercept = hasRandomZeroIntercept
+            specification.randomZeroSlopes = randomZeroSlopes
+        }
         if hasCategoryEffects {
             specification.randomCategoryEffects = randomCategoryEffects(variables)
             specification.correlatesRandomEffects = correlatesRandomEffects
@@ -382,6 +407,7 @@ extension ModelDraft {
         if sheet.effects == .randomParameters { setPanel(variable(sheet.group)) } else { setGroup(variable(sheet.group)) }
         sheet.predictors.compactMap(variable).forEach { toggle($0) }
         sheet.second.compactMap(variable).forEach { toggleSecond($0) }
+        hasRandomZeroIntercept = family.isZeroInflated && sheet.effects == .mixed
         if let differing = variable(sheet.differing) {
             if sheet.effects == .randomParameters { setRandomCoefficient(.normal, of: differing) } else { toggleSlope(differing) }
         }
@@ -523,6 +549,7 @@ extension ModelFamily {
         case .mixed: "Random intercept and slopes"
         case _ where supports(.mixed) && supports(.randomParameters): "Random effects and parameters"
         case _ where supports(.randomParameters): "Random parameters"
+        case _ where supports(.mixed): "Random intercepts"
         default: "No random effects yet"
         }
     }

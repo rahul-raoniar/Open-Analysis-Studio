@@ -37,6 +37,8 @@ struct Estimator {
     var progress: FitProgress?
     /// Whether this fits the model itself, and not one of those for the tests.
     var isMain = false
+    /// Zero-inflated models with random parameters: the variables of the extra zeros, if some are left out.
+    var second: Matrix?
 
     /// An optimizer that can be stopped and reports its steps.
     func optimizer(_ method: Optimizer.Method, maxIterations: Int = 200, tolerance: Double = 1e-12) -> Optimizer {
@@ -90,28 +92,37 @@ struct Estimator {
             return try fitRandomSlopes(x, kept, isReduced: isReduced, near: old.map { s in (head, positions.map { i in positions.map { s[i][$0] } }) })
         }
         if let random = design.random {
+            let z = random.isByPart ? second ?? design.second!.x : nil
             var start = near.map { (head: Array($0.dropLast(random.covariance.entries.count)), spread: RandomSpread(random, $0)) }
             var kept = random
             kept.columns.removeAll(where: Set(dropped).contains)
-            if kept.columns.isEmpty { return try fit(x, as: family, isReduced: isReduced) }
+            if kept.columns.isEmpty { return try fit(x, second: z, as: family, isReduced: isReduced) }
             if let s = start?.spread.matrix, let positions = Optional(kept.columns.map { random.columns.firstIndex(of: $0)! }) {
                 let matrix = positions.map { i in positions.map { s[i][$0] } }
+                if let z, kept.hasOnlyIntercepts {
+                    let logs = positions.map { 0.5 * log(s[$0][$0]) }
+                    return try fitZeroInflatedGroups(x, second: z, kept, isReduced: isReduced, near: start!.head + logs)
+                }
                 if kept.isIntercept { start?.head.append(0.5 * log(matrix[0][0])) }
-                else { return try fitRandomSlopes(x, kept, isReduced: isReduced, near: (start!.head, matrix)) }
+                else { return try fitRandomSlopes(x, second: z, kept, isReduced: isReduced, near: (start!.head, matrix)) }
             }
+            if let z, kept.hasOnlyIntercepts { return try fitZeroInflatedGroups(x, second: z, kept, isReduced: isReduced, near: nil) }
             return kept.isIntercept ? try fitRandomIntercept(x, isReduced: isReduced, near: start?.head)
-                : try fitRandomSlopes(x, kept, isReduced: isReduced, near: nil)
+                : try fitRandomSlopes(x, second: z, kept, isReduced: isReduced, near: nil)
         }
         if let structure = design.randomParameters {
-            if structure.isCorrelated { return try fitCorrelatedParameters(structure, isReduced: isReduced, near: near, dropped: Set(dropped)) }
-            return try fitRandomParameters(structure, isReduced: isReduced, near: near, dropped: Set(dropped))
+            var own = self
+            own.second = second ?? design.second?.x
+            if structure.isCorrelated { return try own.fitCorrelatedParameters(structure, isReduced: isReduced, near: near, dropped: Set(dropped)) }
+            return try own.fitRandomParameters(structure, isReduced: isReduced, near: near, dropped: Set(dropped))
         }
         return try fit(x, second: second, as: family, isReduced: isReduced, near: near)
     }
 
     /// `x` includes the constant, which the ordered models leave out. The linear mixed-effects model has the
     /// entries of Δ = Γ/σₑ in place of those of Γ, and is fitted to least-squares residuals.
-    func grouped(_ x: Matrix, _ random: RandomStructure) -> any GroupedObjective {
+    func grouped(_ x: Matrix, second: Matrix? = nil, _ random: RandomStructure) -> any GroupedObjective {
+        if random.isByPart { return groupedByPart(x, second ?? design.second!.x, random) }
         if family == .mixed {
             let y = (try? leastSquares(x)).map(\.residuals) ?? design.y
             return MixedSlopesLikelihood(x: x, z: Matrix(columns: random.columns.map(design.x.column)), isCorrelated: random.isCorrelated,
@@ -453,14 +464,16 @@ struct Estimator {
         let names = random.columns.map(design.effectName)
         let deviations = names.indices.map { k in
             let deviation = spread.deviation(k)
-            return ExtraParameter(names[k].isEmpty ? .groupDeviation : .slopeDeviation(names[k]),
+            let isInZeros = random.isInZeros(random.columns[k])
+            return ExtraParameter(names[k].isEmpty ? (isInZeros ? .extraZeroDeviation : .groupDeviation)
+                                      : isInZeros ? .extraZeroSlopeDeviation(names[k]) : .slopeDeviation(names[k]),
                                   log: log(deviation.value), standardError: standardError(deviation.byEntry))
         }
         guard random.isCorrelated else { return deviations }
         return deviations + names.indices.flatMap { l in
-            (0..<l).map { k in
+            (0..<l).filter { random.isInZeros(random.columns[$0]) == random.isInZeros(random.columns[l]) }.map { k in
                 let r = spread.correlation(k, l)
-                return ExtraParameter(.correlation(names[k], names[l]), correlation: r.value, standardError: standardError(r.byEntry))
+                return ExtraParameter(random.isInZeros(random.columns[l]) ? .extraZeroCorrelation(names[k], names[l]) : .correlation(names[k], names[l]), correlation: r.value, standardError: standardError(r.byEntry))
             }
         }
     }
@@ -543,6 +556,26 @@ struct DirectObjective: Objective {
     func value(at p: [Double]) -> Double { valueAt(p) }
     func gradient(at p: [Double]) -> [Double] { gradientAt(p) }
     func hessian(at p: [Double]) -> Matrix { hessianAt(p) }
+}
+
+/// The same for a likelihood with random effects of groups.
+struct DirectGroupedObjective: GroupedObjective {
+    let direct: DirectObjective, effectsAt: ([Double]) -> [[Double]], slopeAt: ([Double]) -> Double
+    let rough: any GroupedObjective
+
+    init(_ objective: some GroupedObjective, rough: any GroupedObjective) {
+        direct = DirectObjective(objective)
+        effectsAt = { objective.effects(at: $0) }
+        slopeAt = { objective.slopeAtZero($0) }
+        self.rough = rough
+    }
+
+    var parameterCount: Int { direct.parameterCount }
+    func value(at p: [Double]) -> Double { direct.valueAt(p) }
+    func gradient(at p: [Double]) -> [Double] { direct.gradientAt(p) }
+    func hessian(at p: [Double]) -> Matrix { direct.hessianAt(p) }
+    func effects(at p: [Double]) -> [[Double]] { effectsAt(p) }
+    func slopeAtZero(_ p: [Double]) -> Double { slopeAt(p) }
 }
 
 private extension Matrix {

@@ -146,10 +146,14 @@ public struct ExtraParameter: Sendable, Codable, Identifiable {
         case durationScale
         /// Standard deviation of the group effects, and of the rows within a group.
         case groupDeviation, residualDeviation
+        /// Zero-inflated models: standard deviation of the group effects on the logit of the chance of an extra zero.
+        case extraZeroDeviation
         /// Standard deviation between groups of the effect of a variable or category.
         case slopeDeviation(String)
         /// Correlation of two random effects of a group. An empty name stands for the intercept.
         case correlation(String, String)
+        /// The same two in the extra-zero part of a zero-inflated model.
+        case extraZeroSlopeDeviation(String), extraZeroCorrelation(String, String)
         /// Standard deviation of a coefficient between rows or panel units.
         case coefficientDeviation(String)
         /// Mean and standard deviation of the logarithm of a lognormal coefficient, without its sign.
@@ -294,9 +298,15 @@ public struct FittedModel: Sendable {
     /// Models with a random intercept: how far each group's intercept lies from the average, shrunk towards zero:
     /// the expected effect given the data. In a linear model it is the best linear unbiased prediction.
     public let groupEffects: [GroupEffect]
+    /// The same for the extra zeros of a zero-inflated model, on the logit scale.
+    public let zeroGroupEffects: [GroupEffect]
+    /// Zero-inflated models with two or more random effects: whether an intercept that is the only effect of its part differs between groups at all.
+    public let interceptTests: [ExtraParameter.Kind: SignificanceTest]
     /// Models with random slopes: one for each variable or category.
     public let randomSlopes: [RandomSlope]
-    /// The multinomial model with random effects of groups, in place of the two above.
+    /// The same for the extra zeros of a zero-inflated model, on the logit scale, and whether each differs between groups.
+    public let zeroRandomSlopes: [RandomSlope], zeroSlopeTests: [DataColumn.ID: SignificanceTest]
+    /// The multinomial model with random effects of groups, in place of the group effects and random slopes.
     public let categoryEffects: [CategoryEffect]
     /// Whether the effect of each variable with a random slope differs between groups, by column id.
     public let slopeTests: [DataColumn.ID: SignificanceTest]
@@ -376,6 +386,21 @@ public struct FittedModel: Sendable {
             for row in rows { for count in 0...largest { shares[count] += row[count] / n } }
             return shares
         }
+        if design.random?.isByPart == true {
+            let spread = InflatedMean.Spread(design, parameters), y = (0...largest).map(Double.init), rows = first.indices.map { spread.row(design, $0) }
+            let zeros = Parallel.map(rows.count, cost: 1000) { spread.extraZero(second[$0], rows[$0]) }, deviations = rows.map { $0.counts?.deviation ?? 0 }
+            let widest = deviations.max()!, logAlpha = parameters[design.x.columns + design.second!.x.columns]
+            func shares<Rows: RowEvaluator>(_ rows: Rows) -> [Double] {
+                averageOverGroups(step: 1 / (max(0.1, widest) * Double(largest + 1).squareRoot())) { v in
+                    Parallel.map(y.count, cost: first.count) { count in
+                        first.indices.reduce(0) { $0 + (1 - zeros[$1]) * exp(rows.value(row: count, index: first[$1] + deviations[$1] * v)) } / n
+                    }
+                }
+            }
+            var all = family == .zeroInflatedPoisson ? shares(PoissonRows(y)) : shares(NegativeBinomialRows(y).evaluator([logAlpha])!)
+            all[0] += zeros.reduce(0, +) / n
+            return all
+        }
         if specification.effects == .mixed {
             // Averaged over the groups too, for all counts together.
             let widest = rowDeviations.max()!, y = (0...largest).map(Double.init)
@@ -440,7 +465,7 @@ public struct FittedModel: Sendable {
             return x
         }
         let x = try row(design.terms, design.x.columns)
-        let spread = design.random.flatMap { $0.width == nil ? RandomSpread($0, parameters).row { x[$0] } : nil }
+        let spread = design.random.flatMap { $0.width == nil && !$0.isByPart ? RandomSpread($0, parameters).row { x[$0] } : nil }
         var offset = 0.0
         if let id = specification.exposure, let value = values[id] {
             guard case .number(let v) = value, v > 0, v.isFinite else {
@@ -449,7 +474,9 @@ public struct FittedModel: Sendable {
             offset = log(v)
         }
         if design.random?.width != nil { return GroupAverages(design, parameters, isProbit: family == .multinomialProbit).predict(x, covariance, design) }
-        if let averages { return try averages.predict(x, offset: offset, covariance, design) }
+        if let averages {
+            return try averages.predict(x, zeros: design.second.map { try row($0.terms, $0.x.columns) } ?? [], offset: offset, covariance, design)
+        }
         if family.isCategorical {
             let response = CategoryResponse(family, design, parameters)
             let margin = Distributions.normalQuantile(0.975)
@@ -494,6 +521,14 @@ public struct FittedModel: Sendable {
             // The mean is (1−π)·exp(index), and its limits are set on the log scale.
             let z = try row(second.terms, second.x.columns)
             let other = zip(z, parameters.dropFirst(x.count)).reduce(0) { $0 + $1.0 * $1.1 }
+            if design.random?.isByPart == true {
+                // Docs/Maths.md, (174) and (175)
+                let spread = InflatedMean.Spread(design, parameters), at = InflatedMean(index, other, spread.row({ x[$0] }, { z[$0] }))
+                let extra = [Double](repeating: 0, count: parameters.count - x.count - z.count - spread.count)
+                let weights = x + z.map { at.bySecond / at.value * $0 } + extra + at.byEntry.map { $0 / at.value }
+                let margin = Distributions.normalQuantile(0.975) * quadraticForm(weights, covariance).squareRoot(), log = log(at.value)
+                return Prediction(value: at.value, lower: exp(log - margin), upper: exp(log + margin), observation: nil)
+            }
             let share = BinaryLink.logit.probability(other)
             let log = index + BinaryLink.logit.logLikelihood(other, y: 0)
             let margin = Distributions.normalQuantile(0.975)

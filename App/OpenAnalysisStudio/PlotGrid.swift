@@ -51,8 +51,10 @@ struct PlotGrid: View {
                 }
             }
         }
-        if !result.fit.groupEffects.isEmpty { GroupEffectPlot(effects: result.fit.groupEffects, isWhereSlopesAreZero: !result.fit.randomSlopes.isEmpty) }
+        if !result.fit.groupEffects.isEmpty { GroupEffectPlot(effects: result.fit.groupEffects, intercept: result.fit.family.isZeroInflated ? String(localized: "expected count") : nil, isWhereSlopesAreZero: !result.fit.randomSlopes.isEmpty) }
+        if !result.fit.zeroGroupEffects.isEmpty { GroupEffectPlot(effects: result.fit.zeroGroupEffects, intercept: String(localized: "extra zeros"), isWhereSlopesAreZero: !result.fit.zeroRandomSlopes.isEmpty) }
         ForEach(result.fit.randomSlopes) { GroupEffectPlot(effects: $0.groups, slope: ($0.name, $0.mean)) }
+        ForEach(result.fit.zeroRandomSlopes) { GroupEffectPlot(effects: $0.groups, slope: (String(localized: "\($0.name) on the extra zeros"), $0.mean)) }
         ForEach(result.fit.categoryEffects) { e in
             if e.variable == nil {
                 GroupEffectPlot(effects: e.groups, intercept: e.name, isWhereSlopesAreZero: result.fit.categoryEffects.contains { $0.category == e.category && $0.variable != nil })

@@ -47,7 +47,7 @@ struct PlainSummary: View {
     private var note: String {
         var parts = [String(localized: "Each sentence holds with the other variables unchanged. These are associations in the data, not proof that one thing causes another.")]
         if fit.specification.effects == .mixed, fit.family.isBinary || fit.family.isOrdered || fit.family.isMultinomial { parts.append(String(localized: "They compare rows of the same group.")) }
-        if !fit.randomSlopes.isEmpty || fit.categoryEffects.contains(where: { $0.variable != nil }) { parts.append(String(localized: "Where the effect differs between groups, they describe the average group.")) }
+        if !fit.randomSlopes.isEmpty || !fit.zeroRandomSlopes.isEmpty || fit.categoryEffects.contains(where: { $0.variable != nil }) { parts.append(String(localized: "Where the effect differs between groups, they describe the average group.")) }
         // The ids of ordered models start at the first variable, because they have no constant.
         let random = fit.randomCoefficients.filter { c in fit.coefficients.contains { !$0.isConstant && $0.id == (fit.family.isOrdered ? c.id - 1 : c.id) } }
         if !random.isEmpty { parts.append(String(localized: "Where a coefficient is random, they describe its mean.")) }

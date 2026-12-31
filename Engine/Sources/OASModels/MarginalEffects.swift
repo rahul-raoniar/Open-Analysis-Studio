@@ -157,15 +157,57 @@ extension FittedModel {
     }
 }
 
-/// The expected count of a zero-inflated model, (1−π)·exp(first), and its derivatives.
-private struct InflatedMean {
-    let value: Double, bySecond: Double, bySecondTwice: Double
+/// The expected count of a zero-inflated model, (1−π)·exp(first), and its derivatives. With random effects of groups it is averaged
+/// over new groups; Docs/Maths.md, (156) to (159) and (174) to (177).
+struct InflatedMean {
+    /// The random effects of each part, nil in a part without any.
+    struct Spread {
+        let counts: RandomSpread?, zeros: RandomSpread?
+        /// How many parameters they have.
+        let count: Int
 
-    init(_ first: Double, _ second: Double) {
-        let mean = exp(first), slope = BinaryLink.logit.density(second)
-        value = mean * BinaryLink.logit.probability(-second)
-        bySecond = -mean * slope
-        bySecondTwice = -mean * BinaryLink.logit.densitySlope(second)
+        init(_ design: Design, _ p: [Double]) {
+            guard let random = design.random, let start = random.zeroStart else { (counts, zeros, count) = (nil, nil, 0); return }
+            let first = random.columns.filter { !random.isInZeros($0) }, second = random.columns.filter(random.isInZeros).map { $0 - start }
+            let ofCounts = RandomCovariance(size: first.count, isCorrelated: random.isCorrelated)
+            let ofZeros = RandomCovariance(size: second.count, isCorrelated: random.isCorrelated)
+            counts = first.isEmpty ? nil : RandomSpread(columns: first, ofCounts, p.dropLast(ofZeros.entries.count))
+            zeros = second.isEmpty ? nil : RandomSpread(columns: second, ofZeros, p)
+            count = ofCounts.entries.count + ofZeros.entries.count
+        }
+
+        struct Row { let counts: RandomSpread.Row?, zeros: RandomSpread.Row? }
+
+        /// `x` and `z` give the row's values in the columns of the two design matrices.
+        func row(_ x: (Int) -> Double, _ z: (Int) -> Double) -> Row { Row(counts: counts?.row(x), zeros: zeros?.row(z)) }
+        func row(_ design: Design, _ i: Int) -> Row { row({ design.x[i, $0] }, { design.second!.x[i, $0] }) }
+
+        /// The average chance of an extra zero.
+        func extraZero(_ index: Double, _ row: Row) -> Double {
+            row.zeros.map { SingleResponse.averaged(.logit, sigma: $0.deviation).derivatives(index).mean } ?? BinaryLink.logit.probability(index)
+        }
+    }
+
+    let value: Double
+    /// Its first four derivatives in the second index. Those above the second are only known with random effects there.
+    let bySecond: Double, bySecondTwice: Double, bySecondThrice: Double, bySecondFourTimes: Double
+    /// Its changes with the entries of Γ.
+    let byEntry: [Double]
+
+    init(_ first: Double, _ second: Double, _ row: Spread.Row) {
+        let s = row.counts?.deviation ?? 0, mean = exp(first + s * s / 2)
+        if let zeros = row.zeros {
+            let m = SingleResponse.averaged(.logit, sigma: zeros.deviation).derivatives(second)
+            value = mean * (1 - m.mean)
+            (bySecond, bySecondTwice, bySecondThrice, bySecondFourTimes) = (-mean * m.slope, -mean * m.bend, -mean * m.third, -mean * m.fourth)
+        } else {
+            value = mean * BinaryLink.logit.probability(-second)
+            bySecond = -mean * BinaryLink.logit.density(second)
+            bySecondTwice = -mean * BinaryLink.logit.densitySlope(second)
+            (bySecondThrice, bySecondFourTimes) = (0, 0)
+        }
+        let average = value, bend = bySecondTwice
+        byEntry = (row.counts?.weights.map { $0 * average } ?? []) + (row.zeros?.weights.map { $0 * bend } ?? [])
     }
     // exp(first) is its own derivative, so those by the first index repeat the values above.
     var byFirst: Double { value }
@@ -173,11 +215,17 @@ private struct InflatedMean {
 
 extension FittedModel {
     /// Average marginal effects on the expected count of a zero-inflated model. A variable
-    /// may act through the count, the chance of an extra zero, or both.
+    /// may act through the count, the chance of an extra zero, or both, and through its random slopes there.
     static func inflatedMarginalEffects(_ design: Design, _ p: [Double], _ v: Matrix,
                                         _ index: (first: [Double], second: [Double])) -> [Estimate] {
         let x = design.x, z = design.second!.x, k = x.columns, n = Double(x.rows)
-        let main = design.terms, second = design.second!.terms
+        let main = design.terms, second = design.second!.terms, spread = InflatedMean.Spread(design, p), atSpread = p.count - spread.count
+        // Averages over the groups take time, so they are computed side by side.
+        let cost = spread.zeros == nil ? 10 : 1000
+        let everywhere = Parallel.map(x.rows, cost: cost) { i -> (InflatedMean, InflatedMean.Spread.Row) in
+            let row = spread.row(design, i)
+            return (InflatedMean(index.first[i], index.second[i], row), row)
+        }
         let terms = main.map { t in (t, Optional(t), second.first { $0.id == t.id }) }
             + second.filter { t in !main.contains { $0.id == t.id } }.map { ($0, nil, Optional($0)) }
         var id = 0
@@ -188,26 +236,46 @@ extension FittedModel {
                 let j = inMain.map { $0.columns.lowerBound + level }
                 let m = inSecond.map { $0.columns.lowerBound + level }
                 let b = j.map { p[$0] } ?? 0, c = m.map { p[k + $0] } ?? 0
-                var effect = 0.0, jacobian = [Double](repeating: 0, count: k + z.columns)
+                var effect = 0.0, jacobian = [Double](repeating: 0, count: p.count)
                 func add(_ i: Int, _ first: Double, _ second: Double, skip: Bool) {
                     for a in 0..<k where !(skip && inMain?.columns.contains(a) == true) { jacobian[a] += first * x[i, a] }
                     for a in 0..<z.columns where !(skip && inSecond?.columns.contains(a) == true) { jacobian[k + a] += second * z[i, a] }
                 }
+                let changes = Parallel.map(term.isNumeric ? 0 : x.rows, cost: 2 * cost) { i -> (InflatedMean, InflatedMean) in
+                    let first = index.first[i] - (inMain?.columns.reduce(0) { $0 + x[i, $1] * p[$1] } ?? 0)
+                    let second = index.second[i] - (inSecond?.columns.reduce(0) { $0 + z[i, $1] * p[k + $1] } ?? 0)
+                    /// The spreads change with the category too.
+                    func row(_ on: Bool) -> InflatedMean.Spread.Row {
+                        spread.row({ inMain?.columns.contains($0) == true ? (on && $0 == j ? 1 : 0) : x[i, $0] },
+                                   { inSecond?.columns.contains($0) == true ? (on && $0 == m ? 1 : 0) : z[i, $0] })
+                    }
+                    return (InflatedMean(first, second, row(false)), InflatedMean(first + b, second + c, row(true)))
+                }
                 for i in 0..<x.rows {
                     if term.isNumeric {
-                        let e = InflatedMean(index.first[i], index.second[i])
-                        effect += e.byFirst * b + e.bySecond * c
-                        add(i, e.byFirst * b + e.bySecond * c, e.bySecond * b + e.bySecondTwice * c, skip: false)
+                        // (176) and (177)
+                        let (e, row) = everywhere[i]
+                        let ofCounts = j.flatMap { j in row.counts.flatMap { spread.counts!.growth($0, column: j) } }
+                        let ofZeros = m.flatMap { m in row.zeros.flatMap { spread.zeros!.growth($0, column: m) } }
+                        let first = b + (ofCounts?.value ?? 0), kappa = ofZeros?.value ?? 0
+                        let own = e.value * first + e.bySecond * c + e.bySecondTwice * kappa
+                        effect += own
+                        add(i, own, e.bySecond * first + e.bySecondTwice * c + e.bySecondThrice * kappa, skip: false)
                         if let j { jacobian[j] += e.byFirst }
                         if let m { jacobian[k + m] += e.bySecond }
+                        let twice = e.bySecondTwice * first + e.bySecondThrice * c + e.bySecondFourTimes * kappa
+                        let weights = row.counts?.weights ?? []
+                        for (d, weight) in weights.enumerated() { jacobian[atSpread + d] += own * weight + e.value * (ofCounts?.byEntry[d] ?? 0) }
+                        for (d, weight) in (row.zeros?.weights ?? []).enumerated() {
+                            jacobian[atSpread + weights.count + d] += twice * weight + e.bySecondTwice * (ofZeros?.byEntry[d] ?? 0)
+                        }
                     } else {
-                        let first = index.first[i] - (inMain?.columns.reduce(0) { $0 + x[i, $1] * p[$1] } ?? 0)
-                        let second = index.second[i] - (inSecond?.columns.reduce(0) { $0 + z[i, $1] * p[k + $1] } ?? 0)
-                        let before = InflatedMean(first, second), after = InflatedMean(first + b, second + c)
+                        let (before, after) = changes[i]
                         effect += after.value - before.value
                         add(i, after.byFirst - before.byFirst, after.bySecond - before.bySecond, skip: true)
                         if let j { jacobian[j] += after.byFirst }
                         if let m { jacobian[k + m] += after.bySecond }
+                        for d in after.byEntry.indices { jacobian[atSpread + d] += after.byEntry[d] - before.byEntry[d] }
                     }
                 }
                 id += 1
