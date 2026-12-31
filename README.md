@@ -10,7 +10,7 @@
 
 <p align="center">
   <b>Version 0.6.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
-  <sub>OpenAnalysisStudio.dmg, 7.2 MB, notarised by Apple</sub>
+  <sub>OpenAnalysisStudio.dmg, 8.0 MB, notarised by Apple</sub>
 </p>
 
 <p align="center">
@@ -60,31 +60,44 @@ It needs macOS 15 or later and runs on Apple silicon and Intel Macs. The app is 
 
 ## Models
 
-| Outcome | Models |
-| --- | --- |
-| Continuous | Linear regression; mixed effects (random intercept and slopes for one grouping variable) |
-| Yes or no | Binary logit, binary probit |
-| Counts | Poisson, negative binomial (NB2), Poisson–Lindley, negative binomial–Lindley, zero-inflated Poisson and negative binomial, Conway–Maxwell–Poisson (CMP) with constant or varying dispersion; all with optional exposure |
-| Ordered categories | Ordered logit, ordered probit |
-| Unordered categories | Multinomial logit, multinomial probit |
-| Durations | Exponential, Weibull, log-normal, log-logistic, Cox; all with censoring |
+The app has 21 models. This table shows which of them can have random effects:
 
-Fifteen of these models can also have random effects:
+<table>
+  <thead>
+    <tr><th align="left">Outcome</th><th align="left">Model</th><th>Random<br>intercept</th><th>Random<br>slopes</th><th>Random<br>parameters</th></tr>
+  </thead>
+  <tbody>
+    <tr><th align="left" valign="top" rowspan="2">Continuous</th><td>Linear regression</td><td align="center">–</td><td align="center">–</td><td align="center">–</td></tr>
+    <tr><td>Mixed effects (linear)</td><td align="center">✅</td><td align="center">✅</td><td align="center">–</td></tr>
+    <tr><th align="left" valign="top" rowspan="2">Yes or no</th><td>Binary logit</td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+    <tr><td>Binary probit</td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+    <tr><th align="left" valign="top" rowspan="8">Counts, with optional exposure</th><td>Poisson</td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+    <tr><td>Negative binomial (NB2)</td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+    <tr><td>Poisson–Lindley</td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+    <tr><td>Zero-inflated Poisson</td><td align="center">✅ <sup>1</sup></td><td align="center">✅ <sup>1</sup></td><td align="center">✅ <sup>2</sup></td></tr>
+    <tr><td>Zero-inflated negative binomial</td><td align="center">✅ <sup>1</sup></td><td align="center">✅ <sup>1</sup></td><td align="center">✅ <sup>2</sup></td></tr>
+    <tr><td>Negative binomial–Lindley</td><td align="center">–</td><td align="center">–</td><td align="center">–</td></tr>
+    <tr><td>Conway–Maxwell–Poisson (CMP)</td><td align="center">–</td><td align="center">–</td><td align="center">–</td></tr>
+    <tr><td>CMP with varying dispersion</td><td align="center">–</td><td align="center">–</td><td align="center">–</td></tr>
+    <tr><th align="left" valign="top" rowspan="2">Ordered categories</th><td>Ordered logit</td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+    <tr><td>Ordered probit</td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+    <tr><th align="left" valign="top" rowspan="2">Unordered categories</th><td>Multinomial logit</td><td align="center">✅ <sup>3</sup></td><td align="center">✅ <sup>3</sup></td><td align="center">✅ <sup>3</sup></td></tr>
+    <tr><td>Multinomial probit</td><td align="center">✅ <sup>3</sup></td><td align="center">✅ <sup>3</sup></td><td align="center">✅ <sup>3</sup></td></tr>
+    <tr><th align="left" valign="top" rowspan="5">Durations, with censoring</th><td>Exponential</td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+    <tr><td>Weibull</td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+    <tr><td>Log-normal</td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+    <tr><td>Log-logistic</td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+    <tr><td>Cox</td><td align="center">–</td><td align="center">–</td><td align="center">–</td></tr>
+  </tbody>
+</table>
 
-| Models | Random intercept and slopes by group | Random parameters |
-| --- | :---: | :---: |
-| Binary logit and probit; ordered logit and probit | ✓ | ✓ |
-| Poisson, negative binomial, Poisson–Lindley | ✓ | ✓ |
-| Exponential, Weibull, log-normal, log-logistic | ✓ | ✓ |
-| Multinomial logit and probit | ✓ | ✓ |
-| Mixed effects (linear) | ✓ | – |
-| Zero-inflated Poisson and negative binomial | Intercepts and slopes, in either part or both | ✓, of the expected count |
-| Linear, negative binomial–Lindley, CMP, heterogeneous CMP, Cox | – | – |
+<sup>1</sup> In the expected count, in the chance of an extra zero, or in both.<br>
+<sup>2</sup> Of the expected count only.<br>
+<sup>3</sup> Chosen for each outcome category. Random constants as random parameters need a panel.
 
 - **Random intercept and slopes.** When several rows come from the same person, site or other group, each group can have
-  its own intercept, and the effects of variables can differ between groups. Correlated or independent. In the multinomial
-  models you choose them for each outcome category. In the zero-inflated models the groups can differ in the expected
-  count, in the chance of an extra zero, or in both.
+  its own intercept, and the effects of variables (slopes) can differ between groups. Up to three random effects in
+  all, correlated or independent.
 - **Random parameters.** Coefficients differ between rows, or between the units of a panel. Choose a normal, uniform,
   triangular or lognormal distribution for each, up to five, or ten with a panel, independent or correlated. They are
   estimated by simulation, and you choose how many draws. Halton draws are the usual choice; placed draws, which lie around

@@ -446,7 +446,12 @@ struct ZeroInflatedSlopesLikelihood<Count: RowLikelihood>: GroupedObjective wher
         for r in own.indices { rounding += s.rows.counts.scale(row: own[r], index: min(group.first[r] + (group.one[r] * start).sum(), 300)) }
         let settled = max(2e-8, 1e-14 * rounding)
         for _ in 0..<8 {
-            let expected = boxes.reduce(0.0) { sum, box in (0..<d).reduce(sum == .infinity ? 0 : 1) { $0 * (box.high[$1] - box.low[$1]) / step[$1] } + sum }
+            var expected = 0.0
+            for box in boxes {
+                var cells = 1.0
+                for k in 0..<d { cells = cells * (box.high[k] - box.low[k]) / step[k] }
+                expected += cells
+            }
             guard expected < Double(mostPoints) else { return nil }
             points.removeAll(keepingCapacity: true)
             logs.removeAll(keepingCapacity: true)
