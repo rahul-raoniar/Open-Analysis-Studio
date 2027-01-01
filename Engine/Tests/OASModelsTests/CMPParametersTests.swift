@@ -25,7 +25,8 @@ struct CMPParametersTests {
                 let own = Distributions.normalQuantile(HaltonDraws.element(0, 100 + u * 60 + r))
                 var product = 1.0
                 for i in rows {
-                    let mean = exp(0.6 + 0.5 * own + 0.3 * Self.base.x[i, 1] + Self.base.offset[i]), nu = exp(0.4 + 0.2 * Self.base.z[i, 1])
+                    let index: Double = 0.6 + 0.5 * own + 0.3 * Self.base.x[i, 1] + Self.base.offset[i]
+                    let mean = exp(index), nu = exp(0.4 + 0.2 * Self.base.z[i, 1])
                     product *= exp(try #require(CMPDistribution(mean: mean, nu: nu)).logProbability(Self.base.y[i]))
                 }
                 sum += product
@@ -68,7 +69,9 @@ struct CMPParametersTests {
         #expect(abs(fit.countShares(upTo: 100).reduce(0, +) - 1) < 1e-6)
         for (a, b) in zip(fit.countShares(upTo: 6), exact.countShares(upTo: 6)) { #expect(abs(a - b) < 0.005) }
         let own = try fit.predict([1: .number(0.4)]), other = try exact.predict([1: .number(0.4)])
-        #expect(abs(own.value / other.value - 1) < 0.01 && abs(own.lower / other.lower - 1) < 0.02 && abs(own.upper / other.upper - 1) < 0.02)
+        #expect(abs(own.value / other.value - 1) < 0.01)
+        #expect(abs(own.lower / other.lower - 1) < 0.02)
+        #expect(abs(own.upper / other.upper - 1) < 0.02)
         #expect(abs(fit.marginalEffects[0].value / exact.marginalEffects[0].value - 1) < 0.01)
 
         let copy = try SavedModels(try SavedModels(dataName: "Sites", models: [.init(name: "A", fit: fit, columns: Self.base.columns)]).encoded()).models[0].fit

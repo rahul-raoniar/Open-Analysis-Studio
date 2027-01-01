@@ -53,7 +53,8 @@ struct CoxFrailtyTests {
         #expect(try value(place - 0.05) < top)
         #expect(try value(place + 0.05) < top)
         // Error of log σ from a wide difference.
-        let h = 0.02, bend = (try value(place - h) - 2 * top + value(place + h)) / (h * h)
+        let h = 0.02, before: Double = try value(place - h), after: Double = try value(place + h)
+        let bend: Double = (before - 2 * top + after) / (h * h)
         #expect(abs((-1 / bend).squareRoot() - fit.covariance[2, 2].squareRoot()) < 1e-3)
         // The penalized likelihood balances the group effects, which add up to zero.
         #expect(abs(fit.groupEffects.reduce(0) { $0 + $1.value }) < 1e-7)

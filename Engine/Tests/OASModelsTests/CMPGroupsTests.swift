@@ -103,7 +103,8 @@ struct CMPGroupsTests {
         func wave(_ i: Int, _ a: Double) -> Double { ZeroInflatedGroupsTests.wave(i, a) }
         let x = rows.map { 2 * wave($0, 12.9898) - 1 }
         let count = rows.map { i -> Double in
-            let mean = exp(1 + 0.8 * (wave(site[i], 3.17) - 0.5) + 0.3 * x[i])
+            let level: Double = 0.8 * (wave(site[i], 3.17) - 0.5)
+            let mean = exp(1 + level + 0.3 * x[i])
             return Double((0..<12).count { wave(12 * i + $0, 39.425) < mean / 12 })
         }
         let cells: [(String, [Cell])] = [

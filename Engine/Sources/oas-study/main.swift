@@ -154,9 +154,18 @@ struct Scenario {
         case .orderedLogit, .orderedProbit: Self.cuts.enumerated().map { ("cut-point \($0 + 1)", $1) }
         default: []
         }
-        return (family.isOrdered || family == .cox ? [] : [("constant", b[0])]) + [("row variable", b[1]), ("group yes/no", b[2])] + own + (distributions == nil || distributions!.constant != nil ? [("sigma", sigma)] : [])
-            + (distributions != nil ? [("slope sigma", slope!.sigma)] + (isCorrelated ? [("correlation", slope!.correlation)] : []) : slope.map { [("slope sigma", $0.sigma), ("correlation", $0.correlation)] } ?? [])
-            + (family == .mixed ? [("error", 1 / shape)] : [])
+        var all: [(String, Double)] = []
+        if !family.isOrdered && family != .cox { all.append(("constant", b[0])) }
+        all.append(("row variable", b[1]))
+        all.append(("group yes/no", b[2]))
+        all += own
+        if distributions == nil || distributions!.constant != nil { all.append(("sigma", sigma)) }
+        if let slope {
+            all.append(("slope sigma", slope.sigma))
+            if distributions == nil || isCorrelated { all.append(("correlation", slope.correlation)) }
+        }
+        if family == .mixed { all.append(("error", 1 / shape)) }
+        return all
     }
 
     /// A Poisson count by multiplying uniforms, in pieces that keep the product in range.
@@ -541,7 +550,12 @@ struct CMPScenario {
 
     var truth: [(name: String, value: Double)] {
         let own: [(String, Double)] = dispersionSlope.map { [("log nu constant", log(nu)), ("log nu row", $0)] } ?? [("nu", nu)]
-        return zip(["constant", "row variable", "group yes/no"], Self.b).map { ($0, $1) } + own + (sigma > 0 ? [("sigma", sigma)] : []) + (slope > 0 ? [("sigma of the slope", slope)] : []) + (slope > 0 && draws == nil ? [("correlation", 0.4)] : [])
+        var all: [(String, Double)] = [("constant", Self.b[0]), ("row variable", Self.b[1]), ("group yes/no", Self.b[2])]
+        all += own
+        if sigma > 0 { all.append(("sigma", sigma)) }
+        if slope > 0 { all.append(("sigma of the slope", slope)) }
+        if slope > 0 && draws == nil { all.append(("correlation", 0.4)) }
+        return all
     }
 
     /// A CMP count with this mean: log λ by halving, then the first count whose cumulative probability passes a uniform draw.
@@ -555,7 +569,9 @@ struct CMPScenario {
         }
         var low = -40.0, high = 40.0
         for _ in 0..<50 {
-            let middle = (low + high) / 2, own = chances(middle).enumerated().reduce(0) { $0 + Double($1.offset) * $1.element }
+            let middle = (low + high) / 2
+            var own = 0.0
+            for (value, chance) in chances(middle).enumerated() { own += Double(value) * chance }
             if own > mean { high = middle } else { low = middle }
         }
         var left = numbers.uniform()
@@ -572,9 +588,15 @@ struct CMPScenario {
         let correlation = draws == nil ? 0.4 : 0
         for group in 0..<groups {
             let first = numbers.normal(), more = sigma * first, marked = group % 2 == 0
-            let own = Self.b[1] + (slope > 0 ? slope * (correlation * first + (1 - correlation * correlation).squareRoot() * numbers.normal()) : 0)
+            var own: Double = Self.b[1]
+            if slope > 0 {
+                let rest: Double = (1 - correlation * correlation).squareRoot()
+                let second: Double = correlation * first + rest * numbers.normal()
+                own += slope * second
+            }
             for _ in 0..<Int.random(in: sizes, using: &numbers) {
-                let x = numbers.normal(), mean = exp(Self.b[0] + own * x + (marked ? Self.b[2] : 0) + more)
+                let x = numbers.normal(), shift: Double = marked ? Self.b[2] : 0
+                let index: Double = Self.b[0] + own * x + shift + more, mean = exp(index)
                 let y = count(mean, nu * exp((dispersionSlope ?? 0) * x), &numbers)
                 let row: [Cell] = [.number(y), .number(x), .text(marked ? "Yes" : "No"), .text("g\(group)")]
                 for (k, cell) in row.enumerated() { columns[k].append(cell) }
@@ -625,7 +647,9 @@ struct CMPScenario {
                     return (gap: fit.logLikelihood - exact.logLikelihood, move: moves.max()!)
                 }.compactMap { $0 }
                 let gaps: [Double] = pairs.map { abs($0.gap) }, moves: [Double] = pairs.map { $0.move }.sorted()
-                let size = (gaps.reduce(0) { $0 + $1 * $1 } / Double(gaps.count)).squareRoot()
+                var sum = 0.0
+                for gap in gaps { sum += gap * gap }
+                let size = (sum / Double(gaps.count)).squareRoot()
                 print("  against exact integration, \(pairs.count) fits: log-likelihood, root mean square \(text(size, 4)) and largest \(text(gaps.max()!, 4)); "
                     + "largest move of an estimate in standard errors, middle \(text(moves[moves.count / 2], 4)) and largest \(text(moves.last!, 4))")
             }
@@ -640,9 +664,11 @@ struct CMPScenario {
                 return (s.value, s.standardError, s.lower, s.upper)
             }
             let truth = parameter.value, n = Double(e.count), mean = e.reduce(0) { $0 + $1.value } / n
-            let squares = e.reduce(0) { $0 + ($1.value - mean) * ($1.value - mean) }
+            var squares = 0.0
+            for one in e { squares += (one.value - mean) * (one.value - mean) }
+            let deviation: Double = (squares / (n - 1)).squareRoot()
             let covered = 100 * Double(e.count { $0.lower <= truth && truth <= $0.upper }) / n
-            let cells = [text(truth), text(mean), text(mean - truth), text((squares / (n - 1)).squareRoot()), text(e.reduce(0) { $0 + $1.se } / n), text(covered, 1) + "%"]
+            let cells = [text(truth), text(mean), text(mean - truth), text(deviation), text(e.reduce(0) { $0 + $1.se } / n), text(covered, 1) + "%"]
             print("  " + parameter.name.padding(toLength: 16, withPad: " ", startingAt: 0)
                 + zip(cells, [6, 11, 8, 8, 9, 12]).map { String(repeating: " ", count: max(0, $1 - $0.count)) + $0 }.joined())
         }

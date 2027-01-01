@@ -79,7 +79,8 @@ struct LindleyGroupsTests {
                 var factor = -log(random.uniform())
                 if random.uniform() > 0.5857864376269049 { factor -= log(random.uniform()) }
                 // An exponential variable of mean 1 is the gamma variable for α = 1.
-                let mean = exp(0.8 + 0.4 * x + own) * factor / 2.0.squareRoot() * -log(random.uniform())
+                let level: Double = exp(0.8 + 0.4 * x + own) * factor / 2.0.squareRoot()
+                let mean: Double = level * -log(random.uniform())
                 var left = mean, count = 0.0
                 while true { left += log(random.uniform()); if left < 0 { break }; count += 1 }
                 for (k, cell) in [Cell.text("S\(site)"), .number(x), .number(count), .number(1)].enumerated() { cells[k].append(cell) }

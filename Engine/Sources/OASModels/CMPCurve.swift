@@ -93,10 +93,8 @@ final class CMPCurve: @unchecked Sendable {
     }
 
     /// cos(π(j + ½)/n) and the matrix from values at these points to coefficients.
-    fileprivate static let nodes: [Double] = (0..<terms).map { cos(.pi * (Double($0) + 0.5) / Double(terms)) }
-    fileprivate static let transform: [Double] = (0..<terms).flatMap { k in
-        (0..<terms).map { j in (k == 0 ? 1.0 : 2.0) / Double(terms) * cos(.pi * Double(k) * (Double(j) + 0.5) / Double(terms)) }
-    }
+    fileprivate static let nodes: [Double] = ChebyshevPoints.nodes(terms)
+    fileprivate static let transform: [Double] = ChebyshevPoints.transform(terms)
 
     /// The functions at the points of one interval, or nil where the distribution is too wide.
     fileprivate static func values(_ low: Double, _ high: Double, _ table: CMPTable) -> [Double]? {

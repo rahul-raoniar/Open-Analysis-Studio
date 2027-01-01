@@ -293,7 +293,7 @@ GitHub's **Cite this repository** button gives the same details.
 Open `App/OpenAnalysisStudio.xcodeproj` in Xcode, or run `./make-release.sh` to put the app and a DMG in `dist/`.
 
 Long fits run on several cores and leave two free (one on Macs with four or fewer). Results are the same to the last
-bit however many are used. `OAS_WORKERS=1` turns this off for comparison.
+bit however many are used, except for CMP with random slopes, where the last digits can differ (from about the 12th on). `OAS_WORKERS=1` turns this off for comparison.
 
 ## Conventions
 

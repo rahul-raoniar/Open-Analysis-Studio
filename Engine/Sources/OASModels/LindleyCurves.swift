@@ -50,10 +50,8 @@ struct LindleyCurveRows: RowLikelihood {
 /// The series for every count at one α.
 final class LindleyCurves: @unchecked Sendable {
     private static let width = 0.5, lowest = -40.0, intervals = 160, terms = 12, functions = 6
-    private static let nodes = (0..<terms).map { cos(.pi * (Double($0) + 0.5) / Double(terms)) }
-    private static let transform: [Double] = (0..<terms).flatMap { k in
-        (0..<terms).map { j in (k == 0 ? 1.0 : 2.0) / Double(terms) * cos(.pi * Double(k) * (Double(j) + 0.5) / Double(terms)) }
-    }
+    private static let nodes = ChebyshevPoints.nodes(terms)
+    private static let transform: [Double] = ChebyshevPoints.transform(terms)
 
     private let direct: NegativeBinomialLindleyRows.Evaluator
     private let size: Int
