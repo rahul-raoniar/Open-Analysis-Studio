@@ -5,11 +5,11 @@
 <p align="center">A free, open-source Mac app that brings statistical models together in one place, for any field of research.</p>
 
 <p align="center">
-  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.9.0 for Mac"></a>
+  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.10.0 for Mac"></a>
 </p>
 
 <p align="center">
-  <b>Version 0.9.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
+  <b>Version 0.10.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
   <sub>OpenAnalysisStudio.dmg, 9.2 MB, notarised by Apple</sub>
 </p>
 
@@ -61,7 +61,7 @@ It needs macOS 15 or later and runs on Apple silicon and Intel Macs. The app is 
 
 ## Models
 
-The app has 20 models for outcomes of six kinds, and six more for [time series](#time-series). This table shows which of the 20 can have random effects:
+The app has 20 models for outcomes of six kinds, and 13 more for [time series](#time-series). This table shows which of the 20 can have random effects:
 
 <table>
   <thead>
@@ -112,7 +112,8 @@ The app has 20 models for outcomes of six kinds, and six more for [time series](
   model that fits better.
 - **Compare models.** Fit several models of one group to the same rows and rank them by AIC, BIC or log-likelihood.
 - **Read the results.** Coefficients, likelihood ratio or F tests, VIF, plots and predictions, with average
-  marginal effects, as tables and as a plot, for probability and count models.
+  marginal effects, as tables and as a plot, for probability and count models. Cox comes with a test of proportional hazards, and
+  the ordered models with one of parallel lines.
 - **Keep your work.** Save the fitted models to a file and open it later for tables, plots and predictions. The file
   also holds the data the models were fitted to. Reports go to Word or PDF, tables to Excel or CSV.
 - **Learn as you go.** Help has a step-by-step guide for every model, test and plot, with an example data sheet. **Try This
@@ -122,7 +123,7 @@ The app has 20 models for outcomes of six kinds, and six more for [time series](
 
 ## Time series
 
-For one variable measured at regular times, with forecasts and their 80% and 95% intervals. These models are a group of their own on the **Model** screen. The regression with
+For one or several variables measured at regular times, with forecasts and their 80% and 95% intervals. These models are a group of their own on the **Model** screen. The regression with
 Newey–West errors explains a series and does not forecast it.
 
 | Group | Models |
@@ -130,6 +131,11 @@ Newey–West errors explains a series and does not forecast it.
 | ARIMA | AR, MA, ARMA, ARIMA, seasonal ARIMA, ARIMA with predictors (ARIMAX), and an automatic choice |
 | Exponential smoothing | Simple, Holt, damped trend, Holt–Winters, every other form of ETS with added trends, and an automatic choice |
 | Regression over time | Regression with autocorrelated errors, regression with Newey–West errors, ARDL with long-run effects and the bounds test, error correction model |
+| Several series | Vector autoregression (VAR) and vector error correction (VECM), with the Johansen test, Granger tests, responses to shocks and variance decomposition |
+| Parts that change | Structural models in state space form: local level, trend, season, and coefficients that change over time |
+| Volatility | ARCH, GARCH, GJR-GARCH and EGARCH, with normal or Student's t errors, and an automatic choice |
+| Regimes | Markov switching with two or three regimes, threshold autoregression with Hansen's test |
+| Counts | INGARCH, linear and log-linear, Poisson or negative binomial, with predictors |
 
 - **Time.** The app finds out from the dates whether the rows are hours, days, weeks, months, quarters or years, puts rows of
   one period together if you ask for it, and says which values are missing.
@@ -169,7 +175,7 @@ of the labels when saving.
 
 The same data go through R, Python and the app's own engine, and a script compares every number.
 
-**Latest run: 24,478 quantities, 0 mismatches.** Two numbers count as equal only if they differ by no more than
+**Latest run: 26,772 quantities, 0 mismatches.** Two numbers count as equal only if they differ by no more than
 0.000001 (relative to their size for values above 1 or below 0.001).
 
 The quantities include coefficients, standard errors, confidence intervals, p-values, log-likelihoods, AIC, BIC,
@@ -208,6 +214,11 @@ The full table, with the Python column, is in
 | Exponential smoothing | Separately written recursions in R, started from `ets` of the package `forecast`, and statsmodels (`ETSModel`) in Python |
 | Regression with autocorrelated errors | The whole covariance matrix in R, `gls` of the package `nlme`, and statsmodels (`SARIMAX`) in Python |
 | Newey–West errors, ARDL, error correction model | `lm` with the packages `sandwich` and `lmtest` in R, and statsmodels (HAC errors, `ARDL`, `UECM`, `coint`) in Python |
+| ARCH, GARCH, GJR-GARCH, EGARCH | Separately written likelihoods in R and Python, set beside the packages `rugarch` and `arch` |
+| VAR, VECM, Johansen test | The published formulas in R, set beside the packages `vars` and `urca`, and statsmodels (`VAR`, `VECM`) in Python |
+| Structural models | The normal distribution of the whole series in R, without a Kalman filter, set beside the package `KFAS`, and the exact diffuse filter of statsmodels in Python |
+| Markov switching, threshold autoregression, INGARCH | Separately written in R, set beside the packages `MSwM`, `tsDyn` and `tscount`, and in Python, with the filter of statsmodels for Markov switching |
+| Tests of proportional hazards and parallel lines | `cox.zph` of `survival` and separately written formulas in R and Python, set beside the package `brant` |
 | Hypothesis tests, numbers behind the plots | The functions of R, SciPy and statsmodels where they have the test, otherwise the published formula, written separately in R and Python |
 | Poisson–Lindley, negative binomial–Lindley | Separately written likelihoods in R and Python, and the probabilities of `flexCountReg` |
 
@@ -262,7 +273,7 @@ To run the check yourself:
 
     ./Validation/run.sh
 
-It takes several hours, mostly for random slopes and random parameters. It needs R with the packages `glmmTMB`, `lme4`, `urca`, `lmtest`, `forecast`, `sandwich` and `nlme`, for the comparison with specialized packages also `GLMMadaptive`, `flexCountReg` and `mlogit`, and Python with NumPy, SciPy, statsmodels, scikit-learn and openpyxl. It
+It takes several hours, mostly for random slopes and random parameters. It needs R with the packages `glmmTMB`, `lme4`, `urca`, `lmtest`, `forecast`, `sandwich` and `nlme`, for the comparison with specialized packages also `GLMMadaptive`, `flexCountReg`, `mlogit`, `brant`, `rugarch`, `vars`, `KFAS`, `MSwM`, `tsDyn` and `tscount`, and Python with NumPy, SciPy, statsmodels, scikit-learn and openpyxl. It
 prints the table and fails if any number differs. The engine's own tests repeat the comparison against the saved
 R and Python results, so they need neither installed:
 
@@ -284,7 +295,7 @@ that does not match, please open an issue.
 
 If you use Open Analysis Studio in your work, please credit it with this citation:
 
-> Raoniar, R. (2027). *Open Analysis Studio* (version 0.9.0) [Computer software].
+> Raoniar, R. (2027). *Open Analysis Studio* (version 0.10.0) [Computer software].
 > https://github.com/rahul-raoniar/Open-Analysis-Studio
 
 ```bibtex
@@ -292,7 +303,7 @@ If you use Open Analysis Studio in your work, please credit it with this citatio
   author  = {Raoniar, Rahul},
   title   = {{Open Analysis Studio}},
   year    = {2027},
-  version = {0.9.0},
+  version = {0.10.0},
   url     = {https://github.com/rahul-raoniar/Open-Analysis-Studio}
 }
 ```
@@ -358,6 +369,14 @@ bit however many are used, except for CMP with random slopes, where the last dig
   prewhitens and chooses other lags unless you set `prewhite = FALSE` and `lag`.
 - Regression with autocorrelated errors: `gls()` gives the same coefficients. Its standard errors take the autocorrelation as
   known, and ours do not, so they differ.
+- Volatility models start from the mean of the squared errors, as `rugarch` does. The package `arch` starts from a weighted mean of the
+  first ones, so its estimates differ a little.
+- Structural models count their unknown first states as parameters in AIC and BIC. `KFAS` leaves the constant ½ log 2π of each of these
+  states out of the log-likelihood.
+- Count series start from the mean of the series, and the negative binomial φ is estimated together with the coefficients. `tscount`
+  starts in other ways and estimates φ in a second step, so its estimates differ a little.
+- The intervals of models with regimes and of count series come from 10,000 simulated futures with fixed random numbers, so
+  they are the same each time.
 - Hypothesis tests: the choices where programs differ, such as continuity corrections and exact p-values, are listed in
   [Docs/Maths.md](Docs/Maths.md#9-hypothesis-tests).
 - Rows with a missing value in any chosen variable are left out, and the app says how many.

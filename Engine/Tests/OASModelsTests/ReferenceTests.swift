@@ -87,7 +87,7 @@ let dataFolder = URL(fileURLWithPath: #filePath)
         try compare(.linearParameters, method: .newtonRaphson, usesAccelerate: true)
     }
 
-    @Test(arguments: [ValidationPart.plots, .tests, .series, .seriesModels, .dynamicModels], [true, false])
+    @Test(arguments: [ValidationPart.plots, .tests, .series, .seriesModels, .dynamicModels, .volatility, .systems, .structural, .regimes], [true, false])
     func plotsAndTestsMatch(part: ValidationPart, usesAccelerate: Bool) throws {
         try compare(part, method: .newtonRaphson, usesAccelerate: usesAccelerate)
     }
@@ -99,6 +99,8 @@ let dataFolder = URL(fileURLWithPath: #filePath)
             : part == .plots ? ["r_plots.csv", "python_plots.csv"] : part == .tests ? ["r_tests.csv", "python_tests.csv"]
             : part == .series ? ["r_series.csv", "python_series.csv"]
             : part == .dynamicModels ? ["r_dynamic_models.csv", "python_dynamic_models.csv"]
+            : part == .volatility ? ["r_volatility.csv", "python_volatility.csv"] : part == .systems ? ["r_systems.csv", "python_systems.csv"]
+            : part == .structural ? ["r_structural.csv", "python_structural.csv"] : part == .regimes ? ["r_regimes.csv", "python_regimes.csv"]
             : part == .seriesModels ? ["r_series_models.csv", "python_series_models.csv"]
             : part == .placedDraws ? ["r_placed.csv", "python_placed.csv"]
             : part == .multinomialGroups ? ["r_multinomial_groups.csv", "python_multinomial_groups.csv"]
