@@ -11,7 +11,7 @@ enum Example: Hashable, Sendable {
         case .model(let guide): guide.sheet
         case .test(let test): ExampleSheet(test: test)
         case .plot: .homes()
-        case .series: .shop()
+        case .series(let kind): kind.sheet
         }
     }
 

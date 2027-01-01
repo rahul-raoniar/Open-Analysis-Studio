@@ -1,0 +1,439 @@
+arch.regression[Constant],0.0144706427553045
+arch.regression.se[Constant],0.0398380658512954
+arch.regression.p[Constant],0.716428164860551
+arch.regression.upper[Constant],0.0925518170375784
+arch.variance[ω],0.8712901814745
+arch.variance.se[ω],0.089600817397305
+arch.variance.upper[ω],1.04690455655857
+arch.variance[Squared error (α) lag 1],0.204534095791974
+arch.variance.se[Squared error (α) lag 1],0.0612764066668258
+arch.variance.p[Squared error (α) lag 1],0.000844162158913693
+arch.variance.upper[Squared error (α) lag 1],0.324633645960982
+arch.variance[Squared error (α) lag 2],0.159481348023581
+arch.variance.se[Squared error (α) lag 2],0.0536083445946456
+arch.variance.p[Squared error (α) lag 2],0.00293050503882881
+arch.variance.upper[Squared error (α) lag 2],0.264551772699899
+arch.loglik,-1079.05689146969
+arch.aicc,2166.17133689622
+arch.bic,2184.31810427955
+arch.persistence,0.364015443815554
+arch.halfLife,0.685904723435699
+arch.longRunDeviation,1.17046417396425
+arch.ljung,16.4832508804572
+arch.ljung.p,0.0866093384475737
+arch.arch.lags,10
+arch.arch,16.5468691209798
+arch.arch.p,0.0850114548559604
+arch.volatility.20,0.978041144528327
+arch.volatility.60,1.05212844018179
+arch.volatility.700,1.25269523138498
+arch.volatility.ahead1,1.15714072345301
+arch.volatility.ahead12,1.17042400203827
+arch.ahead[1].mean,0.0144706427553045
+arch.ahead[1].lower80,-1.46846486294131
+arch.ahead[1].upper95,2.28242478576783
+arch.ahead[2].mean,0.0144706427553045
+arch.ahead[2].lower80,-1.42635480780893
+arch.ahead[2].upper95,2.21802301398942
+arch.ahead[6].mean,0.0144706427553045
+arch.ahead[6].lower80,-1.482598467808
+arch.ahead[6].upper95,2.30404026910474
+arch.ahead[12].mean,0.0144706427553045
+arch.ahead[12].lower80,-1.48548806940782
+arch.ahead[12].upper95,2.30845953339155
+arch.fitted[40],0.0144706427553045
+garch.regression[Constant],0.0149833940523916
+garch.regression.se[Constant],0.0393741400390156
+garch.regression.p[Constant],0.703545386639568
+garch.regression.upper[Constant],0.0921552904510988
+garch.variance[ω],0.0915199853231743
+garch.variance.se[ω],0.0484193323478861
+garch.variance.upper[ω],0.186420132880506
+garch.variance[Squared error (α) lag 1],0.121082204473662
+garch.variance.se[Squared error (α) lag 1],0.0375626601756954
+garch.variance.p[Squared error (α) lag 1],0.00126646430388953
+garch.variance.upper[Squared error (α) lag 1],0.194703665581542
+garch.variance[Variance (β) lag 1],0.812202583212068
+garch.variance.se[Variance (β) lag 1],0.0626275249010161
+garch.variance.upper[Variance (β) lag 1],0.934950276458945
+garch.loglik,-1070.9248250356
+garch.aicc,2149.90720402804
+garch.bic,2168.05397141138
+garch.persistence,0.93328478768573
+garch.halfLife,10.0390806673674
+garch.longRunDeviation,1.17123902574751
+garch.ljung,12.8620166728139
+garch.ljung.p,0.231489291057898
+garch.arch.lags,10
+garch.arch,7.79244281299744
+garch.arch.p,0.649102613968054
+garch.volatility.20,1.04871111127597
+garch.volatility.60,1.08551866416987
+garch.volatility.700,1.04017303933743
+garch.volatility.ahead1,1.02987125961693
+garch.volatility.ahead12,1.1073415253476
+garch.ahead[1].mean,0.0149833940523916
+garch.ahead[1].lower80,-1.30484973101908
+garch.ahead[1].upper95,2.03349397161447
+garch.ahead[2].mean,0.0149833940523916
+garch.ahead[2].lower80,-1.31770350240362
+garch.ahead[2].upper95,2.05315211854867
+garch.ahead[6].mean,0.0149833940523916
+garch.ahead[6].lower80,-1.36020932780766
+garch.ahead[6].upper95,2.11815916872512
+garch.ahead[12].mean,0.0149833940523916
+garch.ahead[12].lower80,-1.40413187134938
+garch.ahead[12].upper95,2.18533290231934
+garch.fitted[40],0.0149833940523916
+garch.t.regression[Constant],0.0921626967191307
+garch.t.regression.se[Constant],0.0403094718188614
+garch.t.regression.p[Constant],0.022232143861328
+garch.t.regression.upper[Constant],0.171167809719931
+garch.t.variance[ω],0.129700493628857
+garch.t.variance.se[ω],0.0522286522417826
+garch.t.variance.upper[ω],0.232066770983818
+garch.t.variance[Squared error (α) lag 1],0.124544883063761
+garch.t.variance.se[Squared error (α) lag 1],0.0379832115242351
+garch.t.variance.p[Squared error (α) lag 1],0.00104195731698782
+garch.t.variance.upper[Squared error (α) lag 1],0.198990609668429
+garch.t.variance[Variance (β) lag 1],0.812052822841738
+garch.t.variance.se[Variance (β) lag 1],0.0485148627492974
+garch.t.variance.upper[Variance (β) lag 1],0.907140206545265
+garch.t.variance[Degrees of freedom (ν)],4.63532612586602
+garch.t.variance.se[Degrees of freedom (ν)],0.804421181095998
+garch.t.variance.upper[Degrees of freedom (ν)],6.79357718034368
+garch.t.loglik,-1136.45555199522
+garch.t.aicc,2282.99755932184
+garch.t.bic,2305.66650566565
+garch.t.persistence,0.936597705905499
+garch.t.halfLife,10.582168410731
+garch.t.longRunDeviation,1.43027098454289
+garch.t.ljung,4.4704271371836
+garch.t.ljung.p,0.923640565624459
+garch.t.arch.lags,10
+garch.t.arch,25.4869139434413
+garch.t.arch.p,0.00449512623679042
+garch.t.volatility.20,1.03634441169598
+garch.t.volatility.60,0.982536823011054
+garch.t.volatility.700,0.970783539349064
+garch.t.volatility.ahead1,0.97664385231774
+garch.t.volatility.ahead12,1.23064723633752
+garch.t.ahead[1].mean,0.0921626967191307
+garch.t.ahead[1].lower80,-1.00765595251358
+garch.t.ahead[1].upper95,2.03081951391432
+garch.t.ahead[2].mean,0.0921626967191307
+garch.t.ahead[2].lower80,-1.04686711677246
+garch.t.ahead[2].upper95,2.09993726433042
+garch.t.ahead[6].mean,0.0921626967191307
+garch.t.ahead[6].lower80,-1.17128469411143
+garch.t.ahead[6].upper95,2.31924886143363
+garch.t.ahead[12].mean,0.0921626967191307
+garch.t.ahead[12].lower80,-1.2936943666706
+garch.t.ahead[12].upper95,2.53502111294348
+garch.t.fitted[40],0.0921626967191307
+garch.ar.regression[Constant],0.0838971989160401
+garch.ar.regression.se[Constant],0.0447961656447891
+garch.ar.regression.p[Constant],0.0610869425993156
+garch.ar.regression.upper[Constant],0.171696070225317
+garch.ar.regression[AR 1],-0.000729960259153786
+garch.ar.regression.se[AR 1],0.045483176588476
+garch.ar.regression.p[AR 1],0.987195287074372
+garch.ar.regression.upper[AR 1],0.0884154277567345
+garch.ar.regression[AR 2],-0.0397103447649542
+garch.ar.regression.se[AR 2],0.043621985743025
+garch.ar.regression.p[AR 2],0.362649196955473
+garch.ar.regression.upper[AR 2],0.0457871762254944
+garch.ar.variance[ω],0.194751569656941
+garch.ar.variance.se[ω],0.067792012848496
+garch.ar.variance.upper[ω],0.32762147327947
+garch.ar.variance[Squared error (α) lag 1],0.213748775819101
+garch.ar.variance.se[Squared error (α) lag 1],0.0463647237197542
+garch.ar.variance.p[Squared error (α) lag 1],4.02359970998383e-06
+garch.ar.variance.upper[Squared error (α) lag 1],0.304621964462969
+garch.ar.variance[Variance (β) lag 1],0.711268252753965
+garch.ar.variance.se[Variance (β) lag 1],0.0634269292350454
+garch.ar.variance.p[Variance (β) lag 1],3.48181184491376e-29
+garch.ar.variance.upper[Variance (β) lag 1],0.835582749704624
+garch.ar.loglik,-1178.39953378704
+garch.ar.aicc,2368.92063052632
+garch.ar.bic,2396.08838219065
+garch.ar.persistence,0.925017028573065
+garch.ar.halfLife,8.8929859434031
+garch.ar.longRunDeviation,1.61160705542939
+garch.ar.ljung,4.59622691296902
+garch.ar.ljung.p,0.799730490790172
+garch.ar.arch.lags,10
+garch.ar.arch,25.2976764464299
+garch.ar.arch.p,0.00480893057683732
+garch.ar.volatility.20,1.0697596223128
+garch.ar.volatility.60,0.97947753435122
+garch.ar.volatility.700,0.974081087099839
+garch.ar.volatility.ahead1,0.990428862388002
+garch.ar.volatility.ahead12,1.38257384697806
+garch.ar.ahead[1].mean,0.112297692906562
+garch.ar.ahead[1].lower80,-1.15698796624734
+garch.ar.ahead[1].upper95,2.05350259243602
+garch.ar.ahead[2].mean,0.0528614094221895
+garch.ar.ahead[2].lower80,-1.2925522505575
+garch.ar.ahead[2].upper95,2.11049403909155
+garch.ar.ahead[6].mean,0.0805923750060816
+garch.ar.ahead[6].lower80,-1.49143938779064
+garch.ar.ahead[6].upper95,2.48480748462226
+garch.ar.ahead[12].mean,0.0806362473423721
+garch.ar.ahead[12].lower80,-1.69251775543181
+garch.ar.ahead[12].upper95,2.79244127955236
+garch.ar.fitted[40],0.0544852461649581
+gjr.regression[Constant],0.0410292130107766
+gjr.regression.se[Constant],0.045578625254912
+gjr.regression.p[Constant],0.368021594465113
+gjr.regression.upper[Constant],0.130361676975252
+gjr.variance[ω],0.235965314233654
+gjr.variance.se[ω],0.0807762624067175
+gjr.variance.upper[ω],0.394283879356577
+gjr.variance[Squared error (α) lag 1],0.0924423996105892
+gjr.variance.se[Squared error (α) lag 1],0.0406442180619921
+gjr.variance.p[Squared error (α) lag 1],0.0229401886714205
+gjr.variance.upper[Squared error (α) lag 1],0.172103603191886
+gjr.variance[Extra if below zero (γ) lag 1],0.203697436865341
+gjr.variance.se[Extra if below zero (γ) lag 1],0.0734086070150003
+gjr.variance.p[Extra if below zero (γ) lag 1],0.00552281825876645
+gjr.variance.upper[Extra if below zero (γ) lag 1],0.347575662769996
+gjr.variance[Variance (β) lag 1],0.698602070074527
+gjr.variance.se[Variance (β) lag 1],0.0698342955988873
+gjr.variance.p[Variance (β) lag 1],1.46791680001578e-23
+gjr.variance.upper[Variance (β) lag 1],0.83547477433407
+gjr.loglik,-1176.52498481237
+gjr.aicc,2363.13642495615
+gjr.bic,2385.80537129996
+gjr.persistence,0.892893188117787
+gjr.halfLife,6.11843487944262
+gjr.longRunDeviation,1.48427898312941
+gjr.ljung,6.4690024755045
+gjr.ljung.p,0.774441991029416
+gjr.arch.lags,10
+gjr.arch,22.5825269549481
+gjr.arch.p,0.0123969759250202
+gjr.volatility.20,1.12111506410869
+gjr.volatility.60,1.01532985867801
+gjr.volatility.700,1.02908736642748
+gjr.volatility.ahead1,1.01302049967754
+gjr.volatility.ahead12,1.36550752458239
+gjr.ahead[1].mean,0.0410292130107766
+gjr.ahead[1].lower80,-1.25720879427975
+gjr.ahead[1].upper95,2.02651290797953
+gjr.ahead[2].mean,0.0410292130107766
+gjr.ahead[2].lower80,-1.33463250035609
+gjr.ahead[2].upper95,2.14492224829722
+gjr.ahead[6].mean,0.0410292130107766
+gjr.ahead[6].lower80,-1.54683315260264
+gjr.ahead[6].upper95,2.4694551403642
+gjr.ahead[12].mean,0.0410292130107766
+gjr.ahead[12].lower80,-1.70893909288072
+gjr.ahead[12].upper95,2.71737478181071
+gjr.fitted[40],0.0410292130107766
+gjr.t.regression[Constant],0.0793811853529591
+gjr.t.regression.se[Constant],0.0415888641045287
+gjr.t.regression.p[Constant],0.0562991879669772
+gjr.t.regression.upper[Constant],0.160893861155766
+gjr.t.regression[AR 1],0.00785022929714269
+gjr.t.regression.se[AR 1],0.0382618988750345
+gjr.t.regression.p[AR 1],0.837438582399737
+gjr.t.regression.upper[AR 1],0.0828421730723239
+gjr.t.variance[ω],0.131604603157752
+gjr.t.variance.se[ω],0.0492300121730268
+gjr.t.variance.upper[ω],0.228093653975353
+gjr.t.variance[Squared error (α) lag 1],0.0650773343512834
+gjr.t.variance.se[Squared error (α) lag 1],0.0370116358446074
+gjr.t.variance.p[Squared error (α) lag 1],0.0786975113234242
+gjr.t.variance.upper[Squared error (α) lag 1],0.137618807615626
+gjr.t.variance[Extra if below zero (γ) lag 1],0.10245346314069
+gjr.t.variance.se[Extra if below zero (γ) lag 1],0.0562266517741337
+gjr.t.variance.p[Extra if below zero (γ) lag 1],0.0684320410223926
+gjr.t.variance.upper[Extra if below zero (γ) lag 1],0.212655675589267
+gjr.t.variance[Variance (β) lag 1],0.816978846181468
+gjr.t.variance.se[Variance (β) lag 1],0.0451677817491966
+gjr.t.variance.upper[Variance (β) lag 1],0.905506071671459
+gjr.t.variance[Degrees of freedom (ν)],4.68921639218151
+gjr.t.variance.se[Degrees of freedom (ν)],0.826754442794833
+gjr.t.variance.upper[Degrees of freedom (ν)],6.9126223233401
+gjr.t.loglik,-1120.9770300283
+gjr.t.aicc,2256.11900851021
+gjr.t.bic,2287.68040010216
+gjr.t.persistence,0.933282912103096
+gjr.t.halfLife,10.0387884727317
+gjr.t.longRunDeviation,1.40448465668587
+gjr.t.ljung,4.55125155920062
+gjr.t.ljung.p,0.871543523175545
+gjr.t.arch.lags,10
+gjr.t.arch,25.0145656586033
+gjr.t.arch.p,0.00531796491998072
+gjr.t.volatility.20,1.06375692074508
+gjr.t.volatility.60,0.999904271940706
+gjr.t.volatility.688,0.983126042644757
+gjr.t.volatility.ahead1,0.962321849976736
+gjr.t.volatility.ahead12,1.2177523430578
+gjr.t.ahead[1].mean,0.0786975873857639
+gjr.t.ahead[1].lower80,-1.00766639899245
+gjr.t.ahead[1].upper95,1.9899954471246
+gjr.t.ahead[2].mean,0.0799989794590693
+gjr.t.ahead[2].lower80,-1.04660626353572
+gjr.t.ahead[2].upper95,2.06209541924002
+gjr.t.ahead[6].mean,0.0800092765194968
+gjr.t.ahead[6].lower80,-1.17284522938027
+gjr.t.ahead[6].upper95,2.28422274982652
+gjr.t.ahead[12].mean,0.0800092765195359
+gjr.t.ahead[12].lower80,-1.29475124951126
+gjr.t.ahead[12].upper95,2.49869848566396
+gjr.t.kept.rmse,0.62389342545041
+gjr.t.fitted[40],0.0808298666674538
+egarch.regression[Constant],0.01989
+egarch.regression.se[Constant],0.044383033522293
+egarch.regression.p[Constant],0.654049115156757
+egarch.regression.upper[Constant],0.106879147228328
+egarch.variance[ω],0.0822919605696962
+egarch.variance.se[ω],0.0245425175447848
+egarch.variance.upper[ω],0.130394411047417
+egarch.variance[Size of the error lag 1],0.35167444054552
+egarch.variance.se[Size of the error lag 1],0.0593045759317524
+egarch.variance.p[Size of the error lag 1],3.02987406782167e-09
+egarch.variance.upper[Size of the error lag 1],0.467909273490175
+egarch.variance[Sign of the error lag 1],-0.105267105467262
+egarch.variance.se[Sign of the error lag 1],0.0361601308537862
+egarch.variance.p[Sign of the error lag 1],0.00360115741642975
+egarch.variance.upper[Sign of the error lag 1],-0.0343945513175859
+egarch.variance[Log variance (β) lag 1],0.898575900975725
+egarch.variance.se[Log variance (β) lag 1],0.0326058915920314
+egarch.variance.upper[Log variance (β) lag 1],0.962482274179924
+egarch.loglik,-1185.1124121038
+egarch.aicc,2380.311279539
+egarch.bic,2402.98022588281
+egarch.persistence,0.898575900975725
+egarch.halfLife,6.48139704126831
+egarch.longRunDeviation,1.50032609713783
+egarch.ljung,6.69454727893896
+egarch.ljung.p,0.753932488064833
+egarch.arch.lags,10
+egarch.arch,25.2795381460132
+egarch.arch.p,0.00484008963892675
+egarch.volatility.20,1.06012836965217
+egarch.volatility.60,1.02225558756746
+egarch.volatility.700,0.988248446362189
+egarch.volatility.ahead1,0.985037405091186
+egarch.volatility.ahead12,1.3177480215685
+egarch.ahead[1].mean,0.01989
+egarch.ahead[1].lower80,-1.2424862286146
+egarch.ahead[1].upper95,1.95052783740352
+egarch.ahead[2].mean,0.01989
+egarch.ahead[2].lower80,-1.29752417437939
+egarch.ahead[2].upper95,2.03470111172371
+egarch.ahead[6].mean,0.01989
+egarch.ahead[6].lower80,-1.48280472248275
+egarch.ahead[6].upper95,2.31806325733048
+egarch.ahead[12].mean,0.01989
+egarch.ahead[12].lower80,-1.66887204003442
+egarch.ahead[12].upper95,2.60262866297318
+egarch.fitted[40],0.01989
+egarch.t.regression[Constant],0.0716619092616398
+egarch.t.regression.se[Constant],0.0398948698781065
+egarch.t.regression.p[Constant],0.0724517804981987
+egarch.t.regression.upper[Constant],0.14985441739064
+egarch.t.variance[ω],0.0251166021722828
+egarch.t.variance.se[ω],0.0148586265361922
+egarch.t.variance.upper[ω],0.0542389750429506
+egarch.t.variance[Size of the error lag 1],0.224949693859462
+egarch.t.variance.se[Size of the error lag 1],0.0504829621971813
+egarch.t.variance.p[Size of the error lag 1],8.35214305832502e-06
+egarch.t.variance.upper[Size of the error lag 1],0.323894481598835
+egarch.t.variance[Sign of the error lag 1],-0.0593195124441704
+egarch.t.variance.se[Sign of the error lag 1],0.0336385238418323
+egarch.t.variance.p[Sign of the error lag 1],0.0778263387028016
+egarch.t.variance.upper[Sign of the error lag 1],0.00661078277891289
+egarch.t.variance[Log variance (β) lag 1],0.947249541794919
+egarch.t.variance.se[Log variance (β) lag 1],0.0192167051281397
+egarch.t.variance.upper[Log variance (β) lag 1],0.984913591747599
+egarch.t.variance[Degrees of freedom (ν)],4.51216179456066
+egarch.t.variance.se[Degrees of freedom (ν)],0.763135441740316
+egarch.t.variance.upper[Degrees of freedom (ν)],6.55640729682958
+egarch.t.loglik,-1136.32994945809
+egarch.t.aicc,2284.78111103738
+egarch.t.bic,2311.96638092643
+egarch.t.persistence,0.947249541794919
+egarch.t.halfLife,12.7904130404949
+egarch.t.longRunDeviation,1.26879799358066
+egarch.t.ljung,4.5315642307341
+egarch.t.ljung.p,0.920198683248269
+egarch.t.arch.lags,10
+egarch.t.arch,28.0221001334132
+egarch.t.arch.p,0.00179059910370972
+egarch.t.volatility.20,1.03060028133825
+egarch.t.volatility.60,0.999801804130141
+egarch.t.volatility.700,0.922934698071584
+egarch.t.volatility.ahead1,0.921898431196311
+egarch.t.volatility.ahead12,1.06407243838077
+egarch.t.ahead[1].mean,0.0716619092616398
+egarch.t.ahead[1].lower80,-0.960301200909799
+egarch.t.ahead[1].upper95,1.89900013419977
+egarch.t.ahead[2].mean,0.0716619092616398
+egarch.t.ahead[2].lower80,-0.977834984525978
+egarch.t.ahead[2].upper95,1.93004790394448
+egarch.t.ahead[6].mean,0.0716619092616398
+egarch.t.ahead[6].lower80,-1.04157511941098
+egarch.t.ahead[6].upper95,2.04291510219028
+egarch.t.ahead[12].mean,0.0716619092616398
+egarch.t.ahead[12].lower80,-1.11944924333484
+egarch.t.ahead[12].upper95,2.18080991836836
+egarch.t.fitted[40],0.0716619092616397
+volatility.automatic.regression[Constant],0.0810784997560134
+volatility.automatic.regression.se[Constant],0.0404362857712178
+volatility.automatic.regression.p[Constant],0.0449531421415524
+volatility.automatic.regression.upper[Constant],0.16033216353617
+volatility.automatic.variance[ω],0.121206982168074
+volatility.automatic.variance.se[ω],0.0446691283256853
+volatility.automatic.variance.upper[ω],0.208756864907215
+volatility.automatic.variance[Squared error (α) lag 1],0.0647047439566624
+volatility.automatic.variance.se[Squared error (α) lag 1],0.0355735638898064
+volatility.automatic.variance.p[Squared error (α) lag 1],0.0689267367654451
+volatility.automatic.variance.upper[Squared error (α) lag 1],0.134427647982418
+volatility.automatic.variance[Extra if below zero (γ) lag 1],0.101245173274746
+volatility.automatic.variance.se[Extra if below zero (γ) lag 1],0.0542247995728747
+volatility.automatic.variance.p[Extra if below zero (γ) lag 1],0.0618823461800786
+volatility.automatic.variance.upper[Extra if below zero (γ) lag 1],0.207523827506484
+volatility.automatic.variance[Variance (β) lag 1],0.822385694229874
+volatility.automatic.variance.se[Variance (β) lag 1],0.042051084840192
+volatility.automatic.variance.upper[Variance (β) lag 1],0.904804306027489
+volatility.automatic.variance[Degrees of freedom (ν)],4.70737007733786
+volatility.automatic.variance.se[Degrees of freedom (ν)],0.823882936539407
+volatility.automatic.variance.upper[Degrees of freedom (ν)],6.91561381488017
+volatility.automatic.loglik,-1134.67514855056
+volatility.automatic.aicc,2281.47150922233
+volatility.automatic.bic,2308.65677911138
+volatility.automatic.persistence,0.93771302482391
+volatility.automatic.halfLife,10.7779964007284
+volatility.automatic.longRunDeviation,1.39497106265385
+volatility.automatic.ljung,4.41574562518865
+volatility.automatic.ljung.p,0.926649495583103
+volatility.automatic.arch.lags,10
+volatility.automatic.arch,25.5987983737029
+volatility.automatic.arch.p,0.0043189485725104
+volatility.automatic.volatility.20,1.04456269615977
+volatility.automatic.volatility.60,0.985058568422666
+volatility.automatic.volatility.700,0.973945781327848
+volatility.automatic.volatility.ahead1,0.965846409988044
+volatility.automatic.volatility.ahead12,1.20273957102463
+volatility.automatic.ahead[1].mean,0.0810784997560134
+volatility.automatic.ahead[1].lower80,-1.0101475508512
+volatility.automatic.ahead[1].upper95,1.99972107016777
+volatility.automatic.ahead[2].mean,0.0810784997560134
+volatility.automatic.ahead[2].lower80,-1.04645092446831
+volatility.automatic.ahead[2].upper95,2.06355128942675
+volatility.automatic.ahead[6].mean,0.0810784997560134
+volatility.automatic.ahead[6].lower80,-1.1624542213001
+volatility.automatic.ahead[6].upper95,2.26751348725526
+volatility.automatic.ahead[12].mean,0.0810784997560134
+volatility.automatic.ahead[12].lower80,-1.27779257790784
+volatility.automatic.ahead[12].upper95,2.47030655736737
+volatility.automatic.fitted[40],0.0810784997560134
+volatility.automatic.tried,14
+volatility.automatic.rank[1],2281.47150922233
+volatility.automatic.rank[2],2282.99755932184
+volatility.automatic.rank[3],2284.11650784765

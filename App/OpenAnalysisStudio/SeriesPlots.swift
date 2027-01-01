@@ -102,3 +102,37 @@ struct SeriesResidualPlot: View {
         .plotAxes(x: "\(fit.data.timeName ?? String(localized: "Time"))", y: "Residual", height: 190, ticks: .places(fit.data.ticks()))
     }
 }
+
+/// Something that changes over time inside a model, with its limits and what is expected after the end.
+struct SeriesPathPlot: View {
+    let fit: SeriesFit
+    let path: SeriesPath
+    /// Shows only the last part, in which the forecast can be seen.
+    var isNear = false
+
+    static func note(_ path: SeriesPath) -> LocalizedStringResource? {
+        switch path.kind {
+        case .volatility: "The standard deviation of the errors at each time. Orange: the forecast."
+        default: path.lower == nil ? nil : "The band is the 95% interval."
+        }
+    }
+
+    var body: some View {
+        let first = isNear && !path.ahead.isEmpty ? max(0, fit.data.count - max(4 * path.ahead.count, 120)) : 0
+        let places = Array(fit.data.places[first...]), ahead = path.ahead.enumerated().map { SeriesPoint(id: $0.offset, x: fit.data.place(ahead: $0.offset + 1), y: $0.element) }
+        Chart {
+            if let lower = path.lower?[first...].map({ $0 }), let upper = path.upper?[first...].map({ $0 }) {
+                ForEach(places.indices.filter { lower[$0] != nil && upper[$0] != nil }, id: \.self) { i in
+                    AreaMark(x: .value("Time", places[i]), yStart: .value("Lower", lower[i]!), yEnd: .value("Upper", upper[i]!)).foregroundStyle(.blue.opacity(0.16))
+                }
+            }
+            LinePlot(SeriesPoint.list(places, Array(path.values[first...])), x: .value("Time", \.x), y: .value("Value", \.y)).foregroundStyle(.blue).lineStyle(StrokeStyle(lineWidth: 1.5))
+ForEach(ahead) { p in
+                LineMark(x: .value("Time", p.x), y: .value("Value", p.y), series: .value("Line", "forecast")).foregroundStyle(.orange).lineStyle(StrokeStyle(lineWidth: 2.5))
+            }
+        }
+        .chartXScale(domain: places[0]...(ahead.last?.x ?? max(places.last!, places[0] + 1)))
+        .chartYScale(domain: .automatic(includesZero: path.kind == .volatility || path.kind == .probability))
+        .plotAxes(x: "\(fit.data.timeName ?? String(localized: "Time"))", y: "\(SeriesReport.title(path))", height: 220, ticks: .places(fit.data.ticks(from: first, ahead: ahead.count)))
+    }
+}

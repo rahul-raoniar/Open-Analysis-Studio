@@ -3857,3 +3857,51 @@ The differences $\hat b_c - \hat b_1$ for $c > 1$ give a Wald statistic with $(J
 
 - Brant, R. (1990). Assessing proportionality in the proportional odds model for ordinal logistic regression. *Biometrics*, 46(4), 1171–1178.
 - Grambsch, P. M. & Therneau, T. M. (1994). Proportional hazards tests and diagnostics based on weighted residuals. *Biometrika*, 81(3), 515–526.
+
+## 27. Volatility
+
+### The mean and the errors
+
+$$y_t = c + \sum_{i=1}^{m}\phi_iy_{t-i} + e_t, \qquad e_t = \sqrt{h_t}\,z_t, \qquad E(z_t) = 0, \quad \mathrm{Var}(z_t) = 1 \tag{231}$$
+
+The first $m$ values count as given. $z_t$ is normal, or Student's $t$ with $\nu > 2$ degrees of freedom divided by its standard deviation $\sqrt{\nu/(\nu - 2)}$ (Bollerslev 1987).
+
+### The variance
+
+ARCH (Engle 1982) is the case $q = 0$ of GARCH (Bollerslev 1986). GJR-GARCH (Glosten, Jagannathan & Runkle 1993) adds $\gamma_i$, which counts after errors below zero only:
+
+$$h_t = \omega + \sum_{i=1}^{p}\bigl[\alpha_i + \gamma_i\,\mathbf 1(e_{t-i} < 0)\bigr]e_{t-i}^2 + \sum_{j=1}^{q}\beta_jh_{t-j}, \qquad \omega > 0, \quad \alpha_i, \beta_j, \alpha_i + \gamma_i \ge 0 \tag{232}$$
+
+EGARCH (Nelson 1991) needs no such limits:
+
+$$\log h_t = \omega + \sum_{i=1}^{p}\bigl[\alpha_i\,(|z_{t-i}| - E|z|) + \gamma_iz_{t-i}\bigr] + \sum_{j=1}^{q}\beta_j\log h_{t-j} \tag{233}$$
+
+$E|z|$ is $\sqrt{2/\pi}$ for normal errors and $\sqrt{(\nu - 2)/\pi}\;\Gamma(\tfrac{\nu - 1}{2})/\Gamma(\tfrac{\nu}{2})$ for $t$ errors. The first $\max(p, q)$ variances are the mean of all squared errors.
+
+### Likelihood
+
+$$\ell = -\frac{1}{2}\sum_t\Bigl[\log 2\pi + \log h_t + \frac{e_t^2}{h_t}\Bigr], \qquad \ell_t^{(\nu)} = \log\frac{\Gamma(\frac{\nu + 1}{2})}{\Gamma(\frac{\nu}{2})\sqrt{\pi(\nu - 2)}} - \frac{1}{2}\log h_t - \frac{\nu + 1}{2}\log\Bigl(1 + \frac{e_t^2}{(\nu - 2)h_t}\Bigr) \tag{234}$$
+
+It is maximised from several starts, with exact derivatives and $\log(\nu - 2)$ in place of $\nu$. The standard errors come from its second derivatives. Where (233) has a corner, at an error of exactly 0, the highest point can lie on that corner; the second derivatives then leave the corner out. A model whose highest point lies on a limit of (232) is refused, with the advice to leave out a term.
+
+### Persistence and forecasts
+
+The persistence $\rho$ is $\sum\alpha_i + \sum\beta_j$, for GJR-GARCH with $\tfrac12\sum\gamma_i$ added, and for EGARCH $\sum\beta_j$. For $0 < \rho < 1$ half of a shock is gone after $\log\tfrac12/\log\rho$ steps, and the variance returns to $\omega/(1 - \rho)$, for EGARCH to $\exp\{\omega/(1 - \rho)\}$. For more than one lag the half-life is an approximation.
+
+The variances ahead follow (232) with $E(e_{t}^2) = h_t$ and $E[\mathbf 1(e_t < 0)e_t^2] = h_t/2$ for errors not yet known, and (233) with $E\log h_t$. With $\psi_h$ as in (228) for the coefficients $\phi_i$,
+
+$$\mathrm{Var}(y_{n+h} \mid y) = \sum_{j=0}^{h-1}\psi_j^2\,h_{n+h-j} \tag{235}$$
+
+The intervals take the quantiles of the normal or of the standardised $t$ distribution. Beyond one step this is an approximation.
+
+### Test for changing variance
+
+The squares of $\hat z_t = \hat e_t/\sqrt{\hat h_t}$ are regressed on a constant and their 10 last values, or a fifth of their number if that is less. The number of rows times $R^2$ is $\chi^2$ with as many degrees of freedom as lags if nothing is left (Engle 1982).
+
+### References
+
+- Bollerslev, T. (1986). Generalized autoregressive conditional heteroskedasticity. *Journal of Econometrics*, 31(3), 307–327.
+- Bollerslev, T. (1987). A conditionally heteroskedastic time series model for speculative prices and rates of return. *Review of Economics and Statistics*, 69(3), 542–547.
+- Engle, R. F. (1982). Autoregressive conditional heteroscedasticity with estimates of the variance of United Kingdom inflation. *Econometrica*, 50(4), 987–1007.
+- Glosten, L. R., Jagannathan, R. & Runkle, D. E. (1993). On the relation between the expected value and the volatility of the nominal excess return on stocks. *Journal of Finance*, 48(5), 1779–1801.
+- Nelson, D. B. (1991). Conditional heteroskedasticity in asset returns: A new approach. *Econometrica*, 59(2), 347–370.

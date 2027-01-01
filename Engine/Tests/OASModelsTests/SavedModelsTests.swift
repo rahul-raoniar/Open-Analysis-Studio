@@ -114,7 +114,8 @@ struct SavedModelsTests {
         }
         return [make(.arima(ARIMAOrders(1, 1, 1), hasConstant: true), ["stable"]), make(.automaticARIMA(season: 1), holdout: 5),
                 make(.automaticSmoothing(season: 1)) { $0.spacing = .rows }, make(.smoothing(SmoothingForm(trend: .damped))) { ($0.spacing, $0.measure) = (.period(.month), .sum) },
-                make(.neweyWest(lags: nil), ["stable"]), make(.ardl(p: 2, q: [1]), ["stable"]), make(.automaticARDL(most: 2), ["stable"], holdout: 6), make(.errorCorrection(lags: 1), ["stable"])]
+                make(.neweyWest(lags: nil), ["stable"]), make(.ardl(p: 2, q: [1]), ["stable"]), make(.automaticARDL(most: 2), ["stable"], holdout: 6), make(.errorCorrection(lags: 1), ["stable"]),
+                make(.volatility(.init(.garch, variances: 0))) { $0.value = at("bursts") }]
     }
 
     @Test(arguments: seriesSpecifications.indices)

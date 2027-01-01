@@ -10,6 +10,8 @@ public struct SeriesCheck: Sendable, Codable {
         case bounds
         /// Engle & Granger (1987): is the long-run error stationary?
         case cointegration(lags: Int)
+        /// Engle (1982): does the size of the errors depend on that of earlier ones?
+        case unevenErrors(lags: Int)
     }
     public struct Limits: Sendable, Codable { public let level: Double, stationary: Double, integrated: Double }
     public let kind: Kind

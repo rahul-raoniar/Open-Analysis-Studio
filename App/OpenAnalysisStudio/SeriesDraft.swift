@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The time series models on the Model screen. Each stands for a family: AR, MA and seasonal models are ARIMA with other orders, and Holt–Winters is one form of exponential smoothing.
 enum SeriesKind: String, CaseIterable, Identifiable {
-    case arima, smoothing, best, relatedErrors, neweyWest, ardl, errorCorrection
+    case arima, smoothing, best, relatedErrors, neweyWest, ardl, errorCorrection, volatility
 
     static let groupTitle: LocalizedStringResource = "Time series"
     static let color = Color.indigo
@@ -20,6 +20,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .neweyWest: "ruler"
         case .ardl: "clock.arrow.trianglehead.counterclockwise.rotate.90"
         case .errorCorrection: "arrow.triangle.merge"
+        case .volatility: "waveform"
         }
     }
 
@@ -32,6 +33,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .neweyWest: "Regression with Newey–West errors"
         case .ardl: "ARDL"
         case .errorCorrection: "Error correction model"
+        case .volatility: "Volatility (GARCH)"
         }
     }
 
@@ -45,6 +47,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .neweyWest: "An ordinary regression with standard errors that suit a series"
         case .ardl: "Effects that come partly now and partly later"
         case .errorCorrection: "Series that wander, but keep together in the long run"
+        case .volatility: "Calm and stormy times follow each other. Also ARCH, GJR-GARCH and EGARCH"
         }
     }
 
@@ -53,6 +56,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         switch self {
         case .arima: "Forecasts, predictors optional"
         case .smoothing, .best: "Forecasts, without predictors"
+        case .volatility: "Forecasts the size of the swings"
         case .neweyWest: "Explains, without forecasts"
         case .relatedErrors, .ardl, .errorCorrection: "Explains and forecasts"
         }
@@ -67,6 +71,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .neweyWest: "An ordinary linear regression with standard errors that stay right if the errors depend on each other or vary in size. It explains, and does not forecast."
         case .ardl: "For effects that come partly now and partly later. It also gives the effect in the long run."
         case .errorCorrection: "For series that wander, but keep together in the long run."
+        case .volatility: "For a series whose level is steady but whose swings are small for a while and then large for a while, such as daily changes of a price in percent. Use the changes, not the prices themselves."
         }
     }
 
@@ -104,17 +109,20 @@ struct SeriesDraft: Equatable {
     /// Nil takes the usual one for the dates.
     var season: Int?
     var hasRelativeErrors = false
+    /// The model of the variance. Its lags of the mean count even if the app finds the rest.
+    var volatility = VolatilityForm(.garch)
     var trend = SmoothingForm.Trend.additive
     var seasonal = SmoothingForm.Season.none
     var horizon = 12
     var holdout = 0
 
     /// Several models are fitted and the best one is kept.
-    var isAutomatic: Bool { kind == .best || findsForm && (kind == .arima || kind == .smoothing) }
+    var isAutomatic: Bool { kind == .best || findsForm && (kind == .arima || kind == .smoothing || kind == .volatility) }
 
     var usesSeason: Bool {
         switch kind {
         case .best: true
+        case .volatility: false
         case .arima: findsForm || hasSeasonalPart
         case .smoothing: findsForm || seasonal != .none
         default: false
@@ -155,6 +163,7 @@ struct SeriesDraft: Equatable {
         case .neweyWest: [.neweyWest(lags: findsLags ? nil : lags)]
         case .ardl: [findsLags ? .automaticARDL(most: mostLags) : .ardl(p: max(1, lags), q: predictors.map { predictorLags[$0] ?? 1 })]
         case .errorCorrection: [.errorCorrection(lags: findsLags ? nil : lags)]
+        case .volatility: [findsForm ? .automaticVolatility(lags: volatility.lags) : .volatility(volatility)]
         }
         return models.map { model in
             var s = SeriesSpecification(data: choice, model: model)

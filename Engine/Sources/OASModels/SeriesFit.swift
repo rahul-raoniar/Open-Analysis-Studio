@@ -19,6 +19,9 @@ public enum SeriesModel: Equatable, Sendable, Codable {
     case automaticARDL(most: Int)
     /// Nil takes the number of lags with the lowest AICc.
     case errorCorrection(lags: Int?)
+    case volatility(VolatilityForm)
+    /// The volatility model with the lowest AICc, with this many earlier values in the mean.
+    case automaticVolatility(lags: Int)
 
     /// Explains the series, and forecasts nothing.
     public var isExplanation: Bool { if case .neweyWest = self { true } else { false } }
@@ -35,7 +38,7 @@ public struct SeriesSpecification: Equatable, Sendable, Codable {
 }
 
 public struct SeriesEstimate: Sendable, Codable, Identifiable {
-    public enum Part: String, Sendable, Codable { case regression, arma, smoothing, start, longRun, adjustment, shortRun }
+    public enum Part: String, Sendable, Codable { case regression, arma, smoothing, start, longRun, adjustment, shortRun, variance }
     public let id: Int
     public let part: Part
     public let name: String
@@ -44,6 +47,8 @@ public struct SeriesEstimate: Sendable, Codable, Identifiable {
     public var statistic: Double?
     public var pValue: Double?
     public var lower: Double?, upper: Double?
+    /// The equation or the regime it belongs to, in models with several.
+    public var group: String?
 }
 
 public struct SeriesForecast: Sendable, Codable, Identifiable {
@@ -86,6 +91,8 @@ public struct SeriesFit: Sendable {
         /// Values of the predictors after the end were not in the data, and the last ones are used instead.
         case predictorsHeld(steps: Int)
         case fewValues
+        /// Shocks to the variance do not fade.
+        case volatilityNeverSettles
     }
     public struct Candidate: Sendable, Codable, Identifiable {
         public let id: Int
@@ -126,6 +133,10 @@ public struct SeriesFit: Sendable {
     /// Roots of the two polynomials, each turned into its inverse, which lies inside the unit circle.
     public internal(set) var roots: (autoregressive: [SIMD2<Double>], movingAverage: [SIMD2<Double>]) = ([], [])
 
+    /// What changes over time inside the model, and numbers that sum it up.
+    public let paths: [SeriesPath]
+    public let figures: [SeriesFigure]
+
     public var aic: Double { -2 * logLikelihood + 2 * Double(parameterCount) }
     public var aicc: Double { Self.aicc(logLikelihood, parameterCount, observations) }
     public var bic: Double { -2 * logLikelihood + log(Double(observations)) * Double(parameterCount) }
@@ -145,6 +156,9 @@ public struct SeriesFit: Sendable {
         var warnings: [Warning] = [], roots: (autoregressive: [SIMD2<Double>], movingAverage: [SIMD2<Double>]) = ([], [])
         /// Of a regression by least squares.
         var degreesOfFreedom: Int?, rSquared: Double?, checks: [SeriesCheck] = []
+        /// How many standard deviations the intervals of 80% and 95% reach, if the errors are not normal.
+        var reach: (Double, Double)?
+        var paths: [SeriesPath] = [], figures: [SeriesFigure] = []
     }
 
     public static func fit(_ specification: SeriesSpecification, columns: [DataColumn], method: Optimizer.Method = .newtonRaphson, isCancelled: @escaping @Sendable () -> Bool = { false }) throws -> SeriesFit {
@@ -185,6 +199,12 @@ public struct SeriesFit: Sendable {
             (fit.candidates, fit.tried) = (candidates, tried)
             return fit
         case .errorCorrection(let lags): return SeriesFit(specification, data, try DynamicFit.errorCorrection(data, lags: lags).parts(data, horizon), observed)
+        case .volatility(let form): return SeriesFit(specification, data, try VolatilityFit(form, data, method: method, isCancelled).parts(data, horizon), observed)
+        case .automaticVolatility(let lags):
+            let (best, candidates, tried) = try VolatilityFit.best(data, lags: lags, isCancelled)
+            var fit = SeriesFit(specification, data, best.parts(data, horizon), observed)
+            (fit.candidates, fit.tried) = (candidates, tried)
+            return fit
         }
     }
 
@@ -197,12 +217,13 @@ public struct SeriesFit: Sendable {
         let back: (Double) -> Double = data.usesLogarithm ? { exp($0) } : { $0 }
         let fitted = p.fitted.map { $0.map(back) }
         self.fitted = fitted
-        let z80 = Distributions.normalQuantile(0.9), z95 = Distributions.normalQuantile(0.975)
+        let (z80, z95) = p.reach ?? (Distributions.normalQuantile(0.9), Distributions.normalQuantile(0.975))
         forecasts = p.forecasts.enumerated().map { i, f in
             SeriesForecast(id: i + 1, label: data.label(ahead: i + 1), place: data.place(ahead: i + 1), mean: back(f.mean), lower80: back(f.mean - z80 * f.deviation), upper80: back(f.mean + z80 * f.deviation),
                            lower95: back(f.mean - z95 * f.deviation), upper95: back(f.mean + z95 * f.deviation), observed: i < observed.count ? observed[i] : nil)
         }
         roots = p.roots
+        (paths, figures) = (p.paths, p.figures)
         (degreesOfFreedom, rSquared, checks) = (p.degreesOfFreedom, p.rSquared, p.checks)
         let errors = p.residuals.compactMap { $0 }
         // With earlier values among the regressors this test is not valid, and that of Breusch and Godfrey takes its place.

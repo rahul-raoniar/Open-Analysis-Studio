@@ -20,6 +20,9 @@ struct StoredSeries: Codable {
     let checks: [SeriesCheck]
     let accuracy, holdoutAccuracy: SeriesAccuracy?
     let autoregressiveRoots, movingAverageRoots: [SIMD2<Double>]
+    /// Missing in files of version 0.9.0.
+    let paths: [SeriesPath]?
+    let figures: [SeriesFigure]?
 
     init(_ fit: SeriesFit) {
         (specification, model, name, estimates) = (fit.specification, fit.model, fit.name, fit.estimates)
@@ -28,6 +31,7 @@ struct StoredSeries: Codable {
         (ljungBox, degreesOfFreedom, rSquared, checks) = (fit.ljungBox, fit.degreesOfFreedom, fit.rSquared, fit.checks)
         (accuracy, holdoutAccuracy) = (fit.accuracy, fit.holdoutAccuracy)
         (autoregressiveRoots, movingAverageRoots) = (fit.roots.autoregressive, fit.roots.movingAverage)
+        (paths, figures) = (fit.paths.isEmpty ? nil : fit.paths, fit.figures.isEmpty ? nil : fit.figures)
     }
 }
 
@@ -48,6 +52,8 @@ extension SeriesFit {
         (fitted, residuals, forecasts) = (stored.fitted, stored.residuals, stored.forecasts)
         (ljungBox, degreesOfFreedom, rSquared, checks, accuracy, season) = (stored.ljungBox, stored.degreesOfFreedom, stored.rSquared, stored.checks, stored.accuracy, stored.season)
         (candidates, tried, warnings, holdoutAccuracy) = (stored.candidates, stored.tried, stored.warnings, stored.holdoutAccuracy)
+        (paths, figures) = (stored.paths ?? [], stored.figures ?? [])
+        guard paths.allSatisfy({ p in [p.values, p.lower ?? p.values, p.upper ?? p.values].allSatisfy { $0.count == data.count } && [0, steps].contains(p.ahead.count) }) else { throw damaged }
         roots = (stored.autoregressiveRoots, stored.movingAverageRoots)
     }
 }

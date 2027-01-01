@@ -27,6 +27,11 @@ struct SeriesResultView: View {
                         Text("The darker band is the 80% interval and the lighter one the 95% interval.").font(.note).foregroundStyle(.secondary)
                     }
                 }
+                ForEach(fit.paths) { path in
+                    PlotCard(title: "\(SeriesReport.title(path))", fileName: "\(SeriesReport.title(path)) of \(data.name)", plot: SeriesPathPlot(fit: fit, path: path, isNear: isNear)) {
+                        if let note = SeriesPathPlot.note(path) { Text(note).font(.note).foregroundStyle(.secondary) }
+                    }
+                }
                 Card(title: "In plain words") {
                     ForEach(report.sentences, id: \.self) { Text(verbatim: $0).fixedSize(horizontal: false, vertical: true) }
                     ForEach(report.warnings, id: \.self) { text in

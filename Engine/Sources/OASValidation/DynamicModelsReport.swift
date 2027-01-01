@@ -34,6 +34,7 @@ func dynamicModelsReport(_ folder: URL, method: Optimizer.Method, _ out: (String
             case .relatedErrors(let lags): put("bg.lags", Double(lags)); put("bg", check.statistic); put("bg.p", check.pValue)
             case .bounds: put("bounds", check.statistic)
             case .cointegration(let lags): put("adf.lags", Double(lags)); put("adf", check.statistic); put("adf.p", check.pValue)
+            case .unevenErrors: break
             }
         }
         for h in [1, 2, 6, 12] where h <= fit.forecasts.count {

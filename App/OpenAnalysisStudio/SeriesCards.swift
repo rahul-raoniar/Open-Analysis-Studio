@@ -151,7 +151,7 @@ private struct SeriesSettings: View {
     let data: SeriesData?
 
     var body: some View {
-        if kind == .arima || kind == .smoothing {
+        if kind == .arima || kind == .smoothing || kind == .volatility {
             Picker("Settings", selection: $draft.findsForm.animation(.snappy)) {
                 Text("Find the best").tag(true)
                 Text("Set them myself").tag(false)
@@ -166,6 +166,7 @@ private struct SeriesSettings: View {
                 SeriesNumber("Autoregressive order of the errors, p", $draft.errorP, 0...8)
                 SeriesNumber("Moving average order of the errors, q", $draft.errorQ, 0...8)
             case .neweyWest, .ardl, .errorCorrection: lags
+            case .volatility: volatility
             default: EmptyView()
             }
             if draft.usesSeason { season }
@@ -207,6 +208,24 @@ private struct SeriesSettings: View {
             .labelsHidden().fixedSize()
         }
         if draft.seasonal != .multiplicative { GridRow { Text("Errors"); Toggle("Grow with the level", isOn: $draft.hasRelativeErrors) } }
+    }
+
+    @ViewBuilder private var volatility: some View {
+        if !draft.findsForm {
+            GridRow {
+                Text("Model of the variance")
+                Picker("Model of the variance", selection: $draft.volatility.kind) {
+                    Text("ARCH and GARCH: falls and rises count the same").tag(VolatilityForm.Kind.garch)
+                    Text("GJR-GARCH: falls can count for more").tag(VolatilityForm.Kind.gjr)
+                    Text("EGARCH: falls and rises differ, on a log scale").tag(VolatilityForm.Kind.egarch)
+                }
+                .labelsHidden().fixedSize()
+            }
+            SeriesNumber("Earlier errors", $draft.volatility.errors, 1...4)
+            SeriesNumber("Earlier variances (0 for ARCH)", $draft.volatility.variances, 0...4)
+            GridRow { Text("Errors"); Toggle("Allow for rare large ones (Student’s t)", isOn: $draft.volatility.hasHeavyTails) }
+        }
+        SeriesNumber("Earlier values in the mean", $draft.volatility.lags, 0...4)
     }
 
     /// How many steps back the model looks.
