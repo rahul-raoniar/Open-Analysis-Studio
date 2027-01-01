@@ -195,6 +195,6 @@ import Testing
         #expect(throws: ModelError.noOverdispersionWithinGroups) {
             try fit(.negativeBinomial) { ($0 % 20 < 10 ? 2.0 : 12) + Double($0 / 20 % 3) }
         }
-        #expect(throws: ModelError.unsupportedEffects) { try fit(.negativeBinomialLindley) }
+        #expect(throws: ModelError.unsupportedEffects) { try fit(.linear) }
     }
 }

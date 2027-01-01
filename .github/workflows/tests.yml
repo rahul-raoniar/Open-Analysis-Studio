@@ -22,4 +22,4 @@ jobs:
         working-directory: Engine
         run: >
           swift test --skip-build -c release -Xswiftc -enable-testing
-          --skip randomParametersMatch --skip correlatedParametersMatch --skip multinomialParametersMatch --skip multinomialGroupsMatch --skip placedDrawsMatch --skip multinomialProbitMatches --skip zeroInflatedParametersMatch
+          --skip randomParametersMatch --skip correlatedParametersMatch --skip multinomialParametersMatch --skip multinomialGroupsMatch --skip placedDrawsMatch --skip multinomialProbitMatches --skip zeroInflatedParametersMatch --skip cmpParametersMatch --skip lindleyMatch

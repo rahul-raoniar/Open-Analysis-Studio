@@ -13,7 +13,7 @@ struct DataScreen: View {
                     DataGrid(rows: file.rows, variables: file.variables)
                 }
             } else {
-                DropZone(isTargeted: isDropTarget) { model.isChoosingFile = true }
+                DropZone(isTargeted: isDropTarget, tryExample: model.tryExample) { model.isChoosingFile = true }
             }
             if model.isLoading {
                 ProgressView("Reading the file…")
@@ -51,6 +51,7 @@ struct DataScreen: View {
 
 struct DropZone: View {
     let isTargeted: Bool
+    let tryExample: (Example) -> Void
     let choose: () -> Void
 
     var body: some View {
@@ -70,6 +71,16 @@ struct DropZone: View {
             Label("Your data never leaves this Mac", systemImage: "lock")
                 .font(.callout)
                 .foregroundStyle(.secondary)
+            VStack(spacing: 10) {
+                Text("No file at hand? Try an example with made-up data.").foregroundStyle(.secondary)
+                HStack(spacing: 10) {
+                    Button("Fit a Model", systemImage: "function") { tryExample(.model(.model(.linear))) }
+                    Button("Run a Test", systemImage: "checkmark.seal") { tryExample(.test(.welchT)) }
+                    Button("Draw a Plot", systemImage: "chart.xyaxis.line") { tryExample(.plot(.scatter)) }
+                }
+                .controlSize(.large)
+            }
+            .padding(.top, 14)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -1,0 +1,531 @@
+cmp.meals.parameters.n,408
+cmp.meals.parameters.loglik,-848.42898330529397
+cmp.meals.parameters.loglik.null,-983.16135071895178
+cmp.meals.parameters.aic,1708.8579666105879
+cmp.meals.parameters.bic,1732.9255696570128
+cmp.meals.parameters.overall.stat,269.46473482731562
+cmp.meals.parameters.overall.p,2.1681042420274401e-58
+cmp.meals.parameters.coef[Constant],1.0388978614931283
+cmp.meals.parameters.se[Constant],0.048288547134481129
+cmp.meals.parameters.stat[Constant],21.514373969460109
+cmp.meals.parameters.p[Constant],1.1421064492216696e-102
+cmp.meals.parameters.lower[Constant],0.94425404824378056
+cmp.meals.parameters.upper[Constant],1.1335416747424762
+cmp.meals.parameters.coef[demand_score],0.25017786342232662
+cmp.meals.parameters.se[demand_score],0.031674825759697656
+cmp.meals.parameters.stat[demand_score],7.8983185359979906
+cmp.meals.parameters.p[demand_score],2.8269095692150259e-15
+cmp.meals.parameters.lower[demand_score],0.18809634571673767
+cmp.meals.parameters.upper[demand_score],0.31225938112791557
+cmp.meals.parameters.coef[helper=Yes],0.18248721380374602
+cmp.meals.parameters.se[helper=Yes],0.030020317981169695
+cmp.meals.parameters.stat[helper=Yes],6.0787901686521604
+cmp.meals.parameters.p[helper=Yes],1.2109269409340235e-09
+cmp.meals.parameters.lower[helper=Yes],0.12364847175621325
+cmp.meals.parameters.upper[helper=Yes],0.24132595585127881
+cmp.meals.parameters.test.stat[demand_score],255.02195035520094
+cmp.meals.parameters.test.p[demand_score],2.2016644006342669e-56
+cmp.meals.parameters.vif[demand_score],1.0020339634523676
+cmp.meals.parameters.slope.stat[demand_score],70.590267922018484
+cmp.meals.parameters.slope.p[demand_score],2.1984036432810564e-17
+cmp.meals.parameters.test.stat[helper],34.936635114570663
+cmp.meals.parameters.test.p[helper],3.4061136272563029e-09
+cmp.meals.parameters.vif[helper],1.0020339634523676
+cmp.meals.parameters.slope.stat[Constant],171.09361642889917
+cmp.meals.parameters.slope.p[Constant],2.1344408772585785e-39
+cmp.meals.parameters.extra.stat,212.51711380944539
+cmp.meals.parameters.extra.p,7.1202473571804395e-47
+cmp.meals.parameters.extra[cmpDispersion],2.344893279518657
+cmp.meals.parameters.extra.se[cmpDispersion],0.18999892599466828
+cmp.meals.parameters.extra.lower[cmpDispersion],2.0005667377360297
+cmp.meals.parameters.extra.upper[cmpDispersion],2.7484834115327978
+cmp.meals.parameters.intercept.stat[cmpDispersion],81.726909756291207
+cmp.meals.parameters.intercept.p[cmpDispersion],1.5625146564250078e-19
+cmp.meals.parameters.extra[sd Constant],0.29209235324010108
+cmp.meals.parameters.extra.se[sd Constant],0.035167791435121873
+cmp.meals.parameters.extra.lower[sd Constant],0.23069378496805612
+cmp.meals.parameters.extra.upper[sd Constant],0.36983199540097644
+cmp.meals.parameters.random.mean[Constant],1.0388978614931283
+cmp.meals.parameters.random.sd[Constant],0.29209235324010108
+cmp.meals.parameters.random.positive[Constant],0.99981226046847849
+cmp.meals.parameters.extra[sd demand_score],0.18068343816355509
+cmp.meals.parameters.extra.se[sd demand_score],0.02546020503302027
+cmp.meals.parameters.extra.lower[sd demand_score],0.13708030345456426
+cmp.meals.parameters.extra.upper[sd demand_score],0.23815605892223626
+cmp.meals.parameters.random.mean[demand_score],0.25017786342232662
+cmp.meals.parameters.random.sd[demand_score],0.18068343816355509
+cmp.meals.parameters.random.positive[demand_score],0.91691562088096079
+cmp.meals.parameters.count.share[0],0.0071349505113594697
+cmp.meals.parameters.count.share[1],0.045123818469174362
+cmp.meals.parameters.count.share[2],0.091302945399469218
+cmp.meals.parameters.count.share[3],0.11434169637730009
+cmp.meals.parameters.ame[demand_score],1.7125878854302163
+cmp.meals.parameters.ame.se[demand_score],0.2411232665905558
+cmp.meals.parameters.ame[helper=Yes],1.2122379071184168
+cmp.meals.parameters.ame.se[helper=Yes],0.20879914237378813
+cmp.meals.parameters.predict,9.7856494695784466
+cmp.meals.parameters.predict.lower,8.6809073831378338
+cmp.meals.parameters.predict.upper,11.030982282735465
+cmp.meals.correlated.n,408
+cmp.meals.correlated.loglik,-846.80499310622235
+cmp.meals.correlated.loglik.null,-983.16135071895087
+cmp.meals.correlated.aic,1707.6099862124447
+cmp.meals.correlated.bic,1735.6888564332739
+cmp.meals.correlated.overall.stat,272.71271522545703
+cmp.meals.correlated.overall.p,4.5491038572245868e-58
+cmp.meals.correlated.coef[Constant],1.0408199267006342
+cmp.meals.correlated.se[Constant],0.047698737879254306
+cmp.meals.correlated.stat[Constant],21.820701615531
+cmp.meals.correlated.p[Constant],1.4757782613374426e-105
+cmp.meals.correlated.lower[Constant],0.94733211834927933
+cmp.meals.correlated.upper[Constant],1.134307735051989
+cmp.meals.correlated.coef[demand_score],0.24426326958355252
+cmp.meals.correlated.se[demand_score],0.031767401969727709
+cmp.meals.correlated.stat[demand_score],7.6891169701670821
+cmp.meals.correlated.p[demand_score],1.4815396973470452e-14
+cmp.meals.correlated.lower[demand_score],0.18200030584047946
+cmp.meals.correlated.upper[demand_score],0.3065262333266256
+cmp.meals.correlated.coef[helper=Yes],0.18431574831730654
+cmp.meals.correlated.se[helper=Yes],0.030011968123419035
+cmp.meals.correlated.stat[helper=Yes],6.1414082395176441
+cmp.meals.correlated.p[helper=Yes],8.1793070528120773e-10
+cmp.meals.correlated.lower[helper=Yes],0.12549337169024111
+cmp.meals.correlated.upper[helper=Yes],0.24313812494437198
+cmp.meals.correlated.test.stat[demand_score],258.26993075334462
+cmp.meals.correlated.test.p[demand_score],5.7346754263982088e-56
+cmp.meals.correlated.vif[demand_score],1.0020339634523676
+cmp.meals.correlated.slope.stat[demand_score],73.838248320160574
+cmp.meals.correlated.slope.p[demand_score],5.0498582635504102e-17
+cmp.meals.correlated.test.stat[helper],35.69690583380202
+cmp.meals.correlated.test.p[helper],2.3052986723876407e-09
+cmp.meals.correlated.vif[helper],1.0020339634523676
+cmp.meals.correlated.slope.stat[Constant],174.34159682704421
+cmp.meals.correlated.slope.p[Constant],7.3538528163324526e-39
+cmp.meals.correlated.extra.stat,215.76509420758862
+cmp.meals.correlated.extra.p,1.6524744613759179e-46
+cmp.meals.correlated.extra[cmpDispersion],2.3366999609703898
+cmp.meals.correlated.extra.se[cmpDispersion],0.18998931418055748
+cmp.meals.correlated.extra.lower[cmpDispersion],1.992482797299048
+cmp.meals.correlated.extra.upper[cmpDispersion],2.7403833624062721
+cmp.meals.correlated.intercept.stat[cmpDispersion],80.340522056021655
+cmp.meals.correlated.intercept.p[cmpDispersion],3.1513966792189174e-19
+cmp.meals.correlated.extra[sd Constant],0.28628932035478627
+cmp.meals.correlated.extra.se[sd Constant],0.03467946640314408
+cmp.meals.correlated.extra.lower[sd Constant],0.22578517079128888
+cmp.meals.correlated.extra.upper[sd Constant],0.3630069001518661
+cmp.meals.correlated.random.mean[Constant],1.0408199267006342
+cmp.meals.correlated.random.sd[Constant],0.28628932035478627
+cmp.meals.correlated.random.positive[Constant],0.99986130738937462
+cmp.meals.correlated.extra[sd demand_score],0.17976332881341928
+cmp.meals.correlated.extra.se[sd demand_score],0.025593011886435639
+cmp.meals.correlated.extra.lower[sd demand_score],0.13599252340787635
+cmp.meals.correlated.extra.upper[sd demand_score],0.2376222866985194
+cmp.meals.correlated.random.mean[demand_score],0.24426326958355252
+cmp.meals.correlated.random.sd[demand_score],0.17976332881341928
+cmp.meals.correlated.random.positive[demand_score],0.91289577010583767
+cmp.meals.correlated.correlation.stat,3.2479803981432269
+cmp.meals.correlated.correlation.p,0.071511520512413093
+cmp.meals.correlated.extra[cor Constant;demand_score],0.3377727533413924
+cmp.meals.correlated.extra.se[cor Constant;demand_score],0.17441290879324906
+cmp.meals.correlated.extra.lower[cor Constant;demand_score],-0.034276979404319445
+cmp.meals.correlated.extra.upper[cor Constant;demand_score],0.62759781398799719
+cmp.meals.correlated.count.share[0],0.0063623417458438499
+cmp.meals.correlated.count.share[1],0.044307848108169248
+cmp.meals.correlated.count.share[2],0.092076250500840381
+cmp.meals.correlated.count.share[3],0.1149716968470752
+cmp.meals.correlated.ame[demand_score],1.7976316702325179
+cmp.meals.correlated.ame.se[demand_score],0.27362275966977223
+cmp.meals.correlated.ame[helper=Yes],1.2292773740294054
+cmp.meals.correlated.ame.se[helper=Yes],0.2105568601382572
+cmp.meals.correlated.predict,9.9395018414865994
+cmp.meals.correlated.predict.lower,8.6691117056200842
+cmp.meals.correlated.predict.upper,11.396057659848669
+cmp.spills.parameters.n,408
+cmp.spills.parameters.loglik,-824.97788925264024
+cmp.spills.parameters.loglik.null,-864.11046813010284
+cmp.spills.parameters.aic,1661.9557785052805
+cmp.spills.parameters.bic,1686.0233815517054
+cmp.spills.parameters.overall.stat,78.265157754925212
+cmp.spills.parameters.overall.p,4.1204607949172376e-17
+cmp.spills.parameters.coef[Constant],0.185209576780579
+cmp.spills.parameters.se[Constant],0.091675569287285416
+cmp.spills.parameters.stat[Constant],2.0202719025412796
+cmp.spills.parameters.p[Constant],0.043355191602961154
+cmp.spills.parameters.lower[Constant],0.005528762715293345
+cmp.spills.parameters.upper[Constant],0.36489039084586466
+cmp.spills.parameters.coef[demand_score],-0.28016244987376587
+cmp.spills.parameters.se[demand_score],0.058473617154761175
+cmp.spills.parameters.stat[demand_score],-4.7912625130110298
+cmp.spills.parameters.p[demand_score],1.6573511183692167e-06
+cmp.spills.parameters.lower[demand_score],-0.39476863354288122
+cmp.spills.parameters.upper[demand_score],-0.16555626620465053
+cmp.spills.parameters.coef[helper=Yes],0.26979419071460181
+cmp.spills.parameters.se[helper=Yes],0.072786161760865983
+cmp.spills.parameters.stat[helper=Yes],3.7066687428991294
+cmp.spills.parameters.p[helper=Yes],0.00021000333227064037
+cmp.spills.parameters.lower[helper=Yes],0.12713593509039806
+cmp.spills.parameters.upper[helper=Yes],0.41245244633880557
+cmp.spills.parameters.test.stat[demand_score],65.679960636136002
+cmp.spills.parameters.test.p[demand_score],2.9988928929889817e-15
+cmp.spills.parameters.vif[demand_score],1.0020339634523676
+cmp.spills.parameters.slope.stat[demand_score],22.895286062904916
+cmp.spills.parameters.slope.p[demand_score],8.5535438736514322e-07
+cmp.spills.parameters.test.stat[helper],13.333286076528793
+cmp.spills.parameters.test.p[helper],0.00026073620359132394
+cmp.spills.parameters.vif[helper],1.0020339634523676
+cmp.spills.parameters.slope.stat[Constant],74.122829007869996
+cmp.spills.parameters.slope.p[Constant],3.6702254076615667e-18
+cmp.spills.parameters.extra.stat,81.282003335389618
+cmp.spills.parameters.extra.p,2.237882276034315e-18
+cmp.spills.parameters.extra[cmpDispersion],0.70747033784009605
+cmp.spills.parameters.extra.se[cmpDispersion],0.084492382463448618
+cmp.spills.parameters.extra.lower[cmpDispersion],0.55982230502244112
+cmp.spills.parameters.extra.upper[cmpDispersion],0.89405919420005231
+cmp.spills.parameters.intercept.stat[cmpDispersion],10.252374763796752
+cmp.spills.parameters.intercept.p[cmpDispersion],0.0013650875716448711
+cmp.spills.parameters.extra[sd Constant],0.49629021541615359
+cmp.spills.parameters.extra.se[sd Constant],0.070702533488568392
+cmp.spills.parameters.extra.lower[sd Constant],0.37538055801623377
+cmp.spills.parameters.extra.upper[sd Constant],0.65614473807447538
+cmp.spills.parameters.random.mean[Constant],0.185209576780579
+cmp.spills.parameters.random.sd[Constant],0.49629021541615359
+cmp.spills.parameters.random.positive[Constant],0.64549575453272467
+cmp.spills.parameters.extra[sd demand_score],0.28594872294410495
+cmp.spills.parameters.extra.se[sd demand_score],0.053095156108910718
+cmp.spills.parameters.extra.lower[sd demand_score],0.19871766327794016
+cmp.spills.parameters.extra.upper[sd demand_score],0.41147158639340481
+cmp.spills.parameters.random.mean[demand_score],-0.28016244987376587
+cmp.spills.parameters.random.sd[demand_score],0.28594872294410495
+cmp.spills.parameters.random.positive[demand_score],0.16360115314021809
+cmp.spills.parameters.count.share[0],0.18110290442670032
+cmp.spills.parameters.count.share[1],0.1927167998695466
+cmp.spills.parameters.count.share[2],0.16064213686586343
+cmp.spills.parameters.count.share[3],0.12306057101056027
+cmp.spills.parameters.ame[demand_score],-1.0071866111603243
+cmp.spills.parameters.ame.se[demand_score],0.24821420773959199
+cmp.spills.parameters.ame[helper=Yes],0.89577186463770531
+cmp.spills.parameters.ame.se[helper=Yes],0.25514761453368717
+cmp.spills.parameters.predict,2.7020011102669974
+cmp.spills.parameters.predict.lower,2.1381522927258958
+cmp.spills.parameters.predict.upper,3.4145416230274233
+hcmp.meals.parameters.n,408
+hcmp.meals.parameters.loglik,-847.86897225586745
+hcmp.meals.parameters.loglik.null,-982.41081740258312
+hcmp.meals.parameters.aic,1709.7379445117349
+hcmp.meals.parameters.bic,1737.8168147325641
+hcmp.meals.parameters.overall.stat,269.08369029343135
+hcmp.meals.parameters.overall.p,2.6214372987664907e-58
+hcmp.meals.parameters.coef[Constant],1.0395556156730377
+hcmp.meals.parameters.se[Constant],0.04878907093543107
+hcmp.meals.parameters.stat[Constant],21.307141040845334
+hcmp.meals.parameters.p[Constant],9.7468136304311147e-101
+hcmp.meals.parameters.lower[Constant],0.94393079380042288
+hcmp.meals.parameters.upper[Constant],1.1351804375456525
+hcmp.meals.parameters.coef[demand_score],0.25012039160690186
+hcmp.meals.parameters.se[demand_score],0.031693152896150344
+hcmp.meals.parameters.stat[demand_score],7.8919378083486009
+hcmp.meals.parameters.p[demand_score],2.9752999932298333e-15
+hcmp.meals.parameters.lower[demand_score],0.18800295337392589
+hcmp.meals.parameters.upper[demand_score],0.3122378298398778
+hcmp.meals.parameters.coef[helper=Yes],0.18235209615207912
+hcmp.meals.parameters.se[helper=Yes],0.029897188087974622
+hcmp.meals.parameters.stat[helper=Yes],6.099305915174865
+hcmp.meals.parameters.p[helper=Yes],1.0653002024632217e-09
+hcmp.meals.parameters.lower[helper=Yes],0.12375468426062897
+hcmp.meals.parameters.upper[helper=Yes],0.24094950804352927
+hcmp.meals.parameters.test.stat[demand_score],254.39890774312471
+hcmp.meals.parameters.test.p[demand_score],3.0065477609536265e-56
+hcmp.meals.parameters.vif[demand_score],1.0020339634523676
+hcmp.meals.parameters.slope.stat[demand_score],71.613163047660692
+hcmp.meals.parameters.slope.p[demand_score],1.3090216637737976e-17
+hcmp.meals.parameters.test.stat[helper],35.284569576271451
+hcmp.meals.parameters.test.p[helper],2.8488021639153486e-09
+hcmp.meals.parameters.vif[helper],1.0020339634523676
+hcmp.meals.parameters.slope.stat[Constant],172.19136628601905
+hcmp.meals.parameters.slope.p[Constant],1.2289599332469443e-39
+hcmp.meals.parameters.extra.stat,212.39718254136847
+hcmp.meals.parameters.extra.p,7.5602790435739094e-47
+hcmp.meals.parameters.intercept.stat[cmpDispersion],1.1200220988530418
+hcmp.meals.parameters.intercept.p[cmpDispersion],0.28991369553829671
+hcmp.meals.parameters.second.coef[Constant],0.77017953499477498
+hcmp.meals.parameters.second.se[Constant],0.11404237966753199
+hcmp.meals.parameters.second.coef[helper=Yes],0.18282017878979703
+hcmp.meals.parameters.second.se[helper=Yes],0.17216969688645342
+hcmp.meals.parameters.second.test.stat[helper],1.1200220988530418
+hcmp.meals.parameters.second.test.p[helper],0.28991369553829671
+hcmp.meals.parameters.extra[sd Constant],0.29338820048067921
+hcmp.meals.parameters.extra.se[sd Constant],0.035352309338054957
+hcmp.meals.parameters.extra.lower[sd Constant],0.23167313107258566
+hcmp.meals.parameters.extra.upper[sd Constant],0.37154345772761399
+hcmp.meals.parameters.random.mean[Constant],1.0395556156730377
+hcmp.meals.parameters.random.sd[Constant],0.29338820048067921
+hcmp.meals.parameters.random.positive[Constant],0.99980240619187577
+hcmp.meals.parameters.extra[sd demand_score],0.18083861484256628
+hcmp.meals.parameters.extra.se[sd demand_score],0.025269762201653223
+hcmp.meals.parameters.extra.lower[sd demand_score],0.13751409467216835
+hcmp.meals.parameters.extra.upper[sd demand_score],0.23781274709432929
+hcmp.meals.parameters.random.mean[demand_score],0.25012039160690186
+hcmp.meals.parameters.random.sd[demand_score],0.18083861484256628
+hcmp.meals.parameters.random.positive[demand_score],0.9166850191873378
+hcmp.meals.parameters.count.share[0],0.0074364377582863666
+hcmp.meals.parameters.count.share[1],0.04510891894070812
+hcmp.meals.parameters.count.share[2],0.09086690664884077
+hcmp.meals.parameters.count.share[3],0.11412622003779231
+hcmp.meals.parameters.ame[demand_score],1.7139747496386206
+hcmp.meals.parameters.ame.se[demand_score],0.24192452330812778
+hcmp.meals.parameters.ame[helper=Yes],1.2125311326099544
+hcmp.meals.parameters.ame.se[helper=Yes],0.20713038381418925
+hcmp.meals.parameters.predict,9.7942006391891532
+hcmp.meals.parameters.predict.lower,8.6877890154660395
+hcmp.meals.parameters.predict.upper,11.041516545800627
+cmp.meals.bounded.n,408
+cmp.meals.bounded.loglik,-850.06865004663462
+cmp.meals.bounded.loglik.null,-983.0506533260957
+cmp.meals.bounded.aic,1712.1373000932692
+cmp.meals.bounded.bic,1736.2049031396941
+cmp.meals.bounded.overall.stat,265.96400655892216
+cmp.meals.bounded.overall.p,1.2406090306982248e-57
+cmp.meals.bounded.coef[Constant],1.0367041162654156
+cmp.meals.bounded.se[Constant],0.041269335268324422
+cmp.meals.bounded.stat[Constant],25.120446198732942
+cmp.meals.bounded.p[Constant],2.973879691200705e-139
+cmp.meals.bounded.lower[Constant],0.95581770547359113
+cmp.meals.bounded.upper[Constant],1.1175905270572402
+cmp.meals.bounded.coef[demand_score],0.23666326569866405
+cmp.meals.bounded.se[demand_score],0.032831172672507951
+cmp.meals.bounded.stat[demand_score],7.2084926133887475
+cmp.meals.bounded.p[demand_score],5.6574640016527298e-13
+cmp.meals.bounded.lower[demand_score],0.17231534969033285
+cmp.meals.bounded.upper[demand_score],0.30101118170699526
+cmp.meals.bounded.coef[helper=Yes],0.18166704972655595
+cmp.meals.bounded.se[helper=Yes],0.030123692287160914
+cmp.meals.bounded.stat[helper=Yes],6.0307032748433924
+cmp.meals.bounded.p[helper=Yes],1.6324768657186629e-09
+cmp.meals.bounded.lower[helper=Yes],0.12262569776235357
+cmp.meals.bounded.upper[helper=Yes],0.24070840169075833
+cmp.meals.bounded.test.stat[demand_score],251.20069526199563
+cmp.meals.bounded.test.p[demand_score],1.4882671470888846e-55
+cmp.meals.bounded.vif[demand_score],1.0020339634523676
+cmp.meals.bounded.slope.stat[demand_score],66.923286889862084
+cmp.meals.bounded.slope.p[demand_score],1.4114032974043799e-16
+cmp.meals.bounded.test.stat[helper],34.491209470867489
+cmp.meals.bounded.test.p[helper],4.2818070429549743e-09
+cmp.meals.bounded.vif[helper],1.0020339634523676
+cmp.meals.bounded.slope.stat[Constant],168.45061957464191
+cmp.meals.bounded.slope.p[Constant],8.0639067858976261e-39
+cmp.meals.bounded.extra.stat,209.2377803267641
+cmp.meals.bounded.extra.p,3.6693851513683817e-46
+cmp.meals.bounded.extra[cmpDispersion],2.3158252239653243
+cmp.meals.bounded.extra.se[cmpDispersion],0.18827866587855641
+cmp.meals.bounded.extra.lower[cmpDispersion],1.9747054816575689
+cmp.meals.bounded.extra.upper[cmpDispersion],2.7158715655421695
+cmp.meals.bounded.intercept.stat[cmpDispersion],79.131936373478993
+cmp.meals.bounded.intercept.p[cmpDispersion],5.809753868691541e-19
+cmp.meals.bounded.extra[sd Constant],0.30398699427685699
+cmp.meals.bounded.extra.se[sd Constant],0.025313678221564915
+cmp.meals.bounded.extra.lower[sd Constant],0.25821028869905316
+cmp.meals.bounded.extra.upper[sd Constant],0.35787920440761561
+cmp.meals.bounded.random.mean[Constant],1.0367041162654156
+cmp.meals.bounded.random.sd[Constant],0.30398699427685699
+cmp.meals.bounded.random.positive[Constant],1
+cmp.meals.bounded.extra[sd demand_score],0.19507452443760454
+cmp.meals.bounded.extra.se[sd demand_score],0.026386692210024629
+cmp.meals.bounded.extra.lower[sd demand_score],0.14964529146581323
+cmp.meals.bounded.extra.upper[sd demand_score],0.25429513826869116
+cmp.meals.bounded.random.mean[demand_score],0.23666326569866405
+cmp.meals.bounded.random.sd[demand_score],0.19507452443760454
+cmp.meals.bounded.random.positive[demand_score],0.87263109409560813
+cmp.meals.bounded.count.share[0],0.007540507546568845
+cmp.meals.bounded.count.share[1],0.046792960410091032
+cmp.meals.bounded.count.share[2],0.092360905318533026
+cmp.meals.bounded.count.share[3],0.11446499088561379
+cmp.meals.bounded.ame[demand_score],1.6283072618682801
+cmp.meals.bounded.ame.se[demand_score],0.24103477593723099
+cmp.meals.bounded.ame[helper=Yes],1.2066488745405737
+cmp.meals.bounded.ame.se[helper=Yes],0.20669898653973059
+cmp.meals.bounded.predict,9.6660807839883613
+cmp.meals.bounded.predict.lower,8.6891578919123749
+cmp.meals.bounded.predict.upper,10.752839214667048
+cmp.meals.lognormal.n,408
+cmp.meals.lognormal.loglik,-855.98224482240084
+cmp.meals.lognormal.loglik.null,-983.16135071895133
+cmp.meals.lognormal.aic,1723.9644896448017
+cmp.meals.lognormal.bic,1748.0320926912266
+cmp.meals.lognormal.overall.stat,254.35821179310096
+cmp.meals.lognormal.coef[Constant],1.039153189897519
+cmp.meals.lognormal.se[Constant],0.047667210696505168
+cmp.meals.lognormal.stat[Constant],21.800167761309915
+cmp.meals.lognormal.p[Constant],2.3116818283992755e-105
+cmp.meals.lognormal.lower[Constant],0.94572717368888648
+cmp.meals.lognormal.upper[Constant],1.1325792061061515
+cmp.meals.lognormal.coef[demand_score],0.25928388905698319
+cmp.meals.lognormal.se[demand_score],0.031608947488138119
+cmp.meals.lognormal.lower[demand_score],0.20417694703331379
+cmp.meals.lognormal.upper[demand_score],0.32926408246051864
+cmp.meals.lognormal.coef[helper=Yes],0.1790396280635799
+cmp.meals.lognormal.se[helper=Yes],0.030815148170736047
+cmp.meals.lognormal.stat[helper=Yes],5.81011738355381
+cmp.meals.lognormal.p[helper=Yes],6.2429054464600596e-09
+cmp.meals.lognormal.lower[helper=Yes],0.11864304747067193
+cmp.meals.lognormal.upper[helper=Yes],0.23943620865648785
+cmp.meals.lognormal.test.stat[demand_score],239.91542732098833
+cmp.meals.lognormal.vif[demand_score],1.0020339634523676
+cmp.meals.lognormal.slope.stat[demand_score],55.483744887801777
+cmp.meals.lognormal.slope.p[demand_score],4.7117523506084907e-14
+cmp.meals.lognormal.test.stat[helper],31.99313641744925
+cmp.meals.lognormal.test.p[helper],1.547182651734972e-08
+cmp.meals.lognormal.vif[helper],1.0020339634523676
+cmp.meals.lognormal.slope.stat[Constant],155.81746486809402
+cmp.meals.lognormal.slope.p[Constant],4.6400811380887277e-36
+cmp.meals.lognormal.extra.stat,197.41059077523164
+cmp.meals.lognormal.extra.p,1.3577971055030706e-43
+cmp.meals.lognormal.extra[cmpDispersion],2.1715757099946473
+cmp.meals.lognormal.extra.se[cmpDispersion],0.17579141007103066
+cmp.meals.lognormal.extra.lower[cmpDispersion],1.852973834159358
+cmp.meals.lognormal.extra.upper[cmpDispersion],2.5449582596929416
+cmp.meals.lognormal.intercept.stat[cmpDispersion],69.839557131619813
+cmp.meals.lognormal.intercept.p[cmpDispersion],6.432977370879234e-17
+cmp.meals.lognormal.extra[sd Constant],0.28538773194736755
+cmp.meals.lognormal.extra.se[sd Constant],0.034748378404084783
+cmp.meals.lognormal.extra.lower[sd Constant],0.22479895504574809
+cmp.meals.lognormal.extra.upper[sd Constant],0.36230665542679086
+cmp.meals.lognormal.random.mean[Constant],1.039153189897519
+cmp.meals.lognormal.random.sd[Constant],0.28538773194736755
+cmp.meals.lognormal.random.positive[Constant],0.99986431374702556
+cmp.meals.lognormal.extra[sd demand_score],0.18175816162569236
+cmp.meals.lognormal.extra.se[sd demand_score],0.048675636422667992
+cmp.meals.lognormal.extra.lower[sd demand_score],0.10753216708065694
+cmp.meals.lognormal.extra.upper[sd demand_score],0.30721997160879205
+cmp.meals.lognormal.extra[log mean demand_score],-1.5496899758341318
+cmp.meals.lognormal.extra.se[log mean demand_score],0.13565384515357803
+cmp.meals.lognormal.extra.lower[log mean demand_score],-1.8155666266995181
+cmp.meals.lognormal.extra.upper[log mean demand_score],-1.2838133249687456
+cmp.meals.lognormal.extra[log sd demand_score],0.63223137382006589
+cmp.meals.lognormal.extra.se[log sd demand_score],0.11751780785808351
+cmp.meals.lognormal.extra.lower[log sd demand_score],0.43919413458393919
+cmp.meals.lognormal.extra.upper[log sd demand_score],0.91011349780677397
+cmp.meals.lognormal.random.mean[demand_score],0.25928388905698319
+cmp.meals.lognormal.random.sd[demand_score],0.18175816162569236
+cmp.meals.lognormal.random.positive[demand_score],1
+cmp.meals.lognormal.count.share[0],0.0082837290048652108
+cmp.meals.lognormal.count.share[1],0.045754616767088148
+cmp.meals.lognormal.count.share[2],0.090775881597203276
+cmp.meals.lognormal.count.share[3],0.11392764670607608
+cmp.meals.single.n,408
+cmp.meals.single.loglik,-938.80352897562102
+cmp.meals.single.loglik.null,-1010.669837336887
+cmp.meals.single.aic,1887.607057951242
+cmp.meals.single.bic,1907.6633938232628
+cmp.meals.single.overall.stat,143.73261672253193
+cmp.meals.single.overall.p,3.2691621316077487e-31
+cmp.meals.single.coef[Constant],1.0826046706124084
+cmp.meals.single.se[Constant],0.028462142104329673
+cmp.meals.single.stat[Constant],38.036654677784149
+cmp.meals.single.p[Constant],1.4309065994451515e-316
+cmp.meals.single.lower[Constant],1.0268198971650613
+cmp.meals.single.upper[Constant],1.1383894440597555
+cmp.meals.single.coef[demand_score],0.21815819131934275
+cmp.meals.single.se[demand_score],0.026030039239260238
+cmp.meals.single.stat[demand_score],8.3810166136938449
+cmp.meals.single.p[demand_score],5.2472492378751321e-17
+cmp.meals.single.lower[demand_score],0.16714025189422832
+cmp.meals.single.upper[demand_score],0.26917613074445718
+cmp.meals.single.coef[helper=Yes],0.1407269395813617
+cmp.meals.single.se[helper=Yes],0.04014463701452476
+cmp.meals.single.stat[helper=Yes],3.5054978708723956
+cmp.meals.single.p[helper=Yes],0.00045575414659552462
+cmp.meals.single.lower[helper=Yes],0.062044896860459636
+cmp.meals.single.upper[helper=Yes],0.21940898230226377
+cmp.meals.single.test.stat[demand_score],137.02213607116846
+cmp.meals.single.test.p[demand_score],9.4065518927093625e-31
+cmp.meals.single.vif[demand_score],1.0020339634523676
+cmp.meals.single.slope.stat[demand_score],31.768022468791514
+cmp.meals.single.slope.p[demand_score],8.6864825783534055e-09
+cmp.meals.single.test.stat[helper],12.04427414660131
+cmp.meals.single.test.p[helper],0.00051951712649038993
+cmp.meals.single.vif[helper],1.0020339634523676
+cmp.meals.single.extra.stat,31.768022468791514
+cmp.meals.single.extra.p,8.6864825783534055e-09
+cmp.meals.single.extra[cmpDispersion],1.3959880172122512
+cmp.meals.single.extra.se[cmpDispersion],0.16324204857438837
+cmp.meals.single.extra.lower[cmpDispersion],1.1100565474372706
+cmp.meals.single.extra.upper[cmpDispersion],1.7555705145825633
+cmp.meals.single.intercept.stat[cmpDispersion],7.7971331049398032
+cmp.meals.single.intercept.p[cmpDispersion],0.0052329196036870352
+cmp.meals.single.extra[sd demand_score],0.26372993050217275
+cmp.meals.single.extra.se[sd demand_score],0.034442416345063225
+cmp.meals.single.extra.lower[sd demand_score],0.20417134919231494
+cmp.meals.single.extra.upper[sd demand_score],0.34066227469147214
+cmp.meals.single.random.mean[demand_score],0.21815819131934275
+cmp.meals.single.random.sd[demand_score],0.26372993050217275
+cmp.meals.single.random.positive[demand_score],0.7959389959614025
+cmp.meals.single.count.share[0],0.012674932586720877
+cmp.meals.single.count.share[1],0.047702384086543925
+cmp.meals.single.count.share[2],0.085563271477345409
+cmp.meals.single.count.share[3],0.10651112102740747
+cmp.meals.single.ame[demand_score],1.5384050366832711
+cmp.meals.single.ame.se[demand_score],0.19199597295997561
+cmp.meals.single.ame[helper=Yes],0.92692096174305583
+cmp.meals.single.ame.se[helper=Yes],0.26645613732526346
+cmp.meals.single.predict,9.2844872127575293
+cmp.meals.single.predict.lower,8.5605767543835096
+cmp.meals.single.predict.upper,10.069613914707068
+cmp.spills.halton.n,408
+cmp.spills.halton.loglik,-836.4682277461693
+cmp.spills.halton.loglik.null,-864.15154409850788
+cmp.spills.halton.aic,1682.9364554923386
+cmp.spills.halton.bic,1702.9927913643594
+cmp.spills.halton.overall.stat,55.366632704677158
+cmp.spills.halton.overall.p,9.4904863176613859e-13
+cmp.spills.halton.coef[Constant],0.20161494089874488
+cmp.spills.halton.se[Constant],0.090164525180875116
+cmp.spills.halton.stat[Constant],2.2360783300781981
+cmp.spills.halton.p[Constant],0.025346640649890641
+cmp.spills.halton.lower[Constant],0.024895718861074917
+cmp.spills.halton.upper[Constant],0.37833416293641486
+cmp.spills.halton.coef[demand_score],-0.25701552616972156
+cmp.spills.halton.se[demand_score],0.038142496185406535
+cmp.spills.halton.stat[demand_score],-6.7382985350617064
+cmp.spills.halton.p[demand_score],1.6025205494969058e-11
+cmp.spills.halton.lower[demand_score],-0.33177344497357475
+cmp.spills.halton.upper[demand_score],-0.18225760736586838
+cmp.spills.halton.coef[helper=Yes],0.29279957380282323
+cmp.spills.halton.se[helper=Yes],0.076040738694591048
+cmp.spills.halton.stat[helper=Yes],3.8505619333712593
+cmp.spills.halton.p[helper=Yes],0.00011784712363680466
+cmp.spills.halton.lower[helper=Yes],0.14376246460360353
+cmp.spills.halton.upper[helper=Yes],0.44183668300204293
+cmp.spills.halton.test.stat[demand_score],42.785451397065572
+cmp.spills.halton.test.p[demand_score],6.1084770300067365e-11
+cmp.spills.halton.vif[demand_score],1.0020339634523676
+cmp.spills.halton.test.stat[helper],14.357085001937321
+cmp.spills.halton.test.p[helper],0.00015120961139762144
+cmp.spills.halton.vif[helper],1.0020339634523676
+cmp.spills.halton.slope.stat[Constant],58.301326348331258
+cmp.spills.halton.slope.p[Constant],1.1244620990067963e-14
+cmp.spills.halton.extra.stat,58.301326348331258
+cmp.spills.halton.extra.p,1.1244620990067963e-14
+cmp.spills.halton.extra[cmpDispersion],0.5260327951603192
+cmp.spills.halton.extra.se[cmpDispersion],0.065424827532515023
+cmp.spills.halton.extra.lower[cmpDispersion],0.41223554884860203
+cmp.spills.halton.extra.upper[cmpDispersion],0.67124366726025186
+cmp.spills.halton.intercept.stat[cmpDispersion],39.411214450151419
+cmp.spills.halton.intercept.p[cmpDispersion],3.4331958740923537e-10
+cmp.spills.halton.extra[sd Constant],0.46722246729765327
+cmp.spills.halton.extra.se[sd Constant],0.071012604287910369
+cmp.spills.halton.extra.lower[sd Constant],0.3468570906591204
+cmp.spills.halton.extra.upper[sd Constant],0.62935669999677624
+cmp.spills.halton.random.mean[Constant],0.20161494089874488
+cmp.spills.halton.random.sd[Constant],0.46722246729765327
+cmp.spills.halton.random.positive[Constant],0.66695414448756063
+cmp.spills.halton.count.share[0],0.18932959311716055
+cmp.spills.halton.count.share[1],0.1906791995037663
+cmp.spills.halton.count.share[2],0.15748004546886385
+cmp.spills.halton.count.share[3],0.12126834999437079
+cmp.spills.halton.ame[demand_score],-0.81884043243663529
+cmp.spills.halton.ame.se[demand_score],0.14009087684048491
+cmp.spills.halton.ame[helper=Yes],0.93599697250290648
+cmp.spills.halton.ame.se[helper=Yes],0.25629246839631714
+cmp.spills.halton.predict,2.6859334714700891
+cmp.spills.halton.predict.lower,2.1861524894621414
+cmp.spills.halton.predict.upper,3.2999704494256403

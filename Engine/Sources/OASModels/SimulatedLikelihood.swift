@@ -9,6 +9,12 @@ protocol DrawObjective: Objective {
     var usesPlaces: Bool { get }
     /// The same likelihood with draws placed for these parameters. Halton draws stay where they are.
     func placed(at p: [Double]) -> any DrawObjective
+    /// Whether a climb may step from one point to the other at once.
+    func allows(from: [Double], to: [Double]) -> Bool
+}
+
+extension DrawObjective {
+    func allows(from: [Double], to: [Double]) -> Bool { true }
 }
 
 /// A log-likelihood with its derivatives, or the part of it from some units.
@@ -123,6 +129,18 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
 
     var usesPlaces: Bool { !(source is HaltonDraws) }
 
+    /// No log ν may move by more than 1, as in `SteadyObjective`.
+    func allows(from: [Double], to: [Double]) -> Bool {
+        guard rows is CMPDrawRows else { return true }
+        let k = layout.columns, s = secondCount, count = second.count / s
+        for i in 0..<count {
+            var change = 0.0
+            for j in 0..<s { change += second[i * s + j] * (to[k + j] - from[k + j]) }
+            if abs(change) > 1 { return false }
+        }
+        return true
+    }
+
     func placed(at p: [Double]) -> any DrawObjective {
         let k = layout.columns, q = rows.extraCount
         guard let base = source as? SobolDraws ?? (source as? PlacedDraws)?.base, let evaluator = rows.evaluator(Array(p[k..<(k + q)])) else { return self }
@@ -147,7 +165,7 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
 
         init(_ model: SimulatedLikelihood, _ evaluator: Rows.Evaluator, _ coefficients: DrawnCoefficients) {
             self.model = model
-            self.evaluator = evaluator
+            self.evaluator = evaluator.forThread()
             self.coefficients = coefficients
             k = model.layout.entries.count
         }
@@ -177,7 +195,7 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
         func add(_ parts: UnsafePointer<Double>, gradient: inout [Double], curvature: inout [Double]) {
             let evaluator = self.evaluator
             for t in own.indices {
-                let at = evaluator.derivatives(row: own[t], index: index(t, parts)), bend = max(0, -at.indexIndex)
+                let index = index(t, parts), at = evaluator.derivatives(row: own[t], index: index), bend = evaluator.bend(row: own[t], index: index, at)
                 for a in 0..<k {
                     gradient[a] += at.index * z[t * k + a]
                     for b in 0..<k { curvature[a * k + b] += bend * z[t * k + a] * z[t * k + b] }
@@ -210,7 +228,7 @@ struct SimulatedLikelihood<Rows: RowLikelihood>: DrawObjective {
 
         init(_ model: SimulatedLikelihood, _ evaluator: Rows.Evaluator, _ coefficients: DrawnCoefficients) {
             self.model = model
-            self.evaluator = evaluator
+            self.evaluator = evaluator.forThread()
             self.coefficients = coefficients
             (r, f, m, q, k) = (model.draws, model.layout.factorCount, model.layout.loadCount, model.rows.extraCount, model.layout.columns)
             s = model.secondCount

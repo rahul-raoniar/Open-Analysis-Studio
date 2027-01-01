@@ -239,12 +239,13 @@ public struct SurvivalCurves: Sendable, Codable {
     /// it uses the baseline hazard that goes with Efron's method.
     public let fitted: [Point]
 
+    /// `groupIndex` holds the effect of each row's group in a Cox model with groups.
     /// `deviations` are those of each row's index between groups, over which the fitted share is averaged.
     init(_ design: Design, _ family: ModelFamily, _ b: [Double], events: [Double], deviations: [Double] = [],
-         averages: DrawAverages? = nil) {
+         averages: DrawAverages? = nil, groupIndex: [Double] = []) {
         let times = design.y, n = times.count, offset = family == .cox ? 1 : 0
         let index = (0..<n).map { i in
-            (offset..<design.x.columns).reduce(0.0) { $0 + design.x[i, $1] * b[$1 - offset] }
+            (offset..<design.x.columns).reduce(groupIndex.isEmpty ? 0.0 : groupIndex[i]) { $0 + design.x[i, $1] * b[$1 - offset] }
         }
         let order = times.indices.sorted { times[$0] < times[$1] }
         var riskFrom = [Double](repeating: 0, count: n + 1)

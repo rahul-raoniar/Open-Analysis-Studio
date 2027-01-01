@@ -260,7 +260,7 @@ public struct Design: Sendable {
 
         let equations = spec.family.isMultinomial ? categories.count - 1 : 1
         var varying: [DataColumn.ID: Int] = [:]
-        let slopes = terms.filter { spec.usesGroups && spec.randomSlopes.contains($0.id) }
+        let slopes = terms.filter { spec.usesGroups && spec.family.supportsRandomSlopes && spec.randomSlopes.contains($0.id) }
         var members = [[Int]](repeating: [], count: groupColumn == nil ? 0 : usedGroups.count)
         for (i, g) in groups.enumerated() { members[g].append(i) }
         // The linear mixed-effects model with a random intercept alone has its own, simpler form.
@@ -295,7 +295,8 @@ public struct Design: Sendable {
             }
             random = structure
         } else if spec.usesGroups, spec.family != .mixed || !slopes.isEmpty || !spec.hasRandomIntercept {
-            let structure = RandomStructure(columns: (spec.hasRandomIntercept ? [0] : []) + slopes.flatMap { Array($0.columns) },
+            // The Cox model has a random intercept only.
+            let structure = RandomStructure(columns: (spec.hasRandomIntercept || spec.family == .cox ? [0] : []) + slopes.flatMap { Array($0.columns) },
                                             isCorrelated: spec.correlatesRandomEffects)
             let count = structure.columns.count
             guard count > 0 else { throw ModelError.needsRandomEffect }
@@ -354,6 +355,7 @@ public struct Design: Sendable {
                     throw ModelError.inseparableCorrelations(names(alike.map { entries[$0].column }))
                 }
             }
+            if panelColumn == nil, spec.family == .negativeBinomialLindley, structure.columns.contains(0) { throw ModelError.randomConstantNeedsPanel }
             if panelColumn == nil, spec.family.hasNormalError, let columns = Self.inseparable(structure, data) {
                 throw ModelError.inseparableRandomParameters(names(columns))
             }

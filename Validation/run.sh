@@ -140,7 +140,31 @@ for model in $INFLATED; do cat "$OUT/r-$model.csv"; done > reference/r_zero_infl
 "$PYTHON" validate_zero_inflated_slopes.py data > reference/python_zero_inflated_slopes.csv
 "$PYTHON" compare.py reference/r_zero_inflated_slopes.csv reference/python_zero_inflated_slopes.csv "$@" || FAILED=1
 
-# The same with random parameters. Both programs run one model at a time, so the models run side by side.
+# Conway-Maxwell-Poisson counts with random intercepts, then with random slopes.
+for part in groups slopes; do
+  if [ $part = groups ]; then
+    ENGINE=cmp; CMP="cmp.workshops.boxes cmp.workshops.faults hcmp.workshops.boxes hcmp.workshops.faults"
+  else
+    ENGINE=cmp-slopes; CMP="cmp.kitchens.meals cmp.kitchens.spills cmp.kitchens.independent cmp.kitchens.slope hcmp.kitchens.meals cmp.kitchens.three"
+  fi
+  set --
+  for method in newton bfgs; do
+    for backend in accelerate swift; do
+      "$BIN" data $method $backend $ENGINE > "$OUT/$ENGINE-$method-$backend.csv"
+      set -- "$@" "$method-$backend=$OUT/$ENGINE-$method-$backend.csv"
+    done
+  done
+  JOBS=
+  for model in $CMP; do
+    Rscript --vanilla validate_cmp_$part.R data $model > "$OUT/r-$model.csv" & JOBS="$JOBS $!"
+  done
+  for job in $JOBS; do wait $job; done
+  for model in $CMP; do cat "$OUT/r-$model.csv"; done > reference/r_cmp_$part.csv
+  "$PYTHON" validate_cmp_groups.py data $CMP > reference/python_cmp_$part.csv
+  "$PYTHON" compare.py reference/r_cmp_$part.csv reference/python_cmp_$part.csv "$@" || FAILED=1
+done
+
+# Zero-inflated counts with random parameters. Both programs run one model at a time, so the models run side by side.
 INFLATED="zip.clinics zinb.clinics zip.clinics.correlated zinb.clinics.correlated zip.clinics.bounded zip.clinics.single zinb.clinics.halton zinb.clinics.single zip.clinics.plain"
 set --
 for method in newton bfgs; do
@@ -162,6 +186,56 @@ for job in $JOBS; do wait $job; done
 for model in $INFLATED; do cat "$OUT/r-$model.csv"; done > reference/r_zero_inflated_parameters.csv
 for model in $INFLATED; do cat "$OUT/python-$model.csv"; done > reference/python_zero_inflated_parameters.csv
 "$PYTHON" compare.py reference/r_zero_inflated_parameters.csv reference/python_zero_inflated_parameters.csv "$@" || FAILED=1
+
+# CMP counts with random parameters. Both programs run one model at a time, so the models run side by side.
+STEADY="cmp.meals.parameters cmp.meals.correlated cmp.spills.parameters hcmp.meals.parameters cmp.meals.bounded cmp.meals.lognormal cmp.meals.single cmp.spills.halton"
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend cmp-parameters > "$OUT/cmp-parameters-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/cmp-parameters-$method-$backend.csv"
+  done
+done
+JOBS=
+for model in $STEADY; do
+  Rscript --vanilla validate_random.R data $model > "$OUT/r-$model.csv" & JOBS="$JOBS $!"
+done
+for job in $JOBS; do wait $job; done
+JOBS=
+for model in $STEADY; do
+  "$PYTHON" validate_cmp_parameters.py data $model > "$OUT/python-$model.csv" & JOBS="$JOBS $!"
+done
+for job in $JOBS; do wait $job; done
+for model in $STEADY; do cat "$OUT/r-$model.csv"; done > reference/r_cmp_parameters.csv
+for model in $STEADY; do cat "$OUT/python-$model.csv"; done > reference/python_cmp_parameters.csv
+"$PYTHON" compare.py reference/r_cmp_parameters.csv reference/python_cmp_parameters.csv "$@" || FAILED=1
+
+# Negative binomial-Lindley counts with random effects and random parameters. The parts run side by side.
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend lindley > "$OUT/lindley-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/lindley-$method-$backend.csv"
+  done
+done
+Rscript --vanilla validate_slopes.R data lindley > "$OUT/r-lindley-1.csv" & JOBS=$!
+Rscript --vanilla validate_random.R data lindley > "$OUT/r-lindley-2.csv" & JOBS="$JOBS $!"
+"$PYTHON" validate_lindley.py data > reference/python_lindley.csv & JOBS="$JOBS $!"
+for job in $JOBS; do wait $job; done
+cat "$OUT/r-lindley-1.csv" "$OUT/r-lindley-2.csv" > reference/r_lindley.csv
+"$PYTHON" compare.py reference/r_lindley.csv reference/python_lindley.csv "$@" || FAILED=1
+
+# The Cox model with a random intercept.
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend frailty > "$OUT/frailty-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/frailty-$method-$backend.csv"
+  done
+done
+Rscript --vanilla validate_frailty.R data > reference/r_frailty.csv
+"$PYTHON" validate_frailty.py data > reference/python_frailty.csv
+"$PYTHON" compare.py reference/r_frailty.csv reference/python_frailty.csv "$@" || FAILED=1
 
 # Draws placed around each unit, with more than five random parameters.
 set --

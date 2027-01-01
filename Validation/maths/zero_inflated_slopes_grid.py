@@ -21,6 +21,8 @@ CASES = {"Slope of the count": (2, 0), "Slope of the extra zeros": (0, 2), "Slop
 class Group:
     """A, C: rows by random effects, so that eta = e + A v and zeta = g + C v with standard normal v."""
 
+    shifts = (0.5, 0.5, 0.5)  # of the second grid
+
     def __init__(self, y, e, g, A, C, alpha):
         self.zero, self.y, self.e, self.g, self.A, self.C, self.alpha = y == 0, y, e, g, A, C, alpha
         self.d = A.shape[1]
@@ -145,7 +147,7 @@ def covered(group):
 def points(M, H, h, shift):
     out = []
     for lo, hi in zip(M - H, M + H):
-        axes = [(np.arange(np.ceil(a / s - shift), np.ceil(b / s - shift)) + shift) * s for a, b, s in zip(lo, hi, h)]
+        axes = [(np.arange(np.ceil(a / s - t), np.ceil(b / s - t)) + t) * s for a, b, s, t in zip(lo, hi, h, shift)]
         if all(len(a) for a in axes):
             out.append(np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, len(h)))
     return np.concatenate(out) if out else np.zeros((0, len(h)))
@@ -165,7 +167,7 @@ def rule(group):
     for _ in range(6):
         if np.prod(2 * H / h, axis=1).sum() > 4e6:
             return np.nan, np.nan if first is None else first + constant, count, seen, (M, H, h)
-        A, B = points(M, H, h, 0), points(M, H, h, 0.5)
+        A, B = points(M, H, h, (0, 0, 0)), points(M, H, h, group.shifts)
         a, b = total(group.G(A)) + np.log(h).sum(), total(group.G(B)) + np.log(h).sum()
         count += len(A) + len(B)
         first = a if first is None else first

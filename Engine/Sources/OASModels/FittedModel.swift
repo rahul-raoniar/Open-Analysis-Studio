@@ -375,8 +375,22 @@ public struct FittedModel: Sendable {
     /// Count models: the average fitted probability of each count from 0 to `largest`.
     public func countShares(upTo largest: Int) -> [Double] {
         guard family.isCount else { return [] }
+        if let averages { return averages.countShares(design, upTo: largest) }
         let first = countIndex.first, second = countIndex.second, n = Double(first.count)
         if family.isCMP {
+            if let widest = rowDeviations.max() {
+                // Averaged over the groups too; Docs/Maths.md, section 14.
+                return averageOverGroups(step: 1 / (max(0.1, widest) * Double(largest + 1).squareRoot())) { v in
+                    let rows = Parallel.map(first.count, cost: CMPRows.cost) { i -> [Double] in
+                        let nu = exp(second[i]), table = CMPTable(nu: nu)
+                        guard let root = table.root(mean: exp(first[i] + rowDeviations[i] * v)) else { return [Double](repeating: 0, count: largest + 1) }
+                        return (0...largest).map { exp(Double($0) * root.tau - root.logTotal - nu * CMPTable.logFactorial(Double($0))) }
+                    }
+                    var shares = [Double](repeating: 0, count: largest + 1)
+                    for row in rows { for count in 0...largest { shares[count] += row[count] / n } }
+                    return shares
+                }
+            }
             // Solving for λ is the slow part, so it is done once per row.
             var shares = [Double](repeating: 0, count: largest + 1)
             let rows = Parallel.map(first.count, cost: CMPRows.cost) { i in
@@ -416,10 +430,10 @@ public struct FittedModel: Sendable {
             return switch family {
             case .negativeBinomial: shares(NegativeBinomialRows(y).evaluator([logAlpha])!)
             case .poissonLindley: shares(PoissonLindleyRows(y))
+            case .negativeBinomialLindley: shares(LindleyCurveRows(y).evaluator([logAlpha])!)
             default: shares(PoissonRows(y))
             }
         }
-        if let averages { return averages.countShares(design, upTo: largest) }
         let extra = parameters.last ?? 0
         return (0...largest).map { count in
             // Each row's likelihood if its count had been this one.
@@ -512,6 +526,8 @@ public struct FittedModel: Sendable {
                 }
                 weights.removeFirst()
                 middle = zip(weights, parameters).reduce(0) { $0 + $1.0 * $1.1 }
+                // The ratio compares two rows of the same group, whatever its effect is.
+                if spread != nil { weights.append(0) }
             }
             let margin = z * quadraticForm(weights, covariance).squareRoot()
             return Prediction(value: exp(middle), lower: exp(middle - margin), upper: exp(middle + margin), observation: nil)

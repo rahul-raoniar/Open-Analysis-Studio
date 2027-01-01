@@ -37,7 +37,7 @@ struct DrawAverages: Sendable {
         var unitOf = [Int](repeating: 0, count: design.x.rows)
         for (u, rows) in design.unitRows.enumerated() { for i in rows { unitOf[i] = u } }
         self.unitOf = unitOf
-        extraZeros = design.second.map { z in
+        extraZeros = !family.isZeroInflated ? nil : design.second.map { z in
             (0..<z.x.rows).map { i in BinaryLink.logit.probability((0..<z.x.columns).reduce(0) { $0 + z.x[i, $1] * p[columns + $1] }) }
         }
         endlessVariable = family.isCount ? structure.entries.first { e in
@@ -155,7 +155,7 @@ struct DrawAverages: Sendable {
     func marginalEffects(_ design: Design, _ v: Matrix, _ progress: FitProgress? = nil, isCancelled: () -> Bool) throws -> [Estimate] {
         if let multinomial { return try marginalEffects(design, multinomial, v, progress, isCancelled: isCancelled) }
         guard endlessVariable == nil else { return [] }
-        if design.second != nil { return try inflatedMarginalEffects(design, v, progress, isCancelled: isCancelled) }
+        if family.isZeroInflated { return try inflatedMarginalEffects(design, v, progress, isCancelled: isCancelled) }
         let n = design.x.rows, draws = source.count, link = family.isOrdered ? BinaryLink(family) : nil
         let cuts = link == nil ? [] : cuts, limits = max(1, cuts.count)
         return try design.terms.flatMap { term in
@@ -242,15 +242,41 @@ struct DrawAverages: Sendable {
 
     func countShares(_ design: Design, upTo largest: Int) -> [Double] {
         let y = (0...largest).map(Double.init)
+        if family.isCMP { return cmpShares(design, y) }
         func shares<Rows: RowEvaluator>(_ rows: Rows) -> [Double] { averagesOverRows(design, y.count) { exp(rows.value(row: $0, index: $1)) } }
         var all = switch family {
         case .negativeBinomial, .zeroInflatedNegativeBinomial: shares(NegativeBinomialRows(y).evaluator([parameters[layout.columns + extraCount - 1]])!)
         case .poissonLindley: shares(PoissonLindleyRows(y))
+        case .negativeBinomialLindley: shares(LindleyCurveRows(y).evaluator([parameters[layout.columns]])!)
         default: shares(PoissonRows(y))
         }
         // (186)
         if let extraZeros { all[0] += extraZeros.reduce(0, +) / Double(extraZeros.count) }
         return all
+    }
+
+    /// Every row has a ν of its own, so each index is solved for once and gives the chance of every count.
+    private func cmpShares(_ design: Design, _ y: [Double]) -> [Double] {
+        let n = design.x.rows, draws = drawsForCurves(n), factorials = y.map(CMPTable.logFactorial)
+        let logs = (0..<n).map { i in design.second.map { z in (0..<z.x.columns).reduce(0) { $0 + z.x[i, $1] * parameters[layout.columns + $1] } } ?? parameters[layout.columns] }
+        var curves: [Double: CMPCurve] = [:]
+        for log in logs where curves[log] == nil { curves[log] = CMPCurve(nu: exp(log), readsSurface: true) }
+        let known = curves
+        let rows = byRow(n, draws: draws, cost: 6 + y.count) { i, drawn -> [Double] in
+            let source = CMPSource(nu: exp(logs[i]), curve: known[logs[i]]), nu = source.table.nu
+            var shares = [Double](repeating: 0, count: y.count)
+            loads(design.x, i).withUnsafeBufferPointer { loads in
+                let index = drawn.index(loads.baseAddress!) + (design.exposure.map { log($0[i]) } ?? 0)
+                drawn.withShifts(loads.baseAddress! + layout.columns) { shifts in
+                    for shift in shifts {
+                        guard let root = source.root(index + shift) else { continue }
+                        for k in y.indices { shares[k] += exp(y[k] * root.tau - root.logTotal - nu * factorials[k]) }
+                    }
+                }
+            }
+            return shares
+        }
+        return y.indices.map { k in rows.reduce(0) { $0 + $1[k] } / Double(n * draws) }
     }
 
     /// The share of durations still ongoing at these times.
@@ -308,7 +334,7 @@ struct DrawAverages: Sendable {
         if let distribution = DurationDistribution(family) { return median(loads, distribution, covariance) }
         let average = pooled(loads, offset: offset, response)
         var mean = average.value, slope = gradient(loads, average.slopes)
-        if !zeros.isEmpty {
+        if family.isZeroInflated, !zeros.isEmpty {
             // (183)
             let share = BinaryLink.logit.probability(zip(zeros, parameters.dropFirst(layout.columns)).reduce(0) { $0 + $1.0 * $1.1 })
             mean *= 1 - share

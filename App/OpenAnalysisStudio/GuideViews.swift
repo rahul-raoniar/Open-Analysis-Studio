@@ -142,7 +142,9 @@ private extension Guide {
                               ? "Starts with 512 placed draws, which lie where they fit the data of each unit. Halton draws are possible too, but these models need many more of them."
                               : "Starts with 500 Halton draws. More draws are more precise and take longer. Placed draws lie where they fit the data of each unit, so fewer are needed: choose them for counts, for units with many rows, or if the results say that there were too few draws. More than five random coefficients always use them."))
         case .model:
-            if family != .mixed, family.supports(.randomParameters) {
+            if family == .cox {
+                list.append(.init("effects", "Random effects", .optional, "A random intercept, for rows that come in groups. See its guide at the end of the list. Without it, every row is independent."))
+            } else if family != .mixed, family.supports(.randomParameters) {
                 list.append(.init("effects", "Random effects", .optional, family.supports(.mixed)
                                   ? "For rows that come in groups, or effects that differ between rows. See the guides at the end of the list. Without them, every row is independent."
                                   : "Random parameters, for effects that differ between rows. See their guide at the end of the list. Without them, every row is independent."))

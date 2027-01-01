@@ -17,11 +17,17 @@ protocol RowEvaluator {
     func derivatives(row: Int, index: Double) -> RowDerivatives
     /// The size of the largest terms inside `value`, where these can be so large that rounding matters.
     func scale(row: Int, index: Double) -> Double
+    /// For work on one thread, if the evaluator keeps anything between calls.
+    func forThread() -> Self
+    /// How strongly the row bends the likelihood downwards at an index with these derivatives, for placing draws.
+    func bend(row: Int, index: Double, _ at: RowDerivatives) -> Double
 }
 
 extension RowEvaluator {
     static var cost: Int { 1 }
     func scale(row: Int, index: Double) -> Double { 0 }
+    func forThread() -> Self { self }
+    func bend(row: Int, index: Double, _ at: RowDerivatives) -> Double { max(0, -at.indexIndex) }
 }
 
 protocol RowLikelihood {

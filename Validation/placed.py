@@ -74,7 +74,7 @@ class Placing:
         def derivatives(part):
             here = (eta + (Z * part[self.group]).sum(1))[:, None]
             first = self.score(here, r)[0]
-            bend = np.maximum(0, -slope(lambda h: self.score(here + h, r)[0], 0.05))[:, 0]
+            bend = self.bend(here, r)[:, 0] if hasattr(self, "bend") else np.maximum(0, -slope(lambda h: self.score(here + h, r)[0], 0.05))[:, 0]
             G, H = np.zeros((self.units, len(random))), np.zeros((self.units, len(random), len(random)))
             np.add.at(G, self.group, Z * first)
             np.add.at(H, self.group, Z[:, :, None] * Z[:, None, :] * bend[:, None, None])

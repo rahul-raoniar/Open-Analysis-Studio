@@ -37,15 +37,17 @@ CASES = {
 class Inflated(Simulated):
     is_binary = is_ordered = is_duration = False
     is_count = True
+    file, outcome, exposure, panel, refs, chosen, amount = "clinic_visits.csv", "visits", "months", "clinic", REFERENCE, AT, MONTHS
+    has_zeros = True
 
     def __init__(self, folder, case, zeros=None):
         nb, panel, _, count, own, random, correlated = case
-        with open(os.path.join(folder, "clinic_visits.csv")) as f:
+        with open(os.path.join(folder, self.file)) as f:
             table = list(csv.DictReader(f))
         column = lambda v: np.array([r[v] for r in table])
         self.n, self.nb = len(table), nb
-        self.y, self.offset = column("visits").astype(float), np.log(column("months").astype(float))
-        self.group = np.unique(column("clinic"), return_inverse=True)[1] if panel else np.arange(self.n)
+        self.y, self.offset = column(self.outcome).astype(float), np.log(column(self.exposure).astype(float))
+        self.group = np.unique(column(self.panel), return_inverse=True)[1] if panel else np.arange(self.n)
         self.units = self.group.max() + 1
         self.grade = np.zeros(self.n)  # only for ordered models
 
@@ -53,13 +55,12 @@ class Inflated(Simulated):
             X, labels, blocks, x = [np.ones(self.n)], ["Constant"], {}, [1.0]
             for v in variables:
                 blocks[v] = []
-                for level in sorted(set(column(v)) - {REFERENCE[v]}) if v in REFERENCE else [None]:
+                for level in sorted(set(column(v)) - {self.refs[v]}) if v in self.refs else [None]:
                     blocks[v].append(len(X))
                     X.append(column(v).astype(float) if level is None else (column(v) == level).astype(float))
                     labels.append(v if level is None else f"{v}={level}")
-                    x.append(float(AT[v]) if level is None else float(AT[v] == level))
+                    x.append(float(self.chosen[v]) if level is None else float(self.chosen[v] == level))
             return np.column_stack(X), labels, blocks, np.array(x)[None, :]
-        self.refs = REFERENCE
         self.X, self.labels, self.blocks, self.x = matrix(count)
         self.T, self.zero_labels, self.zero_blocks, self.t = matrix(own if zeros is None else zeros)
         self.s = self.T.shape[1]
@@ -84,6 +85,10 @@ class Inflated(Simulated):
     def rows(self, eta, r):
         zeta, plain = (self.T @ r[:self.s])[:, None], self.counts(self.y[:, None], eta, r)
         return np.where(self.y[:, None] == 0, np.logaddexp(sp.log_expit(zeta), sp.log_expit(-zeta) + plain), sp.log_expit(-zeta) + plain)
+
+    def share(self, g, T):
+        """The chance of an extra zero."""
+        return sp.expit(T @ g)
 
     def score(self, eta, r):
         y, zeta, m = self.y[:, None], (self.T @ r[:self.s])[:, None], np.exp(eta)
@@ -132,11 +137,12 @@ class Placed(Placing, Inflated):
         self.prepare(validate_random.DRAWS)
 
 
-def report(folder, name):
-    case = CASES[name]
+def report(folder, name, case=None, makers=None):
+    case = case or CASES[name]
+    free, near = makers or (Inflated, Placed)
     distributions = case[5]
     validate_random.DRAWS = draws = 512 if case[2] else 500
-    maker = Placed if case[2] else Inflated
+    maker = near if case[2] else free
     lines = []
     out = lambda key, value: lines.append(f"{name}.{key},{float(value):.17g}")
     m = maker(folder, case)
@@ -184,9 +190,9 @@ def report(folder, name):
             for key, number in (("coef", sign * mean), ("se", mean * a), ("lower", ends[0]), ("upper", ends[1])):
                 out(f"{key}[{label}]", number)
             continue
-        for key, number in (("coef", b), ("se", a), ("stat", b / a), ("p", 2 * st.norm.sf(abs(b / a))), ("lower", b - CRIT * a), ("upper", b + CRIT * a)):
+        for key, number in (("coef", b), ("se", a), ("stat", b / a), ("p", 2 * np.exp(st.norm.logsf(abs(b / a)))), ("lower", b - CRIT * a), ("upper", b + CRIT * a)):
             out(f"{key}[{label}]", number)
-    for j, label in enumerate(m.zero_labels):
+    for j, label in enumerate(m.zero_labels if m.has_zeros or case[4] else []):
         out(f"second.coef[{label}]", p[k + j])
         out(f"second.se[{label}]", se[k + j])
     for v, own in m.zero_blocks.items():
@@ -207,7 +213,12 @@ def report(folder, name):
     def put(kind, middle, a, change=lambda x: x, by=lambda x: 1):
         for key, number in (("extra", change(middle)), ("extra.se", abs(by(middle)) * a), ("extra.lower", change(middle - CRIT * a)), ("extra.upper", change(middle + CRIT * a))):
             out(f"{key}[{kind}]", number)
-    if m.nb:
+    if hasattr(m, "dispersion_test"):
+        if not case[4]:
+            put("cmpDispersion", p[k], se[k], np.exp, np.exp)
+        g, df = m.dispersion_test(folder, case, value, everything, random)
+        test("intercept", "[cmpDispersion]", (g, st.chi2.sf(g, df)))
+    elif m.nb:
         put("overdispersion", p[k + s], se[k + s], np.exp, np.exp)
     for j in random:
         label, sign = m.labels[j], -1 if m.kind[j] == "negative" else 1
@@ -232,8 +243,9 @@ def report(folder, name):
                 put(f"cor {m.labels[j]};{m.labels[l]}", np.arctanh(r), d / (1 - r * r), np.tanh, lambda x: 1 - np.tanh(x) ** 2)
 
     # Averages over the draws of each row; for a chosen row those of all units.
-    share = lambda p, T: sp.expit(T @ p[k:k + s])
-    out("extra.zeros", share(p, m.T).mean())
+    share = lambda p, T: m.share(p[k:k + s], T)
+    if m.has_zeros:
+        out("extra.zeros", share(p, m.T).mean())
     eta, few = m.index(m.X, m.betas(p, everything, random, m.group), m.offset), min(draws, int(np.ceil(500000 / m.n)))
     for count in range(4):
         out(f"count.share[{count}]", np.mean(share(p, m.T) * (count == 0) + (1 - share(p, m.T)) * np.exp(m.counts(float(count), eta[:, :few], p[k:k + m.q])).mean(axis=1)))
@@ -264,7 +276,7 @@ def report(folder, name):
 
     def middle(p):
         betas = m.betas(p, everything, random)
-        return np.log(MONTHS * (1 - share(p, m.t)[0]) * np.mean(np.exp(sum(m.x[0, j] * beta for j, (beta, _) in betas.items()))))
+        return np.log(m.amount * (1 - share(p, m.t)[0]) * np.mean(np.exp(sum(m.x[0, j] * beta for j, (beta, _) in betas.items()))))
     a = delta(middle)[0]
     for key, z in (("predict", 0), ("predict.lower", -CRIT), ("predict.upper", CRIT)):
         out(key, np.exp(middle(p) + z * a))

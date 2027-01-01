@@ -32,19 +32,23 @@ extension Estimator {
     private static let slack = 1e-6
 
     /// `near` holds the parameters without those of the random effects, and Σ, of a similar model.
-    /// `z` is the matrix of the extra-zero part of a zero-inflated model.
-    func fitRandomSlopes(_ x: Matrix, second z: Matrix? = nil, _ random: RandomStructure, isReduced: Bool, near: (head: [Double], covariance: [[Double]])?) throws -> Result {
-        let ordinary = try z.map { try fit(x, second: $0, as: family, isReduced: true) } ?? fitWithoutEffects(x, isReduced: isReduced)
+    /// `z` is the matrix of the extra-zero part of a zero-inflated model, and `dispersion` replaces that of log ν in a CMP model.
+    func fitRandomSlopes(_ x: Matrix, second z: Matrix? = nil, dispersion: Matrix? = nil, _ random: RandomStructure, isReduced: Bool, near: (head: [Double], covariance: [[Double]])?) throws -> Result {
+        let ordinary = try z.map { try fit(x, second: $0, as: family, isReduced: true) } ?? (family.isCMP ? fit(x, second: dispersion, as: family, isReduced: true) : fitWithoutEffects(x, isReduced: isReduced))
         if family == .mixed { try checkRowsWithinGroups(x, random, isReduced: isReduced) }
         else if random.columns.contains(0), z == nil { try checkVariationWithinGroups() }
-        let count = random.columns.count, extra = grouped(x, second: z, random).parameterCount - random.covariance.entries.count
+        let count = random.columns.count, extra = grouped(x, second: z ?? dispersion, random).parameterCount - random.covariance.entries.count
         // The scale on which each effect moves the index of a typical row.
         let sizes = random.columns.map { j -> Double in
             let column = design.column(ofPlace: j)
             return (column.reduce(0) { $0 + $1 * $1 } / Double(column.count)).squareRoot()
         }
         // Durations can be spread much more or less than 1.
-        let head = ordinary.parameters.isEmpty ? near?.head ?? [Double](repeating: 0, count: extra) : ordinary.parameters
+        var head = ordinary.parameters.isEmpty ? near?.head ?? [Double](repeating: 0, count: extra) : ordinary.parameters
+        if family.isCMP, ordinary.parameters.isEmpty, near == nil {
+            // Without random effects ν falls to zero. The Poisson model has ν = 1.
+            head = try fit(x, as: .poisson).parameters + [Double](repeating: 0, count: extra - x.columns)
+        }
         let unit = DurationDistribution(family)?.hasShape == true ? exp(-head.last!) : 1
         let none = [[Double]](repeating: [Double](repeating: 0, count: count), count: count)
         let start = Summit(kind: .limit, value: ordinary.value, head: head, covariance: none)
@@ -72,7 +76,7 @@ extension Estimator {
         /// The climbs start on a rough version of the likelihood, and those that meet there continue as one.
         func climb(_ members: [Int], _ isCorrelated: Bool, from summits: [(Summit, size: Double)]) throws -> [Summit] {
             let part = RandomStructure(columns: members.map { random.columns[$0] }, isCorrelated: isCorrelated, width: random.width, zeroStart: random.zeroStart)
-            let objective = grouped(x, second: z, part), scales = members.map { sizes[$0] / unit }
+            let objective = grouped(x, second: z ?? dispersion, part), scales = members.map { sizes[$0] / unit }
             var starts: [[Double]] = []
             for (summit, size) in summits {
                 let matrix = members.map { i in
@@ -85,12 +89,12 @@ extension Estimator {
                 // In the linear model the rest has a closed form.
                 let head = (objective as? MixedSlopesLikelihood)?.best(entries: entries, backend: backend) ?? summit.head
                 let end = members.count == 1 ? head + entries
-                    : try approach(objective.rough, part, from: head + entries, scales: scales)
+                    : try approach(steady(objective.rough, x, dispersion, part), part, from: head + entries, scales: scales)
                 let isNew = starts.allSatisfy { other in zip(other, end).contains { abs($0 - $1) > 0.01 * max(1, abs($0)) } }
                 if isNew { starts.append(end) }
             }
             return try starts.map { start in
-                try self.climb(objective, part, second: z, from: start, sizes: scales) { small in
+                try self.climb(objective, part, x, second: z, dispersion: dispersion, from: start, sizes: scales) { small in
                     var full = none
                     for (a, i) in members.enumerated() { for (b, j) in members.enumerated() { full[i][j] = small[a][b] } }
                     return full
@@ -113,8 +117,8 @@ extension Estimator {
             let members = (0..<count).filter { mask >> $0 & 1 == 1 }
             func best(_ isCorrelated: Bool, over simpler: [Summit]) throws -> Summit {
                 let isFull = members.count == count, more = isFull || members.count == 1 ? others.flatMap { [($0, 0.5), ($0, 1.2)] } : []
-                var ends = try climb(members, isCorrelated, from: simpler.map { ($0, 0.5) } + (members.count == 1 && z == nil ? [(start, 2)] : []) + more)
-                if z != nil, isFull {
+                var ends = try climb(members, isCorrelated, from: simpler.map { ($0, 0.5) } + (members.count == 1 && z == nil ? [(start, family.isCMP ? 1.2 : 2)] : []) + more)
+                if z != nil || family.isCMP, isFull {
                     let maxima = ends.filter(\.isInterior).map(\.value)
                     hasSeveralPeaks = maxima.contains { abs($0 - maxima[0]) > 1e-4 }
                 }
@@ -148,6 +152,8 @@ extension Estimator {
         case .limit where !isReduced:
             // log α is the last parameter before those of the random effects.
             if family == .negativeBinomial, top.head.last! < -12 { throw ModelError.noOverdispersionWithinGroups }
+            if family == .negativeBinomialLindley, top.head.last! < -12 { throw ModelError.noVariationBeyondLindleyWithinGroups }
+            if family.isCMP, lowestDispersion(top.head, x, dispersion) < -8 { throw family == .cmp ? ModelError.tooDispersed : .tooDispersedInPart }
             if let z {
                 if let error = limitByPart(top.head, z, inCounts: random.columns.contains { !random.isInZeros($0) }) { throw error }
                 if hasPartWithoutZeros(top.head, z) { throw ModelError.noExcessZerosInPart }
@@ -204,17 +210,38 @@ extension Estimator {
         let entries = part.covariance.entries, first = start.count - entries.count
         var optimizer = self.optimizer(method, maxIterations: 60, tolerance: 1e-5)
         startClimb()
+        var last = start, small = 0
         optimizer.shouldStop = { p in
-            zip(entries, p.dropFirst(first)).contains { $0.row == $0.column && exp($1) * scales[$0.row] < 0.01 }
+            if family.isCMP {
+                // The errors of the rough values hide what such short steps gain.
+                small = zip(p, last).allSatisfy({ abs($0 - $1) < 1e-3 * max(1, abs($0)) }) ? small + 1 : 0
+                last = p
+                if small > 2 { return true }
+            }
+            return zip(entries, p.dropFirst(first)).contains { $0.row == $0.column && exp($1) * scales[$0.row] < 0.01 }
         }
         let end = optimizer.maximize(RestrictedObjective(base: objective, point: start, free: Array(start.indices)), from: start)
         if isCancelled() { throw CancellationError() }
         return end.value.isFinite && end.parameters.allSatisfy { abs($0) < 1e3 } ? end.parameters : start
     }
 
+    /// The smallest log ν of any row. `head` holds the parameters without those of the random effects.
+    private func lowestDispersion(_ head: [Double], _ x: Matrix, _ dispersion: Matrix?) -> Double {
+        let z = dispersionMatrix(x, dispersion), g = Array(head.suffix(z.columns))
+        return (0..<z.rows).reduce(Double.infinity) { lowest, i in min(lowest, (0..<z.columns).reduce(0) { $0 + z[i, $1] * g[$1] }) }
+    }
+
+    /// The steps of a CMP model are kept short, from the point where each climb starts.
+    private func steady(_ objective: any GroupedObjective, _ x: Matrix, _ dispersion: Matrix?, _ part: RandomStructure) -> any GroupedObjective {
+        guard family.isCMP else { return objective }
+        let z = dispersionMatrix(x, dispersion), first = x.columns + z.columns
+        let logs = part.covariance.entries.enumerated().filter { $1.row == $1.column }.map { first + $0.offset }
+        return SteadyObjective(objective, z: z, first: x.columns, logs: logs)
+    }
+
     /// One climb. A diagonal entry of Γ that falls towards zero is set to exactly zero, and stays there if
     /// the likelihood does not rise when it is moved away again, to either side.
-    private func climb(_ objective: any GroupedObjective, _ part: RandomStructure, second z: Matrix?, from start: [Double], sizes: [Double],
+    private func climb(_ objective: any GroupedObjective, _ part: RandomStructure, _ x: Matrix, second z: Matrix?, dispersion: Matrix?, from start: [Double], sizes: [Double],
                        widen: ([[Double]]) -> [[Double]]) throws -> Summit {
         let entries = part.covariance.entries, first = start.count - entries.count
         let diagonal = entries.indices.filter { entries[$0].row == entries[$0].column }
@@ -224,11 +251,14 @@ extension Estimator {
                    parameters: point, iterations: iterations)
         }
         for _ in 0..<8 {
-            let restricted = RestrictedObjective(base: objective, point: point, free: point.indices.filter { !fixed.contains($0) })
+            let restricted = RestrictedObjective(base: steady(objective, x, dispersion, part), point: point, free: point.indices.filter { !fixed.contains($0) })
             func tiny(_ p: [Double]) -> [Int] {
                 diagonal.filter { !fixed.contains(first + $0) && exp(p[first + $0]) * sizes[entries[$0].row] < smallest }
             }
-            func runsAway(_ p: [Double]) -> Bool { z.map { limitByPart(Array(p.prefix(first)), $0, inCounts: true) != nil } ?? false }
+            func runsAway(_ p: [Double]) -> Bool {
+                if family.isCMP { return lowestDispersion(Array(p.prefix(first)), x, dispersion) < -12 }
+                return z.map { limitByPart(Array(p.prefix(first)), $0, inCounts: true) != nil } ?? false
+            }
             func run(_ method: Optimizer.Method) -> OptimizationResult {
                 var optimizer = self.optimizer(method)
                 optimizer.shouldStop = { !tiny(restricted.full($0)).isEmpty || runsAway(restricted.full($0)) }
@@ -250,7 +280,8 @@ extension Estimator {
                 }
                 continue
             }
-            if family == .negativeBinomial, point[first - 1] < -12, result.value.isFinite { return summit(.limit, result.value) }
+            if family == .negativeBinomial || family == .negativeBinomialLindley, point[first - 1] < -12, result.value.isFinite { return summit(.limit, result.value) }
+            if family.isCMP, lowestDispersion(Array(point.prefix(first)), x, dispersion) < -8, result.value.isFinite { return summit(.limit, result.value) }
             if z != nil, result.status == .noFiniteMaximum { return summit(.limit, result.value) }
             guard result.converged || isLevel(result) else { return summit(.failed(result.status), result.value) }
             if fixed.isEmpty { return summit(result.converged ? .interior(result.hessian) : .limit, result.value) }

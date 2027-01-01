@@ -24,6 +24,7 @@ struct ReportDocument {
     init(_ result: ModelResult, name: String) {
         let summary = PlainSummary(fit: result.fit).lines
         var parts: [ReportContent.Part] = summary.isEmpty ? [] : [.heading(String(localized: "In plain words"))] + summary.map(ReportContent.Part.paragraph)
+        if let problem = PoissonFit(result.fit) { parts.insert(.paragraph(problem.text), at: 0) }
         parts += Self.parts(ResultTables.all(result.fit, name: name))
         let plots = Self.plots(result)
         if !plots.isEmpty { parts.append(.heading(String(localized: "Plots"))) }

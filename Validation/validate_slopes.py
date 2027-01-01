@@ -35,6 +35,8 @@ def slope(f, h):
 
 
 class Model:
+    references = REFERENCES
+
     def __init__(self, folder, model, slopes, intercept, correlated):
         with open(os.path.join(folder, "routes.csv")) as f:
             table = [r for r in csv.DictReader(f) if "NA" not in r.values()]
@@ -257,12 +259,12 @@ def mixture(statistic, others, effects):
     return st.chi2.sf(statistic, others + effects)
 
 
-def report(folder, name, model, slopes, intercept, correlated):
+def report(folder, name, model, slopes, intercept, correlated, maker=Model):
     lines = []
 
     def out(key, value):
         lines.append(f"{name}.{key},{float(value):.17g}")
-    m = Model(folder, model, slopes, intercept, correlated)
+    m = maker(folder, model, slopes, intercept, correlated)
     everything, random, d = list(range(m.X.shape[1])), m.random, len(m.random)
     p, V, value = m.fit(everything, random, full=True)
     se, first = np.sqrt(np.diag(V)), 1 if m.is_ordered else 0
@@ -309,7 +311,7 @@ def report(folder, name, model, slopes, intercept, correlated):
         for c in range(3):
             put(f"{COMFORT[c]}|{COMFORT[c + 1]}", p[k + c], se[k + c])
     elif m.q:
-        kind = {"negativeBinomial": "overdispersion", "weibull": "weibullShape"}.get(model, "durationScale")
+        kind = {"negativeBinomial": "overdispersion", "negativeBinomialLindley": "overdispersion", "weibull": "weibullShape"}.get(model, "durationScale")
         put(kind, -p[k] if kind == "durationScale" else p[k], se[k], np.exp, np.exp)
 
     def sigma(p):
@@ -366,7 +368,7 @@ def report(folder, name, model, slopes, intercept, correlated):
             for v, own in m.blocks.items():
                 for j in own:
                     e = np.eye(m.X.shape[1])[j]
-                    if v in REFERENCES:
+                    if v in m.references:
                         off = m.X.copy()
                         off[:, own] = 0
                         values.append(np.mean(mean(p, off + e, m.offset) - mean(p, off, m.offset), axis=0))

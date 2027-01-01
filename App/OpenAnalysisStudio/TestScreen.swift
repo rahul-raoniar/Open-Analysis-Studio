@@ -20,7 +20,7 @@ struct TestScreen: View {
         if let file = model.file {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    TestChooser(family: $family, test: model.test.test) { test in
+                    TestChooser(family: $family, isOpen: $model.isChoosingTest, test: model.test.test) { test in
                         model.test.use(test, file.variables)
                     }
                     TestSetup(choice: $model.test, variables: file.variables) {
@@ -85,10 +85,27 @@ struct KindBadge: View {
 
 private struct TestChooser: View {
     @Binding var family: HypothesisTest.Family
+    @Binding var isOpen: Bool
     let test: HypothesisTest
     let choose: (HypothesisTest) -> Void
 
     var body: some View {
+        if isOpen { chooser } else {
+            Card(title: "Test", symbol: "checkmark.seal", tint: test.family.color) {
+                HStack(spacing: 10) {
+                    Text(test.info.title).fontWeight(.semibold)
+                    Text(test.family.title).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Change") {
+                        family = test.family
+                        withAnimation(.snappy) { isOpen = true }
+                    }
+                }
+            }
+        }
+    }
+
+    private var chooser: some View {
         Card(title: "Choose a test", symbol: "checkmark.seal", tint: family.color) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 250), spacing: 10)], spacing: 10) {
                 ForEach(HypothesisTest.Family.allCases, id: \.self) { tab($0) }
@@ -124,7 +141,10 @@ private struct TestChooser: View {
 
     private func row(_ t: HypothesisTest) -> some View {
         let isChosen = t == test
-        return Button { choose(t) } label: {
+        return Button {
+            choose(t)
+            withAnimation(.snappy) { isOpen = false }
+        } label: {
             HStack(spacing: 9) {
                 Image(systemName: isChosen ? "largecircle.fill.circle" : "circle").foregroundStyle(isChosen ? AnyShapeStyle(family.color) : AnyShapeStyle(.tertiary))
                 Text(t.info.title).fontWeight(isChosen ? .semibold : .regular).multilineTextAlignment(.leading)

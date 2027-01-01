@@ -25,7 +25,7 @@ struct FittingPanel: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     if let comparison {
-                        Text("Model \(comparison.position) of \(comparison.count): \(Text(comparison.family.title))").font(.callout).foregroundStyle(.secondary)
+                        Text("Model \(comparison.position) of \(comparison.count): \(Text(comparison.family.title))").font(.note).foregroundStyle(.secondary)
                     }
                     Text(progress.stage?.activity ?? (progress.plannedCount == 0 ? "Preparing the data" : "Putting the results together"))
                         .font(.headline)
@@ -59,7 +59,7 @@ struct FittingPanel: View {
                 }
                 if progress.steps > 0 { Text("Iteration \(progress.steps)") }
             }
-            .font(.callout)
+            .font(.note)
             .monospacedDigit()
             .foregroundStyle(.secondary)
             .frame(height: 26)
@@ -96,7 +96,7 @@ private struct StageBlocks: View {
                 Text(stage.title).foregroundStyle(isCurrent ? .primary : .secondary)
                 Text("\(finished)/\(count)").foregroundStyle(.secondary).monospacedDigit()
             }
-            .font(.callout)
+            .font(.note)
             .lineLimit(1)
         }
         .onAppear {

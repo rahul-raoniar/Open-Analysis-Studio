@@ -21,6 +21,8 @@ final class AppModel {
     var plot = PlotDesign()
     /// The choices on the Hypothesis Tests screen.
     var test = TestChoice(.oneSampleT)
+    /// Shows every test. Once one is chosen only its name stays, so that its choices and result are in view.
+    var isChoosingTest = true
     var draft = ModelDraft()
     private(set) var isFitting = false
     private(set) var fitError: String?
@@ -84,6 +86,7 @@ final class AppModel {
                 step = .model
             case .test(let chosen):
                 test = chosen.exampleChoice(columns)
+                isChoosingTest = false
                 step = .tests
             case .plot(let kind):
                 plot = kind.exampleDesign(columns)
@@ -107,6 +110,7 @@ final class AppModel {
         file = nil
         plot = PlotDesign()
         test = TestChoice(.oneSampleT)
+        isChoosingTest = true
         forgetModel()
         step = .data
     }
@@ -128,6 +132,13 @@ final class AppModel {
         var specification = old.fit.specification
         specification.draws = draws
         specification.drawKind = kind
+        fit(specification, old.columns)
+    }
+
+    /// Fits another model with the same choices to the same data.
+    func refit(_ old: ModelResult, as family: ModelFamily) {
+        var specification = old.fit.specification
+        specification.family = family
         fit(specification, old.columns)
     }
 

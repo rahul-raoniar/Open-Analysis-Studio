@@ -33,6 +33,15 @@ public enum ValidationPart: CaseIterable, Sendable {
     case zeroInflatedSlopes
     /// Zero-inflated counts with random parameters, in Validation/validate_random.R (inflated) and validate_zero_inflated_parameters.py.
     case zeroInflatedParameters
+    /// Conway–Maxwell–Poisson counts with a random intercept, in Validation/validate_cmp_groups.R and validate_cmp_groups.py.
+    case cmpGroups
+    /// The same with random slopes, in Validation/validate_cmp_slopes.R and validate_cmp_groups.py.
+    case cmpSlopes
+    /// CMP models with random parameters, in Validation/validate_random.R and validate_cmp_parameters.py.
+    case cmpParameters
+    /// Negative binomial–Lindley models with random effects and random parameters, in Validation/validate_slopes.R, validate_random.R and validate_lindley.py.
+    case lindley
+    case frailty
 }
 
 /// Every engine quantity that is compared with R and Python, as key-value pairs.
@@ -255,7 +264,7 @@ public func validationReport(
                 ("surface", "Good", .level("Poor")), ("median", "No", .level("Yes")),
             ])
         }
-        for family in ModelFamily.allCases where family.supports(.mixed) && family.supportsRandomSlopes && !family.isMultinomial && !family.isZeroInflated { try routesReport(family) }
+        for family in ModelFamily.allCases where family.supports(.mixed) && family.supportsRandomSlopes && !family.isMultinomial && !family.isCMP && family != .negativeBinomialLindley && !family.isZeroInflated { try routesReport(family) }
         try routesReport(.logit, ".independent", isCorrelated: false)
         try routesReport(.poisson, ".alone", intercept: false)
         try routesReport(.orderedLogit, ".category", slopes: ["surface"])
@@ -290,6 +299,101 @@ public func validationReport(
             try schoolsReport("\(name).schools.both", family, true, true)
         }
         try schoolsReport("zip.schools.plain", .zeroInflatedPoisson, true, false, hasSecond: false)
+        return results
+    }
+
+    if part == .cmpSlopes {
+        let kitchens = try TextTable.read(contentsOf: dataFolder.appending(path: "kitchens.csv"))
+        func kitchensReport(_ name: String, _ outcome: String, _ slopes: [String] = ["demand_score"], intercept: Bool = true, isCorrelated: Bool = true, hasSecond: Bool = false) throws {
+            guard name.isWanted else { return }
+            try report(name, kitchens, hasSecond ? .heterogeneousCMP : .cmp, outcome: outcome, group: "kitchen", effects: .mixed, slopes: slopes, intercept: intercept,
+                       isCorrelated: isCorrelated, exposure: "days", second: hasSecond ? [("helper", "No", .level("Yes"))] : [],
+                       [("demand_score", nil, .number(1.2)), ("helper", "No", .level("Yes"))])
+        }
+        try kitchensReport("cmp.kitchens.meals", "meals")
+        try kitchensReport("cmp.kitchens.spills", "spills")
+        try kitchensReport("cmp.kitchens.independent", "meals", isCorrelated: false)
+        try kitchensReport("cmp.kitchens.slope", "spills", intercept: false)
+        try kitchensReport("hcmp.kitchens.meals", "meals", hasSecond: true)
+        try kitchensReport("cmp.kitchens.three", "spills", ["demand_score", "helper"], isCorrelated: false)
+        return results
+    }
+
+    if part == .frailty {
+        let corridors = try TextTable.read(contentsOf: dataFolder.appending(path: "corridors.csv")), clinics = try TextTable.read(contentsOf: dataFolder.appending(path: "routes.csv"))
+        for (name, table, group, slope) in [("cox.corridors", corridors, "corridor", 3.0), ("cox.routes", clinics, "route", 2)] {
+            try report(name, table, .cox, outcome: "clearance_min", event: "Yes", status: "cleared", group: group, effects: .mixed, [
+                ("traffic_thousands", nil, .number(12)), ("curvature", nil, .number(slope)), ("surface", "Good", .level("Poor")), ("median", "No", .level("Yes")),
+            ])
+        }
+        // Many equal durations, for Efron's method.
+        var tied = corridors
+        let k = tied.columns.firstIndex { $0.name == "clearance_min" }!, column = tied.columns[k]
+        tied.columns[k] = DataColumn(id: column.id, name: "steps", cells: column.numbers!.map { $0.map { .number(($0 / 15).rounded(.up)) } ?? .empty })
+        try report("cox.tied", tied, .cox, outcome: "steps", event: "Yes", status: "cleared", group: "corridor", effects: .mixed, [("traffic_thousands", nil, .number(12)), ("curvature", nil, .number(3))])
+        return results
+    }
+    if part == .lindley {
+        let clinics = try TextTable.read(contentsOf: dataFolder.appending(path: "clinic_visits.csv"))
+        let predictors: [(name: String, reference: String?, at: FittedModel.Value)] = [("age_score", nil, .number(0.5)), ("plan", "Basic", .level("Plus"))]
+        let family = ModelFamily.negativeBinomialLindley
+        func effectsReport(_ name: String, slopes: [String] = ["age_score"], intercept: Bool = true, isCorrelated: Bool = true) throws {
+            guard name.isWanted else { return }
+            try report(name, clinics, family, outcome: "visits", group: "clinic", effects: .mixed, slopes: slopes, intercept: intercept,
+                       isCorrelated: isCorrelated, exposure: "months", predictors)
+        }
+        func parametersReport(_ name: String, constant: CoefficientDistribution? = .normal, slope: CoefficientDistribution? = .normal,
+                              hasPanel: Bool = true, draws: Int = 512, isCorrelated: Bool = false) throws {
+            guard name.isWanted else { return }
+            try report(name, clinics, family, outcome: "visits", effects: .randomParameters, exposure: "months", random: slope.map { ["age_score": $0] } ?? [:],
+                       constant: constant, panel: hasPanel ? "clinic" : nil, hasCorrelations: isCorrelated, draws: draws, kind: draws == 512 ? .placed : .halton, predictors)
+        }
+        try effectsReport("nblindley.clinics", slopes: [])
+        try effectsReport("nblindley.clinics.slope")
+        try effectsReport("nblindley.clinics.independent", isCorrelated: false)
+        try effectsReport("nblindley.clinics.alone", intercept: false)
+        try parametersReport("nblindley.clinics.parameters")
+        try parametersReport("nblindley.clinics.correlated", isCorrelated: true)
+        try parametersReport("nblindley.clinics.bounded", constant: .uniform, slope: .triangular)
+        try parametersReport("nblindley.clinics.single", constant: nil, hasPanel: false)
+        try parametersReport("nblindley.clinics.halton", slope: nil, draws: 500)
+        return results
+    }
+
+    if part == .cmpParameters {
+        let kitchens = try TextTable.read(contentsOf: dataFolder.appending(path: "kitchens.csv"))
+        func kitchensReport(_ name: String, _ outcome: String, _ random: [String: CoefficientDistribution], constant: CoefficientDistribution? = .normal,
+                            hasPanel: Bool = true, draws: Int = 512, isCorrelated: Bool = false, hasSecond: Bool = false) throws {
+            guard name.isWanted else { return }
+            try report(name, kitchens, hasSecond ? .heterogeneousCMP : .cmp, outcome: outcome, effects: .randomParameters, exposure: "days", random: random, constant: constant,
+                       panel: hasPanel ? "kitchen" : nil, hasCorrelations: isCorrelated, draws: draws, kind: draws == 512 ? .placed : .halton,
+                       second: hasSecond ? [("helper", "No", .level("Yes"))] : [],
+                       [("demand_score", nil, .number(1.2)), ("helper", "No", .level("Yes"))])
+        }
+        let normal = ["demand_score": CoefficientDistribution.normal]
+        try kitchensReport("cmp.meals.parameters", "meals", normal)
+        try kitchensReport("cmp.meals.correlated", "meals", normal, isCorrelated: true)
+        try kitchensReport("cmp.spills.parameters", "spills", normal)
+        try kitchensReport("hcmp.meals.parameters", "meals", normal, hasSecond: true)
+        try kitchensReport("cmp.meals.bounded", "meals", ["demand_score": .triangular], constant: .uniform)
+        try kitchensReport("cmp.meals.lognormal", "meals", ["demand_score": .lognormal])
+        try kitchensReport("cmp.meals.single", "meals", normal, constant: nil, hasPanel: false)
+        try kitchensReport("cmp.spills.halton", "spills", [:], draws: 500)
+        return results
+    }
+
+    if part == .cmpGroups {
+        let workshops = try TextTable.read(contentsOf: dataFolder.appending(path: "workshops.csv"))
+        let experience = ("experience", String?.none, FittedModel.Value.number(5)), trained = ("trained", Optional("No"), FittedModel.Value.level("Yes"))
+        for outcome in ["boxes", "faults"] {
+            for family in [ModelFamily.cmp, .heterogeneousCMP] {
+                let isPlain = family == .cmp, name = (isPlain ? "cmp" : "hcmp") + ".workshops.\(outcome)"
+                guard name.isWanted else { continue }
+                try report(name, workshops, family, outcome: outcome, group: "workshop", effects: .mixed, exposure: "hours",
+                           second: isPlain ? [] : outcome == "boxes" ? [experience, trained] : [trained],
+                           [experience, ("shift", "Day", .level("Night")), trained])
+            }
+        }
         return results
     }
 
@@ -498,7 +602,7 @@ public func validationReport(
             ])
         }
         if hasCorrelations {
-            for family in ModelFamily.allCases where family.supports(.randomParameters) && family != .poisson && !family.isMultinomial && !family.isZeroInflated { try routesReport(family, ".correlated") }
+            for family in ModelFamily.allCases where family.supports(.randomParameters) && family != .poisson && !family.isCMP && family != .negativeBinomialLindley && !family.isMultinomial && !family.isZeroInflated { try routesReport(family, ".correlated") }
             try driversReport(".correlated")
             try tripsReport(.negativeBinomial, ".correlated")
             try tripsReport(.logit, ".correlated", ["curvature": .lognormal, "visibility": .negativeLognormal])
@@ -508,7 +612,7 @@ public func validationReport(
             try routesReport(.logLogistic, ".correlated.category", constant: nil, ["curvature": .normal, "surface": .normal])
             return results
         }
-        for family in ModelFamily.allCases where family.supports(.randomParameters) && !family.isMultinomial && !family.isZeroInflated {
+        for family in ModelFamily.allCases where family.supports(.randomParameters) && !family.isCMP && family != .negativeBinomialLindley && !family.isMultinomial && !family.isZeroInflated {
             // The counts of the routes have extra variation, for which the simulated likelihood of Poisson has many false peaks.
             if family != .poisson { try routesReport(family) }
             try tripsReport(family)

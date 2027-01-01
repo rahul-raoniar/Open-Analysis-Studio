@@ -44,7 +44,8 @@ struct FittedModelsScreen: View {
                     }
                     if selected.count > 1 { SideBySide(entries: selected) }
                 }
-                .frame(maxWidth: 940)
+                .largeText()
+                .frame(maxWidth: 1000)
                 .padding(24)
                 .frame(maxWidth: .infinity)
             }
@@ -70,7 +71,7 @@ private struct FittedRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 TextField("Name", text: $entry.name).textFieldStyle(.plain).fontWeight(.medium)
                     .help("Click to rename")
-                Text(description(fit)).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                Text(description(fit)).font(.note).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer(minLength: 12)
             Text("AIC \(Format.number(fit.aic))").monospacedDigit().foregroundStyle(.secondary).fixedSize()
@@ -115,7 +116,7 @@ private struct SideBySide: View {
                         Text("Coefficient (std. error)").gridColumnAlignment(.leading)
                         ForEach(entries) { Text($0.name).lineLimit(2).frame(maxWidth: 170, alignment: .trailing) }
                     }
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                    .font(.note.weight(.semibold)).foregroundStyle(.secondary)
                     .padding(.bottom, 8)
                     ForEach(lines) { line in
                         // A stronger line above the measures of the whole model.
@@ -139,14 +140,14 @@ private struct SideBySide: View {
                 Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
             } else {
                 Text("The models use the same outcome and the same rows, so their AIC and BIC can be compared. The lowest AIC is in heavier type; a difference below about 2 is too small to prefer one model.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.note).foregroundStyle(.secondary)
                 if fits.contains(where: { $0.specification.effects == .randomParameters }) {
-                    Text("Log-likelihoods with random parameters are simulated, so a difference of 1 or 2 means little.").font(.subheadline).foregroundStyle(.secondary)
+                    Text("Log-likelihoods with random parameters are simulated, so a difference of 1 or 2 means little.").font(.note).foregroundStyle(.secondary)
                 }
             }
             if Set(fits.map(\.family)).count > 1 {
                 Text("Coefficients of different kinds of models can be on different scales. Compare their signs and significance rather than their size.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.note).foregroundStyle(.secondary)
             }
         }
     }

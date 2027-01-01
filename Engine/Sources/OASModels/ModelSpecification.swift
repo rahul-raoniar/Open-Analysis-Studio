@@ -43,14 +43,15 @@ public enum RandomEffects: String, CaseIterable, Sendable, Codable {
 
 extension ModelFamily {
     /// Whether the effects of variables can differ between groups too. Only models that have passed validation.
-    public var supportsRandomSlopes: Bool { supports(.mixed) || self == .mixed }
+    public var supportsRandomSlopes: Bool { supports(.mixed) && self != .cox || self == .mixed }
 
     /// Only combinations that have passed validation.
     public func supports(_ effects: RandomEffects) -> Bool {
         switch effects {
         case .none: true
-        case .mixed: isBinary || self == .poisson || self == .negativeBinomial || self == .poissonLindley || isOrdered || isMultinomial || isAcceleratedTime || isZeroInflated
-        case .randomParameters: supports(.mixed)
+        case .mixed: isBinary || self == .poisson || self == .negativeBinomial || isLindley || isOrdered || isMultinomial || isSurvival || isZeroInflated || isCMP
+        // The partial likelihood of a Cox model ties all rows together, so it cannot be averaged unit by unit.
+        case .randomParameters: supports(.mixed) && self != .cox
         }
     }
 }
@@ -254,6 +255,8 @@ public enum ModelError: LocalizedError, Equatable {
     case inseparableSpreads([String])
     /// A multinomial model has random constants but no panel variable.
     case randomConstantsNeedPanel
+    /// Negative binomial–Lindley counts of single rows. Docs/Maths.md, section 19.
+    case randomConstantNeedsPanel
     /// Without a panel variable, the data hold fewer different shares of the outcome categories than the model has parameters.
     case moreParametersThanShares(parameters: Int, shares: Int)
     /// The constant of this category is random, but no panel unit has rows both in it and in another one.
@@ -277,6 +280,9 @@ public enum ModelError: LocalizedError, Equatable {
     case tooDispersedInPart
     case noExcessZerosInPart
     case noVariationBeyondLindley
+    /// The same with random effects, or with random parameters.
+    case noVariationBeyondLindleyWithinGroups
+    case noVariationBeyondLindleyLeft
     case needsDispersionPredictors
     case perfectFit
     /// Linear mixed-effects models: no group has more different rows than random effects.
@@ -373,6 +379,8 @@ public enum ModelError: LocalizedError, Equatable {
             "These data cannot show how the coefficients of \(names.joined(separator: ", ")) are correlated: different answers fit exactly equally well. Choose independent random parameters, leave one of them fixed, or choose a panel variable in which they vary."
         case .inseparableSpreads(let names):
             "These data cannot tell the spreads of \(names.joined(separator: ", ")) apart: different answers fit exactly equally well. Leave one of them fixed, or choose a panel variable in which they vary."
+        case .randomConstantNeedsPanel:
+            "A negative binomial–Lindley model already has two terms for extra variation. Without a panel variable, a random constant would be a third that the data cannot tell apart from them. Choose a panel variable, or leave the constant fixed."
         case .randomConstantsNeedPanel:
             "In a multinomial logit, random constants need a panel variable. With a single row for each person or site the data say almost nothing about their spread, and the estimates can be far off. Choose a panel variable, or leave the constants fixed."
         case .moreParametersThanShares(let parameters, let shares):
@@ -418,6 +426,10 @@ public enum ModelError: LocalizedError, Equatable {
                 : "There are no more zeros than a negative binomial model expects, so a zero-inflated model has nothing to add. Use negative binomial."
         case .noVariationBeyondLindley:
             "The Lindley part alone already describes more variation than these counts have, so the negative binomial part has nothing to add. Use negative binomial or Poisson–Lindley."
+        case .noVariationBeyondLindleyWithinGroups:
+            "Within the groups the Lindley part alone already describes more variation than these counts have, so the negative binomial part has nothing to add. Use negative binomial or Poisson–Lindley with the same random effects."
+        case .noVariationBeyondLindleyLeft:
+            "With these random parameters the Lindley part alone already describes more variation than these counts have, so the negative binomial part has nothing to add. Use negative binomial or Poisson–Lindley with the same random parameters."
         case .tooDispersed:
             "The counts vary more than a CMP model can describe: its dispersion ν falls to zero, the lowest it can go, so it has no estimate. This comes from the data. Use negative binomial."
         case .tooDispersedInPart:

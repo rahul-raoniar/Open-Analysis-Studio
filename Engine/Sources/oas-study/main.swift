@@ -8,7 +8,9 @@
 //   oas-study probit [repetitions] [case...]         multinomial probit with random parameters and with groups; the cases are numbered from 1
 //   oas-study inflated [repetitions] [case...]       zero-inflated counts with random intercepts; the cases are numbered from 1
 //   oas-study inflated-slopes [repetitions] [case...]  the same with random slopes
+//   oas-study cmp-parameters [repetitions] [case...]  the same with random parameters
 //   oas-study inflated-parameters [repetitions] [case...]  the same with random parameters and a panel
+//   oas-study cmp [repetitions] [case...]            CMP counts with random intercepts; the cases are numbered from 1
 //   oas-study many [repetitions] [case...]           panels with 6 or 10 random parameters and placed draws; the cases are numbered from 1
 //                 [draws=1024] [sets=3,17]        with more draws than 512, or only some of the data sets
 //   oas-study draws [data sets] [draws] [family...]  panels fitted with draws and with exact integration, and whether the app warns
@@ -134,25 +136,25 @@ struct Scenario {
     /// Of the constant, a variable of the row, and a yes or no that belongs to the group.
     var b: [Double] { family.isBinary ? [-0.4, 0.7, 0.5] : family.isCount ? [0.4, 0.4, 0.5] : family.isOrdered ? [0, 0.7, 0.5] : [2, 0.4, 0.5] }
     /// α of the negative binomial and p of the durations.
-    var shape: Double { family == .negativeBinomial ? 0.6 : family == .exponential ? 1 : 1.5 }
+    var shape: Double { family == .negativeBinomial ? 0.6 : family == .negativeBinomialLindley ? 0.5 : family == .exponential ? 1 : 1.5 }
     /// Random parameters instead of random effects: the groups are then a panel, or single rows without a panel variable.
     var distributions: (constant: CoefficientDistribution?, row: CoefficientDistribution?)?
     /// Random parameters that are correlated with each other.
     var isCorrelated = false
     /// The number of draws, or nil to fit the same model with exact integration.
-    var draws: Int? = 500
+    var draws: Int? = 500, kind = DrawKind.halton
     static let cuts = [-1.0, 0.3, 1.5]
 
     /// The true value of each parameter in the order of the output.
     var truth: [(name: String, value: Double)] {
         let own: [(String, Double)] = switch family {
-        case .negativeBinomial: [("alpha", shape)]
+        case .negativeBinomial, .negativeBinomialLindley: [("alpha", shape)]
         case .weibull: [("shape p", shape)]
         case .logNormal, .logLogistic: [("scale 1/p", 1 / shape)]
         case .orderedLogit, .orderedProbit: Self.cuts.enumerated().map { ("cut-point \($0 + 1)", $1) }
         default: []
         }
-        return (family.isOrdered ? [] : [("constant", b[0])]) + [("row variable", b[1]), ("group yes/no", b[2])] + own + (distributions == nil || distributions!.constant != nil ? [("sigma", sigma)] : [])
+        return (family.isOrdered || family == .cox ? [] : [("constant", b[0])]) + [("row variable", b[1]), ("group yes/no", b[2])] + own + (distributions == nil || distributions!.constant != nil ? [("sigma", sigma)] : [])
             + (distributions != nil ? [("slope sigma", slope!.sigma)] + (isCorrelated ? [("correlation", slope!.correlation)] : []) : slope.map { [("slope sigma", $0.sigma), ("correlation", $0.correlation)] } ?? [])
             + (family == .mixed ? [("error", 1 / shape)] : [])
     }
@@ -189,12 +191,22 @@ struct Scenario {
         case .probit: return (.text(random.uniform() < Distributions.normalCDF(index) ? "Yes" : "No"), true)
         case .poisson: return (.number(poisson(exp(index), &random)), true)
         case .negativeBinomial: return (.number(poisson(exp(index) * gamma(shape, &random), &random)), true)
+        case .negativeBinomialLindley:
+            // Lindley with mean 1, so θ is the square root of 2.
+            let theta = 2.0.squareRoot()
+            var factor = -log(random.uniform()) / theta
+            if random.uniform() > theta / (1 + theta) { factor -= log(random.uniform()) / theta }
+            return (.number(poisson(exp(index) * factor * gamma(shape, &random), &random)), true)
         case .poissonLindley:
             // Lindley: exponential with chance θ/(1 + θ), otherwise gamma of shape 2.
             let m = exp(index), theta = (1 - m + ((m - 1) * (m - 1) + 8 * m).squareRoot()) / (2 * m)
             var rate = -log(random.uniform()) / theta
             if random.uniform() > theta / (1 + theta) { rate -= log(random.uniform()) / theta }
             return (.number(poisson(rate, &random)), true)
+        case .cox:
+            // The hazard is that of an exponential duration times exp(index), and about a fifth of the rows are censored.
+            let time = log(-log(random.uniform())) - index, limit = 0.7 * random.uniform() - b[0]
+            return (.number(exp(min(time, limit))), time <= limit)
         case .orderedLogit, .orderedProbit:
             let latent = index + (family == .orderedLogit ? logistic() : random.normal())
             return (.text("L\(Self.cuts.count { latent > $0 })"), true)
@@ -236,7 +248,7 @@ struct Scenario {
             spec.randomSlopes = []
             spec.correlatesRandomParameters = isCorrelated
             spec.skipsVariableTests = isCorrelated
-            if let draws { spec.draws = draws } else {
+            if let draws { (spec.draws, spec.drawKind) = (draws, kind) } else {
                 (spec.effects, spec.group, spec.panel, spec.randomConstant, spec.randomCoefficients) = (.mixed, 3, nil, nil, [:])
                 (spec.randomSlopes, spec.correlatesRandomEffects) = ([1], isCorrelated)
             }
@@ -264,7 +276,7 @@ struct Scenario {
     func run(_ repetitions: Int, seed: UInt64) {
         let results = Parallel.map(repetitions, cost: 1_000_000) { r in Result { try fit(seed: seed &* 1_000_003 &+ UInt64(r)) } }
         let fits = results.compactMap { try? $0.get() }
-        var none = 0, zero = 0, overlap = 0, endless = 0, other = 0
+        var none = 0, zero = 0, overlap = 0, endless = 0, other = 0, atLimit = 0
         for case .failure(let error) in results {
             switch error as? ModelError {
             case .noGroupVariation: none += 1
@@ -272,6 +284,7 @@ struct Scenario {
             case .randomParametersAreFixed: zero += 1
             case .randomParametersAreEndless: endless += 1
             case .noOverdispersionLeft: none += 1
+            case .noVariationBeyondLindley, .noVariationBeyondLindleyWithinGroups, .noVariationBeyondLindleyLeft: atLimit += 1
             case .randomEffectsOverlap where slope != nil: overlap += 1
             case .randomParametersOverlap: overlap += 1
             default: other += 1; print("  failed: \(error)")
@@ -279,6 +292,7 @@ struct Scenario {
         }
         print("\n\(name): \(family.rawValue), \(groups) groups of \(sizes.lowerBound) to \(sizes.upperBound) rows, true sigma \(sigma)")
         print("  \(repetitions) data sets: \(fits.count) fitted, \(none) with sigma estimated as zero, \(other) failed")
+        if family == .negativeBinomialLindley { print("  \(atLimit) with alpha at its limit of zero") }
         if let slope, distributions != nil {
             print("  \(zero) with a standard deviation estimated as zero, \(endless) with one that has no finite estimate, \(fits.count { $0.coefficients[0].standardError.isNaN }) without standard errors")
             let rejected = Double(fits.count { $0.slopeTests[1]!.pValue < 0.05 }) / Double(repetitions)
@@ -513,7 +527,165 @@ struct InflatedScenario {
     }
 }
 
+/// CMP counts of groups, with a variable of the row and a yes or no of the group.
+struct CMPScenario {
+    let name: String, groups: Int, sizes: ClosedRange<Int>, nu: Double, sigma: Double
+    /// The effect of the row variable on log ν, which makes the model heterogeneous.
+    var dispersionSlope: Double?
+    /// The standard deviation of the row variable's effect between groups, whose correlation with the intercept is 0.4.
+    var slope = 0.0
+    var fitsSlope = false
+    /// Random parameters instead of random effects: how the draws are made, and their number. Their effects are not correlated.
+    var draws: (kind: DrawKind, count: Int)?
+    static let b = [1.2, 0.4, 0.3]
+
+    var truth: [(name: String, value: Double)] {
+        let own: [(String, Double)] = dispersionSlope.map { [("log nu constant", log(nu)), ("log nu row", $0)] } ?? [("nu", nu)]
+        return zip(["constant", "row variable", "group yes/no"], Self.b).map { ($0, $1) } + own + (sigma > 0 ? [("sigma", sigma)] : []) + (slope > 0 ? [("sigma of the slope", slope)] : []) + (slope > 0 && draws == nil ? [("correlation", 0.4)] : [])
+    }
+
+    /// A CMP count with this mean: log λ by halving, then the first count whose cumulative probability passes a uniform draw.
+    private func count(_ mean: Double, _ nu: Double, _ numbers: inout SeededGenerator) -> Double {
+        let most = Int(mean + 20 * (mean / min(1, nu)).squareRoot() + 60)
+        let logs = (0..<most).map { nu * lgamma(Double($0) + 1) }
+        func chances(_ t: Double) -> [Double] {
+            let heights = logs.enumerated().map { Double($0) * t - $1 }, top = heights.max()!
+            let raw = heights.map { exp($0 - top) }, total = raw.reduce(0, +)
+            return raw.map { $0 / total }
+        }
+        var low = -40.0, high = 40.0
+        for _ in 0..<50 {
+            let middle = (low + high) / 2, own = chances(middle).enumerated().reduce(0) { $0 + Double($1.offset) * $1.element }
+            if own > mean { high = middle } else { low = middle }
+        }
+        var left = numbers.uniform()
+        for (k, chance) in chances(low).enumerated() {
+            left -= chance
+            if left < 0 { return Double(k) }
+        }
+        return Double(most)
+    }
+
+    /// `isExact` fits the model of the random parameters with exact integration.
+    func fit(seed: UInt64, isExact: Bool = false) throws -> FittedModel {
+        var numbers = SeededGenerator(state: seed), columns: [[Cell]] = [[], [], [], []]
+        let correlation = draws == nil ? 0.4 : 0
+        for group in 0..<groups {
+            let first = numbers.normal(), more = sigma * first, marked = group % 2 == 0
+            let own = Self.b[1] + (slope > 0 ? slope * (correlation * first + (1 - correlation * correlation).squareRoot() * numbers.normal()) : 0)
+            for _ in 0..<Int.random(in: sizes, using: &numbers) {
+                let x = numbers.normal(), mean = exp(Self.b[0] + own * x + (marked ? Self.b[2] : 0) + more)
+                let y = count(mean, nu * exp((dispersionSlope ?? 0) * x), &numbers)
+                let row: [Cell] = [.number(y), .number(x), .text(marked ? "Yes" : "No"), .text("g\(group)")]
+                for (k, cell) in row.enumerated() { columns[k].append(cell) }
+            }
+        }
+        var spec = ModelSpecification(family: dispersionSlope == nil ? .cmp : .heterogeneousCMP, outcome: 0, group: 3,
+                                      predictors: [.init(column: 1), .init(column: 2, reference: "No")], secondPredictors: dispersionSlope == nil ? [] : [.init(column: 1)])
+        spec.effects = .mixed
+        if slope > 0 || fitsSlope { spec.randomSlopes.insert(1) }
+        spec.skipsVariableTests = !fitsSlope
+        if draws != nil, isExact {
+            spec.correlatesRandomEffects = false
+            spec.hasRandomIntercept = sigma > 0
+        } else if let draws {
+            spec.effects = .randomParameters
+            spec.group = nil
+            spec.randomSlopes = []
+            spec.panel = sizes.upperBound > 1 ? 3 : nil
+            if slope > 0 || fitsSlope { spec.randomCoefficients = [1: .normal] }
+            spec.randomConstant = sigma > 0 ? .normal : nil
+            (spec.drawKind, spec.draws) = draws
+        }
+        return try FittedModel(spec, columns: zip(["y", "x", "z", "g"], columns).enumerated().map { DataColumn(id: $0, name: $1.0, cells: $1.1) })
+    }
+
+    func run(_ repetitions: Int, seed: UInt64) {
+        let start = ContinuousClock.now
+        let results = Parallel.map(repetitions, cost: 1_000_000) { r in Result { try fit(seed: seed &* 1_000_003 &+ UInt64(r)) } }
+        let fits = results.compactMap { try? $0.get() }
+        var refused: [String: Int] = [:]
+        for case .failure(let error) in results { refused[String("\(error)".prefix { $0 != "(" }), default: 0] += 1 }
+        print("\n\(name): \(groups) groups of \(sizes.lowerBound) to \(sizes.upperBound) rows, true nu \(nu) and sigma \(sigma)")
+        print("  \(repetitions) data sets in \(start.duration(to: .now).components.seconds) s: \(fits.count) fitted\(refused.sorted { $0.key < $1.key }.map { ", \($0.value) \($0.key)" }.joined())")
+        func share(_ test: (FittedModel) -> SignificanceTest?) -> String { text(100 * Double(fits.count { (test($0)?.pValue ?? 1) < 0.05 }) / Double(repetitions), 1) + "%" }
+        print("  equal groups rejected at 5%: \(share { $0.extraTest }) of all data sets; \(dispersionSlope == nil ? "Poisson" : "one dispersion") rejected: \(share { $0.interceptTests[.cmpDispersion] })")
+        if fitsSlope { print("  equal slopes rejected at 5%: \(share { $0.slopeTests[1] }) of all data sets") }
+        print("  warned of several solutions: \(fits.count { $0.warnings.contains(.severalMaxima) }); without standard errors: \(fits.count { $0.coefficients[0].standardError.isNaN })")
+        if draws != nil {
+            let warned = fits.count { $0.warnings.contains { if case .fewDraws = $0 { true } else { $0 == .severalPeaks } } }
+            print("  warned of too few draws or several peaks: \(warned)")
+            if sizes.upperBound > 1, !fitsSlope {
+                let pairs = Parallel.map(repetitions, cost: 1_000_000) { r -> (gap: Double, move: Double)? in
+                    guard let fit = try? results[r].get(), let exact = try? self.fit(seed: seed &* 1_000_003 &+ UInt64(r), isExact: true) else { return nil }
+                    func numbers(_ fit: FittedModel) -> [(value: Double, error: Double)] {
+                        (fit.coefficients + fit.secondCoefficients).map { ($0.value, $0.standardError) } + fit.extraParameters.map { ($0.value, $0.standardError) }
+                    }
+                    let moves: [Double] = zip(numbers(fit), numbers(exact)).map { abs($0.value - $1.value) / $1.error }
+                    return (gap: fit.logLikelihood - exact.logLikelihood, move: moves.max()!)
+                }.compactMap { $0 }
+                let gaps: [Double] = pairs.map { abs($0.gap) }, moves: [Double] = pairs.map { $0.move }.sorted()
+                let size = (gaps.reduce(0) { $0 + $1 * $1 } / Double(gaps.count)).squareRoot()
+                print("  against exact integration, \(pairs.count) fits: log-likelihood, root mean square \(text(size, 4)) and largest \(text(gaps.max()!, 4)); "
+                    + "largest move of an estimate in standard errors, middle \(text(moves[moves.count / 2], 4)) and largest \(text(moves.last!, 4))")
+            }
+        }
+        guard fits.count > 1, !fitsSlope || sigma > 0 else { return }
+        print("  parameter       true   mean est.     bias   spread   mean se   95% covers")
+        for (k, parameter) in truth.enumerated() {
+            let e = fits.map { fit -> (value: Double, se: Double, lower: Double, upper: Double) in
+                let c = fit.coefficients + fit.secondCoefficients
+                if k < c.count { return (c[k].value, c[k].standardError, c[k].lower, c[k].upper) }
+                let s = fit.extraParameters[k - c.count]
+                return (s.value, s.standardError, s.lower, s.upper)
+            }
+            let truth = parameter.value, n = Double(e.count), mean = e.reduce(0) { $0 + $1.value } / n
+            let squares = e.reduce(0) { $0 + ($1.value - mean) * ($1.value - mean) }
+            let covered = 100 * Double(e.count { $0.lower <= truth && truth <= $0.upper }) / n
+            let cells = [text(truth), text(mean), text(mean - truth), text((squares / (n - 1)).squareRoot()), text(e.reduce(0) { $0 + $1.se } / n), text(covered, 1) + "%"]
+            print("  " + parameter.name.padding(toLength: 16, withPad: " ", startingAt: 0)
+                + zip(cells, [6, 11, 8, 8, 9, 12]).map { String(repeating: " ", count: max(0, $1 - $0.count)) + $0 }.joined())
+        }
+    }
+}
+
 switch arguments.dropFirst().first {
+case "cmp":
+    let repetitions = arguments.count > 2 ? Int(arguments[2])! : 500
+    let scenarios = [
+        CMPScenario(name: "Steady counts", groups: 50, sizes: 8...24, nu: 2, sigma: 0.5),
+        CMPScenario(name: "Variable counts", groups: 50, sizes: 8...24, nu: 0.5, sigma: 0.5),
+        CMPScenario(name: "Poisson within groups", groups: 50, sizes: 8...24, nu: 1, sigma: 0.5),
+        CMPScenario(name: "Few groups", groups: 8, sizes: 15...45, nu: 2, sigma: 0.5),
+        CMPScenario(name: "No differences", groups: 50, sizes: 8...24, nu: 2, sigma: 0),
+        CMPScenario(name: "Dispersion varies", groups: 50, sizes: 8...24, nu: 1.5, sigma: 0.5, dispersionSlope: 0.3),
+    ]
+    let chosen = Set(arguments.dropFirst(3).compactMap { Int($0) })
+    for (k, scenario) in scenarios.enumerated() where chosen.isEmpty || chosen.contains(k + 1) { scenario.run(repetitions, seed: UInt64(k + 900)) }
+case "cmp-slopes":
+    let repetitions = arguments.count > 2 ? Int(arguments[2])! : 200, chosen = arguments.dropFirst(3).compactMap { Int($0) }
+    for (k, scenario) in [
+        CMPScenario(name: "Steady counts", groups: 50, sizes: 8...24, nu: 2, sigma: 0.5, slope: 0.3),
+        CMPScenario(name: "Variable counts", groups: 50, sizes: 8...24, nu: 0.5, sigma: 0.5, slope: 0.3),
+        CMPScenario(name: "Few groups", groups: 12, sizes: 15...45, nu: 2, sigma: 0.5, slope: 0.3),
+        CMPScenario(name: "Equal slopes", groups: 50, sizes: 8...24, nu: 2, sigma: 0.5, fitsSlope: true),
+        CMPScenario(name: "Dispersion varies", groups: 50, sizes: 8...24, nu: 1.5, sigma: 0.5, dispersionSlope: 0.3, slope: 0.3),
+    ].enumerated() where chosen.isEmpty || chosen.contains(k + 1) { scenario.run(repetitions, seed: UInt64(k + 950)) }
+case "cmp-parameters":
+    let repetitions = arguments.count > 2 ? Int(arguments[2])! : 100, chosen = arguments.dropFirst(3).compactMap { Int($0) }
+    let placed = (kind: DrawKind.placed, count: 512), halton = (kind: DrawKind.halton, count: 500)
+    for (k, scenario) in [
+        CMPScenario(name: "Constant and number", groups: 100, sizes: 10...10, nu: 2, sigma: 0.5, slope: 0.4, draws: placed),
+        CMPScenario(name: "Constant and number", groups: 100, sizes: 10...10, nu: 0.5, sigma: 0.5, slope: 0.4, draws: placed),
+        CMPScenario(name: "Constant and number, Halton draws", groups: 100, sizes: 10...10, nu: 2, sigma: 0.5, slope: 0.4, draws: halton),
+        CMPScenario(name: "Constant and number, few units", groups: 20, sizes: 10...10, nu: 2, sigma: 0.5, slope: 0.4, draws: placed),
+        CMPScenario(name: "Equal coefficients", groups: 100, sizes: 10...10, nu: 2, sigma: 0, fitsSlope: true, draws: placed),
+        CMPScenario(name: "Single rows, number", groups: 1500, sizes: 1...1, nu: 2, sigma: 0, slope: 0.4, draws: placed),
+        CMPScenario(name: "Single rows, number", groups: 1500, sizes: 1...1, nu: 0.5, sigma: 0, slope: 0.4, draws: placed),
+        CMPScenario(name: "Single rows, constant", groups: 1500, sizes: 1...1, nu: 2, sigma: 0.5, draws: placed),
+        CMPScenario(name: "Single rows, constant", groups: 1500, sizes: 1...1, nu: 0.5, sigma: 0.5, draws: placed),
+        CMPScenario(name: "Dispersion varies", groups: 100, sizes: 10...10, nu: 1.5, sigma: 0.5, dispersionSlope: 0.3, slope: 0.4, draws: placed),
+    ].enumerated() where chosen.isEmpty || chosen.contains(k + 1) { scenario.run(repetitions, seed: UInt64(k + 980)) }
 case "inflated":
     let repetitions = arguments.count > 2 ? Int(arguments[2])! : 200, chosen = arguments.dropFirst(3).compactMap { Int($0) }
     let zip = ModelFamily.zeroInflatedPoisson, zinb = ModelFamily.zeroInflatedNegativeBinomial
@@ -594,9 +766,45 @@ case "simulate":
     for (seed, scenario) in (scenarios + more).enumerated() where chosen.isEmpty || chosen.contains(scenario.family.rawValue) {
         scenario.run(repetitions, seed: UInt64(seed + 1))
     }
+case "frailty":
+    // The Cox model with a random intercept. The last arguments choose some of the cases by number.
+    let repetitions = arguments.count > 2 ? Int(arguments[2])! : 1000, chosen = arguments.dropFirst(3).compactMap { Int($0) }
+    for (k, scenario) in [
+        Scenario(name: "50 groups", family: .cox, groups: 50, sizes: 8...24, sigma: 0.5),
+        Scenario(name: "50 groups, wide", family: .cox, groups: 50, sizes: 8...24, sigma: 1),
+        Scenario(name: "Few groups", family: .cox, groups: 12, sizes: 15...45, sigma: 0.5),
+        Scenario(name: "Small groups", family: .cox, groups: 200, sizes: 3...5, sigma: 0.5),
+        Scenario(name: "Pairs", family: .cox, groups: 300, sizes: 2...2, sigma: 0.5),
+        Scenario(name: "Pairs, wide", family: .cox, groups: 300, sizes: 2...2, sigma: 1),
+        Scenario(name: "Equal groups", family: .cox, groups: 50, sizes: 8...24, sigma: 0),
+        Scenario(name: "3,000 rows", family: .cox, groups: 300, sizes: 10...10, sigma: 0.5),
+        Scenario(name: "10,000 rows", family: .cox, groups: 1000, sizes: 10...10, sigma: 0.5),
+    ].enumerated() where chosen.isEmpty ? k < 7 : chosen.contains(k + 1) {
+        let start = ContinuousClock.now
+        scenario.run(repetitions, seed: UInt64(9500 + k))
+        print("  \(start.duration(to: .now).components.seconds) s")
+    }
+case "lindley":
+    // Negative binomial–Lindley with random effects and random parameters. The last arguments choose some of the cases by number.
+    let repetitions = arguments.count > 2 ? Int(arguments[2])! : 200, chosen = arguments.dropFirst(3).compactMap { Int($0) }
+    let family = ModelFamily.negativeBinomialLindley, both = (constant: CoefficientDistribution?.some(.normal), row: CoefficientDistribution?.some(.normal))
+    for (k, scenario) in [
+        Scenario(name: "Intercept", family: family, groups: 50, sizes: 8...24, sigma: 0.5),
+        Scenario(name: "Intercept, few groups", family: family, groups: 12, sizes: 15...45, sigma: 0.5),
+        Scenario(name: "Equal groups", family: family, groups: 50, sizes: 8...24, sigma: 0),
+        Scenario(name: "Slopes", family: family, groups: 50, sizes: 8...24, sigma: 0.5, slope: (0.4, 0.4)),
+        Scenario(name: "Equal slopes", family: family, groups: 50, sizes: 8...24, sigma: 0.5, slope: (0, 0)),
+        Scenario(name: "Panel", family: family, groups: 100, sizes: 5...15, sigma: 0.5, slope: (0.4, 0), distributions: both, draws: 512, kind: .placed),
+        Scenario(name: "Panel, Halton draws", family: family, groups: 100, sizes: 5...15, sigma: 0.5, slope: (0.4, 0), distributions: both),
+        Scenario(name: "Single rows", family: family, groups: 1500, sizes: 1...1, sigma: 0, slope: (0.6, 0), distributions: (nil, .normal), draws: 512, kind: .placed),
+    ].enumerated() where chosen.isEmpty || chosen.contains(k + 1) {
+        let start = ContinuousClock.now
+        scenario.run(repetitions, seed: UInt64(9000 + k))
+        print("  \(start.duration(to: .now).components.seconds) s")
+    }
 case "slopes":
     let repetitions = arguments.count > 2 ? Int(arguments[2])! : 200, chosen = arguments.dropFirst(3)
-    let families = ModelFamily.allCases.filter { $0 != .mixed && $0.supportsRandomSlopes && !$0.isMultinomial && !$0.isZeroInflated } + [.mixed]
+    let families = ModelFamily.allCases.filter { $0 != .mixed && $0.supportsRandomSlopes && !$0.isCMP && $0 != .negativeBinomialLindley && !$0.isMultinomial && !$0.isZeroInflated } + [.mixed]
     for (seed, family) in families.enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
         let sigma = family == .logit ? 0.8 : 0.5
         for (k, scenario) in [
@@ -607,7 +815,7 @@ case "slopes":
     }
 case "parameters":
     let repetitions = arguments.count > 2 ? Int(arguments[2])! : 200, chosen = arguments.dropFirst(3)
-    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) && !$0.isMultinomial && !$0.isZeroInflated }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
+    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) && !$0.isMultinomial && !$0.isZeroInflated && !$0.isCMP && $0 != .negativeBinomialLindley }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
         let sigma = family == .logit ? 0.8 : 0.5, isCoarse = family.isBinary || family.isOrdered
         for (k, scenario) in [
             // Binary and ordered outcomes say little about one row, so they need a stronger effect and more rows.
@@ -654,7 +862,7 @@ case "groups":
     ].enumerated() where chosen.isEmpty || chosen.contains(k + 1) { scenario.run(repetitions, seed: UInt64(8000 + k)) }
 case "correlated-draws":
     let sets = arguments.count > 2 ? Int(arguments[2])! : 20, draws = arguments.count > 3 ? Int(arguments[3])! : 500, chosen = arguments.dropFirst(4)
-    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) && !$0.isMultinomial && !$0.isZeroInflated }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
+    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) && !$0.isMultinomial && !$0.isZeroInflated && !$0.isCMP && $0 != .negativeBinomialLindley }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
         let sigma = family == .logit ? 0.8 : 0.5
         let scenario = Scenario(name: "", family: family, groups: 100, sizes: 5...15, sigma: sigma, slope: (sigma, 0.4), distributions: (.normal, .normal), isCorrelated: true, draws: draws)
         let all = scenario.compareWithExact(sets, seed: UInt64(5000 + seed)), far = all.filter(\.isFar)
@@ -664,7 +872,7 @@ case "correlated", "correlated-few":
     // A last argument such as draws=2000 changes the number of draws; draws=0 fits the same data with exact integration.
     let draws = arguments.last!.hasPrefix("draws=") ? Int(arguments.last!.dropFirst(6))! : 500
     let repetitions = arguments.count > 2 ? Int(arguments[2])! : 200, chosen = arguments.dropFirst(3).filter { !$0.hasPrefix("draws=") }
-    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) && !$0.isMultinomial && !$0.isZeroInflated }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
+    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) && !$0.isMultinomial && !$0.isZeroInflated && !$0.isCMP && $0 != .negativeBinomialLindley }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
         let sigma = family == .logit ? 0.8 : 0.5
         for (k, scenario) in [
             Scenario(name: "Correlated", family: family, groups: 100, sizes: 5...15, sigma: sigma, slope: (sigma, 0.4), distributions: (.normal, .normal), isCorrelated: true),
@@ -680,7 +888,7 @@ case "draws":
     let sets = arguments.count > 2 ? Int(arguments[2])! : 20, draws = arguments.count > 3 ? Int(arguments[3])! : 500, chosen = arguments.dropFirst(4)
     print("Far off: an estimate moves by more than half a standard error, or a standard error is more than 15% too small.")
     print("family             units   fits   far off   of those warned   warned though close")
-    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) && !$0.isMultinomial && !$0.isZeroInflated }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
+    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) && !$0.isMultinomial && !$0.isZeroInflated && !$0.isCMP && $0 != .negativeBinomialLindley }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
         let sigma = family == .logit ? 0.8 : 0.5
         for (k, sizes) in [(100, 5...15), (12, 15...45)].enumerated() {
             let scenario = Scenario(name: "", family: family, groups: sizes.0, sizes: sizes.1, sigma: sigma, slope: (sigma, 0), distributions: (.normal, .normal), draws: draws)
@@ -767,6 +975,6 @@ case "fit" where arguments.count > 6:
     for (kind, test) in fit.interceptTests { print("test \(kind),\(test.statistic),\(test.pValue)") }
     for e in fit.marginalEffects { print("ame \(e.category ?? "") \(e.variable)\(e.level ?? ""),\(e.value),\(e.standardError)") }
 default:
-    print("usage: oas-study simulate|slopes|parameters|multinomial|groups|probit|inflated|inflated-slopes|correlated|correlated-few|correlated-draws|draws [repetitions] [family...] | fit <csv> <family> <outcome> <group> [options] <variable[=reference]>...")
+    print("usage: oas-study cmp|cmp-slopes|cmp-parameters|simulate|slopes|parameters|multinomial|groups|probit|inflated|inflated-slopes|correlated|correlated-few|correlated-draws|draws [repetitions] [family...] | fit <csv> <family> <outcome> <group> [options] <variable[=reference]>...")
     exit(2)
 }

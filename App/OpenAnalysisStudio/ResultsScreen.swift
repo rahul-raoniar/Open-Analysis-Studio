@@ -63,6 +63,7 @@ struct ResultView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 ResultHeader(fit: fit)
+                if let problem = PoissonFit(fit) { PoissonFitNote(model: model, result: result, problem: problem) }
                 if MoreDrawsRow.isNeeded(fit) { MoreDrawsRow(model: model, result: result) }
                 FitStatistics(fit: fit)
                 Picker("Section", selection: $section) {
@@ -86,7 +87,8 @@ struct ResultView: View {
                 case .prediction: PredictionForm(fit: fit)
                 }
             }
-            .frame(maxWidth: 940)
+            .largeText()
+            .frame(maxWidth: 1000)
             .padding(24)
             .frame(maxWidth: .infinity)
         }
@@ -187,7 +189,7 @@ struct FitStatistics: View {
             ForEach(items) { item in
                 VStack(alignment: .leading, spacing: 3) {
                     Text(item.value).font(.title3.weight(.semibold)).monospacedDigit()
-                    Text(LocalizedStringKey(item.id)).font(.subheadline).foregroundStyle(.secondary)
+                    Text(LocalizedStringKey(item.id)).font(.note).foregroundStyle(.secondary)
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -204,6 +206,37 @@ struct FitStatistics: View {
 extension EnvironmentValues {
     /// Set on screens whose text is larger than usual.
     @Entry var isLargeText = false
+}
+
+extension Font {
+    /// Notes and explanations below the text they belong to.
+    static let note = Font.system(size: 13)
+}
+
+/// Explanations that not everyone needs, behind one line. Warnings never belong here.
+struct MoreAbout<Content: View>: View {
+    var title: LocalizedStringKey = "More about this table"
+    @ViewBuilder let content: Content
+    @State private var isOpen = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { withAnimation(.snappy) { isOpen.toggle() } } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).rotationEffect(.degrees(isOpen ? 90 : 0)).accessibilityHidden(true)
+                    Text(title)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain).foregroundStyle(.tint)
+            .accessibilityValue(isOpen ? Text("Open") : Text("Closed"))
+            if isOpen {
+                VStack(alignment: .leading, spacing: 8) { content }
+                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+            }
+        }
+        .font(.note)
+    }
 }
 
 extension View {
@@ -225,12 +258,24 @@ struct NumberTable: View {
     let rows: [Row]
 
     var body: some View {
-        Grid(alignment: .trailing, horizontalSpacing: 22, verticalSpacing: 0) {
+        // In a narrow window, smaller text and gaps keep words in one piece.
+        ViewThatFits(in: .horizontal) {
+            table(spacing: 22, isCompact: false)
+            table(spacing: 12, isCompact: true)
+        }
+        .textSelection(.enabled)
+        .preference(key: CopyableTables.self, value: [TableText(
+            headers: [String(localized: name)] + headers.map { String(localized: $0) },
+            rows: rows.map { row in [row.name + (row.detail.map { " (\($0))" } ?? "")] + row.values })])
+    }
+
+    private func table(spacing: CGFloat, isCompact: Bool) -> some View {
+        Grid(alignment: .trailing, horizontalSpacing: spacing, verticalSpacing: 0) {
             GridRow {
                 Text(name).gridColumnAlignment(.leading)
                 ForEach(headers.indices, id: \.self) { Text(headers[$0]) }
             }
-            .font(isLarge ? .system(size: 14, weight: .semibold) : .subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            .font(isLarge && !isCompact ? .system(size: 14, weight: .semibold) : .note.weight(.semibold)).foregroundStyle(.secondary)
             .padding(.bottom, 8)
             ForEach(rows) { row in
                 Divider().gridCellUnsizedAxes(.horizontal)
@@ -238,7 +283,7 @@ struct NumberTable: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(row.name)
                         if let detail = row.detail {
-                            Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                            Text(detail).font(.note).foregroundStyle(.secondary)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -248,10 +293,7 @@ struct NumberTable: View {
                 .padding(.vertical, 7)
             }
         }
-        .textSelection(.enabled)
-        .preference(key: CopyableTables.self, value: [TableText(
-            headers: [String(localized: name)] + headers.map { String(localized: $0) },
-            rows: rows.map { row in [row.name + (row.detail.map { " (\($0))" } ?? "")] + row.values })])
+        .font(isCompact ? .system(size: 13) : nil)
     }
 }
 
@@ -282,29 +324,28 @@ struct CoefficientTable: View {
                                           Format.number(e.lower), Format.number(e.upper)]
                               + (ratio == nil ? [] : [e.isConstant ? "" : Format.ratio(exp(e.value))]))
                     })
-                Text("Rows with p below 0.05 are in heavier type.").font(.subheadline).foregroundStyle(.secondary)
-                if !slopes.isEmpty {
-                    Text("The coefficient of \(slopes.formatted(.list(type: .and))) is the average over the groups; each group has its own.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                }
-                if hasIntercepts {
-                    Text(isOnlyWithin
-                         ? slopes.isEmpty && !fit.family.isMultinomial ? "These compare rows of the same group. Over all groups together the effects are smaller; the marginal effects show those."
-                            : "These compare rows of the same group. Over all groups together the effects are usually smaller; the marginal effects show those."
-                         : slopes.isEmpty ? "The ratios hold for rows of the same group and for all groups together."
-                         : "The ratios of the other variables hold for rows of the same group and for all groups together.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                }
+                Text("Rows with p below 0.05 are in heavier type.").font(.note).foregroundStyle(.secondary)
                 let random = fit.randomCoefficients.filter { c in group.estimates.contains { $0.id == (fit.family.isOrdered ? c.id - 1 : c.id) } }
-                if !random.isEmpty {
-                    Text("For \(random.map(\.name).formatted(.list(type: .and))), the table shows the mean of the distribution. A ratio there belongs to a row with the mean coefficient; it is not the average ratio.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    if random.contains(where: \.distribution.isLognormal) {
-                        Text("A lognormal coefficient cannot be 0, so it has no z or p-value.").font(.subheadline).foregroundStyle(.secondary)
+                if let note = fit.family.coefficientNote, fit.family.isNoteForReading { Text(note).font(.note).foregroundStyle(.secondary) }
+                let hidden = fit.family.isNoteForReading ? nil : fit.family.coefficientNote
+                if !slopes.isEmpty || hasIntercepts || !random.isEmpty || hidden != nil {
+                    MoreAbout {
+                        if !slopes.isEmpty {
+                            Text("The coefficient of \(slopes.formatted(.list(type: .and))) is the average over the groups; each group has its own.")
+                        }
+                        if hasIntercepts {
+                            Text(isOnlyWithin
+                                 ? slopes.isEmpty && !fit.family.isMultinomial ? "These compare rows of the same group. Over all groups together the effects are smaller; the marginal effects show those."
+                                    : "These compare rows of the same group. Over all groups together the effects are usually smaller; the marginal effects show those."
+                                 : slopes.isEmpty ? "The ratios hold for rows of the same group and for all groups together."
+                                 : "The ratios of the other variables hold for rows of the same group and for all groups together.")
+                        }
+                        if !random.isEmpty {
+                            Text("For \(random.map(\.name).formatted(.list(type: .and))), the table shows the mean of the distribution. A ratio there belongs to a row with the mean coefficient; it is not the average ratio.")
+                            if random.contains(where: \.distribution.isLognormal) { Text("A lognormal coefficient cannot be 0, so it has no z or p-value.") }
+                        }
+                        if let hidden { Text(hidden) }
                     }
-                }
-                if let note = fit.family.coefficientNote {
-                    Text(note).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
         }
@@ -331,6 +372,9 @@ struct EstimateGroup: Identifiable {
 }
 
 extension ModelFamily {
+    /// The note says how to read the signs, so it always shows. Other notes are about the method.
+    var isNoteForReading: Bool { isOrdered || isSurvival || isZeroInflated || self == .multinomial }
+
     var coefficientNote: LocalizedStringResource? {
         switch self {
         case .linear, .logit, .probit, .poisson, .negativeBinomial: nil
@@ -367,13 +411,13 @@ struct SecondPartTable: View {
             Text(fit.family.isZeroInflated
                  ? "A positive coefficient makes an extra zero more likely, which lowers the expected count."
                  : "A positive coefficient means counts vary less around their expected value. Software that reports 1/ν, such as R's glmmTMB, shows the opposite signs.")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.note).foregroundStyle(.secondary)
             if !fit.zeroRandomSlopes.isEmpty {
                 Text("The coefficient of \(fit.zeroRandomSlopes.map(\.name).formatted(.list(type: .and))) is the average over the groups; each group has its own.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.note).foregroundStyle(.secondary)
             }
             if hasGroups {
-                Text("These compare rows of the same group. Over all groups together the odds ratios are closer to 1.").font(.subheadline).foregroundStyle(.secondary)
+                Text("These compare rows of the same group. Over all groups together the odds ratios are closer to 1.").font(.note).foregroundStyle(.secondary)
             }
         }
     }
@@ -390,22 +434,25 @@ struct ExtraParameterTable: View {
                     .init(id: i, name: fit.randomSlopes.isEmpty || fit.family.isZeroInflated || e.kind != .groupDeviation ? fit.title(e)
                           : String(localized: "Std. deviation of the intercept"), values: [e.value, e.standardError, e.lower, e.upper].map(Format.number))
                 })
-            if let note { Text(note).font(.subheadline).foregroundStyle(.secondary) }
+            if let note { Text(note).font(.note).foregroundStyle(.secondary) }
             if fit.extraParameters.contains(where: { switch $0.kind { case .correlation, .extraZeroCorrelation: abs($0.value) > 0.95; default: false } }) {
                 Label("A correlation this close to 1 or −1 means the data can hardly tell the random effects apart. Try independent random effects, or leave one out.",
                       systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
             }
-            if !fit.randomCoefficients.isEmpty {
-                Text("The standard deviations show how much the coefficients differ, on the scale of the coefficients. Their intervals never include 0. The Tests section shows whether each is needed.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+            let hasGroups = fit.specification.effects == .mixed || !fit.randomSlopes.isEmpty
+            if !fit.randomCoefficients.isEmpty || hasGroups || fit.correlationTest != nil && fit.categoryEffects.isEmpty {
+                MoreAbout {
+                    if !fit.randomCoefficients.isEmpty {
+                        Text("The standard deviations show how much the coefficients differ, on the scale of the coefficients. Their intervals never include 0. The Tests section shows whether each is needed.")
+                    }
+                    if fit.correlationTest != nil, fit.categoryEffects.isEmpty {
+                        Text(fit.randomCoefficients.contains(where: \.distribution.isLognormal)
+                             ? "A positive correlation means that a high coefficient of one tends to go with a high coefficient of the other. For lognormal coefficients there is also the correlation of the logarithms, which is the one the model estimates; a normal coefficient enters it unchanged."
+                             : "A positive correlation means that a high coefficient of one tends to go with a high coefficient of the other.")
+                    }
+                    if hasGroups { Text(groupNote) }
+                }
             }
-            if fit.correlationTest != nil, fit.categoryEffects.isEmpty {
-                Text(fit.randomCoefficients.contains(where: \.distribution.isLognormal)
-                     ? "A positive correlation means that a high coefficient of one tends to go with a high coefficient of the other. For lognormal coefficients there is also the correlation of the logarithms, which is the one the model estimates; a normal coefficient enters it unchanged."
-                     : "A positive correlation means that a high coefficient of one tends to go with a high coefficient of the other.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-            }
-            if fit.specification.effects == .mixed || !fit.randomSlopes.isEmpty { Text(groupNote).font(.subheadline).foregroundStyle(.secondary) }
         }
     }
 
@@ -422,6 +469,9 @@ struct ExtraParameterTable: View {
         if fit.specification.hasRandomZeroIntercept {
             return "The standard deviation for the extra zeros shows how much the groups differ in the chance of an extra zero, on the scale of the coefficients of that chance. \(fit.specification.hasRandomIntercept ? "The other one shows how much they differ in the expected count, and the model takes the two to be independent. " : "")The intervals never include 0. The Tests section shows whether the groups differ."
         }
+        if fit.family == .cox {
+            return "The standard deviation between groups is on the scale of the coefficients, the logarithm of the hazard ratio. This is known as a shared frailty. It comes from the Laplace approximation, which is close unless the groups are very small. The interval never includes 0. The Tests section shows whether the groups differ at all."
+        }
         if fit.family.isSurvival {
             return "The standard deviation between groups is on the log-time scale: every duration of a group is longer or shorter by the same factor, known as a shared frailty. The interval never includes 0. The Tests section shows whether the groups differ at all."
         }
@@ -432,8 +482,13 @@ struct ExtraParameterTable: View {
         // With a random intercept, these describe the rows of one group.
         switch fit.family {
         case .negativeBinomial, .zeroInflatedNegativeBinomial: "The variance is mean + α × mean². R's glm.nb reports theta, which is 1/α."
+        case .negativeBinomialLindley where fit.specification.effects == .randomParameters: "α belongs to the negative binomial part. The Lindley part adds variation of its own, so for a row with given coefficients the variance is about mean + (1.83α + 0.83) × mean². The random parameters come on top of it."
+        case .negativeBinomialLindley where fit.specification.effects == .mixed: "α belongs to the negative binomial part. The Lindley part adds variation of its own, so within a group the variance is about mean + (1.83α + 0.83) × mean². The difference between groups comes on top of it."
         case .negativeBinomialLindley: "α belongs to the negative binomial part. The Lindley part adds variation of its own, so the variance is about mean + (1.83α + 0.83) × mean²."
-        case .cmp: "ν = 1 is Poisson. Above 1 the counts vary less than Poisson, and below 1 they vary more."
+        case .cmp:
+            fit.specification.effects == .randomParameters ? "ν describes the variation around the expected count of each row: 1 is Poisson, above 1 it is less, and below 1 it is more. The random parameters come on top of it."
+                : fit.specification.effects == .mixed ? "ν describes the counts within a group: 1 is Poisson, above 1 they vary less, and below 1 they vary more. The difference between groups comes on top of it."
+                : "ν = 1 is Poisson. Above 1 the counts vary less than Poisson, and below 1 they vary more."
         case .logNormal, .logLogistic:
             fit.specification.effects == .mixed ? "The scale σ is the spread of the log durations within a group. Larger means they differ more."
                 : "The spread of the log durations. Larger means durations differ more."
@@ -486,8 +541,9 @@ struct RandomSlopeTable: View {
                         Format.number(s.mean + 1.96 * s.deviation), Format.percent(s.sharePositive),
                     ])
                 })
-            Text("The model assumes that the effect has a normal distribution over the groups. The range covers the groups' own effects, and is not a confidence interval. “Above 0” is the share of groups in which the effect is positive.")
-                .font(.subheadline).foregroundStyle(.secondary)
+            MoreAbout {
+                Text("The model assumes that the effect has a normal distribution over the groups. The range covers the groups' own effects, and is not a confidence interval. “Above 0” is the share of groups in which the effect is positive.")
+            }
         }
     }
 }
@@ -504,7 +560,7 @@ struct TestTable: View {
                      : test.reference == .unknown ? "Likelihood ratio χ² = \(Format.statistic(test.statistic)), no p-value"
                      : "Likelihood ratio χ²(\(test.df)) = \(Format.statistic(test.statistic)), p \(pText(test.pValue))")
                     .monospacedDigit().textSelection(.enabled)
-                Text("Compared with the same model without explanatory variables.").font(.subheadline).foregroundStyle(.secondary)
+                Text("Compared with the same model without explanatory variables.").font(.note).foregroundStyle(.secondary)
                 referenceNote(test)
             }
         }
@@ -516,7 +572,7 @@ struct TestTable: View {
                      : "Likelihood ratio χ² = \(Format.statistic(test.statistic)), p \(pText(test.pValue))")
                     .monospacedDigit().textSelection(.enabled)
                 Text(words.note)
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.note).foregroundStyle(.secondary)
                 referenceNote(test)
             }
         }
@@ -526,7 +582,7 @@ struct TestTable: View {
                 Text("Likelihood ratio χ²(\(test.df)) = \(Format.statistic(test.statistic)), p \(pText(test.pValue))").monospacedDigit().textSelection(.enabled)
                 Text(hasGroups ? "Compared with the same model with independent random effects. A small p-value favours correlated ones."
                      : "Compared with the same model with independent random parameters. A small p-value favours correlated ones.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.note).foregroundStyle(.secondary)
             }
         }
         if !fit.slopeTests.isEmpty || !fit.zeroSlopeTests.isEmpty || fit.randomConstantTest != nil {
@@ -544,11 +600,20 @@ struct TestTable: View {
                     })
                 Text(isRandomParameters ? "Each test compares the model with one where that coefficient\(fit.family.isMultinomial ? ", in every outcome category," : "") is the same for everyone. A small p-value favours the random parameter."
                      : "Each test compares the model with one where that variable has the same effect in every group. A small p-value favours the random slope.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                if (Array(fit.slopeTests.values) + Array(fit.zeroSlopeTests.values) + [fit.randomConstantTest].compactMap { $0 }).contains(where: { $0.reference == .upperBound }) { Text(boundNote).font(.subheadline).foregroundStyle(.secondary) }
+                    .font(.note).foregroundStyle(.secondary)
+                if (Array(fit.slopeTests.values) + Array(fit.zeroSlopeTests.values) + [fit.randomConstantTest].compactMap { $0 }).contains(where: { $0.reference == .upperBound }) { Text(boundNote).font(.note).foregroundStyle(.secondary) }
             }
         }
-        if !fit.interceptTests.isEmpty {
+        if let test = fit.interceptTests[.cmpDispersion] {
+            Card(title: fit.family == .cmp ? isRandomParameters ? "Does the variation differ from Poisson?" : "Does the variation within groups differ from Poisson?" : "Does the dispersion vary?") {
+                NumberTable(
+                    headers: ["LR χ²", "p-value"],
+                    rows: [.init(id: 0, name: String(localized: "Dispersion"), values: [Format.statistic(test.statistic), Format.p(test.pValue)], isSignificant: test.pValue < 0.05)])
+                Text(fit.family == .cmp ? "Compared with a Poisson model with the same random \(isRandomParameters ? "parameters" : "effects"). A small p-value favours CMP."
+                     : "Compared with a CMP model with the same random \(isRandomParameters ? "parameters" : "effects") and one dispersion for every row. A small p-value favours the heterogeneous model.")
+                    .font(.note).foregroundStyle(.secondary)
+            }
+        } else if !fit.interceptTests.isEmpty {
             Card(title: "Does each part differ between groups?") {
                 NumberTable(
                     headers: ["LR χ²", "p-value"],
@@ -559,7 +624,7 @@ struct TestTable: View {
                         }
                     })
                 Text("Each test compares the model with one where only the other part differs between groups. A small p-value favours that random intercept.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.note).foregroundStyle(.secondary)
             }
         }
         if !fit.categoryEffects.isEmpty {
@@ -574,7 +639,7 @@ struct TestTable: View {
                         }
                     })
                 Text("Each test compares the model with one where that intercept or effect is the same in every group. A small p-value favours the random effect.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.note).foregroundStyle(.secondary)
             }
         }
         Card(title: "Each variable") {
@@ -596,19 +661,19 @@ struct TestTable: View {
                         ], isSignificant: d.test.pValue < 0.05)
                     })
             }
-            Text("Each test compares the model with and without that variable, all its categories together. VIF shows overlap with the other variables: 1 means none, and above 5 to 10 is usually a concern. For variables with several categories it is GVIF^(1/df).")
-                .font(.subheadline).foregroundStyle(.secondary)
-            if fit.diagnostics.contains(where: { $0.test.reference == .unknown }) {
-                Text("A lognormal coefficient is never 0, so its test has no known distribution and no p-value.").font(.subheadline).foregroundStyle(.secondary)
-            }
-            if fit.categoryEffects.contains(where: { $0.variable != nil }) {
-                Text("For a variable with a random effect, the test removes its coefficients, its random effects and their correlations.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-            }
-            if !fit.slopeTests.isEmpty || !fit.zeroSlopeTests.isEmpty {
-                Text(isRandomParameters ? "For a variable with a random coefficient, the test removes its mean and its standard deviation. Both are counted in df."
-                     : "For a variable with a random slope, the test removes its coefficient, its random slope and their correlations. Both variances and correlations are counted in df.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+            Text("A small p-value means the variable improves the model. A VIF above 5 to 10 means it overlaps a lot with the others.").font(.note).foregroundStyle(.secondary)
+            MoreAbout {
+                Text("Each test compares the model with and without that variable, all its categories together. VIF shows overlap with the other variables: 1 means none. For variables with several categories it is GVIF^(1/df).")
+                if fit.diagnostics.contains(where: { $0.test.reference == .unknown }) {
+                    Text("A lognormal coefficient is never 0, so its test has no known distribution and no p-value.")
+                }
+                if fit.categoryEffects.contains(where: { $0.variable != nil }) {
+                    Text("For a variable with a random effect, the test removes its coefficients, its random effects and their correlations.")
+                }
+                if !fit.slopeTests.isEmpty || !fit.zeroSlopeTests.isEmpty {
+                    Text(isRandomParameters ? "For a variable with a random coefficient, the test removes its mean and its standard deviation. Both are counted in df."
+                         : "For a variable with a random slope, the test removes its coefficient, its random slope and their correlations. Both variances and correlations are counted in df.")
+                }
             }
         }
     }
@@ -616,9 +681,9 @@ struct TestTable: View {
     private let boundNote: LocalizedStringKey = "Two or more variances are tested at once, and they cannot be negative. The p-value shown is the largest possible one, so the evidence can only be stronger."
 
     @ViewBuilder private func referenceNote(_ test: SignificanceTest) -> some View {
-        if test.reference == .upperBound { Text(boundNote).font(.subheadline).foregroundStyle(.secondary) }
+        if test.reference == .upperBound { Text(boundNote).font(.note).foregroundStyle(.secondary) }
         if test.reference == .unknown {
-            Text("The model has a lognormal coefficient, which is never 0, so the distribution of this statistic is not known.").font(.subheadline).foregroundStyle(.secondary)
+            Text("The model has a lognormal coefficient, which is never 0, so the distribution of this statistic is not known.").font(.note).foregroundStyle(.secondary)
         }
     }
 
@@ -668,15 +733,15 @@ struct MarginalEffectTable: View {
             }
         }
         if fit.specification.effects == .mixed {
-            Text("Averaged over the random effects, so they describe all groups together.").font(.subheadline).foregroundStyle(.secondary)
+            Text("Averaged over the random effects, so they describe all groups together.").font(.note).foregroundStyle(.secondary)
         }
         if fit.specification.effects == .randomParameters {
-            Text("Averaged over the draws of the random parameters, so they describe the whole population.").font(.subheadline).foregroundStyle(.secondary)
+            Text("Averaged over the draws of the random parameters, so they describe the whole population.").font(.note).foregroundStyle(.secondary)
         }
         Text(fit.family.isCount
              ? "The average change in the expected count, at each row's own exposure: per one-unit increase for a numeric variable, or from the reference category to the one shown."
              : "The average change in probability: per one-unit increase for a numeric variable, or from the reference category to the one shown. 0.05 means 5 percentage points.")
-            .font(.subheadline).foregroundStyle(.secondary)
+            .font(.note).foregroundStyle(.secondary)
     }
 }
 
@@ -716,7 +781,9 @@ struct RandomEffectsNote: View {
     var body: some View {
         if fit.specification.effects == .mixed || !fit.randomSlopes.isEmpty, let name = fit.design.groupVariable {
             let sizes = fit.design.groupSizes
-            Label("\(effects) for each of the \(sizes.count.formatted()) groups of \(name), which have \(sizes.min() ?? 0) to \(sizes.max() ?? 0) rows.",
+            let least = sizes.min() ?? 0, most = sizes.max() ?? 0
+            Label(least == most ? "\(effects) for each of the \(sizes.count.formatted()) groups of \(name), which have \(most) rows each."
+                  : "\(effects) for each of the \(sizes.count.formatted()) groups of \(name), which have \(least) to \(most) rows.",
                   systemImage: "square.stack.3d.up").foregroundStyle(.secondary)
             ForEach((fit.design.terms + (fit.design.second?.terms ?? []).filter { term in !fit.design.terms.contains { $0.id == term.id } }).filter { fit.design.groupsWithVariation[$0.id].map { $0 < 20 } ?? false }, id: \.id) { term in
                 let varying = fit.design.groupsWithVariation[term.id]!
@@ -742,7 +809,8 @@ struct RandomEffectsNote: View {
             }
             CategoryEffectNotes(fit: fit)
             if fit.warnings.contains(.severalMaxima) {
-                warning("The search found more than one solution, and this is the one that fits best. Data often say little about whether a zero is an extra zero or just a low count. Compare the results with a simpler model.")
+                warning(fit.family.isCMP ? "The search found more than one solution, and this is the one that fits best. Compare the results with a simpler model."
+                        : "The search found more than one solution, and this is the one that fits best. Data often say little about whether a zero is an extra zero or just a low count. Compare the results with a simpler model.")
             }
             // The simulation study in Validation covers 8 groups.
             if sizes.count < 20 {

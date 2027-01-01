@@ -64,7 +64,7 @@ struct PlotGrid: View {
         }
         if result.isThinned {
             Text("Showing \(result.residuals.count.formatted()) of \(result.fit.observations.formatted()) points.")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.note).foregroundStyle(.secondary)
         }
     }
 }
@@ -74,7 +74,7 @@ struct PlotNote: View {
     init(_ text: LocalizedStringKey) { self.text = text }
 
     var body: some View {
-        Text(text).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        Text(text).font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 }
 

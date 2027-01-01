@@ -1,12 +1,12 @@
 // Prints the engine's results as key,value pairs for Validation/compare.py.
-// Usage: oas-validate <data folder> [newton|bfgs] [accelerate|swift] [slopes|random|correlated|multinomial|groups|placed|probit|inflated|inflated-slopes|inflated-parameters|plots|tests|series]
+// Usage: oas-validate <data folder> [newton|bfgs] [accelerate|swift] [slopes|random|correlated|multinomial|groups|placed|probit|inflated|inflated-slopes|inflated-parameters|cmp|cmp-slopes|cmp-parameters|lindley|frailty|plots|tests|series]
 import Foundation
 import OASCore
 import OASValidation
 
 let arguments = CommandLine.arguments
 guard arguments.count >= 2 else {
-    FileHandle.standardError.write(Data("usage: oas-validate <data folder> [newton|bfgs] [accelerate|swift] [slopes|random|correlated|multinomial|groups|placed|probit|inflated|inflated-slopes|inflated-parameters|plots|tests|series]\n".utf8))
+    FileHandle.standardError.write(Data("usage: oas-validate <data folder> [newton|bfgs] [accelerate|swift] [slopes|random|correlated|multinomial|groups|placed|probit|inflated|inflated-slopes|inflated-parameters|cmp|cmp-slopes|cmp-parameters|lindley|frailty|plots|tests|series]\n".utf8))
     exit(2)
 }
 for (key, value) in try validationReport(
@@ -17,6 +17,11 @@ for (key, value) in try validationReport(
         : arguments.contains("inflated") ? .zeroInflatedGroups
         : arguments.contains("inflated-slopes") ? .zeroInflatedSlopes
         : arguments.contains("inflated-parameters") ? .zeroInflatedParameters
+        : arguments.contains("cmp") ? .cmpGroups
+        : arguments.contains("cmp-slopes") ? .cmpSlopes
+        : arguments.contains("cmp-parameters") ? .cmpParameters
+        : arguments.contains("lindley") ? .lindley
+        : arguments.contains("frailty") ? .frailty
         : arguments.contains("probit") ? .multinomialProbit
         : arguments.contains("multinomial") ? .multinomialParameters : .ordinary, dataFolder: URL(fileURLWithPath: arguments[1]),
     method: arguments.contains("bfgs") ? .bfgs : .newtonRaphson,

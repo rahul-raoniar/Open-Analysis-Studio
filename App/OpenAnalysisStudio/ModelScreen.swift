@@ -24,7 +24,8 @@ struct ModelScreen: View {
                         RandomEffectsCard(draft: $model.draft, variables: file.variables)
                     }
                 }
-                .frame(maxWidth: 760)
+                .largeText()
+                .frame(maxWidth: 860)
                 .padding(24)
                 .frame(maxWidth: .infinity)
             }
@@ -60,7 +61,7 @@ struct SecondPartCard: View {
                      : !zeros
                      ? "These explain how much counts vary around their expected value. They can be the same variables as above."
                      : "The zero-inflated models use these for the extra zeros, and heterogeneous CMP for the dispersion. They can be the same variables as above.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.note).foregroundStyle(.secondary)
                 PredictorChooser(draft: $draft, variables: variables, isSecond: true)
             }
         }
@@ -84,7 +85,7 @@ struct Card<Content: View>: View {
                     }
                     Text(title).font(.system(size: 19, weight: .semibold))
                 }
-            } else { Text(title).font(.headline) }
+            } else { Text(title).font(.system(size: 16, weight: .semibold)) }
             content
         }
         .padding(18)
@@ -178,8 +179,8 @@ struct FamilyGroup: View {
                         Image(systemName: isOpen ? "minus.circle.fill" : "plus.circle.fill")
                             .font(.title3).foregroundStyle(type.color)
                             .contentTransition(.symbolEffect(.replace))
-                        Text(type.title).font(.body.weight(.semibold)).fixedSize()
-                        if !isOpen { Text(names).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
+                        Text(type.title).fontWeight(.semibold).fixedSize()
+                        if !isOpen { Text(names).font(.note).foregroundStyle(.secondary).lineLimit(1) }
                         Spacer(minLength: 0)
                     }
                     .contentShape(.rect)
@@ -187,7 +188,7 @@ struct FamilyGroup: View {
                 .buttonStyle(.plain)
                 .accessibilityValue(isOpen ? Text("Open") : Text("Closed"))
                 if !selected.isEmpty {
-                    Text("\(selected.count) selected").font(.subheadline.weight(.medium)).foregroundStyle(type.color)
+                    Text("\(selected.count) selected").font(.note.weight(.medium)).foregroundStyle(type.color)
                 }
                 if isOpen, type.families.count > 1, selected.count < type.families.count {
                     Button("Select all", action: selectAll).buttonStyle(.link)
@@ -196,24 +197,38 @@ struct FamilyGroup: View {
             }
             .frame(minHeight: 24)
             if isOpen {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                    ForEach(type.families, id: \.self) { family in
-                        let isSelected = selected.contains(family)
-                        Button { toggle(family) } label: {
-                            FamilyTile(family: family, color: type.color, isSelected: isSelected)
+                // A grid makes all cards of a row as tall as the tallest one.
+                Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+                    ForEach(Array(stride(from: 0, to: type.families.count, by: 3)), id: \.self) { start in
+                        GridRow {
+                            ForEach(0..<3, id: \.self) { offset in
+                                if start + offset < type.families.count {
+                                    tile(type.families[start + offset])
+                                } else {
+                                    Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
+                                }
+                            }
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text(family.title))
-                        .accessibilityHint(Text("\(Text(family.explanation)). \(Text(family.randomEffectsLabel))"))
-                        .accessibilityAddTraits(isSelected ? .isSelected : [])
-                        .frame(height: 146)
                     }
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 4)
             }
         }
         .padding(.vertical, 9)
         .clipped()
+    }
+
+    private func tile(_ family: ModelFamily) -> some View {
+        let isSelected = selected.contains(family)
+        return Button { toggle(family) } label: {
+            FamilyTile(family: family, color: type.color, isSelected: isSelected)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(family.title))
+        .accessibilityHint(Text("\(Text(family.explanation)). \(Text(family.randomEffectsLabel))"))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .frame(minHeight: 146, maxHeight: .infinity)
     }
 }
 
@@ -242,11 +257,11 @@ struct FamilyTile: View {
                 if isSelected { Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(color) }
             }
             .frame(height: 22)  // icons differ in height, and the titles should line up
-            Text(family.title).font(.body.weight(.semibold))
-            Text(family.explanation).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(family.title).fontWeight(.semibold)
+            Text(family.explanation).font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Label { Text(family.randomEffectsLabel) } icon: { Image(systemName: "shuffle") }
-                .font(.subheadline).foregroundStyle(family.supports(.mixed) || family.supports(.randomParameters) || family == .mixed ? AnyShapeStyle(color) : AnyShapeStyle(.secondary))
+                .font(.note).foregroundStyle(family.supports(.mixed) || family.supports(.randomParameters) || family == .mixed ? AnyShapeStyle(color) : AnyShapeStyle(.secondary))
                 .lineLimit(2).fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)
@@ -408,7 +423,7 @@ struct RoleCard: View {
     }
 
     private func note(_ text: LocalizedStringKey) -> some View {
-        Text(text).font(.subheadline).foregroundStyle(.secondary)
+        Text(text).font(.note).foregroundStyle(.secondary)
     }
 }
 
@@ -426,13 +441,17 @@ struct RandomEffectsCard: View {
                     Toggle("Random intercept", isOn: $draft.hasRandomIntercept)
                     RandomSlopeChooser(draft: $draft, variables: variables)
                 }
+            } else {
+                Card(title: "Random effects (optional)") { EffectsAdvice(draft: $draft, variables: variables) }
             }
         } else {
             Card(title: "Random effects (optional)") {
+                EffectsAdvice(draft: $draft, variables: variables)
+                Divider()
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(RandomEffects.allCases, id: \.self) { effects in
                         RandomEffectsRow(effects: effects, isSelected: draft.effects == effects,
-                                         isAvailable: draft.supports(effects), hasSeveralModels: draft.isComparison) {
+                                         isAvailable: draft.supports(effects), hasSeveralModels: draft.isComparison, hasSlopes: !draft.hasInterceptOnly) {
                             draft.setEffects(effects)
                         }
                     }
@@ -444,7 +463,11 @@ struct RandomEffectsCard: View {
                     if draft.hasInterceptsByPart { InterceptChooser(draft: $draft) } else if draft.canHaveSlopes {
                         Toggle("Random intercept", isOn: $draft.hasRandomIntercept)
                     }
-                    if draft.type == .duration, draft.hasRandomIntercept {
+                    if draft.families.contains(.cox) {
+                        note(draft.isComparison
+                             ? "In the Cox model the random intercept is a shared frailty: durations of some groups end sooner than those of others. It has no random slopes, so they can be chosen only without it."
+                             : "In the Cox model the random intercept is a shared frailty: at any moment, durations of some groups are more likely to end than those of others, by the same factor for all rows of a group.")
+                    } else if draft.type == .duration, draft.hasRandomIntercept {
                         note("For durations the random intercept is a shared frailty on the log-time scale: all durations of a group are longer or shorter by the same factor.")
                     }
                     if draft.canHaveSlopes { RandomSlopeChooser(draft: $draft, variables: variables) }
@@ -453,6 +476,53 @@ struct RandomEffectsCard: View {
                 if draft.effects == .randomParameters { RandomParameterChooser(draft: $draft, variables: variables) }
             }
         }
+    }
+}
+
+/// One question that leads to the right kind of random effects.
+private struct EffectsAdvice: View {
+    @Binding var draft: ModelDraft
+    let variables: [Variable]
+    @State private var hasGroups: Bool?
+
+    /// What the answer suggests. Linear regression has its random effects in a model of its own.
+    private var suggested: RandomEffects? { hasGroups.map { $0 ? .mixed : .none } }
+    private var isLinear: Bool { draft.type == .continuous }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { question; Spacer(minLength: 0); answers }
+                VStack(alignment: .leading, spacing: 8) { question; answers }
+            }
+            if let hasGroups {
+                Text(hasGroups
+                     ? isLinear ? "Use **Mixed effects**, and choose the variable that names the person, place or group. Rows of one group are alike, and ignoring that usually makes standard errors too small."
+                     : draft.hasInterceptOnly ? "Use a **random intercept**, and choose the variable that names the person, place or group. Rows of one group are alike, and ignoring that usually makes standard errors too small."
+                     : "Use a **random intercept**, and choose the variable that names the person, place or group. Add random slopes only if the effect of a variable may differ between groups."
+                     : draft.supports(.randomParameters) && !isLinear ? "You need **none**. Choose random parameters only if you expect the effect of a variable to differ from row to row, and have many rows."
+                     : "You need **none**.")
+                    .font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                if hasGroups, isLinear {
+                    Button("Use Mixed Effects") {
+                        draft.toggle(.mixed, variables)
+                        draft.toggle(.linear, variables)
+                    }
+                } else if !isLinear, let suggested, draft.effects != suggested {
+                    Button(hasGroups ? "Use a Random Intercept" : "Use None") { draft.setEffects(suggested) }
+                }
+            }
+        }
+    }
+
+    private var question: some View { Text("Do several rows come from the same person, place or other group?").fixedSize(horizontal: false, vertical: true) }
+
+    private var answers: some View {
+        Picker("Do several rows come from the same person, place or other group?", selection: $hasGroups) {
+            Text("Yes").tag(Bool?.some(true))
+            Text("No").tag(Bool?.some(false))
+        }
+        .pickerStyle(.segmented).labelsHidden().fixedSize()
     }
 }
 
@@ -496,7 +566,7 @@ private struct RandomSlopeChooser: View {
         }
         if !draft.randomSlopes.isEmpty && !draft.hasRandomIntercept || !draft.randomZeroSlopes.isEmpty && !draft.hasRandomZeroIntercept {
             Label("Without a random intercept, all groups are assumed to be equal where these variables are 0. That is seldom true.",
-                  systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.callout)
+                  systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.note)
         }
         Picker("Random effects of a group are", selection: Binding(get: { count > 1 && draft.correlatesRandomEffects }, set: { draft.correlatesRandomEffects = $0 })) {
             Text("Correlated").tag(true)
@@ -548,7 +618,7 @@ struct VariationWarning: View {
                 Label(isPanel ? "Varies within only \(varying) units, so this is hard to estimate."
                       : varying == 0 ? "Never varies within a group, so its random slope is poorly identified."
                       : "Varies within only \(varying) groups. Fewer than \(enough) give an unreliable random slope.",
-                      systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.subheadline)
+                      systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.note)
             }
         }
         .task(id: Choice(variable: variable.id, group: group.id)) {
@@ -570,7 +640,7 @@ private nonisolated func groupsWithVariation(_ values: [Int?], _ groups: [Int?])
 }
 
 private func note(_ text: LocalizedStringKey) -> some View {
-    Text(text).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    Text(text).font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 }
 
 private struct RandomEffectsRow: View {
@@ -578,6 +648,7 @@ private struct RandomEffectsRow: View {
     let isSelected: Bool
     let isAvailable: Bool
     let hasSeveralModels: Bool
+    let hasSlopes: Bool
     let choose: () -> Void
 
     var body: some View {
@@ -586,9 +657,9 @@ private struct RandomEffectsRow: View {
                 Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
                     .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(effects.title)
-                    Text(isAvailable ? effects.explanation : hasSeveralModels ? "Not every selected model has this yet." : "Not available for this model yet.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                    Text(effects.title(hasSlopes: hasSlopes))
+                    Text(isAvailable ? effects.explanation(hasSlopes: hasSlopes) : hasSeveralModels ? "Not every selected model has this yet." : "Not available for this model yet.")
+                        .font(.note).foregroundStyle(.secondary)
                 }
             }
             .contentShape(.rect)
@@ -600,17 +671,18 @@ private struct RandomEffectsRow: View {
 }
 
 private extension RandomEffects {
-    var title: LocalizedStringResource {
+    func title(hasSlopes: Bool) -> LocalizedStringResource {
         switch self {
         case .none: "None"
-        case .mixed: "Random intercept and slopes"
+        case .mixed: hasSlopes ? "Random intercept and slopes" : "Random intercept"
         case .randomParameters: "Random parameters"
         }
     }
 
-    var explanation: LocalizedStringResource {
+    func explanation(hasSlopes: Bool) -> LocalizedStringResource {
         switch self {
         case .none: "Every row is independent of the others."
+        case .mixed where !hasSlopes: "For several rows from the same site, person or other group. Each group gets its own intercept."
         case .mixed: "For several rows from the same site, person or other group. Each group gets its own intercept, and the effects of variables can differ between groups too."
         case .randomParameters: "The effects of variables differ from one row, or one person or site with several rows, to the next. You choose how: normal, uniform, triangular or lognormal."
         }
@@ -671,10 +743,10 @@ struct PredictorRow: View {
                         .accessibilityHidden(true)
                     Text(column.name)
                     if column.hints.contains(.looksLikeIdentifier) {
-                        Text("Looks like an ID").font(.subheadline).foregroundStyle(.orange)
+                        Text("Looks like an ID").font(.note).foregroundStyle(.orange)
                     }
                     if column.missingCount > 0 {
-                        Text("\(column.missingCount.formatted()) missing").font(.subheadline).foregroundStyle(.secondary)
+                        Text("\(column.missingCount.formatted()) missing").font(.note).foregroundStyle(.secondary)
                     }
                 }
             }

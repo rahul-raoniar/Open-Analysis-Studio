@@ -520,8 +520,12 @@ extension Estimator {
             return all
         }
         func target(_ objective: any DrawObjective) -> DirectObjective {
-            guard let point, let free else { return DirectObjective(objective) }
-            return DirectObjective(RestrictedObjective(base: objective, point: point, free: free))
+            guard family.isCMP else {
+                guard let point, let free else { return DirectObjective(objective) }
+                return DirectObjective(RestrictedObjective(base: objective, point: point, free: free))
+            }
+            let inner = point.flatMap { point in free.map { DirectObjective(RestrictedObjective(base: objective, point: point, free: $0)) } } ?? DirectObjective(objective)
+            return DirectObjective(SteadySteps(base: inner) { objective.allows(from: full($0), to: full($1)) })
         }
         guard objective.usesPlaces else { return optimizer.maximize(target(objective), from: start) }
         var p = start, last = -Double.infinity, lastDistance = Double.infinity, iterations = 0

@@ -37,7 +37,7 @@ struct PredictionForm: View {
                     }
                 }
                 Text("Numeric variables start at their mean and categories at their reference.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.note).foregroundStyle(.secondary)
             }
             Card(title: "Prediction") {
                 switch outcome {
@@ -55,7 +55,7 @@ struct PredictionForm: View {
                     Label("Outside the range of your data: \(outside.formatted(.list(type: .and))). Treat this prediction with care.",
                           systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.primary, .orange)
-                        .font(.callout)
+                        .font(.note)
                 }
             }
         }
@@ -148,7 +148,7 @@ struct PredictionSummary: View {
                         }
                         ProgressView(value: min(1, max(0, c.value)))
                         Text("95% confidence interval: \(Format.percent(max(0, c.lower))) to \(Format.percent(min(1, c.upper)))")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .font(.note).foregroundStyle(.secondary)
                     }
                     .padding(.bottom, 4)
                 }
@@ -163,6 +163,7 @@ struct PredictionSummary: View {
 
     private var meaning: LocalizedStringKey? {
         if isAveraged {
+            if family == .cox { return "Hazard ratio within a group, compared with average numbers and reference categories" }
             if family.isAcceleratedTime { return "Median duration over all groups, as for a row from a new group" }
             return family.isCount ? "Expected count, averaged over all groups" : "Average over all groups, as for a row from a new group"
         }

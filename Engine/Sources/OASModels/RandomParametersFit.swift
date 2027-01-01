@@ -56,10 +56,12 @@ extension Estimator {
         case .poisson: return model(PoissonRows(y))
         case .negativeBinomial: return model(NegativeBinomialRows(y))
         case .poissonLindley: return model(PoissonLindleyRows(y))
+        case .negativeBinomialLindley: return model(LindleyCurveRows(y))
         case .orderedLogit, .orderedProbit:
             return model(OrderedRows(y: y, categoryCount: design.categories.count, link: BinaryLink(family)!, reachesTails: true))
         case .zeroInflatedPoisson: return model(ZeroInflatedDrawRows(y: y, isNegativeBinomial: false, zeros: zeroVariables))
         case .zeroInflatedNegativeBinomial: return model(ZeroInflatedDrawRows(y: y, isNegativeBinomial: true, zeros: zeroVariables))
+        case .cmp, .heterogeneousCMP: return model(CMPDrawRows(y: y, dispersion: zeroVariables))
         case .exponential, .weibull, .logNormal, .logLogistic:
             return model(DurationRows(DurationDistribution(family)!, y, events: design.events!))
         default: preconditionFailure("\(family) has no random parameters")
@@ -93,7 +95,8 @@ extension Estimator {
         // With different places, the likelihoods of two models are not simulated with the same error.
         let slack = structure.kind == .placed ? Self.placedSlack : Self.drawSlack
         let x = ordinaryMatrix(columns)
-        let ordinary = try fit(x, second: second, as: family, isReduced: isReduced)
+        // Random coefficients can keep ν from falling to zero.
+        let ordinary = try fit(x, second: second, as: family, isReduced: isReduced || family.isCMP)
         guard !structure.entries.isEmpty else { return ordinary }
 
         var close: Peak?
@@ -107,6 +110,10 @@ extension Estimator {
             // Without a finite estimate in the ordinary model there may still be one here.
             start.b = close?.b.filter { j, _ in !(full.entries.first { $0.column == j }?.distribution.isLognormal ?? false) } ?? [:]
             start.extra = close?.extra ?? []
+            if family.isCMP {
+                start.b = Dictionary(uniqueKeysWithValues: zip(columns, try fit(x, as: .poisson).parameters))
+                start.extra = [Double](repeating: 0, count: zeroVariables.columns)
+            }
         } else {
             start.b = Dictionary(uniqueKeysWithValues: zip(columns.dropFirst(first), ordinary.parameters))
             start.extra = Array(ordinary.parameters.dropFirst(coefficients))
@@ -115,8 +122,8 @@ extension Estimator {
         let unit = DurationDistribution(family)?.hasShape == true ? exp(-(start.extra.last ?? 0)) : 1
         let sizes = Dictionary(uniqueKeysWithValues: structure.entries.map { ($0.column, size(ofColumn: $0.column) / unit) })
 
-        // The random coefficients can explain the zeros instead, which is another place to start from.
-        let few = family.isZeroInflated ? try fewExtraZeros(structure, columns, sizes) : nil
+        // The random coefficients can explain the zeros, or the variation that a small ν does, which is another place to start from.
+        let few = family.isZeroInflated || family.isCMP ? try fewExtraZeros(structure, columns, sizes) : nil
 
         var known: [Set<Int>: Peak] = [[]: start]
         /// The simpler models that the climbs point to: without the spreads that were lost, and with all but one of them.
@@ -171,7 +178,7 @@ extension Estimator {
                 try climb(from: few, size: 0.3)
                 // Draws that are not placed give these models many false peaks, so more spreads are tried,
                 // with all draws, because the peaks of fewer draws lie elsewhere.
-                if structure.kind == .halton {
+                if structure.kind == .halton, family.isZeroInflated {
                     few.logs = [:]
                     for e in part.entries where e.distribution.isLognormal {  // back to a coefficient, which the climb turns into a logarithm
                         few.b[e.column] = e.distribution.sign * exp(few.b[e.column]!)
@@ -360,12 +367,16 @@ extension Estimator {
         return peak
     }
 
-    /// The variables of the extra zeros.
-    private var zeroVariables: Matrix { second ?? design.second!.x }
+    /// The variables of the extra zeros, or of the dispersion.
+    private var zeroVariables: Matrix { family == .cmp ? Matrix(columns: [design.x.column(0)]) : second ?? design.second!.x }
 
     /// Whether a parameter besides the spreads runs to infinity: log α, or the constant of the extra zeros if it stands alone.
     func reachesLimit(_ p: [Double], _ coefficients: Int) -> Bool {
-        if family == .negativeBinomial { return p[coefficients] < -12 }
+        if family == .negativeBinomial || family == .negativeBinomialLindley { return p[coefficients] < -12 }
+        if family.isCMP {
+            let z = zeroVariables
+            return (0..<z.rows).contains { i in (0..<z.columns).reduce(0) { $0 + z[i, $1] * p[coefficients + $1] } < -12 }
+        }
         guard family.isZeroInflated else { return false }
         let width = zeroVariables.columns
         return family == .zeroInflatedNegativeBinomial && p[coefficients + width] < -12 || width == 1 && p[coefficients] < -12
@@ -373,11 +384,13 @@ extension Estimator {
 
     /// Whether the likelihood of a zero-inflated model has reached its limit while a coefficient still grows.
     func endsLevel(_ r: OptimizationResult) -> Bool {
-        family.isZeroInflated && r.status != .stopped && r.value.isFinite && zip(r.gradient, r.parameters).allSatisfy { abs($0 * max(1, abs($1))) < 1e-7 }
+        (family.isZeroInflated || family.isCMP) && r.status != .stopped && r.value.isFinite && zip(r.gradient, r.parameters).allSatisfy { abs($0 * max(1, abs($1))) < 1e-7 }
     }
 
     /// Why there is no maximum, from the parameters between the coefficients and the spreads.
     func limitError(_ extra: [Double]) -> ModelError {
+        if family.isCMP { return family == .cmp ? .tooDispersed : .tooDispersedInPart }
+        if family == .negativeBinomialLindley { return .noVariationBeyondLindleyLeft }
         guard family.isZeroInflated, !extra.isEmpty else { return .noOverdispersionLeft }
         let z = zeroVariables
         if family == .zeroInflatedNegativeBinomial, extra.last! < -12 { return .noOverdispersionLeftBesidesZeros }
@@ -385,7 +398,7 @@ extension Estimator {
         return hasPartWithoutZeros(extra, z) ? .noExcessZerosInPart : failure(.noFiniteMaximum, family)
     }
 
-    /// The count model with the same random coefficients, near its top, and few extra zeros.
+    /// The count model with the same random coefficients, near its top, and few extra zeros or ν = 1.
     private func fewExtraZeros(_ structure: RandomParameterStructure, _ columns: [Int], _ sizes: [Int: Double]) throws -> Peak {
         let hasAlpha = family == .zeroInflatedNegativeBinomial, x = ordinaryMatrix(columns)
         var counts = Estimator(family: hasAlpha ? .negativeBinomial : .poisson, design: design, groupName: groupName, outcomeName: outcomeName, backend: backend,
@@ -399,7 +412,7 @@ extension Estimator {
         }
         p += structure.entries.map { log($0.distribution.isLognormal ? 0.5 : 0.5 / sizes[$0.column]!) }
         let end = try counts.approach(counts.simulated(columns, structure, draws: structure.draws >= 200 ? structure.roughDraws : structure.draws), structure, columns, from: p, sizes: sizes)
-        let share = [-3] + [Double](repeating: 0, count: zeroVariables.columns - 1)
+        let share = [family.isCMP ? 0 : -3] + [Double](repeating: 0, count: zeroVariables.columns - 1)
         return Peak(kind: .limit, value: 0, b: Dictionary(uniqueKeysWithValues: zip(columns, end)), extra: share + (hasAlpha ? [max(end[columns.count], -3)] : []),
                     logs: Dictionary(uniqueKeysWithValues: zip(structure.entries.map(\.column), end.suffix(structure.entries.count))))
     }
@@ -525,7 +538,8 @@ extension Estimator {
         func name(_ k: Int) -> String {
             let entries = structure.covariance.entries, spreads = result.parameters.count - entries.count
             return k >= spreads ? coefficients[entries[k - spreads].row].name : k + first < design.coefficientCount ? design.name(ofPlace: k + first)
-                : design.second.flatMap { z in k - design.coefficientCount < z.x.columns ? "\(Design.label(k - design.coefficientCount, z.terms)), extra zeros" : nil } ?? ""
+                : family == .cmp ? "dispersion"
+                : design.second.flatMap { z in k - design.coefficientCount < z.x.columns ? "\(Design.label(k - design.coefficientCount, z.terms)), \(family.isCMP ? "dispersion" : "extra zeros")" : nil } ?? ""
         }
         if family.isMultinomial, !hasPanel { warnings.append(.weakSpreads) }
         if structure.columns.contains(0), !hasPanel, family.absorbsRandomConstant { warnings.append(.weakConstant) }

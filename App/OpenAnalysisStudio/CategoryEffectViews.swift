@@ -28,7 +28,7 @@ struct CategoryEffectChooser: View {
         }
         ForEach(categories.filter { c in chosen.contains { $0.category == c && $0.variable != nil } && !chosen.contains(.init(variable: nil, category: c)) }, id: \.self) { category in
             Label("Without a random intercept for \(category), all groups are assumed to be equal where its variables with random effects are 0. That is seldom true.",
-                  systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.callout)
+                  systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.note)
         }
         Picker("Random effects of a group are", selection: Binding(get: { count > 1 && draft.correlatesRandomEffects }, set: { draft.correlatesRandomEffects = $0 })) {
             Text("Correlated").tag(true)
@@ -42,7 +42,7 @@ struct CategoryEffectChooser: View {
              : "Simpler, but the results then depend on the base category, and on where each variable has its zero.")
         if !chosen.isEmpty, !CategoryCoefficient.areFreeOfBase(chosen, categories: categories, areCorrelated: draft.correlatesRandomEffects) {
             Label("With these choices, the results depend on \(base) being the base. The same random effects in every category, correlated with each other, give the same model with any base.",
-                  systemImage: "info.circle").foregroundStyle(.secondary).font(.callout)
+                  systemImage: "info.circle").foregroundStyle(.secondary).font(.note)
             if let changed = proposal(chosen, categories) {
                 Button("Use the Same Random Effects in Every Category, Correlated") { draft = changed }
             }
@@ -80,7 +80,7 @@ struct CategoryEffectChooser: View {
     }
 
     private func note(_ text: LocalizedStringKey) -> some View {
-        Text(text).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        Text(text).font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -112,16 +112,16 @@ struct CategoryEffectTable: View {
                     ])
                 })
             Text("Each line belongs to one outcome category compared with \(fit.design.categories[0]). The model assumes a normal distribution over the groups. The range covers the groups' own values, and is not a confidence interval. “Above 0” is the share of groups whose value is positive.")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.note).foregroundStyle(.secondary)
             if fit.categoryEffects.contains(where: { $0.intraclass != nil }) {
                 Text("The intraclass correlation is the share of the unexplained variance between that category and \(fit.design.categories[0]) that lies between groups. It is shown for categories without a random slope.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.note).foregroundStyle(.secondary)
             }
             Text("Rows and groups with each outcome").font(.headline).padding(.top, 8)
             NumberTable(name: "Category", headers: ["Rows", "Groups"], rows: fit.design.categoryCounts.enumerated().map { i, c in
                 .init(id: i, name: c.category, values: [c.rows.formatted(), c.units.formatted()])
             })
-            Text("A category that few groups have says little about how the groups differ.").font(.subheadline).foregroundStyle(.secondary)
+            Text("A category that few groups have says little about how the groups differ.").font(.note).foregroundStyle(.secondary)
         }
     }
 }

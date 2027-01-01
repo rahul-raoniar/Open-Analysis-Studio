@@ -128,6 +128,7 @@ enum ResultTables {
         for d in fit.secondDiagnostics { add(String(localized: "Random coefficient of \(d.name), extra zeros"), fit.zeroSlopeTests[d.id]) }
         add(String(localized: "Random intercept of the expected count"), fit.interceptTests[.groupDeviation])
         add(String(localized: "Random intercept of the extra zeros"), fit.interceptTests[.extraZeroDeviation])
+        add(fit.family == .cmp ? String(localized: "Dispersion, compared with Poisson") : String(localized: "Dispersion, compared with CMP"), fit.interceptTests[.cmpDispersion])
         for e in fit.categoryEffects { add(String(localized: "Random effect of \(e.name)"), e.test) }
         for d in fit.secondDiagnostics { add(fit.family.isZeroInflated ? String(localized: "\(d.name), extra zeros") : String(localized: "\(d.name), dispersion"), d.test) }
         return ExportTable(title: String(localized: "Tests"), headers: [String(localized: "Tested"), String(localized: "Test"), String(localized: "Statistic"), "df", String(localized: "Residual df"),

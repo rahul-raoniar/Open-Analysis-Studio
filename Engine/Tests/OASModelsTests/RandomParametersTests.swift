@@ -310,7 +310,7 @@ import Testing
         var spec = Self.specification(.logit, [1: .normal])
         spec.panel = 0
         #expect(throws: ModelError.usedTwice("y")) { try FittedModel(spec, columns: columns) }
-        spec.family = .cmp
+        spec.family = .cox
         #expect(throws: ModelError.unsupportedEffects) { try FittedModel(spec, columns: columns) }
     }
 

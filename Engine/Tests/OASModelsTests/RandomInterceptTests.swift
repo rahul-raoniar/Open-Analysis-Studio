@@ -184,7 +184,10 @@ import Testing
         base.effects = .mixed
         let all = ModelComparison.specifications(base, families: [.logit, .probit])
         #expect(all.allSatisfy { $0.effects == .mixed && $0.alsoComplete == [1, 2] })
-        #expect(ModelComparison.specifications(base, families: [.cmp])[0].effects == .none)
+        #expect(ModelComparison.specifications(base, families: [.linear])[0].effects == .none)
+        #expect(ModelComparison.specifications(base, families: [.negativeBinomialLindley])[0].effects == .mixed)
+        #expect(ModelComparison.specifications(base, families: [.cox])[0].effects == .mixed)
+        #expect(ModelComparison.specifications(base, families: [.cmp])[0].effects == .mixed)
         #expect(ModelComparison.specifications(base, families: [.zeroInflatedPoisson])[0].effects == .mixed)
         base.randomCategoryEffects = [.init(variable: nil, category: "B")]
         let multinomial = ModelComparison.specifications(base, families: [.multinomial])[0]

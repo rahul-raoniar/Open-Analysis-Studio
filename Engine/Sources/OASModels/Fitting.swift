@@ -108,7 +108,7 @@ extension FittedModel {
             let random = structure.map { estimator.randomParameters($0, result).coefficients } ?? []
             randomCoefficients = random
             var warnings = structure.map { estimator.warnings($0, result, random) } ?? []
-            if design.random?.isByPart == true, result.hasSeveralPeaks { warnings.append(.severalMaxima) }
+            if design.random?.isByPart == true || spec.family.isCMP, result.hasSeveralPeaks { warnings.append(.severalMaxima) }
             if let name = averages?.endlessVariable { warnings.append(.noExpectedCount(name)) }
             self.warnings = warnings
             extraParameters = estimator.extraParameters(result)
@@ -119,7 +119,7 @@ extension FittedModel {
             overallTest = slopes == 0 ? nil
                 : test(null.value, without: 1..<(design.x.columns))
             // Models whose rows are not computed in parallel have their tests done side by side.
-            let cost = spec.family.computesRowsInParallel || spec.effects != .none ? 0 : design.x.rows * design.x.columns
+            let cost = spec.family.computesRowsInParallel || spec.effects != .none && spec.family != .cox ? 0 : design.x.rows * design.x.columns
             let reduced = Parallel.map(design.terms.count, cost: cost) { k in
                 let dropped = design.places(of: design.terms[k].columns)
                 defer { if testCount > 0 { progress?.finish(.tests) } }
@@ -150,7 +150,7 @@ extension FittedModel {
             let index = spec.family.isCount ? estimator.index(p) : []
             let secondIndex: [Double] = if let z = design.second?.x {
                 (0..<z.rows).map { i in (0..<z.columns).reduce(0) { $0 + z[i, $1] * p[design.x.columns + $1] } }
-            } else if spec.family == .cmp { index.map { _ in p.last! } } else { [] }
+            } else if spec.family == .cmp { index.map { _ in p[design.x.columns] } } else { [] }
             countIndex = (index, secondIndex)
             let byPart = InflatedMean.Spread(design, p)
             let rowsByPart = spec.family.isZeroInflated ? design.y.indices.map { byPart.row(design, $0) } : []
@@ -296,10 +296,12 @@ extension FittedModel {
                     return probabilities.allSatisfy { $0[i] <= observed }
                 }) / n
             }
+            if let test = try estimator.dispersionTest(result) { ownInterceptTests[.cmpDispersion] = test }
             groupEffects = effects
             zeroGroupEffects = zeroEffects
             interceptTests = ownInterceptTests
-            survival = design.events.map { SurvivalCurves(design, spec.family, p, events: $0, deviations: deviations, averages: averages) }
+            survival = design.events.map { SurvivalCurves(design, spec.family, p, events: $0, deviations: deviations, averages: averages,
+                                                               groupIndex: spec.family == .cox && !effects.isEmpty ? design.groups.map { g in effects[g].value } : []) }
             rSquared = nil
             adjustedRSquared = nil
             residualStandardError = extraParameters.first { $0.kind == .residualDeviation }?.value

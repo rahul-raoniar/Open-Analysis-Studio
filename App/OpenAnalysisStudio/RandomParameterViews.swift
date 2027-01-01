@@ -68,7 +68,9 @@ struct RandomParameterChooser: View {
             warning("Without a panel variable, the spread of a coefficient is hard to estimate in a multinomial model and needs a large sample. Check the results with more draws.")
         }
         if draft.isRandomConstantBlocked {
-            warning("Without a panel variable, a normal constant cannot be told apart from the error of a probit, ordered probit or log-normal model. Choose Fixed, or a panel variable.")
+            warning(draft.families.contains(.negativeBinomialLindley)
+                    ? "Without a panel variable, a random constant cannot be told apart from the two terms for extra variation that a negative binomial–Lindley model already has. Choose Fixed, or a panel variable."
+                    : "Without a panel variable, a normal constant cannot be told apart from the error of a probit, ordered probit or log-normal model. Choose Fixed, or a panel variable.")
         } else if draft.randomConstant != nil, !hasPanel, draft.families.contains(where: \.absorbsRandomConstant) {
             warning("Without a panel variable, a random constant is hard to tell apart from the variation these models already have. The result may be very uncertain.")
         }
@@ -79,7 +81,7 @@ struct RandomParameterChooser: View {
         }
         DrawsField(hasPanel: hasPanel, needsPlaced: count > ModelSpecification.mostWithHaltonDraws, kind: draft.drawKind(variables), placed: draft.placedDraws(variables), draft: $draft)
         caption(draft.drawKind(variables) == .placed
-                ? "Placed draws lie mostly where they fit the data of each \(hasPanel ? "unit" : "row"), so far fewer are needed. \(draft.families.contains(where: \.isZeroInflated) && count <= ModelSpecification.mostWithHaltonDraws ? "512" : "1,024") is usually enough. The same choices always give the same results."
+                ? "Placed draws lie mostly where they fit the data of each \(hasPanel ? "unit" : "row"), so far fewer are needed. \(draft.startsPlaced && count <= ModelSpecification.mostWithHaltonDraws ? "512" : "1,024") is usually enough. The same choices always give the same results."
                 : "More draws are more precise and take longer. 500 is often enough, but counts, durations and units with many rows can need 2,000 or more, or placed draws. The results say so if too few draws fit the data. The same choices always give the same results, but sorting the file differently changes them slightly.")
     }
 
@@ -89,7 +91,7 @@ struct RandomParameterChooser: View {
                 Text("Coefficient of")
                 Text("Differs between \(hasPanel ? "units" : "rows")")
             }
-            .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            .font(.note.weight(.semibold)).foregroundStyle(.secondary)
             GridRow {
                 Text("Constant")
                 DistributionPicker(name: "Constant", choices: [.normal, .uniform, .triangular], selection: $draft.randomConstant)
@@ -113,10 +115,10 @@ struct RandomParameterChooser: View {
     }
 
     private func caption(_ text: LocalizedStringKey) -> some View {
-        Text(text).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        Text(text).font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
     private func warning(_ text: LocalizedStringKey) -> some View {
-        Label(text, systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.callout)
+        Label(text, systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.note)
     }
 }
 
@@ -139,7 +141,7 @@ private struct CategoryCoefficientChooser: View {
             if draft.panel == nil { caption("Random constants need a panel variable. Without one, even thousands of rows cannot tell how much they differ.") }
             if !chosen.isEmpty, !isFreeOfBase(chosen, categories) {
                 Label("With these choices, the results depend on \(base) being the base. Normal coefficients in every category, correlated with each other, give the same model with any base.",
-                      systemImage: "info.circle").foregroundStyle(.secondary).font(.callout)
+                      systemImage: "info.circle").foregroundStyle(.secondary).font(.note)
                 if categories.count > 1, let changed = proposal(chosen, categories) {
                     Button("Make Them Normal in Every Category and Correlated") { draft = changed }
                 }
@@ -187,7 +189,7 @@ private struct CategoryCoefficientChooser: View {
     }
 
     private func caption(_ text: LocalizedStringKey) -> some View {
-        Text(text).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        Text(text).font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -294,13 +296,13 @@ struct RandomParameterTable: View {
                     ])
                 })
             Text("“Above 0” is the share of \(isPanel ? "units" : "rows") whose coefficient is positive, according to the chosen distribution. The standard deviations have their intervals under Other parameters.")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.note).foregroundStyle(.secondary)
             if fit.family.isMultinomial {
                 Text("A positive coefficient makes that category more likely compared with \(fit.design.categories[0]). It can still become less likely overall, if another category gains more; the marginal effects show this.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.note).foregroundStyle(.secondary)
             }
             if fit.family.isOrdered, fit.randomCoefficients.contains(where: { $0.id == 0 }) {
-                Text("An ordered model has cut-points instead of a constant, so the random constant varies around 0.").font(.subheadline).foregroundStyle(.secondary)
+                Text("An ordered model has cut-points instead of a constant, so the random constant varies around 0.").font(.note).foregroundStyle(.secondary)
             }
         }
         if fit.family.isMultinomial {
@@ -310,7 +312,7 @@ struct RandomParameterTable: View {
                 })
                 Text(isPanel ? "Units counts those that have the category at least once. The coefficients of a category are learned mostly from its own rows, so be careful with a rare one."
                      : "The coefficients of a category are learned mostly from its own rows, so be careful with a rare one.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.note).foregroundStyle(.secondary)
             }
         }
     }
@@ -332,7 +334,7 @@ private struct DrawsField: View {
         .fixedSize()
         .disabled(needsPlaced)
         if needsPlaced {
-            Text("More than \(ModelSpecification.mostWithHaltonDraws) random parameters need placed draws.").font(.subheadline).foregroundStyle(.secondary)
+            Text("More than \(ModelSpecification.mostWithHaltonDraws) random parameters need placed draws.").font(.note).foregroundStyle(.secondary)
         }
         if kind == .placed {
             Picker("Placed draws for each \(hasPanel ? "unit" : "row")", selection: Binding(get: { placed }, set: { draft.chosenPlacedDraws = $0 })) {
@@ -370,7 +372,7 @@ private struct HaltonDrawsField: View {
         }
         if !range.contains(draws) {
             Label("Enter a whole number from \(range.lowerBound) to \(range.upperBound).", systemImage: "exclamationmark.triangle")
-                .font(.subheadline).foregroundStyle(.orange)
+                .font(.note).foregroundStyle(.orange)
         }
     }
 }

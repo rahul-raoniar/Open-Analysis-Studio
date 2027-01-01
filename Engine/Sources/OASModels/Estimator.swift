@@ -24,7 +24,7 @@ struct Estimator {
         var independentValue: Double?
     }
 
-    let family: ModelFamily
+    var family: ModelFamily
     let design: Design
     let groupName: String
     let outcomeName: String
@@ -92,11 +92,12 @@ struct Estimator {
             return try fitRandomSlopes(x, kept, isReduced: isReduced, near: old.map { s in (head, positions.map { i in positions.map { s[i][$0] } }) })
         }
         if let random = design.random {
-            let z = random.isByPart ? second ?? design.second!.x : nil
+            if family == .cox { return Set(dropped).contains(0) ? try fit(x, as: .cox, isReduced: isReduced) : try fitCoxFrailty(x, isReduced: isReduced, near: near) }
+            let z = random.isByPart ? second ?? design.second!.x : nil, dispersion = family.isCMP ? second : nil
             var start = near.map { (head: Array($0.dropLast(random.covariance.entries.count)), spread: RandomSpread(random, $0)) }
             var kept = random
             kept.columns.removeAll(where: Set(dropped).contains)
-            if kept.columns.isEmpty { return try fit(x, second: z, as: family, isReduced: isReduced) }
+            if kept.columns.isEmpty { return try fit(x, second: z ?? dispersion, as: family, isReduced: isReduced) }
             if let s = start?.spread.matrix, let positions = Optional(kept.columns.map { random.columns.firstIndex(of: $0)! }) {
                 let matrix = positions.map { i in positions.map { s[i][$0] } }
                 if let z, kept.hasOnlyIntercepts {
@@ -104,11 +105,12 @@ struct Estimator {
                     return try fitZeroInflatedGroups(x, second: z, kept, isReduced: isReduced, near: start!.head + logs)
                 }
                 if kept.isIntercept { start?.head.append(0.5 * log(matrix[0][0])) }
-                else { return try fitRandomSlopes(x, second: z, kept, isReduced: isReduced, near: (start!.head, matrix)) }
+                else { return try fitRandomSlopes(x, second: z, dispersion: dispersion, kept, isReduced: isReduced, near: (start!.head, matrix)) }
             }
             if let z, kept.hasOnlyIntercepts { return try fitZeroInflatedGroups(x, second: z, kept, isReduced: isReduced, near: nil) }
+            if family.isCMP, kept.isIntercept { return try fitCMPGroups(x, second: dispersion, isReduced: isReduced, near: start?.head) }
             return kept.isIntercept ? try fitRandomIntercept(x, isReduced: isReduced, near: start?.head)
-                : try fitRandomSlopes(x, second: z, kept, isReduced: isReduced, near: nil)
+                : try fitRandomSlopes(x, second: z, dispersion: dispersion, kept, isReduced: isReduced, near: nil)
         }
         if let structure = design.randomParameters {
             var own = self
@@ -133,6 +135,14 @@ struct Estimator {
                                                categoryOf: random.columns.map { $0 / design.x.columns }, equations: design.equations,
                                                isProbit: family == .multinomialProbit, isCorrelated: random.isCorrelated, groups: design.groups, count: design.groupNames.count, backend: backend)
         }
+        if family.isCMP {
+            let z = dispersionMatrix(x, second), count = design.groupNames.count
+            guard random.isIntercept else {
+                return CMPSlopesLikelihood(x: x, offset: offset, z: z, u: random.columns.map(design.x.column), covariance: random.covariance,
+                                           y: design.y, groups: design.groups, count: count, backend: backend)
+            }
+            return CMPGroupsLikelihood(x: x, offset: offset, z: z, y: design.y, groups: design.groups, count: count, backend: backend)
+        }
         func model(_ rows: some RowLikelihood, _ x: Matrix) -> any GroupedObjective {
             guard random.isIntercept else {
                 return RandomSlopesLikelihood(x: x, z: Matrix(columns: random.columns.map(design.x.column)), isCorrelated: random.isCorrelated,
@@ -147,6 +157,7 @@ struct Estimator {
         case .poisson: return model(PoissonRows(y), x)
         case .negativeBinomial: return model(NegativeBinomialRows(y), x)
         case .poissonLindley: return model(PoissonLindleyRows(y), x)
+        case .negativeBinomialLindley: return model(LindleyCurveRows(y), x)
         case .orderedLogit, .orderedProbit:
             let rows = OrderedRows(y: y, categoryCount: design.categories.count, link: BinaryLink(family)!, reachesTails: true)
             return model(rows, Matrix(columns: (1..<x.columns).map(x.column), rows: x.rows))
@@ -332,23 +343,42 @@ struct Estimator {
 
     /// `boundary` is the position of the constant of the second part if it stands alone.
     /// `second` is the matrix of the second part.
-    private func maximize(_ objective: some Objective, _ family: ModelFamily, from start: [Double],
+    func maximize(_ objective: some Objective, _ family: ModelFamily, from start: [Double],
                           isReduced: Bool = false, boundary: Int? = nil, second: Matrix? = nil,
                           method: Optimizer.Method? = nil) throws -> Result {
         if isCancelled() { throw CancellationError() }
         startClimb()
-        let result = optimizer(method ?? self.method).maximize(DirectObjective(objective), from: start)
+        var optimizer = self.optimizer(method ?? self.method)
+        // ν can fall to zero, the lowest value that can be computed is 1e-8, and there the climb would go on in ever smaller steps.
+        var atLimit = 0
+        /// The smallest log ν of any row. σ comes last in a model with a random intercept.
+        let lowestDispersion: (([Double]) -> Double)? = family.isCMP ? second.map { z in
+            { p in
+                let g = Array(p.dropLast(objective is any GroupedObjective ? 1 : 0).suffix(z.columns))
+                return (0..<z.rows).reduce(Double.infinity) { lowest, i in min(lowest, (0..<z.columns).reduce(0) { $0 + z[i, $1] * g[$1] }) }
+            }
+        } : nil
+        if let lowestDispersion {
+            optimizer.shouldStop = {
+                atLimit = lowestDispersion($0) < -18 ? atLimit + 1 : 0
+                return atLimit >= 10
+            }
+        }
+        let result = optimizer.maximize(DirectObjective(objective), from: start)
         if isCancelled() { throw CancellationError() }
         // Without overdispersion the likelihood keeps rising as α falls to zero. The same
         // happens to the share of extra zeros, and to ν if the counts vary too much.
         var problem: ModelError?
-        if hasRandomEffects, family == .negativeBinomial, objective is any GroupedObjective {
+        if hasRandomEffects, family == .negativeBinomial || family == .negativeBinomialLindley, objective is any GroupedObjective {
             // log α comes before log σ.
-            if result.parameters[result.parameters.count - 2] < -12 { problem = .noOverdispersionWithinGroups }
+            if result.parameters[result.parameters.count - 2] < -12 {
+                problem = family == .negativeBinomial ? .noOverdispersionWithinGroups : .noVariationBeyondLindleyWithinGroups
+            }
         } else if family == .negativeBinomial || family == .zeroInflatedNegativeBinomial, result.parameters.last! < -12 {
             problem = .noOverdispersion(useInstead: family == .negativeBinomial ? .poisson : .zeroInflatedPoisson)
+        } else if family == .negativeBinomialLindley, result.parameters.last! < -12 {
+            problem = .noVariationBeyondLindley
         }
-        if family == .negativeBinomialLindley, result.parameters.last! < -12 { problem = .noVariationBeyondLindley }
         if let boundary {
             if family.isZeroInflated, result.parameters[boundary] < -12 {
                 problem = .noExcessZeros(useInstead: family == .zeroInflatedPoisson ? .poisson : .negativeBinomial)
@@ -356,6 +386,7 @@ struct Estimator {
                 problem = .tooDispersed
             }
         }
+        if result.status == .stopped, problem == nil { problem = .tooDispersedInPart }
         if let problem {
             guard isReduced, result.value.isFinite else { throw problem }
             return Result(parameters: [], value: result.value, covariance: Matrix(rows: 0, columns: 0), iterations: result.iterations)
@@ -377,7 +408,7 @@ struct Estimator {
                 // α comes last in the zero-inflated negative binomial model.
                 let p = result.parameters.dropLast(family == .zeroInflatedNegativeBinomial ? 1 : 0).suffix(z.columns)
                 let lowest = (0..<z.rows).map { i in zip(0..<z.columns, p).reduce(0) { $0 + z[i, $1.0] * $1.1 } }.min()!
-                if family.isCMP, lowest < -8 { throw ModelError.tooDispersedInPart }
+                if let lowestDispersion, lowestDispersion(result.parameters) < -8 { throw ModelError.tooDispersedInPart }
                 if family.isZeroInflated, lowest < -8 { throw ModelError.noExcessZerosInPart }
             }
             throw failure(result.status, family)
@@ -449,7 +480,8 @@ struct Estimator {
             // The likelihood is that of the least-squares residuals.
             let own = zip(p, b + [Double](repeating: 0, count: p.count - b.count)).map(-)
             effects = grouped(design.x, random).effects(at: MixedSlopesLikelihood.relative(own, random.covariance))
-        } else { effects = grouped(design.x, random).effects(at: p) }
+        } else if family == .cox { effects = coxGroupEffects(p).map { [$0] } }
+        else { effects = grouped(design.x, random).effects(at: p) }
         return random.columns.indices.map { k in
             zip(effects, zip(design.groupNames, design.groupSizes)).map { GroupEffect(name: $1.0, rows: $1.1, value: $0[k]) }
         }
@@ -578,7 +610,7 @@ struct DirectGroupedObjective: GroupedObjective {
     func slopeAtZero(_ p: [Double]) -> Double { slopeAt(p) }
 }
 
-private extension Matrix {
+extension Matrix {
     /// Keeps the number of rows even when there are no columns.
     init(columns: [[Double]], rows: Int) {
         self.init(rows: rows, columns: columns.count, columnMajor: columns.flatMap { $0 })

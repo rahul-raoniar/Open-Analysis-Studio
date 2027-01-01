@@ -141,7 +141,9 @@ struct NegativeBinomialLindleyRows: RowLikelihood {
     var extraCount: Int { 1 }
 
     func evaluator(_ extra: [Double]) -> Evaluator? {
-        counts.evaluator(extra).map { Evaluator(y: y, counts: $0) }
+        // A climb may try a huge α for a moment. Nothing fits there, and α times the mean would overflow.
+        guard extra[0] < 50 else { return nil }
+        return counts.evaluator(extra).map { Evaluator(y: y, counts: $0) }
     }
 
     struct Evaluator: RowEvaluator {
@@ -168,7 +170,8 @@ struct NegativeBinomialLindleyRows: RowLikelihood {
                 let u = k * step
                 return (u, Self.logWeight(u, logStep) + counts.value(row: i, index: index + u))
             }
-            let start = (log(peak) / step).rounded()
+            // For an index in the hundreds the peak is lost to overflow. The walk below must still start somewhere and end.
+            let start = (log(max(peak, 1e-280)) / step).rounded()
             var found = [point(start)], largest = found[0].log
             for direction in [1.0, -1] {
                 var k = start, last = found[0].log
@@ -177,7 +180,7 @@ struct NegativeBinomialLindleyRows: RowLikelihood {
                     let next = point(k)
                     found.append(next)
                     largest = max(largest, next.log)
-                    if !(next.log >= last || next.log > largest - 40) { break }
+                    if !(next.log >= last || next.log > largest - 40) || !next.log.isFinite || found.count > 20_000 { break }
                     last = next.log
                 }
             }

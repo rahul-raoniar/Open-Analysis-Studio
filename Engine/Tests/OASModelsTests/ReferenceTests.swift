@@ -61,6 +61,28 @@ let dataFolder = URL(fileURLWithPath: #filePath)
         try compare(.placedDraws, method: .newtonRaphson, usesAccelerate: true)
     }
 
+    @Test(arguments: [Optimizer.Method.newtonRaphson, .bfgs], [true, false])
+    func cmpGroupsMatch(method: Optimizer.Method, usesAccelerate: Bool) throws {
+        try compare(.cmpGroups, method: method, usesAccelerate: usesAccelerate)
+    }
+
+    @Test func cmpSlopesMatch() throws {
+        try compare(.cmpSlopes, method: .newtonRaphson, usesAccelerate: true)
+    }
+
+    @Test func cmpParametersMatch() throws {
+        try compare(.cmpParameters, method: .newtonRaphson, usesAccelerate: true)
+    }
+
+    /// The Cox model with a random intercept.
+    @Test(arguments: [true, false]) func frailtyMatch(usesAccelerate: Bool) throws {
+        try compare(.frailty, method: .newtonRaphson, usesAccelerate: usesAccelerate)
+    }
+
+    @Test func lindleyMatch() throws {
+        try compare(.lindley, method: .newtonRaphson, usesAccelerate: true)
+    }
+
     @Test(arguments: [ValidationPart.plots, .tests, .series], [true, false])
     func plotsAndTestsMatch(part: ValidationPart, usesAccelerate: Bool) throws {
         try compare(part, method: .newtonRaphson, usesAccelerate: usesAccelerate)
@@ -77,6 +99,11 @@ let dataFolder = URL(fileURLWithPath: #filePath)
             : part == .zeroInflatedParameters ? ["r_zero_inflated_parameters.csv", "python_zero_inflated_parameters.csv"]
             : part == .zeroInflatedSlopes ? ["r_zero_inflated_slopes.csv", "python_zero_inflated_slopes.csv"]
             : part == .zeroInflatedGroups ? ["r_zero_inflated_groups.csv", "python_zero_inflated_groups.csv"]
+            : part == .cmpSlopes ? ["r_cmp_slopes.csv", "python_cmp_slopes.csv"]
+            : part == .cmpParameters ? ["r_cmp_parameters.csv", "python_cmp_parameters.csv"]
+            : part == .frailty ? ["r_frailty.csv", "python_frailty.csv"]
+            : part == .lindley ? ["r_lindley.csv", "python_lindley.csv"]
+            : part == .cmpGroups ? ["r_cmp_groups.csv", "python_cmp_groups.csv"]
             : part == .multinomialProbit ? ["r_multinomial_probit.csv", "python_multinomial_probit.csv"]
             : part == .multinomialParameters ? ["r_multinomial.csv", "python_multinomial.csv"]
             : part == .correlatedParameters ? ["r_correlated.csv", "python_correlated.csv"] : ["r_random.csv", "python_random.csv"] {

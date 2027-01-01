@@ -18,6 +18,7 @@ struct PlainSummary: View {
 
     private func unclearText(_ unclear: [Estimate]) -> String {
         clear.isEmpty ? String(localized: "No coefficient is clearly different from 0 (p below 0.05). That does not show that the variables have no effect.")
+            : unclear.count == 1 ? String(localized: "Not clear from these data (p of 0.05 or more): \(name(unclear[0])). That does not show that it has no effect.")
             : String(localized: "Not clear from these data (p of 0.05 or more): \(unclear.map(name).formatted(.list(type: .and))). That does not show that they have no effect.")
     }
 
@@ -39,7 +40,7 @@ struct PlainSummary: View {
                     }
                 }
                 .textSelection(.enabled)
-                Text(note).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(note).font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
     }

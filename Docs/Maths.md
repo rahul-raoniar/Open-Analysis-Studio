@@ -21,9 +21,13 @@ The equations behind the models with random effects, one section per model, each
 | [11. Multinomial logit with random intercepts and slopes](#11-multinomial-logit-with-random-intercepts-and-slopes) | In the app |
 | [12. Multinomial probit](#12-multinomial-probit) | In the app |
 | [13. Zero-inflated counts with random intercepts](#13-zero-inflated-counts-with-random-intercepts) | In the app |
-| [14. Conway–Maxwell–Poisson counts with a random intercept](#14-conwaymaxwellpoisson-counts-with-a-random-intercept) | Equations only, not in the app |
+| [14. Conway–Maxwell–Poisson counts with a random intercept](#14-conwaymaxwellpoisson-counts-with-a-random-intercept) | In the app |
 | [15. Zero-inflated counts with random slopes](#15-zero-inflated-counts-with-random-slopes) | In the app |
 | [16. Zero-inflated counts with random parameters](#16-zero-inflated-counts-with-random-parameters) | In the app |
+| [17. Conway–Maxwell–Poisson counts with random slopes](#17-conwaymaxwellpoisson-counts-with-random-slopes) | In the app |
+| [18. Conway–Maxwell–Poisson counts with random parameters](#18-conwaymaxwellpoisson-counts-with-random-parameters) | In the app |
+| [19. Negative binomial–Lindley counts with random effects and random parameters](#19-negative-binomiallindley-counts-with-random-effects-and-random-parameters) | In the app |
+| [20. The Cox model with a random intercept (shared frailty)](#20-the-cox-model-with-a-random-intercept-shared-frailty) | In the app |
 
 ## 1. Binary logit and probit with a random intercept
 
@@ -2610,7 +2614,7 @@ and it is halved until two sums agree to $10^{-8}$. With different $\nu$ in the 
 
 $$G \le \sum_i\ell\big(\eta_i(\hat v_i)\big) - \tfrac12\min_{[a, b]}v^2, \qquad \hat v_i = \text{the point of } [a, b] \text{ nearest to } \frac{\log y_i - \eta_i(0)}{\sigma} \tag{166}$$
 
-where $\eta_i(0)$ is the index at $v = 0$. For $y_i = 0$ that is the end $a$. The search starts from $\lvert v\rvert \le \sqrt{2(\bar\ell - G(0) + 40)}$, with $\bar\ell$ the sum of $\ell$ at $\mu_i = y_i$.
+where $\eta_i(0)$ is the index at $v = 0$. For $y_i = 0$ that is the end $a$. The search walks outward from 0 in both directions until (166) shows that nothing beyond matters, and at most to $\lvert v\rvert \le \sqrt{2(\bar\ell - G(0) + 40)}$, with $\bar\ell$ the sum of $\ell$ at $\mu_i = y_i$.
 
 Random groups of 1 to 60 rows, with a separate finer grid as the reference:
 
@@ -2627,11 +2631,11 @@ Random groups of 1 to 60 rows, with a separate finer grid as the reference:
 
 Every group settled. 22 of the 560 groups are not counted, because the reference would have needed too many terms. The rule of section 1 was wrong by $4 \times 10^{-6}$ in one group with $\nu$ above 10, and by less than $10^{-6}$ in all others.
 
-**Cost.** Each value needs a root and a sum over the counts. Rows of a group with the same $x$, $z$ and offset are computed once, and so are the terms that do not depend on $v$. Along the grid the root of one point is the start for the next. Beyond the limits that the app already has for one distribution (a mean of 100,000 or 200,000 terms), a point is only skipped if (166) shows that it does not matter; otherwise the fit stops with the existing message that the counts are too dispersed.
+**Cost.** Each value needs a root and a sum over the counts. Rows of a group with the same $x$, $z$ and offset are computed once, and so are the terms that do not depend on $v$. Along the grid the root of one point is the start for the next. For a given $\nu$, $\tau$, $\log Z$ and the moments in (163) are smooth functions of $\eta$ alone. If at least eight rows share a $\nu$, the app keeps them as Chebyshev series on short intervals of $\eta$, made when first needed. An interval is halved until the series reproduces direct sums to $10^{-13}$ ($10^{-11}$ for the moments); where that does not succeed, the sums are used themselves. Beyond the limits that the app already has for one distribution (a mean of 100,000 or 200,000 terms), a point is only skipped if (166) shows that it does not matter; otherwise the fit stops with the existing message that the counts are too dispersed.
 
 ### Starting values
 
-The model without the random intercept, with $\sigma = 0.5$ and $\sigma = 1.2$, and the Poisson model with a random intercept, with $\nu = 1$. The user is warned if they end in different maxima.
+The model without the random intercept, with $\sigma = 0.5$ and $\sigma = 1.2$, and the Poisson model with a random intercept, with $\nu = 1$. If all of these fail, $\sigma = 0.1$ and $0.02$ are tried. A step changes no $\log\nu$ by more than 1 and raises $\log\sigma$ by at most 1, because a longer first step can reach a $\nu$ in the hundreds. A climb that stays at $\log\nu < -18$ is stopped: no CMP distribution varies as much as the data. The user is warned if the starts end in different maxima.
 
 ### When σ is zero
 
@@ -2680,7 +2684,7 @@ Marginal effects and their limits follow from (37), and do not depend on $\nu$. 
 
 ### Not part of this section
 
-- Random intercepts in the dispersion, and random slopes.
+- Random intercepts in the dispersion. Random slopes in the expected count are in section 17.
 - Zero-inflated CMP models.
 
 ### Differences from published descriptions and from other software
@@ -2706,6 +2710,20 @@ Marginal effects and their limits follow from (37), and do not depend on $\nu$. 
 | --- | --- | --- | --- | --- | --- |
 | 0.6 | −482.0795 | −482.0645 | −482.0644 | 0.597 and 0.598 | 0.693 and 0.694 |
 | 2 | −403.6122 | −403.5184 | −403.5180 | 0.587 and 0.587 | 2.111 and 2.112 |
+
+**Against R and Python.** Four models with [workshops.csv](../Validation/data/workshops.csv), for counts that vary less and more than Poisson, with one dispersion and with one that depends on variables. The scripts [validate_cmp_groups.R](../Validation/validate_cmp_groups.R) and [validate_cmp_groups.py](../Validation/validate_cmp_groups.py) are written separately and integrate in their own way. All 320 quantities agree within $10^{-6}$, with both optimizers and both linear algebra libraries.
+
+**Study with the app's own code** (`oas-study cmp`): 500 data sets for each line, 50 groups of 8 to 24 rows unless stated, $\sigma = 0.5$. The last three columns are how often the 95% limits contain the truth:
+
+| Counts | Fitted | Poisson rejected | Coefficients | Dispersion | $\sigma$ |
+| --- | --- | --- | --- | --- | --- |
+| $\nu = 2$ | 500 | 100% | 94% to 96% | 96% | 94% |
+| $\nu = 0.5$ | 500 | 100% | 93% to 94% | 96% | 93% |
+| $\nu = 1$, which is Poisson | 500 | 5% | 93% to 95% | 95% | 92% |
+| $\nu = 2$, 8 groups | 500 | 100% | 86% to 96% | 95% | 83% |
+| $\nu$ depends on a variable | 500 | | 93% to 96% | 95%, 96% | 94% |
+
+With 8 groups $\sigma$ is estimated as 0.42 instead of 0.5, and the intervals of $\sigma$, of the constant and of variables that are the same for a whole group are too narrow. The app warns about few groups. When the groups do not differ, the test finds a difference in 3% of 500 data sets.
 
 ### References
 
@@ -3089,3 +3107,406 @@ With Halton draws these models have many false peaks. In one of the nine, R and 
 ### References
 
 - Train (2009) and Sarrias (2016) are listed in section 5, and Lambert (1992) and Greene (1994) in section 13.
+
+## 17. Conway–Maxwell–Poisson counts with random slopes
+
+Section 14 lets the groups differ in the expected count. Here the effect of a variable can differ too. This section joins sections 14 and 15, and only what is new is written out.
+
+**Sources.** The distribution is that of Huang (2017), as in section 14, and the random part that of section 3 (Rabe-Hesketh, Skrondal & Pickles, 2002). Joining them, the bound (188) and the rule below are worked out here, not taken from a paper.
+
+### Model
+
+$$\eta_{ij} = x_{ij}'b + o_{ij} + u_{ij}'\Gamma v_j, \qquad \zeta_{ij} = z_{ij}'g, \qquad v_j \sim N(0, I_d), \qquad y_{ij} \sim \text{CMP}(e^{\eta_{ij}}, e^{\zeta_{ij}})$$
+
+$u$, $\Gamma$ and $d \le 3$ are those of (44), and $b$, $g$ and the distribution those of (161). The dispersion has no random effects. With $u = 1$ this is section 14, and with $\nu = 1$ it is the Poisson model of section 3.
+
+### Gradient and Hessian
+
+$\theta = (b, g, \theta_\Gamma)$ with the entries of $\Gamma$ in the order of (44). (151) and (152) hold with the derivatives (163) of one row and
+
+$$w_1 = (x, 0, \partial\eta/\partial\theta_\Gamma), \qquad w_2 = (0, z, 0) \tag{187}$$
+
+where $\partial\eta/\partial\theta_\Gamma$ is (46). The diagonal term of (151) has the score of every $\lambda$ in its place.
+
+### Integration
+
+The search is that of section 15, in the coordinates $v = Kw$ with $KK' = (I_d + \sum_i\nu_i\mu_ip_ip_i')^{-1}$ at a peak, where $p_i = \Gamma'u_i$. As in (165), $\nu\mu$ stands for the size of the second derivative without its narrow peaks. A row is not concave in $\eta$, but by (164) it has one peak, at $\eta = \log y$. In a box with center $m$ and half sides $h_k$, the index of row $i$ lies in $[\eta_i^-, \eta_i^+] = \eta_i(m) \pm \sum_kh_k\lvert(K'p_i)_k\rvert$. So
+
+$$G \le \sum_i\ell_i\big(\min(\max(\log y_i, \eta_i^-), \eta_i^+)\big) - \tfrac12\lvert Km\rvert^2 + \sum_kh_k\lvert(K'Km)_k\rvert \tag{188}$$
+
+with $\ell_i$ at the lower end for $y_i = 0$. The last two terms are the tangent plane of the normal density. The sizes for the boxes and the steps are
+
+$$N_k = (K'K)_{kk} + \sum_i\nu_i\mu_i(K'p_i)_k^2, \qquad h_k = 0.9\,\min\Big(\min_{\text{boxes}}\frac{1}{\sqrt{N_k}},\; \min_i\frac{1}{\lvert(K'p_i)_k\rvert}\Big) \tag{189}$$
+
+**Two grids that differ in every direction.** The sum over the grid is compared with that over a second grid, and the steps are made smaller until both agree to $2 \times 10^{-8}$. In section 15 the second grid lies at the centers of the cells of the first. For CMP counts that is not enough. A narrow ridge that runs diagonally to the grid gives an error that is the same in both, and one group with values of $\nu$ from 0.4 to 9 was wrong by $2 \times 10^{-5}$ although the two sums agreed to $10^{-15}$. So the second grid is moved by 1/2, 1/4 and 1/8 of a step in the three directions.
+
+**The slopes must settle too.** For a large $\nu$ the variance almost vanishes where $\mu$ is a whole number, and $\ell_1$ has narrow peaks there that hardly show in $\ell$. If a group has a row with $\nu > 4$, the averages of the first derivatives of the two grids are also compared, to $3 \times 10^{-6}$, as long as a grid has fewer than 100,000 points.
+
+It was tried on random groups of 1 to 79 rows with three different $\nu$ in each group, standard deviations up to 1.5 and any correlation, half of them hard on purpose. The reference is a finer grid at other places, over a wider range. 60 groups for each line:
+
+| Random effects | Dispersion | Largest error, first grid alone | Largest error, rule above | Points: middle, largest |
+| --- | --- | --- | --- | --- |
+| 2 | $\nu$ 0.1 to 1 | $1 \times 10^{-10}$ | $4 \times 10^{-11}$ | 2,000; 14,000 |
+| 2 | $\nu$ 1 to 5 | $3 \times 10^{-10}$ | $3 \times 10^{-10}$ | 2,200; 7,900 |
+| 2 | $\nu$ 5 to 10 | $9 \times 10^{-6}$ | $5 \times 10^{-9}$ | 2,600; 18,000 |
+| 3 | $\nu$ 0.1 to 1 | $6 \times 10^{-10}$ | $4 \times 10^{-10}$ | 51,000; 385,000 |
+| 3 | $\nu$ 1 to 5 | $1 \times 10^{-10}$ | $7 \times 10^{-11}$ | 70,000; 520,000 |
+| 3 | $\nu$ 5 to 10 | $2 \times 10^{-5}$ | $1 \times 10^{-7}$ | 96,000; 1,822,000 |
+
+All 360 settled.
+
+**Cost.** Where many rows have a $\nu$ of their own, making the series of section 14 for each of them would take most of the time. $\tau$, $\log Z$ and the moments are smooth in $\log\nu$ too. So the app keeps them as Chebyshev series in both $\eta$ and $\log\nu$, with 16 terms each, and reads off the series of every $\nu$. They depend on neither the data nor the parameters, and all fits share them. At 300,000 places they agree with direct sums to $10^{-10}$.
+
+### Starting values, and when a variance is zero
+
+As in section 15, one random effect after another, but with standard deviations of 0.5 and 1.2 and the short steps of section 14. Where the model without random effects has no estimate because $\nu \to 0$, the search starts from the Poisson model. If the estimate has a standard deviation of 0 or a correlation of ±1, the user is told which simpler model to fit.
+
+### Tests, and what is reported
+
+The tests are those of section 3 for the random effects and those of section 14 for the dispersion, now with the same random effects in both models. The average over the groups is that of a log-linear model, $E[Y] = e^{\eta + u'\Gamma\Gamma'u/2}$, so marginal effects and predictions follow section 3 and do not depend on $\nu$. The chart of observed and expected counts averages the CMP probabilities over a normal index with variance $u'\Gamma\Gamma'u$.
+
+### Checks
+
+| Script | What it checks |
+| --- | --- |
+| [cmp_slopes.py](../Validation/maths/cmp_slopes.py) | No point of 1,800 random boxes lies above the bound (188); the gradient (151) with (187) against differences of the log-likelihood, to $3 \times 10^{-12}$ |
+| [cmp_slopes_grid.py](../Validation/maths/cmp_slopes_grid.py) | The table under *Integration* |
+
+**Against R and Python.** Six models with [kitchens.csv](../Validation/data/kitchens.csv), 408 simulated rows in 45 kitchens: counts that vary less and more than Poisson, correlated and independent effects, a slope without an intercept, a dispersion that depends on a variable, and three random effects. The scripts [validate_cmp_slopes.R](../Validation/validate_cmp_slopes.R) and [validate_cmp_groups.py](../Validation/validate_cmp_groups.py) are written separately and integrate in their own way. All 443 quantities agree within $10^{-6}$, with both optimizers and both linear algebra libraries.
+
+**Against `glmmTMB`**, which uses the Laplace approximation, with the script [packages_cmp_slopes.R](../Validation/packages_cmp_slopes.R):
+
+| Model | Log-likelihood, app | Log-likelihood, package | Largest difference of a coefficient | Of a standard deviation |
+| --- | --- | --- | --- | --- |
+| Meals, correlated | −846.809 | −846.876 | 0.001 of a standard error | 0.008 of a standard error |
+| Spills, correlated | −823.384 | −823.331 | 0.003 of a standard error | 0.02 of a standard error |
+| Meals, independent | −848.436 | −848.510 | 0.001 of a standard error | 0.008 of a standard error |
+| Spills, slope only | −862.040 | −861.964 | 0.002 of a standard error | 0.04 of a standard error |
+| Meals, dispersion depends on a variable | −846.289 | −846.356 | 0.001 of a standard error | 0.008 of a standard error |
+
+**Study with the app's own code** (`oas-study cmp-slopes`): 200 data sets for each line, 50 groups of 8 to 24 rows unless stated, $\sigma = 0.5$ for the intercept and 0.3 for the slope, correlation 0.4. The last four columns are how often the 95% limits contain the truth:
+
+| Counts | Fitted | Coefficients | Dispersion | $\sigma$, intercept and slope | Correlation |
+| --- | --- | --- | --- | --- | --- |
+| $\nu = 2$ | 200 | 95% to 96% | 94% | 96%, 95% | 94% |
+| $\nu = 0.5$ | 200 | 94% to 96% | 95% | 95%, 95% | 93% |
+| $\nu = 2$, 12 groups | 200 | 80% to 94% | 94% | 90%, 93% | 89% |
+| $\nu$ depends on a variable | 200 | 93% to 97% | 94%, 95% | 90%, 94% | 98% |
+
+With 12 groups the coefficient of a variable that is the same for a whole group is covered in only 80%, so its interval is too narrow. The app warns about few groups. When the slopes do not differ, the test finds a difference in 1% of 200 data sets, and in 129 of them the app gives no estimate and names the simpler model. No fit was left without standard errors or had several solutions.
+
+### References
+
+- Huang (2017) is listed in section 14, and Rabe-Hesketh et al. (2002) in section 1.
+
+## 18. Conway–Maxwell–Poisson counts with random parameters
+
+Section 17 integrates exactly over up to three random effects of a group. Here coefficients are random parameters as in section 5: they can have other distributions than the normal, can belong to single rows, and there can be up to ten. The section joins sections 5, 6, 10 and 14, and only what is new is written out.
+
+**Sources.** The distribution is that of Huang (2017), as in section 14, and the simulated likelihood that of Train (2009) and Sarrias (2016), as in section 5. Joining them, and the rule (190), are worked out here, not taken from a paper.
+
+### Model
+
+The index of the count is (178) without the extra zeros, and the dispersion is that of section 14:
+
+$$\eta_i = x_i'b + o_i + \sum_{k=1}^{K}z_{ik}\,\beta_k(w_{uk}), \qquad \zeta_i = t_i'g, \qquad y_i \mid w_u \sim \text{CMP}(e^{\eta_i}, e^{\zeta_i})$$
+
+$\zeta$ does not depend on the draw, so the gradient and Hessian are those of section 16: (179), now with the derivatives (163) of one row. The dispersion has no random coefficients.
+
+### Draws
+
+**Placing them.** (121) to (126) need the curvature of a row. For a large $\nu$ the second derivative $\ell_{11}$ has narrow peaks where $\mu$ passes a whole number, see section 14, and says little about the width of the row. In its place
+
+$$H_u = I + \sum_{i \in S_u}\min\Big(\frac{\mu_i^2}{V_i},\; \max(1, \nu_i)\,\mu_i\Big)J_iJ_i' \tag{190}$$
+
+is used, where $\mu^2/V$ is the expected value of $-\ell_{11}$. The likelihood itself does not depend on this choice, only how many draws fall where they count.
+
+**The draws of section 5 are not enough**, as for the zero-inflated models. For [kitchens.csv](../Validation/data/kitchens.csv), against the exact integration of section 17:
+
+| Model | Draws | $\log\tilde L$ | Exact |
+| --- | --- | --- | --- |
+| Spills, random constant | 500 Halton | −673.4388 | −673.4953 |
+| Spills, random constant | 512 placed | −673.4963 | −673.4953 |
+| Meals, constant and number | 2,000 Halton | −848.6670 | −848.4356 |
+| Meals, constant and number | 512 placed | −848.4290 | −848.4356 |
+| Meals, constant and number | 2,048 placed | −848.4358 | −848.4356 |
+
+So these models also start with 512 placed draws, or 1,024 with more than five random coefficients. Halton draws can be chosen, with the warning of section 5.
+
+### Starting values, and when something vanishes
+
+The climb starts from the ordinary CMP model, and from the Poisson model with the same random coefficients and $\nu = 1$. If the ordinary model has no estimate because $\nu \to 0$, it starts from the Poisson model. No step changes a $\log\nu$ by more than 1, as in section 14. If $\nu \to 0$ in the model itself, there is no estimate and the user is told so. A random coefficient with $\sigma_k = 0$ is handled as in section 5.
+
+### Tests, and what is reported
+
+Those of sections 5 and 6, and those of section 14 for the dispersion: against Poisson, or against one $\nu$ for every row, with the same random coefficients in both models. Marginal effects and predictions follow section 5 and do not depend on $\nu$, except through the estimates. The chart of observed and expected counts averages the CMP probabilities over the draws.
+
+Without a panel variable a random constant describes the same extra variation as $\nu$, in the other direction. The app warns, as in section 5.
+
+### Checks
+
+**Against R and Python.** Eight models with [kitchens.csv](../Validation/data/kitchens.csv): a random constant and a random coefficient of *demand_score*, independent and correlated, for counts that vary less and more than Poisson; a dispersion that depends on a variable; a uniform constant with a triangular coefficient; a lognormal coefficient; single rows; and 500 Halton draws. The scripts [validate_random.R](../Validation/validate_random.R) with [cmp_table.R](../Validation/cmp_table.R) and [validate_cmp_parameters.py](../Validation/validate_cmp_parameters.py) build the same draws and are written separately. All 531 quantities agree within $10^{-6}$ in all three programs, with both optimizers and both linear algebra libraries.
+
+**Against packages.** With normal coefficients and a panel variable the model is that of section 17, which was compared with `glmmTMB`. The R package `flexCountReg` has the same distribution and can give every row its own coefficient. It averages over its own 500 Halton draws. The script is [packages_cmp_parameters.R](../Validation/packages_cmp_parameters.R):
+
+| Meals, single rows | App, 512 placed draws | flexCountReg, 500 Halton draws | Difference in standard errors |
+| --- | --- | --- | --- |
+| Log-likelihood | −938.8035 | −938.8542 | |
+| Constant | 1.0826 | 1.0826 | 0.000 |
+| *helper* | 0.1407 | 0.1414 | 0.016 |
+| *demand_score*, mean | 0.2182 | 0.2183 | 0.006 |
+| *demand_score*, standard deviation | 0.2637 | 0.2642 | 0.013 |
+| $\nu$ | 1.3960 | 1.3943 | 0.010 |
+
+The standard errors differ by less than 1%.
+
+**Study with the app's own code** (`oas-study cmp-parameters`): 100 data sets for each line, a random constant ($\sigma = 0.5$) and a random coefficient of a number ($\sigma = 0.4$), ten rows for each unit unless stated. The last four columns are how often the 95% limits contain the truth:
+
+| Model | Units | Coefficients | Dispersion | $\sigma$ |
+| --- | --- | --- | --- | --- |
+| $\nu = 2$ | 100 | 92% to 95% | 94% | 95%, 95% |
+| $\nu = 0.5$ | 100 | 92% to 95% | 97% | 94%, 91% |
+| $\nu = 2$, 20 units | 20 | 89% to 93% | 90% | 90%, 93% |
+| $\nu$ depends on a variable | 100 | 91% to 94% | 95%, 95% | 97%, 89% |
+| $\nu = 2$, 500 Halton draws | 100 | 59% to 78% | 96% | 61%, 48% |
+| Single rows, number, $\nu = 2$ | 1,500 | 94% to 97% | 96% | 93% |
+| Single rows, number, $\nu = 0.5$ | 1,500 | 96% to 98% | 93% | 95% |
+| Single rows, constant, $\nu = 2$ | 1,500 | 95% to 97% | 93% | 97% |
+| Single rows, constant, $\nu = 0.5$ | 1,500 | 94% to 97% | 95% | 96% |
+
+- Every data set of these lines was fitted, with standard errors. With 100 data sets a figure of 95% can come out between about 90% and 99% by chance.
+- **Placed draws are close to the exact integration.** For one $\nu$, the log-likelihood of 300 data sets differed by at most 0.043 and no estimate moved by more than 0.06 of its standard error. Where $\nu$ depends on a variable the largest differences were 2.2 and 0.6 of a standard error, in one of 100 data sets, and the middle one 0.02 of a standard error. More draws are worth trying there.
+- **With 500 Halton draws the results are poor**: the log-likelihood was off by up to 9.4, estimates moved by up to 5 standard errors, and the limits are far too narrow. The app warned about the draws in all 100 data sets.
+- **A random constant for single rows can be told apart from $\nu$** with 1,500 rows, so the app only warns there.
+- When the coefficients do not differ, the test finds a difference in 3% of 100 data sets. In 64 of them the app gives no estimate and names the simpler model.
+
+### References
+
+- Huang (2017) is listed in section 14, and Train (2009) and Sarrias (2016) in section 5.
+
+## 19. Negative binomial–Lindley counts with random effects and random parameters
+
+Crash counts often have a great many zeros and a few very large values. The negative binomial–Lindley model in the app describes them with a Lindley variable on top of the negative binomial. Here groups can differ too, in the average count and in the effects of variables. The section joins that model with sections 1 to 3 and 5, and only what is new is written out.
+
+**Sources.** The model for crash counts is that of Geedipally, Lord and Dhavala (2012), after Zamani and Ismail (2010) and Lord and Geedipally (2011). They estimate it by Bayesian simulation, where the Lindley term is a random term of every row with prior distributions. Later crash studies add random parameters in the same way, such as Shaon et al. (2018), and all of those found are Bayesian too. Here the likelihood is maximized instead, as in the app's ordinary model. (191), the proof below and the series are worked out here, not taken from a paper.
+
+### Model
+
+$$y_i \mid \varepsilon_i, v \sim \text{NB2}\big(\text{mean } e^{\eta_i}\varepsilon_i,\; \alpha\big), \qquad p(\varepsilon) = \frac{\theta^2}{1 + \theta}(1 + \varepsilon)e^{-\theta\varepsilon}, \qquad \theta = \sqrt2$$
+
+| Symbol | Meaning |
+| --- | --- |
+| $\varepsilon_i$ | The Lindley variable of row $i$, independent between rows. $\theta = \sqrt2$ makes its mean 1 |
+| $\alpha$ | Dispersion of the negative binomial part |
+| $\eta_i$ | Index: with a random intercept (1), with random slopes (44), with random parameters (81) |
+
+$\theta$ and the constant both set the average count, so $\theta$ is fixed, as in the ordinary model. Then $E[y_i \mid v] = e^{\eta_i}$, and the coefficients are read as in a negative binomial model.
+
+The term $\varepsilon$ belongs to a row and $v$ to a group, so the inner integral can be taken first:
+
+$$L_j = \int\phi(v)\prod_{i \in j}f(y_i \mid \eta_i(v))\,dv, \qquad f(y \mid \eta) = \int_{-\infty}^{\infty}e^{g(u)}\,du, \qquad g(u) = \log\text{NB2}\big(y \mid \eta + u\big) + \log p(e^u) + u \tag{191}$$
+
+with $u = \log\varepsilon$. Everything in sections 1 to 3, 5, 6 and 10 then holds with this $f$ as the row.
+
+**Each group still has a single peak.** The second derivative of $\log p(e^u) + u$ is
+
+$$\frac{\varepsilon}{(1 + \varepsilon)^2} - \theta\varepsilon < 0 \qquad \text{for every } \varepsilon > 0, \text{ because } \theta = \sqrt2 > 1 \tag{192}$$
+
+and the negative binomial is log-concave in its index, see section 2. So $g$ is concave in $(\eta, u)$ together, and by the theorem of Prékopa (1973) its integral over $u$ is log-concave in $\eta$. That is all the search and the integration of sections 1 and 3 need.
+
+### Derivatives
+
+Those of $\log f$ are averages over $\varepsilon$ given the count, with $E$ for the average with weights $e^{g(u)}/f$ and $\ell$ for the row of the negative binomial at the index $\eta + u$:
+
+$$\partial_a\log f = E[\ell_a], \qquad \partial^2_{ab}\log f = E[\ell_{ab} + \ell_a\ell_b] - E[\ell_a]\,E[\ell_b], \qquad a, b \in \{\eta, \log\alpha\} \tag{193}$$
+
+### Computation
+
+The integral (191) takes about 50 points for each row, and random effects ask for it at many places. But for one count and one $\alpha$, $\log f$ and its derivatives are smooth functions of $\eta$ alone. The app keeps them as Chebyshev series with 12 terms on intervals of width 0.5, makes a series when it is first needed, and shares it between all rows with that count and all groups. In a separate check the series and the integral agree to $2 \times 10^{-12}$, for counts up to 3,000 and $\log\alpha$ from −10 to 4.
+
+For $\lvert\eta\rvert > 40$ the logarithm is continued as a straight line, which it is there to rounding: $e^\eta$ no longer matters for a small mean, and for a large one the probability falls as a power of it. Only trial steps with a very large $\sigma$ get there.
+
+Seconds for a fit with two predictors, all tests included, on a Mac with an M-series processor that was also busy with other work:
+
+| Rows | Random intercept | Intercept and slope | Two random parameters, 512 placed draws |
+| --- | --- | --- | --- |
+| 500 | 0.4 | 1.8 | 5.7 |
+| 3,000 | 1.4 | 5.0 | 11 |
+| 10,000 | 3.1 | 11 | 32 |
+
+### Limits of what the data can tell
+
+- **Three kinds of extra variation.** The Lindley part always adds a variance of about $0.83\mu^2$. If the counts within the groups vary less, $\alpha \to 0$ and the user is told to use negative binomial or Poisson–Lindley with the same random effects.
+- **Without a panel variable, a random constant** would be a third term for the variation of single rows. The app refuses it.
+- $\alpha$ and $\sigma$ are told apart by how alike the rows of a group are, so groups need several rows. The warnings about few groups stay.
+
+### Tests, and what is reported
+
+Those of the sections joined here. The test of the random effects is against the ordinary negative binomial–Lindley model. The expected count of an average over groups is $e^{\eta + \sigma^2/2}$, or its counterpart for slopes and for the four distributions of section 5. The variance within a group is $\mu + \mu^2\big(\alpha(1 + s) + s\big)$ with $s = \mathrm{Var}(\varepsilon) = 0.83$.
+
+### Draws for random parameters
+
+For [clinic_visits.csv](../Validation/data/clinic_visits.csv), with a random constant and a random coefficient of *age_score*, against the exact integration of the same model with random effects:
+
+| Coefficients | Draws | $\log\tilde L$ | Exact | Difference |
+| --- | --- | --- | --- | --- |
+| Independent | 500 Halton | −2692.5078 | −2692.6145 | +0.1067 |
+| Independent | 5,000 Halton | −2692.6074 | −2692.6145 | +0.0071 |
+| Independent | 512 placed | −2692.6300 | −2692.6145 | −0.0155 |
+| Independent | 4,096 placed | −2692.6151 | −2692.6145 | −0.0006 |
+| Correlated | 500 Halton | −2689.9205 | −2690.0338 | +0.1133 |
+| Correlated | 5,000 Halton | −2690.0435 | −2690.0338 | −0.0097 |
+| Correlated | 512 placed | −2690.0485 | −2690.0338 | −0.0147 |
+| Correlated | 4,096 placed | −2690.0338 | −2690.0338 | +0.0000 |
+
+The rows are less narrow than those of Poisson, so Halton draws do better here than for the zero-inflated models. Placed draws are still nearer, and the app starts with them.
+
+### Checks
+
+| Script | What it checks |
+| --- | --- |
+| [lindley_rows.py](../Validation/maths/lindley_rows.py) | (192), and that 300 curves of $\log f$ bend down everywhere; the app's rule for the integral at 1,000 places against a much finer one, to $2 \times 10^{-11}$; and the series |
+
+**Against R and Python.** Nine models with [clinic_visits.csv](../Validation/data/clinic_visits.csv), 1,297 simulated rows: random intercept, correlated and independent slopes, a slope without an intercept, and random parameters with normal, correlated, uniform and triangular coefficients, single rows, and Halton draws. The three programs integrate over a row in three ways: the app evenly in $\log\varepsilon$, R in closed form over $\varepsilon$ and then over the gamma variable of the negative binomial ([lindley_table.R](../Validation/lindley_table.R)), and Python by Gauss–Legendre points in $\sqrt\varepsilon$ ([validate_lindley.py](../Validation/validate_lindley.py)). All 577 quantities agree within $10^{-6}$ in all three programs, with both optimizers and both linear algebra libraries.
+
+**Against a package.** No R package found has this model with random effects. But `GLMMadaptive` accepts a distribution from the user, and does the integration over the groups and the search by itself. With the row of this section given to it, by the script [packages_lindley.R](../Validation/packages_lindley.R), and 21 points for each effect, it finds the same log-likelihoods for a random intercept (−2702.1798) and for correlated (−2690.0338) and independent slopes (−2692.6145). No estimate differs by more than 0.0005 of its standard error.
+
+**Study with the app's own code** (`oas-study lindley`): 200 data sets for each line, $\alpha = 0.5$, $\sigma = 0.5$ for the intercept or constant and 0.4 for the number unless stated. The last columns are how often the 95% limits contain the truth:
+
+| Model | Groups or units | Coefficients | $\alpha$ | $\sigma$ | Correlation |
+| --- | --- | --- | --- | --- | --- |
+| Random intercept | 50 of 8 to 24 rows | 95% to 97% | 98% | 97% | |
+| Random intercept, few groups | 12 of 15 to 45 rows | 89% to 94% | 98% | 100% | |
+| Intercept and slope, correlation 0.4 | 50 of 8 to 24 rows | 94% to 96% | 97% | 96%, 99% | 98% |
+| Two random parameters, 512 placed draws | 100 of 5 to 15 rows | 93% | 96% | 99%, 98% | |
+| Two random parameters, 500 Halton draws | 100 of 5 to 15 rows | 96% | 98% | 98%, 99% | |
+| Single rows, number with $\sigma = 0.6$ | 1,500 | 95% to 96% | 96% | 97% | |
+
+- No fit failed and none was left without standard errors. With slopes, 4 of 200 data sets had an estimated correlation of 1 or −1. The app then gives no estimate and names the simpler model.
+- With 12 groups $\hat\sigma$ is on average 0.43 instead of 0.5, and the interval of a variable that is the same for a whole group is too narrow. The app warns about few groups.
+- When the groups do not differ, the test finds a difference in 4.5% of 200 data sets. When only the slopes do not differ, it finds one in 1.5%.
+
+### References
+
+- Geedipally, S. R., Lord, D. & Dhavala, S. S. (2012). The negative binomial-Lindley generalized linear model: Characteristics and application using crash data. *Accident Analysis & Prevention*, 45, 258–265.
+- Lord, D. & Geedipally, S. R. (2011). The negative binomial–Lindley distribution as a tool for analyzing crash data characterized by a large amount of zeros. *Accident Analysis & Prevention*, 43(5), 1738–1742.
+- Prékopa, A. (1973). On logarithmic concave measures and functions. *Acta Scientiarum Mathematicarum*, 34, 335–343.
+- Shaon, M. R. R., Qin, X., Shirazi, M., Lord, D. & Geedipally, S. R. (2018). Developing a random parameters negative binomial-Lindley model to analyze highly over-dispersed crash count data. *Analytic Methods in Accident Research*, 18, 33–44.
+- Zamani, H. & Ismail, N. (2010). Negative binomial–Lindley distribution and its application. *Journal of Mathematics and Statistics*, 6(1), 4–9.
+
+## 20. The Cox model with a random intercept (shared frailty)
+
+Durations can come in groups too: repairs from the same workshop, or patients of the same clinic. In the Cox model the groups then differ in how fast their durations end. This is known as a shared frailty.
+
+**Sources.** The model and the penalized partial likelihood are those of Ripatti and Palmgren (2000), with the presentation of Therneau, Grambsch and Pankratz (2003). The Laplace approximation follows Breslow and Clayton (1993). The way (199) is maximized is worked out here.
+
+### Model
+
+$$h_i(t \mid v_j) = h_0(t)\,e^{x_i'b + v_j}, \qquad v_j \sim N(0, \sigma^2) \tag{194}$$
+
+| Symbol | Meaning |
+| --- | --- |
+| $h_i(t)$ | The rate at which the duration of row $i$ ends at time $t$, if it has lasted until then |
+| $h_0(t)$ | The baseline, of any shape. It is not estimated |
+| $v_j$ | The effect of group $j$, the same for all of its rows |
+| $u_j$ | $v_j/\sigma$ |
+
+A positive $v_j$ means that durations end sooner. $e^{b}$ is a hazard ratio between two rows of the same group.
+
+### Why this model needs an approximation
+
+In all other models with random effects the likelihood is a product over the groups, and each group needs one integral. The partial likelihood compares each row that ends with every row still at risk, whatever its group. So all group effects are tied together, and there is one integral with as many dimensions as there are groups:
+
+$$L(b, \sigma) = \int e^{\ell(b, \sigma u)}\prod_j\phi(u_j)\,du \tag{195}$$
+
+where $\ell$ is the logarithm of the partial likelihood with Efron's treatment of equal durations, in the indices $\eta_i = x_i'b + v_{j(i)}$:
+
+$$\ell = \sum_t\Big[\sum_{i \in D_t}\eta_i - \sum_{l=0}^{d_t - 1}\log\Big(\sum_{i \in R_t}e^{\eta_i} - \frac{l}{d_t}\sum_{i \in D_t}e^{\eta_i}\Big)\Big] \tag{196}$$
+
+$D_t$ are the $d_t$ rows that end at $t$, and $R_t$ those still at risk.
+
+### Estimation
+
+**For a given $\sigma$**, $b$ and $u$ maximize the penalized partial likelihood, which is concave, by Newton's method:
+
+$$P(b, u) = \ell(b, \sigma u) - \tfrac12\sum_j u_j^2 \tag{197}$$
+
+With $A$ the matrix of the $x_i$ and of $\sigma$ times the indicators of the groups, and $p_{tl}$ the shares of the rows in the sum of (196), the negative Hessian is
+
+$$H = \begin{pmatrix}0 & 0\\ 0 & I\end{pmatrix} + \sum_{t,l}\Big[A'\,\mathrm{diag}(p_{tl})\,A - (A'p_{tl})(A'p_{tl})'\Big] \tag{198}$$
+
+**For $\sigma$**, the integral (195) is replaced by the Laplace approximation at this peak:
+
+$$\log\tilde L(\sigma) = P(\hat b, \hat u) - \tfrac12\log\lvert H_{uu}\rvert \tag{199}$$
+
+$H_{uu}$ is the part of $H$ that belongs to the groups. $\log\tilde L$ is maximized over $\log\sigma$: first a coarse search from 0.02 to 2 or higher, then the polynomial of degree 8 through nine values around the top, once with steps of 0.25 and then with steps of 0.05. This gives both the top and the second derivative there.
+
+**Standard errors.** Those of $b$ come from the part of $H^{-1}$ that belongs to $b$, so they take $\hat\sigma$ as given, as is usual for this model. That of $\log\sigma$ comes from the second derivative of (199).
+
+**When the groups do not differ.** For a small $\sigma$, $\log\tilde L$ rises from the ordinary model with $\sigma^2$ times
+
+$$\tfrac12\sum_j\Big[\Big(\frac{\partial\ell}{\partial v_j}\Big)^2 + \frac{\partial^2\ell}{\partial v_j^2}\Big] \tag{200}$$
+
+which is also the exact slope of (195). If this is not positive and no larger $\sigma$ fits better, the user is told that random effects have nothing to add.
+
+### Tests, and what is reported
+
+The tests compare values of (199), or of the ordinary partial likelihood if the groups are left out. The test that the groups differ halves its p-value, as in section 1. The group effects are $\hat v_j = \hat\sigma\hat u_j$. The curve of the share still ongoing averages $\exp(-\hat H_0(t)e^{\hat\eta_i})$ over the rows, with $\hat\eta_i$ including the effect of the group. A prediction is a hazard ratio within a group.
+
+There is no intraclass correlation, since the model says nothing about the spread of the durations themselves. As for the ordinary model, AIC and BIC cannot be compared with those of the other duration models.
+
+### Limits
+
+- **Random intercept only.** Random slopes would need the same approximation in more dimensions, where it is less certain. Random parameters without groups cannot be averaged unit by unit, for the reason above.
+- **The approximation is weakest for very small groups**, see below.
+- $H$ has a row for every group. A fit with all tests takes about 0.4 seconds for 600 rows in 60 groups, 2 seconds for 3,000 rows in 300 groups, and 35 seconds for 10,000 rows in 1,000 groups.
+
+### Checks
+
+| Script | What it checks |
+| --- | --- |
+| [cox_frailty.py](../Validation/maths/cox_frailty.py) | The derivatives of (196), and (199) against the integral (195), by importance sampling with 20,000 draws |
+| [cox_frailty.R](../Validation/maths/cox_frailty.R) | (197) for a fixed $\sigma$ against `coxph` of the `survival` package, with and without equal durations: coefficients, standard errors, group effects and likelihood agree to rounding |
+
+How good the approximation is, for one simulated data set in each line. The last column maximizes the sampled integral over $\sigma$ at the same $\hat b$:
+
+| Groups | Rows in each | Ended | $\log\tilde L$ − exact | $\hat\sigma$ | $\hat\sigma$ by the integral |
+| --- | --- | --- | --- | --- | --- |
+| 10 | 30 | 202 of 300 | −0.024 | 0.540 | 0.541 |
+| 10 | 30 | 188 of 300 | −0.038 | 1.019 | 1.020 |
+| 25 | 8 | 130 of 200 | −0.125 | 0.603 | 0.611 |
+| 25 | 8 | 122 of 200 | −0.244 | 0.980 | 0.990 |
+| 50 | 8 | 275 of 400 | −0.190 | 0.567 | 0.574 |
+| 50 | 8 | 263 of 400 | −0.497 | 1.089 | 1.098 |
+| 50 | 8 | 82 of 400 | −0.190 | 0.678 | 0.712 |
+| 50 | 8 | 83 of 400 | −0.640 | 1.133 | 1.186 |
+| 50 | 3 | 94 of 150 | −0.002 | 0.282 | 0.298 |
+| 50 | 3 | 86 of 150 | −0.481 | 0.933 | 0.997 |
+| 100 | 2 | 129 of 200 | −0.482 | 0.794 | 0.898 |
+| 100 | 2 | 119 of 200 | −1.112 | 1.088 | 1.223 |
+
+With 30 rows in a group the two are the same. With two rows in a group $\hat\sigma$ is about a tenth too small.
+
+**Against R and Python.** Three models with [corridors.csv](../Validation/data/corridors.csv) and [routes.csv](../Validation/data/routes.csv), one of them with many equal durations. In [validate_frailty.R](../Validation/validate_frailty.R) the penalized fits are those of the `survival` package, and (199) is built from its covariance matrix. [validate_frailty.py](../Validation/validate_frailty.py) is written separately. All 183 quantities agree within $10^{-6}$ in all three programs, with both linear algebra libraries.
+
+**Study with the app's own code** (`oas-study frailty`): 1,000 data sets for each line, with about a fifth of the rows censored. The last columns are how often the 95% limits contain the truth:
+
+| Groups | True $\sigma$ | Mean $\hat\sigma$ | Variable of the row | Variable of the group | $\sigma$ |
+| --- | --- | --- | --- | --- | --- |
+| 50 | 0.5 | 0.489 | 94.2% | 94.8% | 95.9% |
+| 50 | 1 | 0.983 | 95.5% | 94.9% | 93.0% |
+| 12 | 0.5 | 0.456 | 95.1% | 90.9% | 96.7% |
+| 200 groups of 3 to 5 rows | 0.5 | 0.487 | 95.0% | 95.5% | 97.5% |
+| 300 pairs | 0.5 | 0.462 | 93.8% | 94.1% | 98.2% |
+| 300 pairs | 1 | 0.907 | 94.4% | 94.7% | 92.0% |
+
+- No fit failed. $\sigma$ was estimated as zero in 2 data sets with 12 groups and in 8 with pairs.
+- The coefficients are right even for pairs, where $\hat\sigma$ is 8% to 9% too small. The app says in its results that the approximation is less close for very small groups.
+- With 12 groups, the interval of a variable that is the same for a whole group is too narrow. The app warns about few groups.
+- When the groups do not differ, the test finds a difference in 3.8% of 1,000 data sets, and in 535 the app gives no estimate and names the simpler model.
+
+### References
+
+- Breslow, N. E. & Clayton, D. G. (1993). Approximate inference in generalized linear mixed models. *Journal of the American Statistical Association*, 88(421), 9–25.
+- Ripatti, S. & Palmgren, J. (2000). Estimation of multivariate frailty models using penalized partial likelihood. *Biometrics*, 56(4), 1016–1022.
+- Therneau, T. M., Grambsch, P. M. & Pankratz, V. S. (2003). Penalized survival models and frailty. *Journal of Computational and Graphical Statistics*, 12(1), 156–175.

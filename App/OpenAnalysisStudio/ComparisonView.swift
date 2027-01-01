@@ -91,11 +91,12 @@ struct ComparisonView: View {
                     .pickerStyle(.segmented)
                     .fixedSize()
                     RankingTable(ranked: ranked, criteria: criteria, criterion: criterion, open: open)
-                    Text(criterion.note).font(.subheadline).foregroundStyle(.secondary)
+                    Text(criterion.note).font(.note).foregroundStyle(.secondary)
                 }
                 NotRanked(entries: comparison.entries.filter { $0.result == nil || !ModelComparison.canRank($0.family) }, open: open)
             }
-            .frame(maxWidth: 940)
+            .largeText()
+            .frame(maxWidth: 1000)
             .padding(24)
             .frame(maxWidth: .infinity)
         }
@@ -121,7 +122,7 @@ struct RankingTable: View {
                 Text("From best")
                 Color.clear.frame(width: 1, height: 1)
             }
-            .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            .font(.note.weight(.semibold)).foregroundStyle(.secondary)
             .padding(.bottom, 8)
             ForEach(Array(ranked.enumerated()), id: \.element.id) { place, result in
                 let fit = result.fit
@@ -131,7 +132,7 @@ struct RankingTable: View {
                     HStack(spacing: 8) {
                         Text(fit.family.title)
                         if place == 0 {
-                            Text("Best").font(.subheadline.weight(.semibold)).foregroundStyle(.green)
+                            Text("Best").font(.note.weight(.semibold)).foregroundStyle(.green)
                                 .padding(.horizontal, 7).padding(.vertical, 2)
                                 .background(.green.opacity(0.15), in: .capsule)
                         }

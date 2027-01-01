@@ -15,7 +15,8 @@ struct StatisticsScreen: View {
                     ForEach(grouped) { FrequencyTable(variable: $0) }
                     if !dates.isEmpty { DateTable(variables: dates) }
                 }
-                .frame(maxWidth: 940)
+                .largeText()
+                .frame(maxWidth: 1000)
                 .padding(24)
                 .frame(maxWidth: .infinity)
             }
@@ -68,7 +69,7 @@ struct FrequencyTable: View {
             ? Array(levels.indices)
             : Array(levels.indices.sorted { (counts[$0], $1) > (counts[$1], $0) }.prefix(Self.limit))
         Card(title: "\(variable.column.name)") {
-            Text(variable.countText).font(.subheadline).foregroundStyle(.secondary)
+            Text(variable.countText).font(.note).foregroundStyle(.secondary)
             Grid(alignment: .trailing, horizontalSpacing: 22, verticalSpacing: 0) {
                 GridRow {
                     Text("Category").gridColumnAlignment(.leading)
@@ -76,7 +77,7 @@ struct FrequencyTable: View {
                     Text("Rows")
                     Text("Percent")
                 }
-                .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                .font(.note.weight(.semibold)).foregroundStyle(.secondary)
                 .padding(.bottom, 8)
                 ForEach(shown, id: \.self) { i in
                     let share = Double(counts[i]) / total
@@ -97,7 +98,7 @@ struct FrequencyTable: View {
                 rows: shown.map { [levels[$0], counts[$0].formatted(), Format.percent(Double(counts[$0]) / total)] })])
             if shown.count < levels.count {
                 Text("The \(shown.count) most common of \(levels.count.formatted()) categories.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.note).foregroundStyle(.secondary)
             }
         }
     }

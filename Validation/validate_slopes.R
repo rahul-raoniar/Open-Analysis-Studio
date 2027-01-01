@@ -2,7 +2,8 @@
 #
 # The integral over the random effects of each route uses Gauss-Legendre points on a square around the peak of its
 # integrand, where the app sums over a grid and Python uses Gauss-Hermite points. Rows are R's own distributions.
-# Usage: validate_slopes.R <data folder> [name of one model]
+# Negative binomial-Lindley counts (section 19) are those of lindley_table.R, with the rows of clinic_visits.csv.
+# Usage: validate_slopes.R <data folder> [lindley | name of one model]
 arguments <- commandArgs(trailingOnly = TRUE)
 here <- dirname(sub("--file=", "", grep("^--file=", commandArgs(), value = TRUE)))
 load <- function(name) read.csv(file.path(arguments[1], name), na.strings = c("NA", ""), check.names = FALSE)
@@ -17,15 +18,22 @@ cases <- c(lapply(c("logit", "probit", "poisson", "negativeBinomial", "poissonLi
   list("poisson.routes.alone", "poisson", "curvature", FALSE, TRUE),
   list("orderedLogit.routes.category", "orderedLogit", "surface", TRUE, TRUE),
   list("weibull.routes.three", "weibull", c("traffic_thousands", "curvature"), TRUE, FALSE)))
+routesAre <- list(data = routes, group = "route", count = "crashes", exposure = "length_km", needed = c("speeding", "comfort", "clearance_min", "cleared"),
+  vars = c("traffic_thousands", "curvature", "surface", "median"), refs = list(surface = "Good", median = "No"),
+  at = list(traffic_thousands = 12, curvature = 3, surface = "Poor", median = "Yes"))
+clinicsAre <- list(data = load("clinic_visits.csv"), group = "clinic", count = "visits", exposure = "months", needed = character(),
+  vars = c("age_score", "plan"), refs = list(plan = "Basic"), at = list(age_score = 0.5, plan = "Plus"))
+lindley <- lapply(list(list("nblindley.clinics", character(), TRUE, TRUE), list("nblindley.clinics.slope", "age_score", TRUE, TRUE),
+  list("nblindley.clinics.independent", "age_score", TRUE, FALSE), list("nblindley.clinics.alone", "age_score", FALSE, TRUE)),
+  function(c) c(c[1], "negativeBinomialLindley", c[-1], list(clinicsAre)))
 # The chance of a value at least as large when `others` parameters and `effects` variances are removed.
 mixture <- function(g, others, effects) if (effects == 1) (pchisq(g, others + 1, lower.tail = FALSE) +
   (if (others) pchisq(g, others, lower.tail = FALSE) else 0)) / 2 else pchisq(g, others + effects, lower.tail = FALSE)
 
-report <- function(name, model, slopes, intercept, correlated) {
+report <- function(name, model, slopes, intercept, correlated, about = routesAre) {
   put <- function(key, value) out(paste0(name, ".", key), value)
-  m <- prepare(routes, c("route", "speeding", "crashes", "length_km", "comfort", "clearance_min", "cleared"),
-               c("traffic_thousands", "curvature", "surface", "median"), list(surface = "Good", median = "No"))
-  isBinary <- model %in% c("logit", "probit"); isCount <- model %in% c("poisson", "negativeBinomial", "poissonLindley")
+  m <- prepare(about$data, c(about$group, about$count, about$exposure, about$needed), about$vars, about$refs)
+  isBinary <- model %in% c("logit", "probit"); isCount <- model %in% c("poisson", "negativeBinomial", "poissonLindley", "negativeBinomialLindley")
   isOrdered <- model %in% c("orderedLogit", "orderedProbit"); isDuration <- !(isBinary || isCount || isOrdered)
   rowModel <- if (isBinary) models$binary(model) else models[[model]]
   if (model == "negativeBinomial") rowModel$d <- function(y, eta, r) {  # without the sums over counts
@@ -33,9 +41,9 @@ report <- function(name, model, slopes, intercept, correlated) {
     list(e = (y - mu) * a / (a + mu), r = cbind(-a * (digamma(y + a) - digamma(a) + log(a / (a + mu)) + (mu - y) / (a + mu))))
   }
   ended <- m$data$cleared == "Yes"
-  y <- if (isBinary) as.numeric(m$data$speeding == "Yes") else if (isCount) m$data$crashes else
+  y <- if (isBinary) as.numeric(m$data$speeding == "Yes") else if (isCount) m$data[[about$count]] else
     if (isOrdered) match(m$data$comfort, comfort) - 1 else cbind(log(m$data$clearance_min), ended)
-  off <- if (isCount) log(m$data$length_km) else rep(0, nrow(m$X))
+  off <- if (isCount) log(m$data[[about$exposure]]) else rep(0, nrow(m$X))
   q <- if (isOrdered) 3 else rowModel$extra
   # Two cut-points in rows.R stand for any number here.
   if (isOrdered) {
@@ -46,7 +54,7 @@ report <- function(name, model, slopes, intercept, correlated) {
       list(e = below - above, r = sapply(0:2, function(c) above * (y == c) - below * (y == c + 1)))
     }
   }
-  group <- as.integer(factor(m$data$route)); names <- levels(factor(m$data$route)); J <- length(names)
+  group <- as.integer(factor(m$data[[about$group]])); names <- levels(factor(m$data[[about$group]])); J <- length(names)
   assign <- m$assign; all <- seq_len(ncol(m$X))
   random <- c(if (intercept) 1, which(assign %in% match(slopes, m$vars) & assign > 0)); d <- length(random)
   entries <- function(d) { if (!d) return(matrix(0, 0, 2)); e <- which(lower.tri(diag(d), diag = TRUE), arr.ind = TRUE)
@@ -136,7 +144,7 @@ report <- function(name, model, slopes, intercept, correlated) {
     kind <- paste0("[", comfort[c], "|", comfort[c + 1], "]"); a <- p[k + c]; s <- se[k + c]
     put(paste0("extra", kind), a); put(paste0("extra.se", kind), s); put(paste0("extra.lower", kind), a - crit * s); put(paste0("extra.upper", kind), a + crit * s)
   } else if (q) {
-    kind <- switch(model, negativeBinomial = "overdispersion", weibull = "weibullShape", "durationScale")
+    kind <- switch(model, negativeBinomial = , negativeBinomialLindley = "overdispersion", weibull = "weibullShape", "durationScale")
     extra(name, kind, if (kind == "durationScale") -p[k + 1] else p[k + 1], se[k + 1])
   }
   sigma <- function(p) tcrossprod(split(p, d)$G)
@@ -162,7 +170,7 @@ report <- function(name, model, slopes, intercept, correlated) {
     P <- split(p, d); eta <- (if (isOrdered) X[, -1, drop = FALSE] else X) %*% P$b + shift
     s <- sqrt(rowSums((X[, random, drop = FALSE] %*% P$G)^2)); drop(matrix(f(drop(eta) + outer(s, rule$v)), nrow(X)) %*% weights)
   }
-  x <- row(m, list(traffic_thousands = 12, curvature = 3, surface = "Poor", median = "Yes"))
+  x <- row(m, about$at)
   offsetOf <- function(X) if (isCount && nrow(X) == n) off else 0
   average <- function(p, X) {
     if (!isOrdered) return(cbind(over(if (!isBinary) exp else if (model == "logit") plogis else pnorm, p, X, offsetOf(X))))
@@ -194,7 +202,8 @@ report <- function(name, model, slopes, intercept, correlated) {
   a <- middle(p); s <- drop(delta(middle, est))
   put("predict", forward(a)); put("predict.lower", forward(a - crit * s)); put("predict.upper", forward(a + crit * s))
 }
-chosen <- if (length(arguments) > 1) Filter(function(c) c[[1]] %in% arguments[-1], cases) else cases
+chosen <- if (length(arguments) == 1) cases else if (arguments[2] == "lindley") lindley else Filter(function(c) c[[1]] %in% arguments[-1], c(cases, lindley))
+if (any(sapply(chosen, function(c) c[[2]] == "negativeBinomialLindley"))) source(file.path(here, "lindley_table.R"), local = models)
 printed <- parallel::mclapply(chosen, function(c) capture.output(do.call(report, c)), mc.cores = max(2, parallel::detectCores() - 4), mc.preschedule = FALSE)
 for (part in printed) if (!is.character(part) || inherits(part, "try-error")) stop(part)
 cat(unlist(printed), sep = "\n")

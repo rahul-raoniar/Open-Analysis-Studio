@@ -38,8 +38,8 @@ struct ModelDraft: Equatable {
     var haltonDraws = 500
     /// Nil until the user chooses.
     var chosenPlacedDraws: Int?, prefersPlacedDraws: Bool?
-    /// Zero-inflated counts need far more Halton draws than other models, so they start with placed ones. Docs/Maths.md, section 16.
-    private var startsPlaced: Bool { families.contains(where: \.isZeroInflated) }
+    /// These models need far more Halton draws than others, so they start with placed ones. Docs/Maths.md, sections 16, 18 and 19.
+    var startsPlaced: Bool { families.contains { $0.isZeroInflated || $0.isCMP || $0 == .negativeBinomialLindley } }
     func drawKind(_ variables: [Variable]) -> DrawKind {
         prefersPlacedDraws ?? startsPlaced || randomParameterCount(variables) > ModelSpecification.mostWithHaltonDraws ? .placed : .halton
     }
@@ -78,6 +78,9 @@ struct ModelDraft: Equatable {
 
     /// The selected models can have slopes that differ between groups. Linear regression next to mixed effects ignores them.
     var canHaveSlopes: Bool { family == .mixed || usesGroups && !family.isMultinomial && families.allSatisfy(\.supportsRandomSlopes) }
+
+    /// One of the selected models can have a random intercept but no slopes.
+    var hasInterceptOnly: Bool { families.contains { $0.supports(.mixed) && !$0.supportsRandomSlopes } }
 
     /// In the zero-inflated models, groups can differ in the expected count, in the chance of an extra zero, or in both.
     var hasInterceptsByPart: Bool { family.isZeroInflated && effects == .mixed }
@@ -164,7 +167,8 @@ struct ModelDraft: Equatable {
 
     /// A normal constant cannot be told apart from a normal error without a panel variable.
     var isRandomConstantBlocked: Bool {
-        effects == .randomParameters && randomConstant == .normal && panel == nil && families.contains(where: \.hasNormalError)
+        effects == .randomParameters && panel == nil
+            && (randomConstant == .normal && families.contains(where: \.hasNormalError) || randomConstant != nil && families.contains(.negativeBinomialLindley))
     }
 
     mutating func setRandomCoefficient(_ distribution: CoefficientDistribution?, of variable: Variable) { distributions[variable.id] = distribution }
@@ -549,7 +553,7 @@ extension ModelFamily {
         case .mixed: "Random intercept and slopes"
         case _ where supports(.mixed) && supports(.randomParameters): "Random effects and parameters"
         case _ where supports(.randomParameters): "Random parameters"
-        case _ where supports(.mixed): "Random intercepts"
+        case _ where supports(.mixed): "Random intercept"
         default: "No random effects yet"
         }
     }
