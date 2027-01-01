@@ -30,6 +30,7 @@ struct SeriesReporter {
         for f in fit.figures { put(f.kind.rawValue, f.value) }
         if let test = fit.ljungBox { put("ljung", test.statistic); put("ljung.p", test.pValue) }
         for check in fit.checks { if case .unevenErrors(let lags) = check.kind { put("arch.lags", Double(lags)); put("arch", check.statistic); put("arch.p", check.pValue) } }
+        for check in fit.checks { if case .linearity = check.kind { put("linearity", check.statistic); put("linearity.p", check.pValue) } }
         if let system = fit.system {
             for check in fit.checks { if case .relatedErrorsOfAll(let lags, let df) = check.kind { put("portmanteau.lags", Double(lags)); put("portmanteau.df", Double(df)); put("portmanteau", check.statistic); put("portmanteau.p", check.pValue) } }
             for t in system.rankTests { put("rank.trace[\(t.rank)]", t.trace); put("rank.largest[\(t.rank)]", t.largest); put("rank.limit[\(t.rank)]", t.traceLimits[1]); put("rank.largest.limit[\(t.rank)]", t.largestLimits[2]) }
@@ -93,4 +94,20 @@ func structuralReport(_ folder: URL, method: Optimizer.Method, _ out: @escaping 
     try series("trend.changing", "effect", .structural(.init(.level, changesCoefficients: true)), with: ["stable", "walk"])
     try demand("seasonal", "sales", .structural(.init(.slope, season: 12)), holdout: 12)
     try demand("seasonal.smooth", "trips", .structural(.init(.smooth, season: 12)), with: ["price"])
+}
+
+/// Models with regimes and models of counts, in Validation/validate_regimes.R and validate_regimes.py.
+func regimesReport(_ folder: URL, method: Optimizer.Method, _ out: @escaping (String, Double) -> Void) throws {
+    let report = SeriesReporter(table: try TextTable.read(contentsOf: folder.appending(path: "markets.csv")), time: "day", method: method, out: out)
+    try report("switching", "pulse", .regimes(.init()))
+    try report("switching.all", "pulse", .regimes(.init(lags: 1, switchesCoefficients: true)), with: ["heat"], holdout: 12)
+    try report("switching.three", "pulse", .regimes(.init(regimes: 3, lags: 0, switchesVariance: false)))
+    try report("threshold", "turn", .threshold(.init(lags: 2)))
+    try report("threshold.set", "turn", .threshold(.init(lags: 1, delay: 2)), holdout: 12)
+    try report("threshold.ties", "arrivals", .threshold(.init(lags: 1)))
+    try report("threshold.none", "returns", .threshold(.init(lags: 3)))
+    try report("counts", "arrivals", .counts(.init()), with: ["heat"])
+    try report("counts.linear", "arrivals", .counts(.init(isLog: false)), with: ["heat"], holdout: 12)
+    try report("counts.poisson", "arrivals", .counts(.init(counts: 2, means: 0, isNegativeBinomial: false)))
+    try report("counts.linear.poisson", "arrivals", .counts(.init(isLog: false, isNegativeBinomial: false)))
 }

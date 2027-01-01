@@ -27,7 +27,7 @@ struct SeriesResultView: View {
                         Text("The darker band is the 80% interval and the lighter one the 95% interval.").font(.note).foregroundStyle(.secondary)
                     }
                 }
-                ForEach(fit.paths) { path in
+                ForEach(report.shownPaths) { path in
                     PlotCard(title: "\(SeriesReport.title(path))", fileName: "\(SeriesReport.title(path)) of \(data.name)", plot: SeriesPathPlot(fit: fit, path: path, isNear: isNear)) {
                         if let note = SeriesPathPlot.note(path) { Text(note).font(.note).foregroundStyle(.secondary) }
                     }

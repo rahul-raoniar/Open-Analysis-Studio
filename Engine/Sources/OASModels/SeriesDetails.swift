@@ -23,7 +23,11 @@ public struct SeriesFigure: Sendable, Codable, Identifiable {
         case persistence, halfLife, longRunDeviation
         /// The size of the largest inverse root of a system of equations. Below 1 the system returns to its means.
         case largestRoot
-        case threshold, thresholdLow, thresholdHigh, delay
+        case threshold, thresholdLow, thresholdHigh, delay, lowerShare
+        /// The AICc of the same model with a single regime.
+        case plainAICc
+        /// The sum of the effects of earlier counts and means, and the variance of the scaled errors, which is about 1 if the distribution suits.
+        case memory, dispersion
     }
     public let kind: Kind
     public let value: Double

@@ -113,6 +113,7 @@ struct SeriesPathPlot: View {
     static func note(_ path: SeriesPath) -> LocalizedStringResource? {
         switch path.kind {
         case .volatility: "The standard deviation of the errors at each time. Orange: the forecast."
+        case .probability: "Between 0 and 1, from all values of the series. Orange: the forecast."
         default: path.lower == nil ? nil : "The band is the 95% interval."
         }
     }
@@ -132,7 +133,14 @@ ForEach(ahead) { p in
             }
         }
         .chartXScale(domain: places[0]...(ahead.last?.x ?? max(places.last!, places[0] + 1)))
-        .chartYScale(domain: .automatic(includesZero: path.kind == .volatility || path.kind == .probability))
+        .pathScale(path.kind)
         .plotAxes(x: "\(fit.data.timeName ?? String(localized: "Time"))", y: "\(SeriesReport.title(path))", height: 220, ticks: .places(fit.data.ticks(from: first, ahead: ahead.count)))
+    }
+}
+
+private extension View {
+    /// Chances fill the plot from 0 to 1.
+    @ViewBuilder func pathScale(_ kind: SeriesPath.Kind) -> some View {
+        if kind == .probability { chartYScale(domain: 0...1) } else { chartYScale(domain: .automatic(includesZero: kind == .volatility)) }
     }
 }

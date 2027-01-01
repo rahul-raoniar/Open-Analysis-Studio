@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The time series models on the Model screen. Each stands for a family: AR, MA and seasonal models are ARIMA with other orders, and Holt–Winters is one form of exponential smoothing.
 enum SeriesKind: String, CaseIterable, Identifiable {
-    case arima, smoothing, best, structural, relatedErrors, neweyWest, ardl, errorCorrection, vector, vectorCorrection, volatility
+    case arima, smoothing, best, structural, relatedErrors, neweyWest, ardl, errorCorrection, vector, vectorCorrection, volatility, regimes, threshold, counts
 
     static let groupTitle: LocalizedStringResource = "Time series"
     static let color = Color.indigo
@@ -24,6 +24,9 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .vector: "arrow.left.arrow.right"
         case .vectorCorrection: "point.3.connected.trianglepath.dotted"
         case .volatility: "waveform"
+        case .regimes: "switch.2"
+        case .threshold: "arrow.triangle.branch"
+        case .counts: "number"
         }
     }
 
@@ -40,6 +43,9 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .vector: "Vector autoregression (VAR)"
         case .vectorCorrection: "Vector error correction (VECM)"
         case .volatility: "Volatility (GARCH)"
+        case .regimes: "Markov switching"
+        case .threshold: "Threshold autoregression (TAR)"
+        case .counts: "Count series (INGARCH)"
         }
     }
 
@@ -56,6 +62,9 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .errorCorrection: "Series that wander, but keep together in the long run"
         case .vector: "Several series that explain each other. What a shock to one does to the others"
         case .vectorCorrection: "The same for series that wander together. With the Johansen test"
+        case .regimes: "A series that moves between hidden states, such as normal times and a crisis"
+        case .threshold: "A series that behaves in another way once it has passed a certain value"
+        case .counts: "Numbers of events that depend on earlier ones. Poisson or negative binomial"
         case .volatility: "Calm and stormy times follow each other. Also ARCH, GJR-GARCH and EGARCH"
         }
     }
@@ -63,8 +72,8 @@ enum SeriesKind: String, CaseIterable, Identifiable {
     /// What it gives and what it takes, for the last line of its card.
     var purpose: LocalizedStringResource {
         switch self {
-        case .arima, .structural: "Forecasts, predictors optional"
-        case .smoothing, .best: "Forecasts, without predictors"
+        case .arima, .structural, .regimes, .counts: "Forecasts, predictors optional"
+        case .smoothing, .best, .threshold: "Forecasts, without predictors"
         case .volatility: "Forecasts the size of the swings"
         case .vector, .vectorCorrection: "Explains and forecasts all of them"
         case .neweyWest: "Explains, without forecasts"
@@ -84,6 +93,9 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .errorCorrection: "For series that wander, but keep together in the long run."
         case .vector: "For two to eight series that stay around fixed levels and may influence each other in both directions. Every series is explained by the earlier values of all of them, and all are forecast."
         case .vectorCorrection: "For two to eight series that wander, but may keep together in the long run. The Johansen test finds out how many long-run relations there are."
+        case .regimes: "For a series that changes between two or three states that cannot be seen, each with its own level and spread. The model finds when each state applied, and how long it usually lasts."
+        case .threshold: "For a series that follows one equation while an earlier value is below a threshold, and another one above it. The model finds the threshold and tests whether there is one."
+        case .counts: "For small whole numbers, such as accidents or visits in a day, that depend on the numbers before. Other variables can be added."
         case .volatility: "For a series whose level is steady but whose swings are small for a while and then large for a while, such as daily changes of a price in percent. Use the changes, not the prices themselves."
         }
     }
@@ -91,7 +103,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
     var needsPredictors: Bool { [.relatedErrors, .neweyWest, .ardl, .errorCorrection].contains(self) || isSystem }
     /// All chosen series explain each other.
     var isSystem: Bool { self == .vector || self == .vectorCorrection }
-    var takesPredictors: Bool { needsPredictors || self == .arima || self == .structural }
+    var takesPredictors: Bool { needsPredictors || [.arima, .structural, .regimes, .counts].contains(self) }
     var forecasts: Bool { self != .neweyWest }
 }
 
@@ -133,6 +145,11 @@ struct SeriesDraft: Equatable {
     var seasonal = SmoothingForm.Season.none
     /// Its season comes from the length of the season, where 1 means none.
     var structure = StructuralForm(.slope)
+    var regimes = RegimeForm()
+    /// Its delay counts only if the app does not find it.
+    var threshold = ThresholdForm(lags: 1, delay: 1)
+    var findsDelay = true
+    var counts = CountForm()
     var horizon = 12
     var holdout = 0
 
@@ -188,6 +205,9 @@ struct SeriesDraft: Equatable {
         case .errorCorrection: [.errorCorrection(lags: findsLags ? nil : lags)]
         case .vector: [.vectorAutoregression(lags: findsLags ? nil : max(1, lags))]
         case .vectorCorrection: [.vectorCorrection(lags: findsLags ? nil : lags, rank: findsRank ? nil : min(rank, predictors.count))]
+        case .regimes: [.regimes(regimes)]
+        case .threshold: [.threshold(ThresholdForm(lags: threshold.lags, delay: findsDelay ? nil : threshold.delay))]
+        case .counts: [.counts(counts)]
         case .volatility: [findsForm ? .automaticVolatility(lags: volatility.lags) : .volatility(volatility)]
         }
         return models.map { model in

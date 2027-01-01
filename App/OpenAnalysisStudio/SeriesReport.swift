@@ -26,15 +26,16 @@ struct SeriesReport: Identifiable, Sendable {
         } else if fit.tried > 0 { s.append(String(localized: "\(fit.tried) models were tried, and \(fit.name) has the lowest AICc.")) }
         for e in fit.estimates where e.part == .regression && !hasLongRun && data.predictorNames.contains(e.name) {
             guard let p = e.pValue, p < 0.05 else { continue }
-            s.append(e.value > 0 ? String(localized: "\(data.name) is higher when \(e.name) is higher (coefficient \(Format.number(e.value)), p \(Self.p(p))).")
-                     : String(localized: "\(data.name) is lower when \(e.name) is higher (coefficient \(Format.number(e.value)), p \(Self.p(p)))."))
+            let place = e.group.map { " (\($0))" } ?? ""
+            s.append(e.value > 0 ? String(localized: "\(data.name)\(place) is higher when \(e.name) is higher (coefficient \(Format.number(e.value)), p \(Self.p(p))).")
+                     : String(localized: "\(data.name)\(place) is lower when \(e.name) is higher (coefficient \(Format.number(e.value)), p \(Self.p(p)))."))
         }
         if let test = fit.holdoutAccuracy, let scaled = test.scaled {
             let step = fit.season > 1 ? String(localized: "the average change from one season to the next") : String(localized: "the average change from one value to the next")
             s.append(scaled < 1 ? String(localized: "On the \(fit.forecasts.count) values that were kept aside, the forecasts miss by \(Format.number(test.meanAbsolute)) on average. That is less than \(step) (MASE \(Format.number(scaled))).")
                      : String(localized: "On the \(fit.forecasts.count) values that were kept aside, the forecasts miss by \(Format.number(test.meanAbsolute)) on average. That is no better than \(step) (MASE \(Format.number(scaled)))."))
         }
-        s += volatility + structure + (fit.system.map(sentences) ?? longRun) + fit.checks.compactMap(sentence)
+        s += volatility + structure + regimes + threshold + counts + (fit.system.map(sentences) ?? longRun) + fit.checks.compactMap(sentence)
         if let box = fit.ljungBox, box.pValue >= 0.05 { s.append(String(localized: "There is no clear sign of structure left in the residuals (Ljung–Box p \(Self.p(box.pValue))).")) }
         return s
     }
@@ -53,6 +54,45 @@ struct SeriesReport: Identifiable, Sendable {
                      : falls ? String(localized: "A fall raises the variance more than a rise of the same size (p \(Self.p(p))).") : String(localized: "A rise raises the variance more than a fall of the same size (p \(Self.p(p)))."))
         }
         return s
+    }
+
+    /// What the regimes are like, how long they last, and whether they are needed.
+    private var regimes: [String] {
+        guard case .regimes = fit.model else { return [] }
+        var s: [String] = []
+        for path in fit.paths where path.kind == .probability {
+            let chances = zip(path.values, fit.data.values).compactMap { p, y in p.map { ($0, y) } }, total = chances.reduce(0) { $0 + $1.0 }
+            guard total > 0, let stay = fit.estimates.first(where: { $0.part == .transition && $0.name == "Stay in regime \(path.id + 1)" })?.value, stay < 1 else { continue }
+            s.append(String(localized: "\(path.name) applies \(Format.percent(total / Double(chances.count))) of the time, with values of \(Format.number(chances.reduce(0) { $0 + $1.0 * $1.1 } / total)) on average. Once there, it lasts about \((1 / (1 - stay)).formatted(.number.precision(.fractionLength(0)))) steps on average."))
+        }
+        if let (path, chance) = fit.paths.compactMap({ p in (p.values.last ?? nil).map { (p, $0) } }).max(by: { $0.1 < $1.1 }) { s.append(String(localized: "At the end of the series the chance of \(path.name) is \(Format.percent(chance)).")) }
+        return s + [single].compactMap { $0 }
+    }
+
+    /// Against the same model with one regime.
+    private var single: String? {
+        figure(.plainAICc).map { plain in
+            plain - fit.aicc > 2 ? String(localized: "With a single regime the AICc would be \(Format.number(plain - fit.aicc)) higher, so the regimes describe the series better.")
+                : String(localized: "A model with a single regime has an AICc that is as good or better (\(Format.number(plain)) against \(Format.number(fit.aicc))). The regimes may not be needed.")
+        }
+    }
+
+    private var threshold: [String] {
+        guard case .threshold = fit.model, let value = figure(.threshold), let low = figure(.thresholdLow), let high = figure(.thresholdHigh), let delay = figure(.delay), let share = figure(.lowerShare) else { return [] }
+        let when = delay == 1 ? String(localized: "one step before") : String(localized: "\(Int(delay)) steps before")
+        return [String(localized: "Regime 1 applies if the value \(when) was at most \(Format.number(value)) (95% interval from \(Format.number(low)) to \(Format.number(high))), which is \(Format.percent(share)) of the time. Above it regime 2 applies.")]
+    }
+
+    private var counts: [String] {
+        guard case .counts(let form) = fit.model, let variation = figure(.dispersion) else { return [] }
+        return !form.isNegativeBinomial && variation > 1.2 ? [String(localized: "The counts vary \(Format.number(variation)) times as much as the Poisson distribution allows, so the standard errors and intervals are too small. Use the negative binomial distribution.")] : []
+    }
+
+    private var isSimulated: Bool {
+        switch fit.model {
+        case .regimes, .threshold, .counts: true
+        default: false
+        }
     }
 
     /// Where the parts of the series stand at its end, and which of them change.
@@ -115,6 +155,10 @@ struct SeriesReport: Identifiable, Sendable {
         case .relatedErrorsOfAll:
             guard let p = check.pValue, p >= 0.05 else { return nil }
             return String(localized: "There is no clear sign of structure left in the residuals of the series (portmanteau test p \(Self.p(p))).")
+        case .linearity:
+            guard let p = check.pValue else { return nil }
+            return p < 0.05 ? String(localized: "One equation for the whole series is not enough (Hansen’s test p \(Self.p(p))).")
+                : String(localized: "There is no clear sign that the series needs a threshold (Hansen’s test p \(Self.p(p))). An ordinary AR model may do as well.")
         case .unevenErrors:
             guard let p = check.pValue else { return nil }
             return p < 0.05 ? String(localized: "The size of the errors still depends on that of the errors before (ARCH test p \(Self.p(p))). Try another model of the variance.")
@@ -135,6 +179,7 @@ struct SeriesReport: Identifiable, Sendable {
         case .volatilityNeverSettles: String(localized: "In this model a shock to the variance never fades, so there is no long-run volatility. A jump in the level of the swings is a common reason. Forecasts far ahead are not reliable.")
         case .systemWanders: String(localized: "The model does not return to fixed levels: its largest inverse root is 1 or more. The series wander. Use the vector error correction model instead.")
         case .systemStaysAroundLevels: String(localized: "The trace test rejects every number of relations, which means that the series vary around fixed levels. A vector autoregression suits them better.")
+        case .countsNeverSettle: String(localized: "The effects of earlier counts and means add up to 1 or more, so the counts do not return to a fixed mean. Forecasts far ahead are not reliable.")
         case .fewValues: String(localized: "There are fewer than 30 values, so the estimates are uncertain.")
         }
     }
@@ -142,7 +187,7 @@ struct SeriesReport: Identifiable, Sendable {
     var tables: [ExportTable] { shownTables + (fit.forecasts.isEmpty ? [] : [forecasts]) + (fit.system.map(longTables) ?? []) + [values] }
 
     /// Without the long lists of forecasts and values.
-    var shownTables: [ExportTable] { ([model] as [ExportTable?] + (fit.system.map(tables) ?? []) + [SeriesEstimate.Part.longRun, .adjustment, .regression, .finish, .deviation, .shortRun, .variance, .arma, .smoothing, .start].flatMap(estimates) + [bounds, accuracy, candidates]).compactMap { $0 } }
+    var shownTables: [ExportTable] { ([model] as [ExportTable?] + (fit.system.map(tables) ?? []) + [SeriesEstimate.Part.longRun, .adjustment, .regression, .finish, .deviation, .shortRun, .spread, .transition, .dispersion, .variance, .arma, .smoothing, .start].flatMap(estimates) + [bounds, accuracy, candidates]).compactMap { $0 } }
 
     private typealias V = ExportTable.Value
     private static func optional(_ x: Double?) -> V { x.map(V.number) ?? .text("") }
@@ -165,11 +210,16 @@ struct SeriesReport: Identifiable, Sendable {
                 if let p = check.pValue { rows.append([.text(String(localized: "p-value")), .text(Format.p(p))]) }
                 continue
             }
+            if case .linearity(let replicates) = check.kind {
+                add(String(localized: "Hansen’s test for a threshold, F"), check.statistic)
+                if let p = check.pValue { rows.append([.text(String(localized: "p-value, from \(replicates.formatted()) simulated series")), .text(Format.p(p))]) }
+                continue
+            }
             let (title, lags) = switch check.kind {
             case .relatedErrors(let lags): (String(localized: "Breusch–Godfrey χ²"), lags)
             case .cointegration(let lags): (String(localized: "Engle–Granger τ"), lags)
             case .unevenErrors(let lags): (String(localized: "ARCH test χ²"), lags)
-            case .bounds, .relatedErrorsOfAll: ("", 0)
+            case .bounds, .relatedErrorsOfAll, .linearity: ("", 0)
             }
             guard check.kind != .bounds else { continue }
             add(String(localized: "\(title), \(lags) lags"), check.statistic)
@@ -205,6 +255,9 @@ struct SeriesReport: Identifiable, Sendable {
         case .shortRun: String(localized: "Short-run effects")
         case .variance: String(localized: "Equation of the variance")
         case .finish: String(localized: "At the end of the series")
+        case .spread: String(localized: "Standard deviation of the errors")
+        case .transition: String(localized: "Chances from one step to the next")
+        case .dispersion: String(localized: "Extra variation")
         case .deviation: String(localized: "Step sizes (standard deviations)")
         }
         let title = group.map { "\(kind): \($0)" } ?? kind, usesT = part != .longRun || group == nil
@@ -218,7 +271,8 @@ struct SeriesReport: Identifiable, Sendable {
         guard list.contains(where: { $0.statistic != nil }) else {
             return ExportTable(title: title, headers: [name, estimate, String(localized: "Std. error"), String(localized: "95% low"), String(localized: "95% high")],
                                rows: list.map { [.text($0.name), .number($0.value), Self.optional($0.standardError), Self.optional($0.lower), Self.optional($0.upper)] },
-                               notes: part == .deviation ? [String(localized: "How far each part moves in one step. Zero means that it stays as it is.")] : [])
+                               notes: part == .deviation ? [String(localized: "How far each part moves in one step. Zero means that it stays as it is.")]
+                                   : part == .dispersion ? [String(localized: "The variance is the mean plus the squared mean divided by φ. A large φ is close to Poisson.")] : [])
         }
         return ExportTable(title: title, headers: [name, estimate, String(localized: "Std. error"), fit.degreesOfFreedom.flatMap { usesT ? "t, \($0) df" : nil } ?? "z", String(localized: "p-value"), String(localized: "95% low"), String(localized: "95% high")],
                            rows: list.map { [.text($0.name), .number($0.value), Self.optional($0.standardError), Self.optional($0.statistic), Self.optional($0.pValue), Self.optional($0.lower), Self.optional($0.upper)] },
@@ -235,6 +289,10 @@ struct SeriesReport: Identifiable, Sendable {
         case .thresholdLow: String(localized: "Threshold, 95% low")
         case .thresholdHigh: String(localized: "Threshold, 95% high")
         case .delay: String(localized: "Delay")
+        case .lowerShare: String(localized: "Share of the values in regime 1")
+        case .plainAICc: String(localized: "AICc with a single regime")
+        case .memory: String(localized: "Sum of the effects of earlier counts and means")
+        case .dispersion: String(localized: "Variation of the errors, 1 if the distribution fits")
         }
     }
 
@@ -248,6 +306,9 @@ struct SeriesReport: Identifiable, Sendable {
         case .probability: String(localized: "Chance of \(path.name)")
         }
     }
+
+    /// With two regimes the chance of one says it all.
+    var shownPaths: [SeriesPath] { fit.paths.count == 2 && fit.paths[0].kind == .probability ? [fit.paths[1]] : fit.paths }
 
     private var bounds: ExportTable? {
         guard let check = fit.checks.first(where: { $0.kind == .bounds }) else { return nil }
@@ -278,7 +339,7 @@ struct SeriesReport: Identifiable, Sendable {
         let headers = [fit.data.timeName ?? String(localized: "Time"), String(localized: "Forecast"), String(localized: "80% low"), String(localized: "80% high"), String(localized: "95% low"), String(localized: "95% high")]
         return ExportTable(title: String(localized: "Forecasts"), headers: headers + paths.map(Self.title) + (kept ? [String(localized: "Observed")] : []),
                            rows: fit.forecasts.map { f in [.text(f.label), .number(f.mean), .number(f.lower80), .number(f.upper80), .number(f.lower95), .number(f.upper95)] + paths.map { .number($0.ahead[f.id - 1]) } + (kept ? [Self.optional(f.observed)] : []) },
-                           notes: [String(localized: "The intervals take the estimates as known, so they are a little too narrow for short series.")])
+                           notes: (isSimulated ? [String(localized: "The intervals come from \(10_000.formatted()) simulated futures.")] : []) + [String(localized: "The intervals take the estimates as known, so they are a little too narrow for short series.")])
     }
 
     private var values: ExportTable {
@@ -306,7 +367,7 @@ extension ReportDocument {
             plots += system.names.indices.map { (String(localized: "Responses to a shock to \(system.names[$0])"), AnyView(ResponsePlot(system: system, shock: $0))) }
             plots += system.names.indices.dropFirst().filter { !system.forecasts[$0 - 1].isEmpty }.map { (String(localized: "Forecast of \(system.names[$0])"), AnyView(OtherForecastPlot(fit: report.fit, series: $0))) }
         }
-        let paths = report.fit.paths.map { (SeriesReport.title($0), AnyView(SeriesPathPlot(fit: report.fit, path: $0))) }
+        let paths = report.shownPaths.map { (SeriesReport.title($0), AnyView(SeriesPathPlot(fit: report.fit, path: $0))) }
         var parts = [ReportContent.Part.heading(String(localized: "In plain words"))] + (report.sentences + report.warnings).map(ReportContent.Part.paragraph) + Self.parts(report.shownTables + (report.fit.forecasts.isEmpty ? [] : [report.forecasts]))
         parts.append(.heading(String(localized: "Plots")))
         for (title, plot) in plots.prefix(1) + paths + plots.dropFirst() {

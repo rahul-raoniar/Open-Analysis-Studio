@@ -28,6 +28,9 @@ public enum SeriesModel: Equatable, Sendable, Codable {
     case vectorCorrection(lags: Int?, rank: Int?)
     /// A level, a trend, a season and effects that can each change over time.
     case structural(StructuralForm)
+    case regimes(RegimeForm)
+    case threshold(ThresholdForm)
+    case counts(CountForm)
 
     /// Explains the series, and forecasts nothing.
     public var isExplanation: Bool { if case .neweyWest = self { true } else { false } }
@@ -51,7 +54,7 @@ public struct SeriesSpecification: Equatable, Sendable, Codable {
 }
 
 public struct SeriesEstimate: Sendable, Codable, Identifiable {
-    public enum Part: String, Sendable, Codable { case regression, arma, smoothing, start, longRun, adjustment, shortRun, variance, finish, deviation }
+    public enum Part: String, Sendable, Codable { case regression, arma, smoothing, start, longRun, adjustment, shortRun, variance, finish, deviation, spread, transition, dispersion }
     public let id: Int
     public let part: Part
     public let name: String
@@ -108,6 +111,8 @@ public struct SeriesFit: Sendable {
         case volatilityNeverSettles
         /// A model of levels that do not return to a mean, and a model of changes for series that do.
         case systemWanders, systemStaysAroundLevels
+        /// The effects of earlier counts and means add up to 1 or more.
+        case countsNeverSettle
     }
     public struct Candidate: Sendable, Codable, Identifiable {
         public let id: Int
@@ -175,6 +180,8 @@ public struct SeriesFit: Sendable {
         var degreesOfFreedom: Int?, rSquared: Double?, checks: [SeriesCheck] = []
         /// How many standard deviations the intervals of 80% and 95% reach, if the errors are not normal.
         var reach: (Double, Double)?
+        /// The intervals themselves, if they come from simulated futures.
+        var limits: [(low80: Double, high80: Double, low95: Double, high95: Double)]?
         var paths: [SeriesPath] = [], figures: [SeriesFigure] = [], system: SeriesSystem?
     }
 
@@ -222,6 +229,9 @@ public struct SeriesFit: Sendable {
             var fit = SeriesFit(specification, data, best.parts(data, horizon), observed)
             (fit.candidates, fit.tried) = (candidates, tried)
             return fit
+        case .regimes(let form): return SeriesFit(specification, data, try RegimeFit(form, data, method: method, isCancelled).parts(data, horizon), observed)
+        case .threshold(let form): return SeriesFit(specification, data, try ThresholdFit(form, data, isCancelled).parts(data, horizon), observed)
+        case .counts(let form): return SeriesFit(specification, data, try CountFit(form, data, method: method, isCancelled).parts(data, horizon), observed)
         case .structural(let form): return SeriesFit(specification, data, try StructuralFit(form, data, method: method, isCancelled).parts(data, horizon), observed)
         case .vectorAutoregression(let lags?): return SeriesFit(specification, data, try SystemFit(data, lags: lags).parts(data, horizon), observed)
         case .vectorCorrection(let lags?, let rank): return SeriesFit(specification, data, try SystemFit(data, changes: lags, rank: rank).parts(data, horizon), observed)
@@ -245,8 +255,9 @@ public struct SeriesFit: Sendable {
         self.fitted = fitted
         let (z80, z95) = p.reach ?? (Distributions.normalQuantile(0.9), Distributions.normalQuantile(0.975))
         forecasts = p.forecasts.enumerated().map { i, f in
-            SeriesForecast(id: i + 1, label: data.label(ahead: i + 1), place: data.place(ahead: i + 1), mean: back(f.mean), lower80: back(f.mean - z80 * f.deviation), upper80: back(f.mean + z80 * f.deviation),
-                           lower95: back(f.mean - z95 * f.deviation), upper95: back(f.mean + z95 * f.deviation), observed: i < observed.count ? observed[i] : nil)
+            let l: (low80: Double, high80: Double, low95: Double, high95: Double) = p.limits?[i] ?? (f.mean - z80 * f.deviation, f.mean + z80 * f.deviation, f.mean - z95 * f.deviation, f.mean + z95 * f.deviation)
+            return SeriesForecast(id: i + 1, label: data.label(ahead: i + 1), place: data.place(ahead: i + 1), mean: back(f.mean), lower80: back(l.low80), upper80: back(l.high80),
+                                  lower95: back(l.low95), upper95: back(l.high95), observed: i < observed.count ? observed[i] : nil)
         }
         roots = p.roots
         (paths, figures, system) = (p.paths, p.figures, p.system)

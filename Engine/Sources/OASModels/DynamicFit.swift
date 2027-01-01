@@ -14,6 +14,8 @@ public struct SeriesCheck: Sendable, Codable {
         case unevenErrors(lags: Int)
         /// Hosking (1980): do the errors of several series depend on earlier ones?
         case relatedErrorsOfAll(lags: Int, df: Int)
+        /// Hansen (1996): does a threshold improve the model more than it would by chance?
+        case linearity(replicates: Int)
 
         var isAboutRelatedErrors: Bool {
             switch self {

@@ -1,0 +1,520 @@
+switching.regression[Regime 1: Intercept],-0.917742583720455
+switching.regression.se[Regime 1: Intercept],0.0878916567004075
+switching.regression.p[Regime 1: Intercept],1.59838946353872e-25
+switching.regression.upper[Regime 1: Intercept],-0.745478102046098
+switching.regression[Regime 2: Intercept],0.681799634278366
+switching.regression.se[Regime 2: Intercept],0.0373802719927752
+switching.regression.upper[Regime 2: Intercept],0.755063621116517
+switching.regression[Lag 1],0.261065365366259
+switching.regression.se[Lag 1],0.0329307630397962
+switching.regression.p[Lag 1],2.23233336508746e-15
+switching.regression.upper[Lag 1],0.325608474907682
+switching.spread[Regime 1],1.13021058399922
+switching.spread.se[Regime 1],0.05430759520527
+switching.spread.upper[Regime 1],1.24182483133966
+switching.spread[Regime 2],0.512006750558086
+switching.spread.se[Regime 2],0.0169594684266193
+switching.spread.upper[Regime 2],0.546349415271293
+switching.transition[Stay in regime 1],0.959504918350522
+switching.transition.se[Stay in regime 1],0.0137442662329217
+switching.transition.upper[Stay in regime 1],0.979337083238962
+switching.transition[Stay in regime 2],0.98178736579164
+switching.transition.se[Stay in regime 2],0.00643903974121805
+switching.transition.upper[Stay in regime 2],0.990924455181314
+switching.loglik,-766.474526015463
+switching.aicc,1547.11113596725
+switching.bic,1578.79660722656
+switching.plainAICc,1894.00257828046
+switching.ljung,11.7145310743884
+switching.ljung.p,0.229885245004453
+switching.probability[Regime 1].20,0.00670403784601265
+switching.probability[Regime 1].60,0.979311338692415
+switching.probability[Regime 1].700,0.0131298134122437
+switching.probability[Regime 1].ahead1,0.0305716262655312
+switching.probability[Regime 1].ahead12,0.166481332105633
+switching.probability[Regime 2].20,0.993295962153986
+switching.probability[Regime 2].60,0.0206886613075843
+switching.probability[Regime 2].700,0.986870186587756
+switching.probability[Regime 2].ahead1,0.969428373734469
+switching.probability[Regime 2].ahead12,0.833518667894366
+switching.ahead[1].mean,0.73309069331403
+switching.ahead[1].lower80,0.0864028509706421
+switching.ahead[1].upper95,1.77470840804099
+switching.ahead[2].mean,0.798022582707415
+switching.ahead[2].lower80,0.0891013649244049
+switching.ahead[2].upper95,1.93338088088331
+switching.ahead[6].mean,0.708394557857809
+switching.ahead[6].lower80,-0.183987899978444
+switching.ahead[6].upper95,1.92404403028112
+switching.ahead[12].mean,0.56931454702991
+switching.ahead[12].lower80,-0.838778273416246
+switching.ahead[12].upper95,1.93669877804471
+switching.fitted[40],0.869086880708034
+switching.all.regression[Regime 1: Intercept],-1.24057795147761
+switching.all.regression.se[Regime 1: Intercept],0.230356019981638
+switching.all.regression.p[Regime 1: Intercept],7.22511977227297e-08
+switching.all.regression.upper[Regime 1: Intercept],-0.789088448691612
+switching.all.regression[Regime 1: Lag 1],0.209094500168566
+switching.all.regression.se[Regime 1: Lag 1],0.0666570905177354
+switching.all.regression.p[Regime 1: Lag 1],0.00170762936574047
+switching.all.regression.upper[Regime 1: Lag 1],0.339739996897553
+switching.all.regression[Regime 1: heat],0.288220217304106
+switching.all.regression.se[Regime 1: heat],0.22592839510138
+switching.all.regression.p[Regime 1: heat],0.202056323678839
+switching.all.regression.upper[Regime 1: heat],0.731031734787747
+switching.all.regression[Regime 2: Intercept],0.757442280441888
+switching.all.regression.se[Regime 2: Intercept],0.0766368117463848
+switching.all.regression.p[Regime 2: Intercept],4.90727680157784e-23
+switching.all.regression.upper[Regime 2: Intercept],0.907647671354778
+switching.all.regression[Regime 2: Lag 1],0.270790684039374
+switching.all.regression.se[Regime 2: Lag 1],0.0386540110342465
+switching.all.regression.p[Regime 2: Lag 1],2.4610489172836e-12
+switching.all.regression.upper[Regime 2: Lag 1],0.346551153524511
+switching.all.regression[Regime 2: heat],-0.0969191493753157
+switching.all.regression.se[Regime 2: heat],0.0691704125647453
+switching.all.regression.p[Regime 2: heat],0.161164788664363
+switching.all.regression.upper[Regime 2: heat],0.0386523680473619
+switching.all.spread[Regime 1],1.12146571071443
+switching.all.spread.se[Regime 1],0.0540969433833405
+switching.all.spread.upper[Regime 1],1.23266770199377
+switching.all.spread[Regime 2],0.513220460984402
+switching.all.spread.se[Regime 2],0.0172386887414606
+switching.all.spread.upper[Regime 2],0.548144651887774
+switching.all.transition[Stay in regime 1],0.958945474373622
+switching.all.transition.se[Stay in regime 1],0.0139413788815444
+switching.all.transition.upper[Stay in regime 1],0.979061319827299
+switching.all.transition[Stay in regime 2],0.981204352566283
+switching.all.transition.se[Stay in regime 2],0.00663273320802729
+switching.all.transition.upper[Stay in regime 2],0.990622771021972
+switching.all.loglik,-756.914923328672
+switching.all.aicc,1534.15529044433
+switching.all.bic,1579.15318957957
+switching.all.plainAICc,1871.75626277139
+switching.all.ljung,12.3638455949233
+switching.all.ljung.p,0.193565800258699
+switching.all.probability[Regime 1].20,0.0052748468652393
+switching.all.probability[Regime 1].60,0.980992664887005
+switching.all.probability[Regime 1].688,0.00542442702126388
+switching.all.probability[Regime 1].ahead1,0.0238954215590059
+switching.all.probability[Regime 1].ahead12,0.166885019117233
+switching.all.probability[Regime 2].20,0.994725153134764
+switching.all.probability[Regime 2].60,0.0190073351129988
+switching.all.probability[Regime 2].688,0.994575572978736
+switching.all.probability[Regime 2].ahead1,0.976104578440994
+switching.all.probability[Regime 2].ahead12,0.833114980882766
+switching.all.ahead[1].mean,0.760883475701629
+switching.all.ahead[1].lower80,0.110445513928922
+switching.all.ahead[1].upper95,1.79358427058949
+switching.all.ahead[2].mean,0.792818622479828
+switching.all.ahead[2].lower80,0.0832045434949576
+switching.all.ahead[2].upper95,1.92363122976673
+switching.all.ahead[6].mean,0.677202004370295
+switching.all.ahead[6].lower80,-0.20359264602228
+switching.all.ahead[6].upper95,1.88080792986707
+switching.all.ahead[12].mean,0.558785696316971
+switching.all.ahead[12].lower80,-0.8527836270516
+switching.all.ahead[12].upper95,1.92684391926881
+switching.all.kept.rmse,0.582211225956331
+switching.all.fitted[40],0.842210832054154
+switching.three.regression[Regime 1: Intercept],-2.22722600947078
+switching.three.regression.se[Regime 1: Intercept],0.122963553120219
+switching.three.regression.upper[Regime 1: Intercept],-1.98622187394408
+switching.three.regression[Regime 2: Intercept],-0.545906602584939
+switching.three.regression.se[Regime 2: Intercept],0.120083668120044
+switching.three.regression.p[Regime 2: Intercept],5.46615306287867e-06
+switching.three.regression.upper[Regime 2: Intercept],-0.310546937938191
+switching.three.regression[Regime 3: Intercept],0.916228348294201
+switching.three.regression.se[Regime 3: Intercept],0.0284729381646381
+switching.three.regression.upper[Regime 3: Intercept],0.972034281630927
+switching.three.spread[All regimes],0.607688574837191
+switching.three.spread.se[All regimes],0.0183206843276365
+switching.three.spread.upper[All regimes],0.644678549769596
+switching.three.transition[Stay in regime 1],0.531440890617766
+switching.three.transition.se[Stay in regime 1],0.0754705222959904
+switching.three.transition.upper[Stay in regime 1],0.672597458516236
+switching.three.transition[From regime 1 to 2],0.468559109382234
+switching.three.transition.se[From regime 1 to 2],0.0754705222959904
+switching.three.transition.upper[From regime 1 to 2],0.614933280154195
+switching.three.transition[From regime 1 to 3],0
+switching.three.transition[From regime 2 to 1],0.295285348295007
+switching.three.transition.se[From regime 2 to 1],0.0610857853087329
+switching.three.transition.upper[From regime 2 to 1],0.426902658707763
+switching.three.transition[Stay in regime 2],0.617471135546888
+switching.three.transition.se[Stay in regime 2],0.0666731683171574
+switching.three.transition.upper[Stay in regime 2],0.737317834436626
+switching.three.transition[From regime 2 to 3],0.0872435161581045
+switching.three.transition.se[From regime 2 to 3],0.0274066506108209
+switching.three.transition.upper[From regime 2 to 3],0.157996265661652
+switching.three.transition[From regime 3 to 1],0.010356033032267
+switching.three.transition.se[From regime 3 to 1],0.00588097706103479
+switching.three.transition.upper[From regime 3 to 1],0.0312161525270657
+switching.three.transition[From regime 3 to 2],0.0123628440506169
+switching.three.transition.se[From regime 3 to 2],0.00679365036263388
+switching.three.transition.upper[From regime 3 to 2],0.0359125482684518
+switching.three.transition[Stay in regime 3],0.977281122917116
+switching.three.transition.se[Stay in regime 3],0.0074025676218321
+switching.three.transition.upper[Stay in regime 3],0.988050517409697
+switching.three.loglik,-818.050686658977
+switching.three.aicc,1656.42067665613
+switching.three.bic,1701.61217666839
+switching.three.plainAICc,2322.88434695904
+switching.three.ljung,27.4581406685562
+switching.three.ljung.p,0.00220300780418407
+switching.three.probability[Regime 1].20,3.68573061038749e-08
+switching.three.probability[Regime 1].60,0.00781549200558432
+switching.three.probability[Regime 1].700,1.5364984311798e-06
+switching.three.probability[Regime 1].ahead1,0.0120284309902202
+switching.three.probability[Regime 1].ahead12,0.0788861175898822
+switching.three.probability[Regime 2].20,0.00128629049602732
+switching.three.probability[Regime 2].60,0.9805149476391
+switching.three.probability[Regime 2].700,0.00586670876721006
+switching.three.probability[Regime 2].ahead1,0.0159135391142955
+switching.three.probability[Regime 2].ahead12,0.109178314629019
+switching.three.probability[Regime 3].20,0.99871367264667
+switching.three.probability[Regime 3].60,0.011669560355318
+switching.three.probability[Regime 3].700,0.994131754734359
+switching.three.probability[Regime 3].ahead1,0.972058029895484
+switching.three.probability[Regime 3].ahead12,0.8119355677811
+switching.three.ahead[1].mean,0.855149782749724
+switching.three.ahead[1].lower80,0.0798015435681168
+switching.three.ahead[1].upper95,2.0929742422207
+switching.three.ahead[2].mean,0.809539966453835
+switching.three.ahead[2].lower80,-0.0195579577657373
+switching.three.ahead[2].upper95,2.14585001378672
+switching.three.ahead[6].mean,0.660956299316304
+switching.three.ahead[6].lower80,-0.423471458819984
+switching.three.ahead[6].upper95,2.05216828598821
+switching.three.ahead[12].mean,0.508620008491957
+switching.three.ahead[12].lower80,-1.02147519595902
+switching.three.ahead[12].upper95,2.07183511874865
+switching.three.fitted[40],0.863991140443221
+threshold.regression[Regime 1: Intercept],0.960079266440695
+threshold.regression.se[Regime 1: Intercept],0.0519424712936606
+threshold.regression.upper[Regime 1: Intercept],1.06188463944428
+threshold.regression[Regime 1: Lag 1],0.488513913571935
+threshold.regression.se[Regime 1: Lag 1],0.0446350571481036
+threshold.regression.p[Regime 1: Lag 1],7.05097424676146e-28
+threshold.regression.upper[Regime 1: Lag 1],0.575997018030105
+threshold.regression[Regime 1: Lag 2],-0.0143906877931945
+threshold.regression.se[Regime 1: Lag 2],0.0470926830695592
+threshold.regression.p[Regime 1: Lag 2],0.75992274100765
+threshold.regression.upper[Regime 1: Lag 2],0.0779092749585006
+threshold.regression[Regime 2: Intercept],-0.58353180221567
+threshold.regression.se[Regime 2: Intercept],0.111255346679582
+threshold.regression.p[Regime 2: Intercept],1.56301307950039e-07
+threshold.regression.upper[Regime 2: Intercept],-0.365475329636172
+threshold.regression[Regime 2: Lag 1],-0.384177096098214
+threshold.regression.se[Regime 2: Lag 1],0.0262832727582428
+threshold.regression.upper[Regime 2: Lag 1],-0.332662828096215
+threshold.regression[Regime 2: Lag 2],0.175891063915974
+threshold.regression.se[Regime 2: Lag 2],0.0680463616398473
+threshold.regression.p[Regime 2: Lag 2],0.00974154493795134
+threshold.regression.upper[Regime 2: Lag 2],0.309259482009063
+threshold.loglik,-727.588422850583
+threshold.aicc,1471.38584424979
+threshold.bic,1507.56259852326
+threshold.threshold,0.59739
+threshold.thresholdLow,0.59739
+threshold.thresholdHigh,0.59739
+threshold.delay,2
+threshold.lowerShare,0.530085959885387
+threshold.plainAICc,2026.73839770486
+threshold.ljung,7.05938188572837
+threshold.ljung.p,0.530239591080188
+threshold.linearity,866.827984560166
+threshold.linearity.p,0
+threshold.ahead[1].mean,-0.764026263948967
+threshold.ahead[1].lower80,-1.6233984894398
+threshold.ahead[1].upper95,0.574659715656979
+threshold.ahead[2].mean,-0.13886983040494
+threshold.ahead[2].lower80,-1.0860725831014
+threshold.ahead[2].upper95,1.30459937741189
+threshold.ahead[6].mean,0.159085498606234
+threshold.ahead[6].lower80,-1.24074012643354
+threshold.ahead[6].upper95,2.25661624701971
+threshold.ahead[12].mean,0.473915630458983
+threshold.ahead[12].lower80,-1.23879296626518
+threshold.ahead[12].upper95,2.56273339755773
+threshold.fitted[40],1.07513719071595
+threshold.set.regression[Regime 1: Intercept],0.972371280478086
+threshold.set.regression.se[Regime 1: Intercept],0.0441377050001598
+threshold.set.regression.upper[Regime 1: Intercept],1.05887959263865
+threshold.set.regression[Regime 1: Lag 1],0.479027681394564
+threshold.set.regression.se[Regime 1: Lag 1],0.0437639763672141
+threshold.set.regression.p[Regime 1: Lag 1],6.96716939476492e-28
+threshold.set.regression.upper[Regime 1: Lag 1],0.564803498894566
+threshold.set.regression[Regime 2: Intercept],-0.309814530974987
+threshold.set.regression.se[Regime 2: Intercept],0.0394461399691332
+threshold.set.regression.p[Regime 2: Intercept],4.02603833506482e-15
+threshold.set.regression.upper[Regime 2: Intercept],-0.23250151730636
+threshold.set.regression[Regime 2: Lag 1],-0.402491657950878
+threshold.set.regression.se[Regime 2: Lag 1],0.025680825942278
+threshold.set.regression.upper[Regime 2: Lag 1],-0.352158164010771
+threshold.set.loglik,-720.936111653871
+threshold.set.aicc,1453.99593464795
+threshold.set.bic,1481.0574890741
+threshold.set.threshold,0.59739
+threshold.set.thresholdLow,0.59739
+threshold.set.thresholdHigh,0.59739
+threshold.set.delay,2
+threshold.set.lowerShare,0.527696793002915
+threshold.set.plainAICc,2196.74350340385
+threshold.set.ljung,11.2576392740291
+threshold.set.ljung.p,0.258461697091579
+threshold.set.linearity,1357.61469015553
+threshold.set.linearity.p,0
+threshold.set.ahead[1].mean,0.924401448463234
+threshold.set.ahead[1].lower80,0.0588675418980035
+threshold.set.ahead[1].upper95,2.27268577884249
+threshold.set.ahead[2].mean,1.42965830104687
+threshold.set.ahead[2].lower80,0.46785625523455
+threshold.set.ahead[2].upper95,2.91511724478682
+threshold.set.ahead[6].mean,0.757615661178394
+threshold.set.ahead[6].lower80,-1.00593183103888
+threshold.set.ahead[6].upper95,2.72566597725971
+threshold.set.ahead[12].mean,0.340889326933793
+threshold.set.ahead[12].lower80,-1.24675182759165
+threshold.set.ahead[12].upper95,2.49402976839324
+threshold.set.kept.rmse,1.26811391778314
+threshold.set.fitted[40],1.08010939630054
+threshold.ties.regression[Regime 1: Intercept],4.02869747532104
+threshold.ties.regression.se[Regime 1: Intercept],0.381299070018216
+threshold.ties.regression.p[Regime 1: Intercept],4.2967961238106e-26
+threshold.ties.regression.upper[Regime 1: Intercept],4.77602991989536
+threshold.ties.regression[Regime 1: Lag 1],0.335827618590025
+threshold.ties.regression.se[Regime 1: Lag 1],0.0743122649500601
+threshold.ties.regression.p[Regime 1: Lag 1],6.20909748397112e-06
+threshold.ties.regression.upper[Regime 1: Lag 1],0.481476981501741
+threshold.ties.regression[Regime 2: Intercept],3.0114315175085
+threshold.ties.regression.se[Regime 2: Intercept],1.00100452661078
+threshold.ties.regression.p[Regime 2: Intercept],0.00262619015168293
+threshold.ties.regression.upper[Regime 2: Intercept],4.9733643380272
+threshold.ties.regression[Regime 2: Lag 1],0.527450599740944
+threshold.ties.regression.se[Regime 2: Lag 1],0.0818423910198408
+threshold.ties.regression.p[Regime 2: Lag 1],1.15820506992297e-10
+threshold.ties.regression.upper[Regime 2: Lag 1],0.687858738548476
+threshold.ties.loglik,-1849.2418646612
+threshold.ties.aicc,3710.60511660564
+threshold.ties.bic,3737.78163377581
+threshold.ties.threshold,8
+threshold.ties.thresholdLow,3
+threshold.ties.thresholdHigh,9
+threshold.ties.delay,1
+threshold.ties.lowerShare,0.742489270386266
+threshold.ties.plainAICc,3709.20227291059
+threshold.ties.ljung,39.5230556119817
+threshold.ties.ljung.p,9.26920208866957e-06
+threshold.ties.linearity,4.69974014824423
+threshold.ties.linearity.p,0.316
+threshold.ties.ahead[1].mean,6.04366318686119
+threshold.ties.ahead[1].lower80,1.77985410284381
+threshold.ties.ahead[1].upper95,12.685606306713
+threshold.ties.ahead[2].mean,6.38702448539246
+threshold.ties.ahead[2].lower80,1.66190165360809
+threshold.ties.ahead[2].upper95,13.688420724851
+threshold.ties.ahead[6].mean,6.62598615245628
+threshold.ties.ahead[6].lower80,1.77926727095183
+threshold.ties.ahead[6].upper95,14.1965531893722
+threshold.ties.ahead[12].mean,6.5531512242568
+threshold.ties.ahead[12].lower80,1.70161101678224
+threshold.ties.ahead[12].upper95,14.1072120261074
+threshold.ties.fitted[40],5.37200794968114
+threshold.none.regression[Regime 1: Intercept],0.0303936487101812
+threshold.none.regression.se[Regime 1: Intercept],0.0662898727165985
+threshold.none.regression.p[Regime 1: Intercept],0.646596057279992
+threshold.none.regression.upper[Regime 1: Intercept],0.160319411774459
+threshold.none.regression[Regime 1: Lag 1],0.127066068668799
+threshold.none.regression.se[Regime 1: Lag 1],0.0390148432222945
+threshold.none.regression.p[Regime 1: Lag 1],0.00112650083950195
+threshold.none.regression.upper[Regime 1: Lag 1],0.203533756246973
+threshold.none.regression[Regime 1: Lag 2],0.0307616678641426
+threshold.none.regression.se[Regime 1: Lag 2],0.0494040932815242
+threshold.none.regression.p[Regime 1: Lag 2],0.533511763438275
+threshold.none.regression.upper[Regime 1: Lag 2],0.127591911384787
+threshold.none.regression[Regime 1: Lag 3],0.117985790099199
+threshold.none.regression.se[Regime 1: Lag 3],0.0478282966795581
+threshold.none.regression.p[Regime 1: Lag 3],0.0136303015790074
+threshold.none.regression.upper[Regime 1: Lag 3],0.21172752903303
+threshold.none.regression[Regime 2: Intercept],0.22855903960672
+threshold.none.regression.se[Regime 2: Intercept],0.251053322105431
+threshold.none.regression.p[Regime 2: Intercept],0.36261139791438
+threshold.none.regression.upper[Regime 2: Intercept],0.720614509132498
+threshold.none.regression[Regime 2: Lag 1],-0.207674853750043
+threshold.none.regression.se[Regime 2: Lag 1],0.0996886854020266
+threshold.none.regression.p[Regime 2: Lag 1],0.0372299040375188
+threshold.none.regression.upper[Regime 2: Lag 1],-0.0122886206959265
+threshold.none.regression[Regime 2: Lag 2],-0.111666793839811
+threshold.none.regression.se[Regime 2: Lag 2],0.0946842803890396
+threshold.none.regression.p[Regime 2: Lag 2],0.238255104181468
+threshold.none.regression.upper[Regime 2: Lag 2],0.0739109856247984
+threshold.none.regression[Regime 2: Lag 3],-0.43420503212555
+threshold.none.regression.se[Regime 2: Lag 3],0.0543644850479085
+threshold.none.regression.p[Regime 2: Lag 3],1.38346872757861e-15
+threshold.none.regression.upper[Regime 2: Lag 3],-0.327652599393583
+threshold.none.loglik,-1288.46837544225
+threshold.none.aicc,2597.25745059295
+threshold.none.bic,2642.4046049921
+threshold.none.threshold,1.07355
+threshold.none.thresholdLow,0.86294
+threshold.none.thresholdHigh,1.09625
+threshold.none.delay,2
+threshold.none.lowerShare,0.843615494978479
+threshold.none.plainAICc,2662.35244317389
+threshold.none.ljung,11.7398411742301
+threshold.none.ljung.p,0.10944550096154
+threshold.none.linearity,79.5501711241713
+threshold.none.linearity.p,0.356
+threshold.none.ahead[1].mean,0.18606376429785
+threshold.none.ahead[1].lower80,-1.74120474907783
+threshold.none.ahead[1].upper95,3.18826381366347
+threshold.none.ahead[2].mean,0.0169736876857095
+threshold.none.ahead[2].lower80,-1.97812158025564
+threshold.none.ahead[2].upper95,3.03598816147485
+threshold.none.ahead[6].mean,-0.00621140814619017
+threshold.none.ahead[6].lower80,-2.04227465975386
+threshold.none.ahead[6].upper95,3.14924198970573
+threshold.none.ahead[12].mean,-0.0466870332993092
+threshold.none.ahead[12].lower80,-2.12133935076913
+threshold.none.ahead[12].upper95,3.09293764675845
+threshold.none.fitted[40],0.176212989374935
+counts.regression[Intercept],0.149511775607561
+counts.regression.se[Intercept],0.0694367811892709
+counts.regression.p[Intercept],0.0313023998809218
+counts.regression.upper[Intercept],0.28560536594092
+counts.regression[Count lag 1],0.350247176079814
+counts.regression.se[Count lag 1],0.0361018249773392
+counts.regression.p[Count lag 1],2.96669300575296e-22
+counts.regression.upper[Count lag 1],0.421005452811568
+counts.regression[Log mean lag 1],0.494903915211156
+counts.regression.se[Log mean lag 1],0.0531941752966008
+counts.regression.p[Log mean lag 1],1.35611055429162e-20
+counts.regression.upper[Log mean lag 1],0.599162582979804
+counts.regression[heat],0.129466997288074
+counts.regression.se[heat],0.0316164988719205
+counts.regression.p[heat],4.22316277748223e-05
+counts.regression.upper[heat],0.19143419639429
+counts.dispersion[φ],10.5231047986889
+counts.dispersion.se[φ],1.48427930892404
+counts.dispersion.upper[φ],13.8741216857983
+counts.loglik,-1764.71070288326
+counts.aicc,3539.50786109793
+counts.bic,3562.17680744174
+counts.memory,0.84515109129097
+counts.dispersion,1.00923467471587
+counts.ljung,9.49011088516799
+counts.ljung.p,0.302650393496062
+counts.ahead[1].mean,6.84269150873607
+counts.ahead[1].lower80,3
+counts.ahead[1].upper95,14
+counts.ahead[2].mean,6.9092
+counts.ahead[2].lower80,3
+counts.ahead[2].upper95,15
+counts.ahead[6].mean,6.8441
+counts.ahead[6].lower80,3
+counts.ahead[6].upper95,16
+counts.ahead[12].mean,6.687
+counts.ahead[12].lower80,2
+counts.ahead[12].upper95,16
+counts.fitted[40],5.92723841422794
+counts.linear.regression[Intercept],0.552982652030355
+counts.linear.regression.se[Intercept],0.25667634004381
+counts.linear.regression.p[Intercept],0.0312090775745204
+counts.linear.regression.upper[Intercept],1.05605903419978
+counts.linear.regression[Count lag 1],0.322299504958664
+counts.linear.regression.se[Count lag 1],0.034029633857864
+counts.linear.regression.p[Count lag 1],2.76799893562487e-21
+counts.linear.regression.upper[Count lag 1],0.388996361727162
+counts.linear.regression[Mean lag 1],0.471766125030099
+counts.linear.regression.se[Mean lag 1],0.0553618109193763
+counts.linear.regression.p[Mean lag 1],1.57488878595773e-17
+counts.linear.regression.upper[Mean lag 1],0.580273280550992
+counts.linear.regression[heat],0.883774690152004
+counts.linear.regression.se[heat],0.191798255198354
+counts.linear.regression.p[heat],4.06883568266421e-06
+counts.linear.regression.upper[heat],1.2596923626384
+counts.linear.dispersion[φ],11.0239506051695
+counts.linear.dispersion.se[φ],1.6236074943369
+counts.linear.dispersion.upper[φ],14.7130335644234
+counts.linear.loglik,-1725.79376624263
+counts.linear.aicc,3461.67550902485
+counts.linear.bic,3484.25647667493
+counts.linear.memory,0.794065629988763
+counts.linear.dispersion,1.00627841259111
+counts.linear.ljung,10.4877690017443
+counts.linear.ljung.p,0.232444702016894
+counts.linear.ahead[1].mean,8.02742777550935
+counts.linear.ahead[1].lower80,4
+counts.linear.ahead[1].upper95,16
+counts.linear.ahead[2].mean,7.89123787582207
+counts.linear.ahead[2].lower80,3
+counts.linear.ahead[2].upper95,17
+counts.linear.ahead[6].mean,8.08435541406984
+counts.linear.ahead[6].lower80,3
+counts.linear.ahead[6].upper95,18
+counts.linear.ahead[12].mean,7.49283970542742
+counts.linear.ahead[12].lower80,3
+counts.linear.ahead[12].upper95,17
+counts.linear.kept.rmse,4.17975452635137
+counts.linear.fitted[40],5.83792064155213
+counts.poisson.regression[Intercept],0.640277999985616
+counts.poisson.regression.se[Intercept],0.0693763422496802
+counts.poisson.regression.p[Intercept],2.73032861424411e-20
+counts.poisson.regression.upper[Intercept],0.776253132174114
+counts.poisson.regression[Count lag 1],0.404340846844417
+counts.poisson.regression.se[Count lag 1],0.0323983511234568
+counts.poisson.regression.upper[Count lag 1],0.467840448204875
+counts.poisson.regression[Count lag 2],0.229816315304727
+counts.poisson.regression.se[Count lag 2],0.0317626479753362
+counts.poisson.regression.p[Count lag 2],4.64067291506988e-13
+counts.poisson.regression.upper[Count lag 2],0.29206996139001
+counts.poisson.loglik,-1833.75200591833
+counts.poisson.aicc,3673.53849459527
+counts.poisson.bic,3687.15725284178
+counts.poisson.memory,0.634157162149144
+counts.poisson.dispersion,1.69782160137909
+counts.poisson.ljung,14.8357126980038
+counts.poisson.ljung.p,0.062419754255942
+counts.poisson.ahead[1].mean,6.51619657223138
+counts.poisson.ahead[1].lower80,3
+counts.poisson.ahead[1].upper95,12
+counts.poisson.ahead[2].mean,6.6552
+counts.poisson.ahead[2].lower80,3
+counts.poisson.ahead[2].upper95,12
+counts.poisson.ahead[6].mean,6.7963
+counts.poisson.ahead[6].lower80,3
+counts.poisson.ahead[6].upper95,13
+counts.poisson.ahead[12].mean,6.7437
+counts.poisson.ahead[12].lower80,3
+counts.poisson.ahead[12].upper95,13
+counts.poisson.fitted[40],5.48937852354218
+counts.linear.poisson.regression[Intercept],1.42480093039637
+counts.linear.poisson.regression.se[Intercept],0.207131574747439
+counts.linear.poisson.regression.p[Intercept],6.03910418247871e-12
+counts.linear.poisson.regression.upper[Intercept],1.83077135696242
+counts.linear.poisson.regression[Count lag 1],0.359532853191529
+counts.linear.poisson.regression.se[Count lag 1],0.0261893647943928
+counts.linear.poisson.regression.upper[Count lag 1],0.41086306496652
+counts.linear.poisson.regression[Mean lag 1],0.422867096711159
+counts.linear.poisson.regression.se[Mean lag 1],0.043530494704689
+counts.linear.poisson.regression.p[Mean lag 1],2.62113520002127e-22
+counts.linear.poisson.regression.upper[Mean lag 1],0.508185298561561
+counts.linear.poisson.loglik,-1821.55284071992
+counts.linear.poisson.aicc,3649.14016419847
+counts.linear.poisson.bic,3662.75892244498
+counts.linear.poisson.memory,0.782399949902688
+counts.linear.poisson.dispersion,1.66384492537411
+counts.linear.poisson.ljung,11.489206547637
+counts.linear.poisson.ljung.p,0.17549013480198
+counts.linear.poisson.ahead[1].mean,6.3473128190219
+counts.linear.poisson.ahead[1].lower80,3
+counts.linear.poisson.ahead[1].upper95,12
+counts.linear.poisson.ahead[2].mean,6.39093816201579
+counts.linear.poisson.ahead[2].lower80,3
+counts.linear.poisson.ahead[2].upper95,12
+counts.linear.poisson.ahead[6].mean,6.48901765036804
+counts.linear.poisson.ahead[6].lower80,3
+counts.linear.poisson.ahead[6].upper95,13
+counts.linear.poisson.ahead[12].mean,6.53431356665145
+counts.linear.poisson.ahead[12].lower80,3
+counts.linear.poisson.ahead[12].upper95,13
+counts.linear.poisson.fitted[40],5.38201397050771

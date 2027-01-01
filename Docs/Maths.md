@@ -4003,3 +4003,61 @@ $$\ell = -\frac12\Bigl[n\log 2\pi + \log|\Omega| + \log|A'\Omega^{-1}A| + y'\big
 - Durbin, J. & Koopman, S. J. (2012). *Time Series Analysis by State Space Methods* (2nd ed.). Oxford University Press.
 - Harvey, A. C. (1989). *Forecasting, Structural Time Series Models and the Kalman Filter*. Cambridge University Press.
 - Koopman, S. J. (1997). Exact initial Kalman filtering and smoothing for nonstationary time series models. *Journal of the American Statistical Association*, 92(440), 1630–1638.
+
+## 30. Regimes and counts over time
+
+### Markov switching
+
+A regime $s_t \in \{1, \dots, K\}$, $K$ = 2 or 3, follows a Markov chain with $P_{ij} = P(s_t = j \mid s_{t-1} = i)$ (Hamilton 1989), and
+
+$$y_t = c_{s_t} + \sum_{k=1}^{p}\phi_ky_{t-k} + x_t'\beta + \sigma_{s_t}e_t, \qquad e_t \sim N(0, 1) \tag{250}$$
+
+in which $\phi$ and $\beta$ can depend on $s_t$ too, and $\sigma$ can be the same in all regimes. With $\eta_{tj}$ the density of $y_t$ in regime $j$ and $\pi_1$ the long-run chances of the chain,
+
+$$L_t = \sum_j\pi_{tj}\eta_{tj}, \qquad \pi_{t|t,j} = \frac{\pi_{tj}\eta_{tj}}{L_t}, \qquad \pi_{t+1} = P'\pi_{t|t}, \qquad \ell = \sum_t\log L_t \tag{251}$$
+
+and the chances given the whole series are, going back (Kim 1994),
+
+$$\pi_{t|n,i} = \pi_{t|t,i}\sum_j\frac{P_{ij}\,\pi_{t+1|n,j}}{\pi_{t+1,j}} \tag{252}$$
+
+The rows of $P$ are multinomial logits against staying, and $\log\sigma$ is used for $\sigma$. The likelihood has several tops and grows without limit if one $\sigma_j$ closes in on a few equal values, so 18 climbs start from regimes guessed from the size, the sign and the time of the errors of an ordinary regression, and deviations below 3% of that of the series do not count. With three regimes, chances that fall toward zero are set to zero if the regime can be left in another way. They count as parameters and have no standard error. Standard errors come from the curvature by the delta method. Limits are symmetric in $\log\sigma$ and in the logit of a chance. A regime lasts $1/(1 - P_{jj})$ steps on average. Regimes are numbered by the mean of $y_t$ weighted with (252).
+
+The fitted value is $m_t = \sum_j\pi_{tj}\mu_{tj}$ and the residual is $(y_t - m_t)/v_t^{1/2}$ with $v_t = \sum_j\pi_{tj}(\sigma_j^2 + \mu_{tj}^2) - m_t^2$. Means of later values are exact, from the chance of each regime and the mean of the last values in it:
+
+$$w_j^{(h)} = \sum_iP_{ij}w_i^{(h-1)}, \qquad M_j^{(h)} = w_j^{(h)}(c_j + x_{n+h}'\beta_j) + \sum_k\phi_{jk}\sum_i P_{ij}\,M_{i,k}^{(h-1)} \tag{253}$$
+
+with $M_{i,k}$ the mean of $y_{n+h-k}$ times the indicator of regime $i$ one step before.
+
+### Threshold autoregression
+
+$$y_t = a_0 + \sum_k a_ky_{t-k} + u_t \;\text{ if } y_{t-d} \le r, \qquad y_t = b_0 + \sum_k b_ky_{t-k} + u_t \;\text{ if } y_{t-d} > r \tag{254}$$
+
+(Tong 1990). $r$ and $d$ minimize the sum of squares $S(r, d)$ over all observed values that leave at least 15% of the $n$ values, and more than there are coefficients, on both sides. Without a set delay, $d$ runs over the lags. Given $r$ and $d$ the coefficients have the standard errors of least squares with the common variance $S/(n - 2k)$, $k = p + 1$, and normal tests. AIC and BIC count $2k$ coefficients, the variance and $r$. The interval of $r$ reaches over all values with (Hansen 2000)
+
+$$n\,\frac{S(r, \hat d) - S(\hat r, \hat d)}{S(\hat r, \hat d)} \le -2\log\bigl(1 - \sqrt{0.95}\bigr) = 7.35 \tag{255}$$
+
+The test for a threshold is $F = n(S_0 - \hat S)/\hat S$ with $S_0$ of one equation for all values. As $r$ means nothing without a threshold, $F$ has no standard distribution. Its p-value is the share of 1,000 series $\hat u_tz_t$, used in place of $y_t$ with the same regressors, whose $F$ is at least as large (Hansen 1996). $\hat u_t$ are the errors of the single equation and $z_t$ independent normal numbers, which keeps the test valid if the variance changes over time.
+
+### Counts
+
+$y_t$ is Poisson or negative binomial with mean $\lambda_t$ and variance $\lambda_t$ or $\lambda_t + \lambda_t^2/\varphi$, and
+
+$$\lambda_t = \beta_0 + \sum_k\beta_ky_{t-k} + \sum_l\alpha_l\lambda_{t-l} + x_t'\eta \quad\text{or}\quad \nu_t = \beta_0 + \sum_k\beta_k\log(y_{t-k} + 1) + \sum_l\alpha_l\nu_{t-l} + x_t'\eta, \;\; \nu_t = \log\lambda_t \tag{256}$$
+
+(Ferland, Latour & Oraichi 2006; Fokianos & Tjøstheim 2011; Liboschik, Fokianos & Fried 2017). Every $y$ and $\lambda$ before the series is the mean of the series. All parameters, $\log\varphi$ among them, are estimated together by maximum likelihood, with standard errors from the curvature. In the linear form a coefficient may be negative as long as every $\lambda_t$ of the series stays above 0. Residuals are $(y_t - \lambda_t)/\mathrm{Var}(y_t)^{1/2}$, and the sum of their squares divided by $n$ less the number of parameters is about 1 if the distribution suits. In the linear form the means of later counts follow from (256) with each count replaced by its mean. Other programs start the recursion in other ways or estimate $\varphi$ in a second step, which changes the estimates a little.
+
+### Simulated intervals
+
+The later values of these models have no simple distribution. The app follows 10,000 futures step by step and takes the 2.5%, 10%, 90% and 97.5% points of each step, and also the mean where there is no formula for it: after the first step, for thresholds and for log-linear counts. Uniform numbers come from $z_{i+1} = 48271\,z_i \bmod (2^{31} - 1)$ with $z_0 = 20000$ (Park & Miller 1988), and normal numbers and counts from the inverses of their distributions, so every program that does the same gets the same intervals.
+
+### References
+
+- Ferland, R., Latour, A. & Oraichi, D. (2006). Integer-valued GARCH process. *Journal of Time Series Analysis*, 27(6), 923–942.
+- Fokianos, K. & Tjøstheim, D. (2011). Log-linear Poisson autoregression. *Journal of Multivariate Analysis*, 102(3), 563–578.
+- Hamilton, J. D. (1989). A new approach to the economic analysis of nonstationary time series and the business cycle. *Econometrica*, 57(2), 357–384.
+- Hansen, B. E. (1996). Inference when a nuisance parameter is not identified under the null hypothesis. *Econometrica*, 64(2), 413–430.
+- Hansen, B. E. (2000). Sample splitting and threshold estimation. *Econometrica*, 68(3), 575–603.
+- Kim, C.-J. (1994). Dynamic linear models with Markov-switching. *Journal of Econometrics*, 60(1–2), 1–22.
+- Liboschik, T., Fokianos, K. & Fried, R. (2017). tscount: An R package for analysis of count time series following generalized linear models. *Journal of Statistical Software*, 82(5), 1–51.
+- Park, S. K. & Miller, K. W. (1988). Random number generators: good ones are hard to find. *Communications of the ACM*, 31(10), 1192–1201.
+- Tong, H. (1990). *Non-linear Time Series: A Dynamical System Approach*. Oxford University Press.

@@ -1,5 +1,5 @@
 // Prints the engine's results as key,value pairs for Validation/compare.py.
-// Usage: oas-validate <data folder> [newton|bfgs] [accelerate|swift] [slopes|random|correlated|multinomial|groups|placed|probit|inflated|inflated-slopes|inflated-parameters|cmp|cmp-slopes|cmp-parameters|lindley|frailty|linear-parameters|plots|tests|series|series-models|dynamic-models|volatility|systems|structural]
+// Usage: oas-validate <data folder> [newton|bfgs] [accelerate|swift] [slopes|random|correlated|multinomial|groups|placed|probit|inflated|inflated-slopes|inflated-parameters|cmp|cmp-slopes|cmp-parameters|lindley|frailty|linear-parameters|plots|tests|series|series-models|dynamic-models|volatility|systems|structural|regimes]
 import Foundation
 import OASCore
 import OASValidation
@@ -10,7 +10,7 @@ guard arguments.count >= 2 else {
     exit(2)
 }
 for (key, value) in try validationReport(
-    arguments.contains("tests") ? .tests : arguments.contains("series") ? .series : arguments.contains("series-models") ? .seriesModels : arguments.contains("dynamic-models") ? .dynamicModels : arguments.contains("volatility") ? .volatility : arguments.contains("systems") ? .systems : arguments.contains("structural") ? .structural : arguments.contains("plots") ? .plots : arguments.contains("slopes") ? .randomSlopes : arguments.contains("random") ? .randomParameters
+    arguments.contains("tests") ? .tests : arguments.contains("series") ? .series : arguments.contains("series-models") ? .seriesModels : arguments.contains("dynamic-models") ? .dynamicModels : arguments.contains("volatility") ? .volatility : arguments.contains("systems") ? .systems : arguments.contains("structural") ? .structural : arguments.contains("regimes") ? .regimes : arguments.contains("plots") ? .plots : arguments.contains("slopes") ? .randomSlopes : arguments.contains("random") ? .randomParameters
         : arguments.contains("correlated") ? .correlatedParameters
         : arguments.contains("groups") ? .multinomialGroups
         : arguments.contains("placed") ? .placedDraws

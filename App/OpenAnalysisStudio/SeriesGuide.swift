@@ -12,6 +12,9 @@ extension SeriesKind {
         case .smoothing: "The level moves toward each new value by a share α of the difference. Near 1 it follows the latest value; near 0 it is almost a mean of all of them. A trend (β) and a season (γ) can move in the same way. **Find the best** fits every combination of errors, trend and season that suits the data by maximum likelihood and keeps the one with the lowest AICc. Multiplied parts are tried only if all values are above 0."
         case .best: "The last values are kept aside. The app then finds the best ARIMA model and the best exponential smoothing by AICc, each without these values, and compares the forecasts of both with them. AICc itself cannot decide between the two, because their likelihoods are on different scales. Open the better model and click **Forecast Ahead** to fit it to all values."
         case .structural: "The series is a sum of parts that cannot be seen on their own: a level, a slope, a season, effects of other variables and an irregular rest. Each part moves on by small random steps. How large the steps are is estimated by maximum likelihood with the Kalman filter, which starts from unknown parts. A step size of zero means that the part stays as it is. The smoother then goes back over the series and finds each part at each time from all values, also the later ones."
+        case .regimes: "The regime at each time is hidden. What the model knows is how likely each regime is to last or to change from one step to the next, and how the values behave in each. From the values it works out the chance of every regime at every time (Hamilton’s filter and Kim’s smoother), and estimates everything together by maximum likelihood. The regimes are numbered from the lowest values to the highest."
+        case .threshold: "Both regimes are ordinary autoregressions. Which of them applies is decided by an earlier value of the series itself: at or below the threshold regime 1, above it regime 2. The app tries every value as a threshold that leaves at least 15% of the series on both sides, and keeps the one with the smallest sum of squares."
+        case .counts: "The mean of today’s count depends on earlier counts and, through earlier means, on a longer past with fading weight. So it does for counts what GARCH does for variances. In the **log-linear** form the effects multiply the mean and can have any sign. In the **linear** form they add to it. The negative binomial distribution allows for more variation than Poisson."
         case .relatedErrors: "In a series, one month above the line is often followed by another. Ordinary regression then reports standard errors that are too small. This model estimates the coefficients together with the dependence between errors, usually AR with p = 1, by maximum likelihood. It is ARIMA with predictors and without differences."
         case .neweyWest: "The coefficients are those of ordinary least squares. Only the standard errors change: they count how errors move with the errors a few steps before, with weights that fall to zero. The usual number of lags is 4(n/100)^(2/9), rounded down."
         case .ardl: "Autoregressive distributed lag: the series is explained by its own earlier values and by the present and earlier values of the predictors. The app can find the numbers of lags with the lowest AICc. The bounds test says whether the variables keep together in the long run. It works for series that stay around a level and for series that wander, but not for those that need two differences."
@@ -57,6 +60,18 @@ extension SeriesKind {
             HelpEntry("Changes, not prices", "Prices wander, and these models need a series around a fixed level. Use the change from one day to the next in percent, or the difference of the logarithms times 100."),
             HelpEntry("Student’s t errors", "Very large changes are more common than the normal distribution allows. The degrees of freedom say how much: about 5 means frequent extremes, and above 30 there is no real difference from normal errors."),
         ]
+        case .regimes: [
+            HelpEntry("How many regimes", "Start with two. The ordinary tests do not work for the number of regimes, so compare the AICc of models with two and three, and with a single regime, which the table **Model** shows. Regimes should also last: if one lasts only a step or two, it describes single unusual values."),
+            HelpEntry("What may differ", "The level always differs. Let the spread differ if one regime is more restless. Let the coefficients differ only for long series, because every regime then needs its own."),
+            HelpEntry("Changes that never happen", "With three regimes some changes may never occur in the data, such as from calm straight to crisis. Their chance is then estimated as 0 and has no standard error."),
+        ]
+        case .threshold: [
+            HelpEntry("Test for a threshold", "A model with two regimes always fits better than one with a single regime. Hansen’s test compares the gain with that for 1,000 series of pure noise, as restless at each time as your series. A small p-value says that one equation is not enough."),
+            HelpEntry("Markov switching or threshold", "In a threshold model the series itself decides which regime applies. In **Markov switching** something unseen does."),
+        ]
+        case .counts: [
+            HelpEntry("When ordinary models will do", "If the counts are large, say above 50 on average, ARIMA or exponential smoothing work as well. This model is for small counts with many zeros, ones and twos, for which intervals below zero make no sense."),
+        ]
         default: []
         }
     }
@@ -73,6 +88,9 @@ extension SeriesKind {
         case .vector: "Look at **What a shock does** first. If the band stays away from zero, the effect is clear at that step. Then read the Granger tests. The portmanteau test should have a p-value above 0.05; if not, try more lags."
         case .vectorCorrection: "Read the Johansen table first. Then read the long-run relations, and **Return to the long-run relation**: a series with a clear coefficient there is one that closes the gap. Responses need not fade out, because these series keep what a shock leaves behind."
         case .volatility: "Look at the plot of the volatility first. The forecast of the series itself is nearly flat, and what the model forecasts is the width of its interval. A persistence near 1 means that stormy times last long. The ARCH test should have a p-value above 0.05; otherwise the size of the errors still follows a pattern. The effects cannot be negative in GARCH, so the p-values of effects near zero are rough."
+        case .regimes: "Look at the plot of the chances first. It should be near 0 or 1 most of the time. If it stays around one half, the regimes cannot be told apart. Then compare the intercepts and spreads of the regimes, and read how long each one lasts. The forecasts mix the regimes by their chances."
+        case .threshold: "Read Hansen’s test first. Without a clear sign of a threshold, an ordinary AR model will do. Then compare the coefficients of both regimes. The interval of the threshold says how well the data can place it."
+        case .counts: "In the log-linear form a coefficient of 0.1 for a predictor means about 10% more events for one unit more. In the linear form it is a number of events. For Poisson, look at the variation of the errors in the table **Model**: well above 1 means that the negative binomial distribution suits better."
         case .relatedErrors: "Each coefficient reads as in linear regression. The AR coefficient says how much of an error is carried to the next step."
         }
     }
@@ -90,6 +108,9 @@ extension SeriesKind {
         case .vector: (d.time, d.value, d.predictors) = (id("day"), id("ships"), [id("trucks")].compactMap { $0 })
         case .vectorCorrection: (d.value, d.predictors) = (id("cost"), [id("supplier")].compactMap { $0 })
         case .volatility: (d.time, d.value) = (id("day"), id("change"))
+        case .regimes: (d.time, d.value) = (id("day"), id("waiting"))
+        case .threshold: (d.time, d.value) = (id("day"), id("queue"))
+        case .counts: (d.time, d.value, d.predictors) = (id("day"), id("repairs"), [id("wind")].compactMap { $0 })
         case .errorCorrection: (d.value, d.predictors, d.horizon) = (id("cost"), [id("supplier")].compactMap { $0 }, 6)
         }
         return d
@@ -135,26 +156,41 @@ extension ExampleSheet {
         var random = ExampleNumbers(2), variance = 1.0, error = 0.0
         // Numbers of their own for each part.
         var traffic = ExampleNumbers(7), ships = 20.0, trucks = 150.0
+        var port = ExampleNumbers(13), isBlocked = false, waiting = 5.0, queue = [40.0, 40.0]
+        var yard = ExampleNumbers(29), repairs = 4.0, mean = 4.0
+        /// A count whose mean varies by itself too.
+        func count(_ mean: Double) -> Double { yard.poisson(mean * exp(0.3 * yard.normal() - 0.045)) }
         let rows: [[ExportTable.Value]] = (0..<730).map { i in
             variance = 0.06 + (0.05 + (error < 0 ? 0.12 : 0)) * error * error + 0.84 * variance
             error = variance.squareRoot() * random.normal()
             let before = ships
             ships = (20 + 0.5 * (ships - 20) + 3 * traffic.normal()).rounded()
             trucks = (150 + 0.3 * (trucks - 150) + 3 * (ships - 20) + 4 * (before - 20) + 9 * traffic.normal()).rounded()
-            return [.text(Date(timeIntervalSince1970: 1_672_531_200 + 86_400 * Double(i)).formatted(.iso8601.year().month().day())), .number(random.rounded(0.04 + error, 3)), .number(ships), .number(trucks)]
+            isBlocked = port.uniform() < (isBlocked ? 0.94 : 0.02)
+            waiting = port.rounded((isBlocked ? 7.5 : 3.5) + 0.3 * waiting + (isBlocked ? 1.6 : 0.7) * port.normal(), 2)
+            queue = [queue[1], (queue[1] > 50 ? 24 + 0.2 * queue[1] : 12 + 0.85 * queue[1]) + 6 * port.normal()].map { port.rounded(max(0, $0), 0) }
+            let wind = yard.rounded(max(0, 12 + 5 * sin(Double(i) / 58) + 4 * yard.normal()), 1)
+            mean = exp(0.1 + 0.3 * log(repairs + 1) + 0.35 * log(mean) + 0.02 * wind)
+            repairs = count(mean)
+            return [.text(Date(timeIntervalSince1970: 1_672_531_200 + 86_400 * Double(i)).formatted(.iso8601.year().month().day())), .number(random.rounded(0.04 + error, 3)), .number(ships), .number(trucks),
+                    .number(waiting), .number(queue[1]), .number(repairs), .number(wind)]
         }
         return ExampleSheet(fileName: "Example Daily series", story: "Each row is one day of a made-up harbor.", columns: [
             .init(name: "day", meaning: "The date. It puts the rows in order."),
             .init(name: "change", meaning: "The change of the price of fuel since the day before, in percent. Calm and stormy times follow each other."),
             .init(name: "ships", meaning: "Ships that came in."),
             .init(name: "trucks", meaning: "Trucks that left. Most of the cargo of a ship leaves on the same day and the next."),
+            .init(name: "waiting", meaning: "Hours that a ship waits. It is much longer while the harbor is blocked, which nobody wrote down."),
+            .init(name: "queue", meaning: "Trucks in the queue. An extra team comes the day after a queue of more than 50."),
+            .init(name: "repairs", meaning: "How many machines broke down."),
+            .init(name: "wind", meaning: "The speed of the wind, in meters per second."),
         ], rows: rows, family: .linear, outcome: "", predictors: [], hasDates: true)
     }
 }
 
 extension SeriesKind {
     /// The data of its guide.
-    var sheet: ExampleSheet { [.volatility, .vector].contains(self) ? .harbor() : .shop() }
+    var sheet: ExampleSheet { [.volatility, .vector, .regimes, .threshold, .counts].contains(self) ? .harbor() : .shop() }
 }
 
 struct SeriesGuidePage: View {
@@ -209,6 +245,8 @@ extension HelpEntry {
         HelpEntry("Explaining a series", "**Regression with autocorrelated errors** or **Newey–West errors** suit effects that come at once. **ARDL** suits effects that are spread over several steps, and the **error correction model** suits series that wander but keep together. Two series that both rise are not proof of an effect: check for a long-run relation first."),
         HelpEntry("Several series at once", "**Vector autoregression** suits series that influence each other in both directions and stay around fixed levels. **Vector error correction** suits series that wander. Both show what a shock to one series does to the others."),
         HelpEntry("Swings that come in waves", "If calm and stormy times follow each other, use **Volatility (GARCH)**. It forecasts how large the swings will be, not where the series goes."),
+        HelpEntry("Different times, different rules", "**Markov switching** suits a series that changes between states that cannot be seen, such as normal times and a crisis. **Threshold autoregression** suits a series that behaves in another way once it has passed a certain value."),
+        HelpEntry("Small counts", "For numbers of events, such as accidents in a day, use **Count series (INGARCH)**. Its forecasts are never below zero, and its intervals are whole numbers."),
         HelpEntry("Season", "A pattern that returns after a fixed number of steps: 12 for months, 4 for quarters, 7 for days. The app fills this in from the dates. The series should cover at least three seasons."),
         HelpEntry("Differences", "ARMA models suit a series that stays around one level. If it wanders or has a trend, model its changes instead: d = 1. More than two differences in all are hardly ever needed. The unit root tests under **Hypothesis Tests** help to decide."),
         HelpEntry("Logarithm", "Use it if the ups and downs grow with the level. Forecasts are turned back to the original units, where they are medians and their intervals are not symmetric."),

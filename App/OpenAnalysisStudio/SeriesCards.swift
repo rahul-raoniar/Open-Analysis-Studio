@@ -176,6 +176,12 @@ private struct SeriesSettings: View {
                 GridRow { Text("Long-run relations"); Toggle("Find the number with the Johansen test", isOn: $draft.findsRank) }
                 if !draft.findsRank { SeriesNumber("Number of relations", $draft.rank, 0...max(1, draft.predictors.count)) }
             case .volatility: volatility
+            case .regimes: regimes
+            case .threshold:
+                SeriesNumber("Earlier values", $draft.threshold.lags, 1...12)
+                GridRow { Text("Which value decides"); Toggle("Find how many steps back it is", isOn: $draft.findsDelay) }
+                if !draft.findsDelay { SeriesNumber("Steps back", Binding { draft.threshold.delay ?? 1 } set: { draft.threshold.delay = $0 }, 1...12) }
+            case .counts: counts
             default: EmptyView()
             }
             if draft.usesSeason { season }
@@ -248,6 +254,34 @@ private struct SeriesSettings: View {
             GridRow { Text("Errors"); Toggle("Allow for rare large ones (Student’s t)", isOn: $draft.volatility.hasHeavyTails) }
         }
         SeriesNumber("Earlier values in the mean", $draft.volatility.lags, 0...4)
+    }
+
+    @ViewBuilder private var regimes: some View {
+        SeriesNumber("Regimes", $draft.regimes.regimes, 2...3)
+        SeriesNumber("Earlier values", $draft.regimes.lags, 0...4)
+        GridRow { Text("Spread of the errors"); Toggle("Differs between the regimes", isOn: $draft.regimes.switchesVariance) }
+        if draft.regimes.lags > 0 || !draft.predictors.isEmpty { GridRow { Text("Coefficients"); Toggle("Differ between the regimes", isOn: $draft.regimes.switchesCoefficients) } }
+    }
+
+    @ViewBuilder private var counts: some View {
+        GridRow {
+            Text("Distribution")
+            Picker("Distribution", selection: $draft.counts.isNegativeBinomial) {
+                Text("Negative binomial: varies more than Poisson").tag(true)
+                Text("Poisson: the variance equals the mean").tag(false)
+            }
+            .labelsHidden().fixedSize()
+        }
+        GridRow {
+            Text("Effects")
+            Picker("Effects", selection: $draft.counts.isLog) {
+                Text("Multiply the mean (log-linear)").tag(true)
+                Text("Add to the mean (linear)").tag(false)
+            }
+            .labelsHidden().fixedSize()
+        }
+        SeriesNumber("Earlier counts", $draft.counts.counts, 1...8)
+        SeriesNumber("Earlier means", $draft.counts.means, 0...4)
     }
 
     /// How many steps back the model looks.
