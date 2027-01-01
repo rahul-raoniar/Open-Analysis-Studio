@@ -116,7 +116,8 @@ struct SavedModelsTests {
                 make(.automaticSmoothing(season: 1)) { $0.spacing = .rows }, make(.smoothing(SmoothingForm(trend: .damped))) { ($0.spacing, $0.measure) = (.period(.month), .sum) },
                 make(.neweyWest(lags: nil), ["stable"]), make(.ardl(p: 2, q: [1]), ["stable"]), make(.automaticARDL(most: 2), ["stable"], holdout: 6), make(.errorCorrection(lags: 1), ["stable"]),
                 make(.volatility(.init(.garch, variances: 0))) { $0.value = at("bursts") },
-                make(.vectorAutoregression(lags: nil), ["stable"]), make(.vectorCorrection(lags: 1, rank: 1), ["stable"], holdout: 4)]
+                make(.vectorAutoregression(lags: nil), ["stable"]), make(.vectorCorrection(lags: 1, rank: 1), ["stable"], holdout: 4),
+                make(.structural(StructuralForm(.slope)), []), make(.structural(StructuralForm(.level, changesCoefficients: true)), ["stable"], holdout: 4)]
     }
 
     @Test(arguments: seriesSpecifications.indices)

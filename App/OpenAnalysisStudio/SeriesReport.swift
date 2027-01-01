@@ -34,7 +34,7 @@ struct SeriesReport: Identifiable, Sendable {
             s.append(scaled < 1 ? String(localized: "On the \(fit.forecasts.count) values that were kept aside, the forecasts miss by \(Format.number(test.meanAbsolute)) on average. That is less than \(step) (MASE \(Format.number(scaled))).")
                      : String(localized: "On the \(fit.forecasts.count) values that were kept aside, the forecasts miss by \(Format.number(test.meanAbsolute)) on average. That is no better than \(step) (MASE \(Format.number(scaled)))."))
         }
-        s += volatility + (fit.system.map(sentences) ?? longRun) + fit.checks.compactMap(sentence)
+        s += volatility + structure + (fit.system.map(sentences) ?? longRun) + fit.checks.compactMap(sentence)
         if let box = fit.ljungBox, box.pValue >= 0.05 { s.append(String(localized: "There is no clear sign of structure left in the residuals (Ljung–Box p \(Self.p(box.pValue))).")) }
         return s
     }
@@ -52,6 +52,26 @@ struct SeriesReport: Identifiable, Sendable {
             s.append(p >= 0.05 ? String(localized: "There is no clear sign that falls and rises of the same size raise the variance differently (p \(Self.p(p))).")
                      : falls ? String(localized: "A fall raises the variance more than a rise of the same size (p \(Self.p(p))).") : String(localized: "A rise raises the variance more than a fall of the same size (p \(Self.p(p)))."))
         }
+        return s
+    }
+
+    /// Where the parts of the series stand at its end, and which of them change.
+    private var structure: [String] {
+        guard case .structural(let form) = fit.model else { return [] }
+        var s: [String] = []
+        if let slope = fit.estimates.first(where: { $0.part == .finish && $0.name == "Slope" }), let low = slope.lower, let high = slope.upper {
+            let limits = String(localized: "95% interval from \(Format.number(low)) to \(Format.number(high))")
+            s.append(low > 0 ? String(localized: "At the end of the series the level rises by \(Format.number(slope.value)) in each step (\(limits)).")
+                     : high < 0 ? String(localized: "At the end of the series the level falls by \(Format.number(-slope.value)) in each step (\(limits)).") : String(localized: "At the end of the series it is not clear whether the level rises or falls: the slope is \(Format.number(slope.value)) in each step (\(limits))."))
+        }
+        if form.changesCoefficients {
+            for path in fit.paths where path.kind == .coefficient {
+                guard let first = path.values.first ?? nil, let last = path.values.last ?? nil else { continue }
+                s.append(String(localized: "The coefficient of \(path.name) goes from \(Format.number(first)) at the start to \(Format.number(last)) at the end."))
+            }
+        }
+        let still = fit.estimates.filter { $0.part == .deviation && $0.value == 0 && $0.name != "Irregular part" }.map(\.name)
+        if !still.isEmpty { s.append(String(localized: "The step size of these parts is estimated as zero, so they do not change over time: \(still.formatted(.list(type: .and, width: .narrow))).")) }
         return s
     }
 
@@ -122,7 +142,7 @@ struct SeriesReport: Identifiable, Sendable {
     var tables: [ExportTable] { shownTables + (fit.forecasts.isEmpty ? [] : [forecasts]) + (fit.system.map(longTables) ?? []) + [values] }
 
     /// Without the long lists of forecasts and values.
-    var shownTables: [ExportTable] { ([model] as [ExportTable?] + (fit.system.map(tables) ?? []) + [SeriesEstimate.Part.longRun, .adjustment, .regression, .shortRun, .variance, .arma, .smoothing, .start].flatMap(estimates) + [bounds, accuracy, candidates]).compactMap { $0 } }
+    var shownTables: [ExportTable] { ([model] as [ExportTable?] + (fit.system.map(tables) ?? []) + [SeriesEstimate.Part.longRun, .adjustment, .regression, .finish, .deviation, .shortRun, .variance, .arma, .smoothing, .start].flatMap(estimates) + [bounds, accuracy, candidates]).compactMap { $0 } }
 
     private typealias V = ExportTable.Value
     private static func optional(_ x: Double?) -> V { x.map(V.number) ?? .text("") }
@@ -184,6 +204,8 @@ struct SeriesReport: Identifiable, Sendable {
         case .adjustment: String(localized: "Return to the long-run relation")
         case .shortRun: String(localized: "Short-run effects")
         case .variance: String(localized: "Equation of the variance")
+        case .finish: String(localized: "At the end of the series")
+        case .deviation: String(localized: "Step sizes (standard deviations)")
         }
         let title = group.map { "\(kind): \($0)" } ?? kind, usesT = part != .longRun || group == nil
         let name = String(localized: "Parameter"), estimate = String(localized: "Estimate")
@@ -192,8 +214,15 @@ struct SeriesReport: Identifiable, Sendable {
                                notes: part == .smoothing ? [String(localized: "Near 0 a part hardly changes over time, and near 1 it follows the latest value.")]
                                    : part == .longRun ? [String(localized: "For series that wander, least squares gives good estimates here but no valid standard errors, so none are shown.")] : [])
         }
+        // Where no value stands out as "no effect" there is no test.
+        guard list.contains(where: { $0.statistic != nil }) else {
+            return ExportTable(title: title, headers: [name, estimate, String(localized: "Std. error"), String(localized: "95% low"), String(localized: "95% high")],
+                               rows: list.map { [.text($0.name), .number($0.value), Self.optional($0.standardError), Self.optional($0.lower), Self.optional($0.upper)] },
+                               notes: part == .deviation ? [String(localized: "How far each part moves in one step. Zero means that it stays as it is.")] : [])
+        }
         return ExportTable(title: title, headers: [name, estimate, String(localized: "Std. error"), fit.degreesOfFreedom.flatMap { usesT ? "t, \($0) df" : nil } ?? "z", String(localized: "p-value"), String(localized: "95% low"), String(localized: "95% high")],
-                           rows: list.map { [.text($0.name), .number($0.value), Self.optional($0.standardError), Self.optional($0.statistic), Self.optional($0.pValue), Self.optional($0.lower), Self.optional($0.upper)] }, notes: [])
+                           rows: list.map { [.text($0.name), .number($0.value), Self.optional($0.standardError), Self.optional($0.statistic), Self.optional($0.pValue), Self.optional($0.lower), Self.optional($0.upper)] },
+                           notes: fit.paths.contains { $0.kind == .coefficient } && part == .regression ? [String(localized: "The coefficients change over time. These are their values at the end of the series.")] : [])
     }
 
     private static func title(_ kind: SeriesFigure.Kind) -> String {

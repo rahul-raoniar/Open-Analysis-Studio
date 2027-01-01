@@ -321,6 +321,18 @@ Rscript --vanilla validate_systems.R data > reference/r_systems.csv
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_systems.py data > reference/python_systems.csv
 "$PYTHON" compare.py reference/r_systems.csv reference/python_systems.csv "$@" || FAILED=1
 
+# Structural models.
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend structural > "$OUT/structural-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/structural-$method-$backend.csv"
+  done
+done
+Rscript --vanilla validate_structural.R data > reference/r_structural.csv
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_structural.py data > reference/python_structural.csv
+"$PYTHON" compare.py reference/r_structural.csv reference/python_structural.csv "$@" || FAILED=1
+
 # The numbers behind the plots, and the hypothesis tests. These take seconds.
 for part in plots tests series; do
   set --

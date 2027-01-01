@@ -26,6 +26,8 @@ public enum SeriesModel: Equatable, Sendable, Codable {
     case vectorAutoregression(lags: Int?)
     /// The same for series that wander, with lags of the changes and a number of long-run relations. Nil takes the number that Johansen's trace test finds.
     case vectorCorrection(lags: Int?, rank: Int?)
+    /// A level, a trend, a season and effects that can each change over time.
+    case structural(StructuralForm)
 
     /// Explains the series, and forecasts nothing.
     public var isExplanation: Bool { if case .neweyWest = self { true } else { false } }
@@ -49,7 +51,7 @@ public struct SeriesSpecification: Equatable, Sendable, Codable {
 }
 
 public struct SeriesEstimate: Sendable, Codable, Identifiable {
-    public enum Part: String, Sendable, Codable { case regression, arma, smoothing, start, longRun, adjustment, shortRun, variance }
+    public enum Part: String, Sendable, Codable { case regression, arma, smoothing, start, longRun, adjustment, shortRun, variance, finish, deviation }
     public let id: Int
     public let part: Part
     public let name: String
@@ -220,6 +222,7 @@ public struct SeriesFit: Sendable {
             var fit = SeriesFit(specification, data, best.parts(data, horizon), observed)
             (fit.candidates, fit.tried) = (candidates, tried)
             return fit
+        case .structural(let form): return SeriesFit(specification, data, try StructuralFit(form, data, method: method, isCancelled).parts(data, horizon), observed)
         case .vectorAutoregression(let lags?): return SeriesFit(specification, data, try SystemFit(data, lags: lags).parts(data, horizon), observed)
         case .vectorCorrection(let lags?, let rank): return SeriesFit(specification, data, try SystemFit(data, changes: lags, rank: rank).parts(data, horizon), observed)
         case .vectorAutoregression(nil), .vectorCorrection(nil, _):

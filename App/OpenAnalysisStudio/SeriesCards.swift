@@ -166,6 +166,7 @@ private struct SeriesSettings: View {
             switch kind {
             case .arima where !draft.findsForm: arima
             case .smoothing where !draft.findsForm: smoothing
+            case .structural: structure
             case .relatedErrors:
                 SeriesNumber("Autoregressive order of the errors, p", $draft.errorP, 0...8)
                 SeriesNumber("Moving average order of the errors, q", $draft.errorQ, 0...8)
@@ -218,6 +219,19 @@ private struct SeriesSettings: View {
         if draft.seasonal != .multiplicative { GridRow { Text("Errors"); Toggle("Grow with the level", isOn: $draft.hasRelativeErrors) } }
     }
 
+    @ViewBuilder private var structure: some View {
+        GridRow {
+            Text("Level and slope")
+            Picker("Level and slope", selection: $draft.structure.trend) {
+                Text("A level that wanders, without a slope").tag(StructuralForm.Trend.level)
+                Text("A level and a slope that both change").tag(StructuralForm.Trend.slope)
+                Text("A smooth curve: only the slope changes").tag(StructuralForm.Trend.smooth)
+            }
+            .labelsHidden().fixedSize()
+        }
+        if !draft.predictors.isEmpty { GridRow { Text("Coefficients"); Toggle("Let them change over time", isOn: $draft.structure.changesCoefficients) } }
+    }
+
     @ViewBuilder private var volatility: some View {
         if !draft.findsForm {
             GridRow {
@@ -255,7 +269,7 @@ private struct SeriesSettings: View {
             Text("Length of the season")
             HStack {
                 TextField("Length of the season", value: $draft.season, format: .number.grouping(.never), prompt: Text(draft.season(data).map { "\($0)" } ?? String(localized: "Required"))).labelsHidden().textFieldStyle(.roundedBorder).frame(width: 90)
-                Text(draft.isAutomatic ? "12 for months, 4 for quarters, 7 for days. 1 means no season." : "12 for months, 4 for quarters, 7 for days.").foregroundStyle(.secondary)
+                Text(draft.seasonIsOptional ? "12 for months, 4 for quarters, 7 for days. 1 means no season." : "12 for months, 4 for quarters, 7 for days.").foregroundStyle(.secondary)
             }
         }
     }

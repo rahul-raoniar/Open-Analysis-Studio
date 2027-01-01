@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The time series models on the Model screen. Each stands for a family: AR, MA and seasonal models are ARIMA with other orders, and Holt–Winters is one form of exponential smoothing.
 enum SeriesKind: String, CaseIterable, Identifiable {
-    case arima, smoothing, best, relatedErrors, neweyWest, ardl, errorCorrection, vector, vectorCorrection, volatility
+    case arima, smoothing, best, structural, relatedErrors, neweyWest, ardl, errorCorrection, vector, vectorCorrection, volatility
 
     static let groupTitle: LocalizedStringResource = "Time series"
     static let color = Color.indigo
@@ -16,6 +16,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .arima: "waveform.path.ecg"
         case .smoothing: "chart.line.uptrend.xyaxis"
         case .best: "trophy"
+        case .structural: "square.3.layers.3d"
         case .relatedErrors: "link"
         case .neweyWest: "ruler"
         case .ardl: "clock.arrow.trianglehead.counterclockwise.rotate.90"
@@ -31,6 +32,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .arima: "ARIMA"
         case .smoothing: "Exponential smoothing"
         case .best: "Find the best forecast model"
+        case .structural: "Structural model (state space)"
         case .relatedErrors: "Regression with autocorrelated errors"
         case .neweyWest: "Regression with Newey–West errors"
         case .ardl: "ARDL"
@@ -46,6 +48,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         switch self {
         case .arima: "Each value depends on earlier values and errors. Also AR, MA, seasonal and ARIMAX"
         case .smoothing: "A level, a trend and a season that move with every value. Also Holt and Holt–Winters"
+        case .structural: "Takes a series apart: level, slope, season and effects that can change over time"
         case .best: "Compares ARIMA and smoothing on the last values, kept aside"
         case .relatedErrors: "A linear regression whose errors depend on the ones before"
         case .neweyWest: "An ordinary regression with standard errors that suit a series"
@@ -60,7 +63,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
     /// What it gives and what it takes, for the last line of its card.
     var purpose: LocalizedStringResource {
         switch self {
-        case .arima: "Forecasts, predictors optional"
+        case .arima, .structural: "Forecasts, predictors optional"
         case .smoothing, .best: "Forecasts, without predictors"
         case .volatility: "Forecasts the size of the swings"
         case .vector, .vectorCorrection: "Explains and forecasts all of them"
@@ -73,6 +76,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         switch self {
         case .arima: "For a series that depends on its own past: around a fixed level, with a trend, or with a season. The app finds suitable orders, or you set them. Other variables can be added."
         case .smoothing: "For a level that shifts, with or without a trend and a season. The app finds the best form, or you set its parts."
+        case .structural: "To see what a series is made of: its level, its slope and its season at each time, with limits. Effects of other variables can be added, and can change over time."
         case .best: "If you want a forecast and do not know which model to use. The app finds the best ARIMA model and the best exponential smoothing without the last values, and shows which of the two forecasts them better."
         case .relatedErrors: "To explain a series by other variables whose effects come at once, when the errors depend on the errors before them."
         case .neweyWest: "An ordinary linear regression with standard errors that stay right if the errors depend on each other or vary in size. It explains, and does not forecast."
@@ -87,7 +91,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
     var needsPredictors: Bool { [.relatedErrors, .neweyWest, .ardl, .errorCorrection].contains(self) || isSystem }
     /// All chosen series explain each other.
     var isSystem: Bool { self == .vector || self == .vectorCorrection }
-    var takesPredictors: Bool { needsPredictors || self == .arima }
+    var takesPredictors: Bool { needsPredictors || self == .arima || self == .structural }
     var forecasts: Bool { self != .neweyWest }
 }
 
@@ -127,6 +131,8 @@ struct SeriesDraft: Equatable {
     var volatility = VolatilityForm(.garch)
     var trend = SmoothingForm.Trend.additive
     var seasonal = SmoothingForm.Season.none
+    /// Its season comes from the length of the season, where 1 means none.
+    var structure = StructuralForm(.slope)
     var horizon = 12
     var holdout = 0
 
@@ -135,7 +141,7 @@ struct SeriesDraft: Equatable {
 
     var usesSeason: Bool {
         switch kind {
-        case .best: true
+        case .best, .structural: true
         case .volatility: false
         case .arima: findsForm || hasSeasonalPart
         case .smoothing: findsForm || seasonal != .none
@@ -152,7 +158,9 @@ struct SeriesDraft: Equatable {
         return c
     }
 
-    func season(_ data: SeriesData?) -> Int? { season ?? data?.suggestedSeason ?? (isAutomatic ? 1 : nil) }
+    /// A length of 1 stands for no season.
+    var seasonIsOptional: Bool { isAutomatic || kind == .structural }
+    func season(_ data: SeriesData?) -> Int? { season ?? data?.suggestedSeason ?? (seasonIsOptional ? 1 : nil) }
 
     /// The differences of both kinds. With two or more there is no constant.
     var differences: Int { d + (hasSeasonalPart ? seasonalD : 0) }
@@ -173,6 +181,7 @@ struct SeriesDraft: Equatable {
         case .arima: [.arima(ARIMAOrders(p, d, q, seasonal: hasSeasonalPart ? (seasonalP, seasonalD, seasonalQ) : (0, 0, 0), season: hasSeasonalPart ? m : 1), hasConstant: hasConstant && differences < 2)]
         case .smoothing where findsForm: [.automaticSmoothing(season: m)]
         case .smoothing: [.smoothing(SmoothingForm(relativeErrors: hasRelativeErrors || seasonal == .multiplicative, trend: trend, seasonal: seasonal, season: m))]
+        case .structural: [.structural(StructuralForm(structure.trend, season: m, changesCoefficients: structure.changesCoefficients && !predictors.isEmpty))]
         case .relatedErrors: [.arima(ARIMAOrders(errorP, 0, errorQ), hasConstant: true)]
         case .neweyWest: [.neweyWest(lags: findsLags ? nil : lags)]
         case .ardl: [findsLags ? .automaticARDL(most: mostLags) : .ardl(p: max(1, lags), q: predictors.map { predictorLags[$0] ?? 1 })]
@@ -194,7 +203,7 @@ struct SeriesDraft: Equatable {
         if value == nil { return kind.forecasts ? "Choose the variable to forecast." : "Choose the variable to explain." }
         if kind.needsPredictors, predictors.isEmpty { return kind.isSystem ? "Choose at least one more series." : "Choose at least one explanatory variable." }
         if kind.isSystem, predictors.count > 7 { return "Choose at most 8 series together." }
-        if usesSeason, !isAutomatic, (season(data) ?? 1) < 2 { return "Enter the length of the season, such as 12 for months." }
+        if usesSeason, !seasonIsOptional, (season(data) ?? 1) < 2 { return "Enter the length of the season, such as 12 for months." }
         return nil
     }
 

@@ -14,7 +14,7 @@ public enum ValidationPart: CaseIterable, Sendable {
     /// Time series models, in Validation/validate_series_models.R and validate_series_models.py.
     case seriesModels
     /// Regressions of time series, in Validation/validate_dynamic_models.R and validate_dynamic_models.py.
-    case dynamicModels, volatility, systems
+    case dynamicModels, volatility, systems, structural
     /// Written independently in Validation/validate.R and validate.py.
     case ordinary
     /// Models with random slopes, in Validation/validate_slopes.R and validate_slopes.py.
@@ -70,6 +70,10 @@ public func validationReport(
     }
     if part == .dynamicModels {
         try dynamicModelsReport(dataFolder, method: method, out)
+        return results
+    }
+    if part == .structural {
+        try structuralReport(dataFolder, method: method, out)
         return results
     }
     if part == .systems {

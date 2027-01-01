@@ -3965,3 +3965,41 @@ is $\chi^2$ with $K^2(H - p)$ degrees of freedom, and for (238) with $K^2(H - k)
 - Lütkepohl, H. (2005). *New Introduction to Multiple Time Series Analysis*. Springer.
 - MacKinnon, J. G., Haug, A. A. & Michelis, L. (1999). Numerical distribution functions of likelihood ratio tests for cointegration. *Journal of Applied Econometrics*, 14(5), 563–577.
 - Sims, C. A. (1980). Macroeconomics and reality. *Econometrica*, 48(1), 1–48.
+
+## 29. Structural models
+
+### The parts
+
+$$y_t = \mu_t + \gamma_t + x_t'\beta_t + \varepsilon_t, \qquad \mu_{t+1} = \mu_t + \nu_t + \eta_t, \quad \nu_{t+1} = \nu_t + \zeta_t, \quad \gamma_{t+1} = -\sum_{j=0}^{m-2}\gamma_{t-j} + \omega_t, \quad \beta_{t+1} = \beta_t + \xi_t \tag{244}$$
+
+with independent normal errors (Harvey 1989). The local level has no slope $\nu_t$, the smooth trend no $\eta_t$, and fixed coefficients no $\xi_t$. With all parts in a state $\alpha_t$ of size $d$ this is $y_t = Z_t\alpha_t + \varepsilon_t$, $\alpha_{t+1} = T\alpha_t + R\,e_t$, $\mathrm{Var}(e_t) = Q$.
+
+### Filter and likelihood
+
+Nothing is known about $\alpha_1$: its variance is $P + \kappa P_\infty$ with $P_\infty = I$ and $\kappa \to \infty$. With $a_t, P_t, P_{\infty,t}$ for the state before $y_t$ is known, $v_t = y_t - Z_ta_t$, $M = P_tZ_t'$, $F = Z_tM + \sigma_\varepsilon^2$, $M_\infty = P_{\infty,t}Z_t'$ and $F_\infty = Z_tM_\infty$, the limit is (Koopman 1997)
+
+$$F_\infty > 0: \quad a \mathrel{+}= \frac{M_\infty v}{F_\infty}, \quad P \mathrel{+}= \frac{M_\infty M_\infty' F}{F_\infty^2} - \frac{MM_\infty' + M_\infty M'}{F_\infty}, \quad P_\infty \mathrel{-}= \frac{M_\infty M_\infty'}{F_\infty} \tag{245}$$
+
+$$F_\infty = 0: \quad a \mathrel{+}= \frac{Mv}{F}, \quad P \mathrel{-}= \frac{MM'}{F}, \qquad \text{then} \quad a \to Ta, \quad P \to TPT' + RQR', \quad P_\infty \to TP_\infty T' \tag{246}$$
+
+$$\ell = -\frac12\sum_{F_\infty > 0}\log(2\pi F_\infty) - \frac12\sum_{F_\infty = 0}\Bigl[\log(2\pi F) + \frac{v^2}{F}\Bigr] \tag{247}$$
+
+The parameters are the standard deviations, and the filter carries their exact derivatives. The function is even in each of them, so a part that does not change is an ordinary flat top at zero. Values below $10^{-5}$ of the scale of the series count as zero and get no standard error. The limits of the others are $\hat\sigma\exp(\pm z\,\mathrm{se}/\hat\sigma)$. Inside the calculation the series is measured in units of its changes and each predictor in units of its size. AIC and BIC count the standard deviations and the $d$ unknown states. Some programs leave $2\pi$ out of the first sum of (247), which adds $\frac d2\log 2\pi$ to their log-likelihood.
+
+### Smoothed parts
+
+Backwards from $r = 0$, $N = 0$, with $L = T(I - MZ/F)$,
+
+$$r \leftarrow \frac{Z'v}{F} + L'r, \quad N \leftarrow \frac{Z'Z}{F} + L'NL, \qquad \hat\alpha_t = a_t + P_tr, \quad \mathrm{Var}(\alpha_t \mid y) = P_t - P_tNP_t \tag{248}$$
+
+While states are unknown, $r$ and $N$ are kept in powers of $1/\kappa$ (Durbin & Koopman 2012, ch. 5). The coefficients of (244) are those at the end of the series. Forecasts go on with (246) without new values, and their variance is $F$. Residuals are $v_t/\sqrt{F_t}$ after the first $d$ values.
+
+In R the same results come from the normal distribution of the whole series without any filter: with $y = A\alpha_1 + u$ and $\mathrm{Var}(u) = \Omega$,
+
+$$\ell = -\frac12\Bigl[n\log 2\pi + \log|\Omega| + \log|A'\Omega^{-1}A| + y'\bigl(\Omega^{-1} - \Omega^{-1}A(A'\Omega^{-1}A)^{-1}A'\Omega^{-1}\bigr)y\Bigr] \tag{249}$$
+
+### References
+
+- Durbin, J. & Koopman, S. J. (2012). *Time Series Analysis by State Space Methods* (2nd ed.). Oxford University Press.
+- Harvey, A. C. (1989). *Forecasting, Structural Time Series Models and the Kalman Filter*. Cambridge University Press.
+- Koopman, S. J. (1997). Exact initial Kalman filtering and smoothing for nonstationary time series models. *Journal of the American Statistical Association*, 92(440), 1630–1638.

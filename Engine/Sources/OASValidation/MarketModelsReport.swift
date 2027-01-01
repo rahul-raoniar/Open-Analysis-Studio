@@ -82,3 +82,15 @@ func systemsReport(_ folder: URL, method: Optimizer.Method, _ out: @escaping (St
     try report("vecm.none", "fares", .vectorCorrection(lags: 0, rank: 0), with: ["rents"])
     try report("vecm.automatic", "rents", .vectorCorrection(lags: nil, rank: nil), with: ["wages"])
 }
+
+/// Structural models, in Validation/validate_structural.R and validate_structural.py.
+func structuralReport(_ folder: URL, method: Optimizer.Method, _ out: @escaping (String, Double) -> Void) throws {
+    let demand = SeriesReporter(table: try TextTable.read(contentsOf: folder.appending(path: "demand.csv")), time: "month", method: method, out: out)
+    let series = SeriesReporter(table: try TextTable.read(contentsOf: folder.appending(path: "series.csv")), time: "month", method: method, out: out)
+    try series("level", "stable", .structural(.init(.level)))
+    try series("level.effect", "effect", .structural(.init(.level)), with: ["stable"])
+    try series("trend", "walk", .structural(.init(.slope)))
+    try series("trend.changing", "effect", .structural(.init(.level, changesCoefficients: true)), with: ["stable", "walk"])
+    try demand("seasonal", "sales", .structural(.init(.slope, season: 12)), holdout: 12)
+    try demand("seasonal.smooth", "trips", .structural(.init(.smooth, season: 12)), with: ["price"])
+}
