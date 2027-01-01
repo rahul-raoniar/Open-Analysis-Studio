@@ -14,7 +14,7 @@ struct SeriesResultView: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(verbatim: report.name).font(.title.weight(.semibold))
-                    Text("Outcome: \(data.name)").font(.title3).foregroundStyle(.secondary)
+                    (fit.system.map { Text("Series: \($0.names.formatted(.list(type: .and)))") } ?? Text("Outcome: \(data.name)")).font(.title3).foregroundStyle(.secondary)
                     Label("\(data.count.formatted()) values, from \(data.labels[0]) to \(data.labels[data.count - 1]).", systemImage: "info.circle").foregroundStyle(.secondary)
                 }
                 .textSelection(.enabled)
@@ -32,6 +32,7 @@ struct SeriesResultView: View {
                         if let note = SeriesPathPlot.note(path) { Text(note).font(.note).foregroundStyle(.secondary) }
                     }
                 }
+                if let system = fit.system { SystemCards(fit: fit, system: system) }
                 Card(title: "In plain words") {
                     ForEach(report.sentences, id: \.self) { Text(verbatim: $0).fixedSize(horizontal: false, vertical: true) }
                     ForEach(report.warnings, id: \.self) { text in

@@ -309,6 +309,18 @@ Rscript --vanilla validate_volatility.R data > reference/r_volatility.csv
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_volatility.py data > reference/python_volatility.csv
 "$PYTHON" compare.py reference/r_volatility.csv reference/python_volatility.csv "$@" || FAILED=1
 
+# Models of several series.
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend systems > "$OUT/systems-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/systems-$method-$backend.csv"
+  done
+done
+Rscript --vanilla validate_systems.R data > reference/r_systems.csv
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_systems.py data > reference/python_systems.csv
+"$PYTHON" compare.py reference/r_systems.csv reference/python_systems.csv "$@" || FAILED=1
+
 # The numbers behind the plots, and the hypothesis tests. These take seconds.
 for part in plots tests series; do
   set --

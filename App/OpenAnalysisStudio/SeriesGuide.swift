@@ -14,6 +14,8 @@ extension SeriesKind {
         case .relatedErrors: "In a series, one month above the line is often followed by another. Ordinary regression then reports standard errors that are too small. This model estimates the coefficients together with the dependence between errors, usually AR with p = 1, by maximum likelihood. It is ARIMA with predictors and without differences."
         case .neweyWest: "The coefficients are those of ordinary least squares. Only the standard errors change: they count how errors move with the errors a few steps before, with weights that fall to zero. The usual number of lags is 4(n/100)^(2/9), rounded down."
         case .ardl: "Autoregressive distributed lag: the series is explained by its own earlier values and by the present and earlier values of the predictors. The app can find the numbers of lags with the lowest AICc. The bounds test says whether the variables keep together in the long run. It works for series that stay around a level and for series that wander, but not for those that need two differences."
+        case .vector: "A VAR has one regression for each series. All of them use the same regressors: the last p values of every series. The app finds the p with the lowest AICc. The coefficients are many and hard to read one by one, so three summaries take their place. **Granger tests** say whether the past of one series helps to predict another. **Responses** follow a surprise in one series through all of them. The **variance decomposition** says whose surprises make the forecasts uncertain."
+        case .vectorCorrection: "Each series is explained by changes before and by the gaps to the long-run relations. The Johansen trace test starts with no relation and adds one until the data no longer reject the number. With no relation the model becomes a VAR of the changes. With r relations, each of the first r series is written in terms of the remaining ones. The lags are those of the best VAR by AICc, less one."
         case .volatility: "The variance of today’s error depends on the squared errors before it and on the variance before it. ARCH uses only earlier errors. GARCH adds the earlier variance, so that one of each is usually enough. GJR-GARCH lets falls count for more than rises. EGARCH does that on a logarithmic scale, where the variance cannot fall below zero. **Find the best** fits seven forms, each with normal errors and with Student’s t, and keeps the one with the lowest AICc."
         case .errorCorrection: "Two steps (Engle and Granger). First a regression of the levels gives the long-run relation. Then the changes are explained by the last gap to that relation and by changes of the predictors. The speed of adjustment should be negative: it is the share of the gap that closes in each step."
         }
@@ -36,6 +38,14 @@ extension SeriesKind {
             HelpEntry("Holt–Winters", "A trend and a season. The level, the slope and the figure of each season move with new values. Choose a multiplied season if the swings grow as the level rises."),
             HelpEntry("ETS names", "ETS stands for errors, trend and season. A, M, N and Ad mean added, multiplied, none and damped. ETS(M, Ad, M) has errors and a season that grow with the level, and a trend that fades out."),
         ]
+        case .vector: [
+            HelpEntry("Order of the series", "Surprises in two series often come together. The app gives the common part to the one that comes first. So put first the series that the others cannot influence within the same step. If the order changes the responses much, the data cannot tell which series moved first."),
+            HelpEntry("Series that wander", "A VAR suits series that return to their levels. If the largest inverse root is close to 1, use the **vector error correction** model, which also covers series with no long-run relation."),
+        ]
+        case .vectorCorrection: [
+            HelpEntry("Johansen test", "The trace test and the test of the largest eigenvalue ask how many long-run relations there are. Read from the top: the first row below its 5% limit is the answer. The tests suit series that need one difference. Check that first with the unit root tests under **Hypothesis Tests**."),
+            HelpEntry("VECM or error correction model", "The **error correction model** explains one series by the others. Use VECM if the others also react, or if there may be more than one long-run relation."),
+        ]
         case .volatility: [
             HelpEntry("Changes, not prices", "Prices wander, and these models need a series around a fixed level. Use the change from one day to the next in percent, or the difference of the logarithms times 100."),
             HelpEntry("Student’s t errors", "Very large changes are more common than the normal distribution allows. The degrees of freedom say how much: about 5 means frequent extremes, and above 30 there is no real difference from normal errors."),
@@ -52,6 +62,8 @@ extension SeriesKind {
         case .ardl: "Read the long-run effects first: what a lasting rise of a predictor by 1 does in the end. Trust them only if the bounds test finds a long-run relation. Single lags are often uncertain, because neighboring months resemble each other."
         case .errorCorrection: "Check the Engle–Granger test first. Without a long-run relation this model does not fit. Then read the long-run relation and the speed of adjustment: −0.4 means that 40% of a gap closes in each step."
         case .neweyWest: "Each coefficient reads as in linear regression. The Breusch–Godfrey test says whether the errors depend on earlier ones. If they do not, ordinary standard errors would do as well."
+        case .vector: "Look at **What a shock does** first. If the band stays away from zero, the effect is clear at that step. Then read the Granger tests. The portmanteau test should have a p-value above 0.05; if not, try more lags."
+        case .vectorCorrection: "Read the Johansen table first. Then read the long-run relations, and **Return to the long-run relation**: a series with a clear coefficient there is one that closes the gap. Responses need not fade out, because these series keep what a shock leaves behind."
         case .volatility: "Look at the plot of the volatility first. The forecast of the series itself is nearly flat, and what the model forecasts is the width of its interval. A persistence near 1 means that stormy times last long. The ARCH test should have a p-value above 0.05; otherwise the size of the errors still follows a pattern. The effects cannot be negative in GARCH, so the p-values of effects near zero are rough."
         case .relatedErrors: "Each coefficient reads as in linear regression. The AR coefficient says how much of an error is carried to the next step."
         }
@@ -66,6 +78,8 @@ extension SeriesKind {
         case .arima, .smoothing: break
         case .best: d.holdout = 12
         case .relatedErrors, .neweyWest, .ardl: (d.value, d.predictors, d.horizon) = (id("visits"), [id("ads")].compactMap { $0 }, 6)
+        case .vector: (d.time, d.value, d.predictors) = (id("day"), id("ships"), [id("trucks")].compactMap { $0 })
+        case .vectorCorrection: (d.value, d.predictors) = (id("cost"), [id("supplier")].compactMap { $0 })
         case .volatility: (d.time, d.value) = (id("day"), id("change"))
         case .errorCorrection: (d.value, d.predictors, d.horizon) = (id("cost"), [id("supplier")].compactMap { $0 }, 6)
         }
@@ -110,21 +124,28 @@ extension ExampleSheet {
     /// Two years of a made-up harbor, for the models that need many values.
     static func harbor() -> ExampleSheet {
         var random = ExampleNumbers(2), variance = 1.0, error = 0.0
+        // Numbers of their own for each part.
+        var traffic = ExampleNumbers(7), ships = 20.0, trucks = 150.0
         let rows: [[ExportTable.Value]] = (0..<730).map { i in
             variance = 0.06 + (0.05 + (error < 0 ? 0.12 : 0)) * error * error + 0.84 * variance
             error = variance.squareRoot() * random.normal()
-            return [.text(Date(timeIntervalSince1970: 1_672_531_200 + 86_400 * Double(i)).formatted(.iso8601.year().month().day())), .number(random.rounded(0.04 + error, 3))]
+            let before = ships
+            ships = (20 + 0.5 * (ships - 20) + 3 * traffic.normal()).rounded()
+            trucks = (150 + 0.3 * (trucks - 150) + 3 * (ships - 20) + 4 * (before - 20) + 9 * traffic.normal()).rounded()
+            return [.text(Date(timeIntervalSince1970: 1_672_531_200 + 86_400 * Double(i)).formatted(.iso8601.year().month().day())), .number(random.rounded(0.04 + error, 3)), .number(ships), .number(trucks)]
         }
         return ExampleSheet(fileName: "Example Daily series", story: "Each row is one day of a made-up harbor.", columns: [
             .init(name: "day", meaning: "The date. It puts the rows in order."),
             .init(name: "change", meaning: "The change of the price of fuel since the day before, in percent. Calm and stormy times follow each other."),
+            .init(name: "ships", meaning: "Ships that came in."),
+            .init(name: "trucks", meaning: "Trucks that left. Most of the cargo of a ship leaves on the same day and the next."),
         ], rows: rows, family: .linear, outcome: "", predictors: [], hasDates: true)
     }
 }
 
 extension SeriesKind {
     /// The data of its guide.
-    var sheet: ExampleSheet { self == .volatility ? .harbor() : .shop() }
+    var sheet: ExampleSheet { [.volatility, .vector].contains(self) ? .harbor() : .shop() }
 }
 
 struct SeriesGuidePage: View {
@@ -176,6 +197,7 @@ extension HelpEntry {
         HelpEntry("Gaps", "A missing month would shift everything after it, so the app stops and tells you which value is missing. **Fill gaps along a straight line** draws a line between the neighbors instead. Use it for a few gaps only."),
         HelpEntry("Which model", "For a forecast, start with **Find the best forecast model**. It compares ARIMA and exponential smoothing on values that were kept aside. Use **ARIMA** with explanatory variables if you also want to know what moves the series."),
         HelpEntry("Explaining a series", "**Regression with autocorrelated errors** or **Newey–West errors** suit effects that come at once. **ARDL** suits effects that are spread over several steps, and the **error correction model** suits series that wander but keep together. Two series that both rise are not proof of an effect: check for a long-run relation first."),
+        HelpEntry("Several series at once", "**Vector autoregression** suits series that influence each other in both directions and stay around fixed levels. **Vector error correction** suits series that wander. Both show what a shock to one series does to the others."),
         HelpEntry("Swings that come in waves", "If calm and stormy times follow each other, use **Volatility (GARCH)**. It forecasts how large the swings will be, not where the series goes."),
         HelpEntry("Season", "A pattern that returns after a fixed number of steps: 12 for months, 4 for quarters, 7 for days. The app fills this in from the dates. The series should cover at least three seasons."),
         HelpEntry("Differences", "ARMA models suit a series that stays around one level. If it wanders or has a trend, model its changes instead: d = 1. More than two differences in all are hardly ever needed. The unit root tests under **Hypothesis Tests** help to decide."),

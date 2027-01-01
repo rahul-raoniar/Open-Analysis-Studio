@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The time series models on the Model screen. Each stands for a family: AR, MA and seasonal models are ARIMA with other orders, and Holt–Winters is one form of exponential smoothing.
 enum SeriesKind: String, CaseIterable, Identifiable {
-    case arima, smoothing, best, relatedErrors, neweyWest, ardl, errorCorrection, volatility
+    case arima, smoothing, best, relatedErrors, neweyWest, ardl, errorCorrection, vector, vectorCorrection, volatility
 
     static let groupTitle: LocalizedStringResource = "Time series"
     static let color = Color.indigo
@@ -20,6 +20,8 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .neweyWest: "ruler"
         case .ardl: "clock.arrow.trianglehead.counterclockwise.rotate.90"
         case .errorCorrection: "arrow.triangle.merge"
+        case .vector: "arrow.left.arrow.right"
+        case .vectorCorrection: "point.3.connected.trianglepath.dotted"
         case .volatility: "waveform"
         }
     }
@@ -33,6 +35,8 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .neweyWest: "Regression with Newey–West errors"
         case .ardl: "ARDL"
         case .errorCorrection: "Error correction model"
+        case .vector: "Vector autoregression (VAR)"
+        case .vectorCorrection: "Vector error correction (VECM)"
         case .volatility: "Volatility (GARCH)"
         }
     }
@@ -47,6 +51,8 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .neweyWest: "An ordinary regression with standard errors that suit a series"
         case .ardl: "Effects that come partly now and partly later"
         case .errorCorrection: "Series that wander, but keep together in the long run"
+        case .vector: "Several series that explain each other. What a shock to one does to the others"
+        case .vectorCorrection: "The same for series that wander together. With the Johansen test"
         case .volatility: "Calm and stormy times follow each other. Also ARCH, GJR-GARCH and EGARCH"
         }
     }
@@ -57,6 +63,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .arima: "Forecasts, predictors optional"
         case .smoothing, .best: "Forecasts, without predictors"
         case .volatility: "Forecasts the size of the swings"
+        case .vector, .vectorCorrection: "Explains and forecasts all of them"
         case .neweyWest: "Explains, without forecasts"
         case .relatedErrors, .ardl, .errorCorrection: "Explains and forecasts"
         }
@@ -71,11 +78,15 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .neweyWest: "An ordinary linear regression with standard errors that stay right if the errors depend on each other or vary in size. It explains, and does not forecast."
         case .ardl: "For effects that come partly now and partly later. It also gives the effect in the long run."
         case .errorCorrection: "For series that wander, but keep together in the long run."
+        case .vector: "For two to eight series that stay around fixed levels and may influence each other in both directions. Every series is explained by the earlier values of all of them, and all are forecast."
+        case .vectorCorrection: "For two to eight series that wander, but may keep together in the long run. The Johansen test finds out how many long-run relations there are."
         case .volatility: "For a series whose level is steady but whose swings are small for a while and then large for a while, such as daily changes of a price in percent. Use the changes, not the prices themselves."
         }
     }
 
-    var needsPredictors: Bool { [.relatedErrors, .neweyWest, .ardl, .errorCorrection].contains(self) }
+    var needsPredictors: Bool { [.relatedErrors, .neweyWest, .ardl, .errorCorrection].contains(self) || isSystem }
+    /// All chosen series explain each other.
+    var isSystem: Bool { self == .vector || self == .vectorCorrection }
     var takesPredictors: Bool { needsPredictors || self == .arima }
     var forecasts: Bool { self != .neweyWest }
 }
@@ -108,6 +119,9 @@ struct SeriesDraft: Equatable {
     var predictorLags: [Int: Int] = [:]
     /// Nil takes the usual one for the dates.
     var season: Int?
+    /// The number of long-run relations, unless the trace test finds it.
+    var findsRank = true
+    var rank = 1
     var hasRelativeErrors = false
     /// The model of the variance. Its lags of the mean count even if the app finds the rest.
     var volatility = VolatilityForm(.garch)
@@ -163,6 +177,8 @@ struct SeriesDraft: Equatable {
         case .neweyWest: [.neweyWest(lags: findsLags ? nil : lags)]
         case .ardl: [findsLags ? .automaticARDL(most: mostLags) : .ardl(p: max(1, lags), q: predictors.map { predictorLags[$0] ?? 1 })]
         case .errorCorrection: [.errorCorrection(lags: findsLags ? nil : lags)]
+        case .vector: [.vectorAutoregression(lags: findsLags ? nil : max(1, lags))]
+        case .vectorCorrection: [.vectorCorrection(lags: findsLags ? nil : lags, rank: findsRank ? nil : min(rank, predictors.count))]
         case .volatility: [findsForm ? .automaticVolatility(lags: volatility.lags) : .volatility(volatility)]
         }
         return models.map { model in
@@ -176,7 +192,8 @@ struct SeriesDraft: Equatable {
     func missing(_ data: SeriesData?) -> LocalizedStringResource? {
         guard let kind else { return "Choose a model." }
         if value == nil { return kind.forecasts ? "Choose the variable to forecast." : "Choose the variable to explain." }
-        if kind.needsPredictors, predictors.isEmpty { return "Choose at least one explanatory variable." }
+        if kind.needsPredictors, predictors.isEmpty { return kind.isSystem ? "Choose at least one more series." : "Choose at least one explanatory variable." }
+        if kind.isSystem, predictors.count > 7 { return "Choose at most 8 series together." }
         if usesSeason, !isAutomatic, (season(data) ?? 1) < 2 { return "Enter the length of the season, such as 12 for months." }
         return nil
     }

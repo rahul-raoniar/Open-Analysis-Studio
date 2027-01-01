@@ -30,6 +30,16 @@ struct SeriesReporter {
         for f in fit.figures { put(f.kind.rawValue, f.value) }
         if let test = fit.ljungBox { put("ljung", test.statistic); put("ljung.p", test.pValue) }
         for check in fit.checks { if case .unevenErrors(let lags) = check.kind { put("arch.lags", Double(lags)); put("arch", check.statistic); put("arch.p", check.pValue) } }
+        if let system = fit.system {
+            for check in fit.checks { if case .relatedErrorsOfAll(let lags, let df) = check.kind { put("portmanteau.lags", Double(lags)); put("portmanteau.df", Double(df)); put("portmanteau", check.statistic); put("portmanteau.p", check.pValue) } }
+            for t in system.rankTests { put("rank.trace[\(t.rank)]", t.trace); put("rank.largest[\(t.rank)]", t.largest); put("rank.limit[\(t.rank)]", t.traceLimits[1]); put("rank.largest.limit[\(t.rank)]", t.largestLimits[2]) }
+            put("relations", system.rank.map(Double.init))
+            for g in system.influences { put("granger[\(system.names[g.cause]) to \(system.names[g.effect])]", g.statistic); if g.pValue > 1e-30 { put("granger.p[\(system.names[g.cause]) to \(system.names[g.effect])]", g.pValue) } }
+            for r in system.responses { for h in [0, 1, 4, 12] { put("response[\(system.names[r.shock]) to \(system.names[r.effect]);\(h)]", r.values[h]); put("response.upper[\(system.names[r.shock]) to \(system.names[r.effect]);\(h)]", r.upper[h]) } }
+            for (i, steps) in system.shares.enumerated() { for h in [1, 5, 12] { for (j, x) in steps[h - 1].enumerated() { put("share[\(system.names[i]) from \(system.names[j]);\(h)]", x) } } }
+            put("correlation", system.correlations[1][0])
+            for (i, f) in system.forecasts.enumerated() { for h in [1, 12] { put("ahead[\(system.names[i + 1]);\(h)].mean", f[h - 1].mean); put("ahead[\(system.names[i + 1]);\(h)].upper95", f[h - 1].upper95) } }
+        }
         for path in fit.paths {
             let label = path.kind.rawValue + (path.name.isEmpty ? "" : "[\(path.name)]")
             for t in [20, 60, fit.data.count] { put("\(label).\(t)", path.values[t - 1]); put("\(label).upper.\(t)", path.upper?[t - 1]) }
@@ -60,4 +70,15 @@ func volatilityReport(_ folder: URL, method: Optimizer.Method, _ out: @escaping 
     try report("egarch", "returns", .volatility(.init(.egarch)))
     try report("egarch.t", "returns", .volatility(.init(.egarch, hasHeavyTails: true)))
     try report("volatility.automatic", "returns", .automaticVolatility(lags: 0))
+}
+
+/// Models of several series, in Validation/validate_systems.R and validate_systems.py.
+func systemsReport(_ folder: URL, method: Optimizer.Method, _ out: @escaping (String, Double) -> Void) throws {
+    let report = SeriesReporter(table: try TextTable.read(contentsOf: folder.appending(path: "system.csv")), time: "month", method: method, out: out)
+    try report("var", "output", .vectorAutoregression(lags: 2), with: ["prices", "interest"])
+    try report("var.automatic", "prices", .vectorAutoregression(lags: nil), with: ["output"], holdout: 12)
+    try report("vecm", "wages", .vectorCorrection(lags: 1, rank: nil), with: ["rents", "fares"])
+    try report("vecm.one", "fares", .vectorCorrection(lags: 2, rank: 1), with: ["wages", "rents"])
+    try report("vecm.none", "fares", .vectorCorrection(lags: 0, rank: 0), with: ["rents"])
+    try report("vecm.automatic", "rents", .vectorCorrection(lags: nil, rank: nil), with: ["wages"])
 }

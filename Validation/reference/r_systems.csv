@@ -1,0 +1,995 @@
+var.regression[output: Constant],2.53141997164236
+var.regression.se[output: Constant],0.451107480920828
+var.regression.p[output: Constant],6.2585263518314e-08
+var.regression.upper[output: Constant],3.42067490699451
+var.regression[output: output lag 1],0.404046908218495
+var.regression.se[output: output lag 1],0.0766806556447006
+var.regression.p[output: output lag 1],3.37418051099732e-07
+var.regression.upper[output: output lag 1],0.555205233810653
+var.regression[output: prices lag 1],0.196392981520014
+var.regression.se[output: prices lag 1],0.0911453682363154
+var.regression.p[output: prices lag 1],0.0323163423620171
+var.regression.upper[output: prices lag 1],0.376065170447553
+var.regression[output: interest lag 1],-0.166805267457229
+var.regression.se[output: interest lag 1],0.0875307647119958
+var.regression.p[output: interest lag 1],0.0580516240377965
+var.regression.upper[output: interest lag 1],0.00574155964571443
+var.regression[output: output lag 2],0.069210030353383
+var.regression.se[output: output lag 2],0.0792946606895255
+var.regression.p[output: output lag 2],0.383752934729366
+var.regression.upper[output: output lag 2],0.225521267359028
+var.regression[output: prices lag 2],0.00337311252625902
+var.regression.se[output: prices lag 2],0.090433326327244
+var.regression.p[output: prices lag 2],0.970281516031949
+var.regression.upper[output: prices lag 2],0.181641674139688
+var.regression[output: interest lag 2],0.0284416675713142
+var.regression.se[output: interest lag 2],0.0853815858230714
+var.regression.p[output: interest lag 2],0.739380174798018
+var.regression.upper[output: interest lag 2],0.196751881417414
+var.regression[prices: Constant],0.98755942117986
+var.regression.se[prices: Constant],0.383591090891398
+var.regression.p[prices: Constant],0.0107225735651698
+var.regression.upper[prices: Constant],1.74372127873983
+var.regression[prices: output lag 1],0.184477280773992
+var.regression.se[prices: output lag 1],0.0652040092285251
+var.regression.p[prices: output lag 1],0.00511614480311619
+var.regression.upper[prices: output lag 1],0.313012030170865
+var.regression[prices: prices lag 1],0.296196754319344
+var.regression.se[prices: prices lag 1],0.0775038160752706
+var.regression.p[prices: prices lag 1],0.000174371722115974
+var.regression.upper[prices: prices lag 1],0.448977751905274
+var.regression[prices: interest lag 1],-0.00721220909650882
+var.regression.se[prices: interest lag 1],0.0744302033162815
+var.regression.p[prices: interest lag 1],0.922898613154217
+var.regression.upper[prices: interest lag 1],0.139509865880306
+var.regression[prices: output lag 2],0.13275997089157
+var.regression.se[prices: output lag 2],0.067426781160157
+var.regression.p[prices: output lag 2],0.0502678460999572
+var.regression.upper[prices: output lag 2],0.26567640535013
+var.regression[prices: prices lag 2],0.0449344774490914
+var.regression.se[prices: prices lag 2],0.0768983441107987
+var.regression.p[prices: prices lag 2],0.559618445691031
+var.regression.upper[prices: prices lag 2],0.196521925924453
+var.regression[prices: interest lag 2],0.0429852301008044
+var.regression.se[prices: interest lag 2],0.0726026879027919
+var.regression.p[prices: interest lag 2],0.55444352235243
+var.regression.upper[prices: interest lag 2],0.186104777587805
+var.regression[interest: Constant],1.8288401159778
+var.regression.se[interest: Constant],0.367361313087434
+var.regression.p[interest: Constant],1.33095874146346e-06
+var.regression.upper[interest: Constant],2.55300868896093
+var.regression[interest: output lag 1],0.0663483940999798
+var.regression.se[interest: output lag 1],0.0624452210115011
+var.regression.p[interest: output lag 1],0.289220778634426
+var.regression.upper[interest: output lag 1],0.189444825265969
+var.regression[interest: prices lag 1],0.29074105729948
+var.regression.se[interest: prices lag 1],0.074224621788099
+var.regression.p[interest: prices lag 1],0.000121055474205694
+var.regression.upper[interest: prices lag 1],0.437057875444419
+var.regression[interest: interest lag 1],0.367949152885982
+var.regression.se[interest: interest lag 1],0.071281053895423
+var.regression.p[interest: interest lag 1],5.63306248771719e-07
+var.regression.upper[interest: interest lag 1],0.508463402049438
+var.regression[interest: output lag 2],-0.108586300299483
+var.regression.se[interest: output lag 2],0.0645739472381729
+var.regression.p[interest: output lag 2],0.094129639026821
+var.regression.upper[interest: output lag 2],0.018706426390618
+var.regression[interest: prices lag 2],-0.0333649986087146
+var.regression.se[interest: prices lag 2],0.0736447674036056
+var.regression.p[interest: prices lag 2],0.650975954236226
+var.regression.upper[interest: prices lag 2],0.111808769609089
+var.regression[interest: interest lag 2],0.0950440612015483
+var.regression.se[interest: interest lag 2],0.0695308608436841
+var.regression.p[interest: interest lag 2],0.173100760478979
+var.regression.upper[interest: interest lag 2],0.232108206177192
+var.granger[prices to output],2.4546378339419
+var.granger.p[prices to output],0.0883439549265593
+var.granger[interest to output],1.94590688242562
+var.granger.p[interest to output],0.145412784568772
+var.granger[output to prices],8.27499478886238
+var.granger.p[output to prices],0.000346892195541652
+var.granger[interest to prices],0.18900317369133
+var.granger.p[interest to prices],0.827923867659401
+var.granger[output to interest],1.59218089914227
+var.granger.p[output to interest],0.205916193910575
+var.granger[prices to interest],7.75356364131525
+var.granger.p[prices to interest],0.000563198550251238
+var.loglik,-832.494501783632
+var.aicc,1721.85856878466
+var.bic,1810.37037026257
+var.largestRoot,0.651218252291373
+var.portmanteau.lags,10
+var.portmanteau.df,72
+var.portmanteau,79.1546391973328
+var.portmanteau.p,0.263468230921689
+var.response[output to output;0],1.04575589549554
+var.response.upper[output to output;0],1.14391603524059
+var.response[output to output;1],0.462705105125612
+var.response.upper[output to output;1],0.611875976105392
+var.response[output to output;4],0.132772242411772
+var.response.upper[output to output;4],0.231689267767655
+var.response[output to output;12],0.00443387685748884
+var.response.upper[output to output;12],0.0188916539850782
+var.response[output to prices;0],0.376163170425241
+var.response.upper[output to prices;0],0.4888012946641
+var.response[output to prices;1],0.302879195034581
+var.response.upper[output to prices;1],0.429746153621212
+var.response[output to prices;4],0.164390326262097
+var.response.upper[output to prices;4],0.258234621968602
+var.response[output to prices;12],0.00723265383252118
+var.response.upper[output to prices;12],0.0236850990770499
+var.response[output to interest;0],0.202062790295883
+var.response.upper[output to interest;0],0.313508539897064
+var.response[output to interest;1],0.253099134692423
+var.response.upper[output to interest;1],0.382959836804211
+var.response[output to interest;4],0.0943833013254712
+var.response.upper[output to interest;4],0.18193210025797
+var.response[output to interest;12],0.00712666738073541
+var.response.upper[output to interest;12],0.0205284805141631
+var.response[prices to output;0],0
+var.response.upper[prices to output;0],0
+var.response[prices to output;1],0.125898236931091
+var.response.upper[prices to output;1],0.268542216653202
+var.response[prices to output;4],0.022266503516173
+var.response.upper[prices to output;4],0.100426107155304
+var.response[prices to output;12],2.78299098650408e-05
+var.response.upper[prices to output;12],0.00731574187173157
+var.response[prices to prices;0],0.805759499097864
+var.response.upper[prices to prices;0],0.881392316826203
+var.response[prices to prices;1],0.237264739683959
+var.response.upper[prices to prices;1],0.359243073314016
+var.response[prices to prices;4],0.0536160628964036
+var.response.upper[prices to prices;4],0.131060447313155
+var.response[prices to prices;12],0.000875153473021138
+var.response.upper[prices to prices;12],0.00977488534824223
+var.response[prices to interest;0],0.193922374142688
+var.response.upper[prices to interest;0],0.302223282358962
+var.response[prices to interest;1],0.305620941988253
+var.response.upper[prices to interest;1],0.430348294294123
+var.response[prices to interest;4],0.0783934969260416
+var.response.upper[prices to interest;4],0.147993801707742
+var.response[prices to interest;12],0.0020005147257606
+var.response.upper[prices to interest;12],0.0092047655475329
+var.response[interest to output;0],0
+var.response.upper[interest to output;0],0
+var.response[interest to output;1],-0.134152737356091
+var.response.upper[interest to output;1],0.00439511492389225
+var.response[interest to output;4],-0.0468722059261523
+var.response.upper[interest to output;4],0.0454423254858062
+var.response[interest to output;12],-0.00252586309986352
+var.response.upper[interest to output;12],0.00488741538778457
+var.response[interest to prices;0],0
+var.response.upper[interest to prices;0],0
+var.response[interest to prices;1],-0.00580040191434152
+var.response.upper[interest to prices;1],0.111524918931377
+var.response[interest to prices;4],-0.0211602825903974
+var.response.upper[interest to prices;4],0.0671725834164881
+var.response[interest to prices;12],-0.00296504500363189
+var.response.upper[interest to prices;12],0.00639726449456873
+var.response[interest to interest;0],0.804247608010879
+var.response.upper[interest to interest;0],0.879738511702666
+var.response[interest to interest;1],0.295922226078181
+var.response.upper[interest to interest;1],0.41166476607887
+var.response[interest to interest;4],0.0534664765165231
+var.response.upper[interest to interest;4],0.134925578354388
+var.response[interest to interest;12],-0.00133696243184287
+var.response.upper[interest to interest;12],0.00628749835949315
+var.share[output from output;1],1
+var.share[output from prices;1],0
+var.share[output from interest;1],0
+var.share[output from output;5],0.965692034999342
+var.share[output from prices;5],0.0138062331653893
+var.share[output from interest;5],0.0205017318352683
+var.share[output from output;12],0.964446688738532
+var.share[output from prices;12],0.0138124495802388
+var.share[output from interest;12],0.0217408616812296
+var.share[prices from output;1],0.178943091381379
+var.share[prices from prices;1],0.821056908618621
+var.share[prices from interest;1],0
+var.share[prices from output;5],0.369214647631573
+var.share[prices from prices;5],0.630001306655621
+var.share[prices from interest;5],0.000784045712806723
+var.share[prices from output;12],0.381411384630978
+var.share[prices from prices;12],0.616896137967495
+var.share[prices from interest;12],0.0016924774015262
+var.share[interest from output;1],0.056297002230669
+var.share[interest from prices;1],0.051852346774553
+var.share[interest from interest;1],0.891850650994778
+var.share[interest from output;5],0.126262169269586
+var.share[interest from prices;5],0.166886640034879
+var.share[interest from interest;5],0.706851190695535
+var.share[interest from output;12],0.134741941396538
+var.share[interest from prices;12],0.168174344796891
+var.share[interest from interest;12],0.697083713806571
+var.correlation,0.423016656151244
+var.ahead[1].mean,5.61518076609609
+var.ahead[1].lower80,4.27499066104629
+var.ahead[1].upper95,7.66482465788779
+var.ahead[2].mean,5.53672653093581
+var.ahead[2].lower80,4.05236629457768
+var.ahead[2].upper95,7.80685961146385
+var.ahead[6].mean,5.18148090893786
+var.ahead[6].lower80,3.60785483478757
+var.ahead[6].upper95,7.58813430735734
+var.ahead[12].mean,5.0940922752756
+var.ahead[12].lower80,3.51672273450027
+var.ahead[12].upper95,7.50647081184766
+var.ahead[prices;1].mean,4.56319193642946
+var.ahead[prices;1].upper95,6.30606956458667
+var.ahead[prices;12].mean,4.232405790502
+var.ahead[prices;12].upper95,6.37420171830472
+var.ahead[interest;1].mean,4.48027139033927
+var.ahead[interest;1].upper95,6.14940768999285
+var.ahead[interest;12].mean,5.03735050128262
+var.ahead[interest;12].upper95,7.10987624046365
+var.fitted[40],5.42771233830426
+var.automatic.tried,8
+var.automatic.rank[1],1078.2023277286
+var.automatic.rank[2],1078.22472806292
+var.automatic.rank[3],1083.2612520025
+var.automatic.regression[prices: Constant],1.33035789600469
+var.automatic.regression.se[prices: Constant],0.26912620678616
+var.automatic.regression.p[prices: Constant],1.60029819761837e-06
+var.automatic.regression.upper[prices: Constant],1.86098351226278
+var.automatic.regression[prices: prices lag 1],0.355075608793772
+var.automatic.regression.se[prices: prices lag 1],0.068851900870306
+var.automatic.regression.p[prices: prices lag 1],5.91818458798266e-07
+var.automatic.regression.upper[prices: prices lag 1],0.490828208907055
+var.automatic.regression[prices: output lag 1],0.273079662255557
+var.automatic.regression.se[prices: output lag 1],0.0624458770345764
+var.automatic.regression.p[prices: output lag 1],1.9523213133086e-05
+var.automatic.regression.upper[prices: output lag 1],0.396201755714767
+var.automatic.regression[output: Constant],2.23974958941075
+var.automatic.regression.se[output: Constant],0.317714294797379
+var.automatic.regression.p[output: Constant],2.7197646565882e-11
+var.automatic.regression.upper[output: Constant],2.86617443849584
+var.automatic.regression[output: prices lag 1],0.157240826346765
+var.automatic.regression.se[output: prices lag 1],0.0812824339617352
+var.automatic.regression.p[output: prices lag 1],0.0544348826143205
+var.automatic.regression.upper[output: prices lag 1],0.317502222391978
+var.automatic.regression[output: output lag 1],0.427223392059688
+var.automatic.regression.se[output: output lag 1],0.0737198655677876
+var.automatic.regression.p[output: output lag 1],2.56004708355344e-08
+var.automatic.regression.upper[output: output lag 1],0.572573967778432
+var.automatic.granger[output to prices],19.1236671015431
+var.automatic.granger.p[output to prices],1.95232131330861e-05
+var.automatic.granger[prices to output],3.74228824357773
+var.automatic.granger.p[prices to output],0.0544348826143205
+var.automatic.loglik,-546.994208509773
+var.automatic.aicc,1112.52573045238
+var.automatic.bic,1141.98288615894
+var.automatic.largestRoot,0.601483989774306
+var.automatic.portmanteau.lags,10
+var.automatic.portmanteau.df,36
+var.automatic.portmanteau,28.5770944225698
+var.automatic.portmanteau.p,0.806008576673156
+var.automatic.response[prices to prices;0],0.884885716368621
+var.automatic.response.upper[prices to prices;0],0.970124080314913
+var.automatic.response[prices to prices;1],0.436840988788363
+var.automatic.response.upper[prices to prices;1],0.546861266942248
+var.automatic.response[prices to prices;4],0.0863785193253676
+var.automatic.response.upper[prices to prices;4],0.152382127553702
+var.automatic.response[prices to prices;12],0.00147563135427456
+var.automatic.response.upper[prices to prices;12],0.00472542544971791
+var.automatic.response[prices to output;0],0.449098454725243
+var.automatic.response.upper[prices to output;0],0.584672266902599
+var.automatic.response[prices to output;1],0.331005526460733
+var.automatic.response.upper[prices to output;1],0.460295836464682
+var.automatic.response[prices to output;4],0.077568625260466
+var.automatic.response.upper[prices to output;4],0.145737730739547
+var.automatic.response[prices to output;12],0.00133150822515853
+var.automatic.response.upper[prices to output;12],0.00442493656627294
+var.automatic.response[output to prices;0],0
+var.automatic.response.upper[output to prices;0],0
+var.automatic.response[output to prices;1],0.257563467176278
+var.automatic.response.upper[output to prices;1],0.37563699880421
+var.automatic.response[output to prices;4],0.0794838305909641
+var.automatic.response.upper[output to prices;4],0.13534187431106
+var.automatic.response[output to prices;12],0.0013728794396363
+var.automatic.response.upper[output to prices;12],0.00417061471053527
+var.automatic.response[output to output;0],0.943180700638345
+var.automatic.response.upper[output to output;0],1.03403444405513
+var.automatic.response[output to output;1],0.402948858251946
+var.automatic.response.upper[output to output;1],0.544647262148484
+var.automatic.response[output to output;4],0.0727289318300675
+var.automatic.response.upper[output to output;4],0.129762683058414
+var.automatic.response[output to output;12],0.00123879351455224
+var.automatic.response.upper[output to output;12],0.00390978298695487
+var.automatic.share[prices from prices;1],1
+var.automatic.share[prices from output;1],0
+var.automatic.share[prices from prices;5],0.890941962538213
+var.automatic.share[prices from output;5],0.109058037461787
+var.automatic.share[prices from prices;12],0.888633850557756
+var.automatic.share[prices from output;12],0.111366149442244
+var.automatic.share[output from prices;1],0.184819257683542
+var.automatic.share[output from output;1],0.815180742316458
+var.automatic.share[output from prices;5],0.252707257670529
+var.automatic.share[output from output;5],0.747292742329471
+var.automatic.share[output from prices;12],0.253908811123961
+var.automatic.share[output from output;12],0.746091188876039
+var.automatic.correlation,0.429906103333673
+var.automatic.ahead[1].mean,3.74163570539305
+var.automatic.ahead[1].lower80,2.60760903025279
+var.automatic.ahead[1].upper95,5.47597983990947
+var.automatic.ahead[2].mean,3.93678202636918
+var.automatic.ahead[2].lower80,2.62973027987519
+var.automatic.ahead[2].upper95,5.93574517224132
+var.automatic.ahead[6].mean,4.17273759625957
+var.automatic.ahead[6].lower80,2.77031052402917
+var.automatic.ahead[6].upper95,6.31756471552377
+var.automatic.ahead[12].mean,4.20601316957674
+var.automatic.ahead[12].lower80,2.80192912421503
+var.automatic.ahead[12].upper95,6.3533744105634
+var.automatic.ahead[output;1].mean,4.67944241556764
+var.automatic.ahead[output;1].upper95,6.72690531490425
+var.automatic.ahead[output;12].mean,5.06394961349422
+var.automatic.ahead[output;12].upper95,7.46581290827879
+var.automatic.kept.rmse,0.852119213340917
+var.automatic.fitted[40],4.1216109392323
+vecm.rank.trace[0],82.7464473214556
+vecm.rank.largest[0],46.6249712054155
+vecm.rank.limit[0],29.7961
+vecm.rank.largest.limit[0],25.865
+vecm.rank.trace[1],36.1214761160401
+vecm.rank.largest[1],31.7154365825002
+vecm.rank.limit[1],15.4943
+vecm.rank.largest.limit[1],18.52
+vecm.rank.trace[2],4.40603953353995
+vecm.rank.largest[2],4.40603953353995
+vecm.rank.limit[2],3.8415
+vecm.rank.largest.limit[2],6.6349
+vecm.longRun[wages: fares],1.53808671322094
+vecm.longRun.se[wages: fares],0.0308089517674762
+vecm.longRun.upper[wages: fares],1.59847114908663
+vecm.longRun[rents: fares],1.89168175343865
+vecm.longRun.se[rents: fares],0.0402634183122975
+vecm.longRun.upper[rents: fares],1.97059660322523
+vecm.adjustment[wages: Gap of wages],-0.248841147422039
+vecm.adjustment.se[wages: Gap of wages],0.0583544009409887
+vecm.adjustment.p[wages: Gap of wages],3.01945011423929e-05
+vecm.adjustment.upper[wages: Gap of wages],-0.13381195953013
+vecm.adjustment[wages: Gap of rents],0.142820421213081
+vecm.adjustment.se[wages: Gap of rents],0.0494413831027651
+vecm.adjustment.p[wages: Gap of rents],0.0042701115218551
+vecm.adjustment.upper[wages: Gap of rents],0.240280116709142
+vecm.adjustment[rents: Gap of wages],0.141658095676751
+vecm.adjustment.se[rents: Gap of wages],0.0489994095619252
+vecm.adjustment.p[rents: Gap of wages],0.00423972945211194
+vecm.adjustment.upper[rents: Gap of wages],0.238246565410012
+vecm.adjustment[rents: Gap of rents],-0.122054336985275
+vecm.adjustment.se[rents: Gap of rents],0.0415152677586444
+vecm.adjustment.p[rents: Gap of rents],0.00364627236227466
+vecm.adjustment.upper[rents: Gap of rents],-0.0402187348989601
+vecm.adjustment[fares: Gap of wages],0.0687740954684049
+vecm.adjustment.se[fares: Gap of wages],0.0472386353636947
+vecm.adjustment.p[fares: Gap of wages],0.146903262271658
+vecm.adjustment.upper[fares: Gap of wages],0.16189169714686
+vecm.adjustment[fares: Gap of rents],0.063680660920696
+vecm.adjustment.se[fares: Gap of rents],0.0400234332048083
+vecm.adjustment.p[fares: Gap of rents],0.113080606464089
+vecm.adjustment.upper[fares: Gap of rents],0.142575533354583
+vecm.shortRun[wages: Constant],-2.0223991705613
+vecm.shortRun.se[wages: Constant],0.505486117798447
+vecm.shortRun.p[wages: Constant],8.71936987695434e-05
+vecm.shortRun.upper[wages: Constant],-1.02597633555028
+vecm.shortRun[wages: Change of wages lag 1],0.214877356607285
+vecm.shortRun.se[wages: Change of wages lag 1],0.0779643040466815
+vecm.shortRun.p[wages: Change of wages lag 1],0.00635905421910621
+vecm.shortRun.upper[wages: Change of wages lag 1],0.368561919115549
+vecm.shortRun[wages: Change of rents lag 1],0.0109039649052759
+vecm.shortRun.se[wages: Change of rents lag 1],0.0898803291071148
+vecm.shortRun.p[wages: Change of rents lag 1],0.903555278165128
+vecm.shortRun.upper[wages: Change of rents lag 1],0.188077598734611
+vecm.shortRun[wages: Change of fares lag 1],-0.0412796489370809
+vecm.shortRun.se[wages: Change of fares lag 1],0.0910387494768904
+vecm.shortRun.p[wages: Change of fares lag 1],0.65070331670455
+vecm.shortRun.upper[wages: Change of fares lag 1],0.138177482832838
+vecm.shortRun[rents: Constant],1.06582928664681
+vecm.shortRun.se[rents: Constant],0.424449928616712
+vecm.shortRun.p[rents: Constant],0.0127823572060748
+vecm.shortRun.upper[rents: Constant],1.90251220691075
+vecm.shortRun[rents: Change of wages lag 1],0.082991272721447
+vecm.shortRun.se[rents: Change of wages lag 1],0.065465582776816
+vecm.shortRun.p[rents: Change of wages lag 1],0.206292672795708
+vecm.shortRun.upper[rents: Change of wages lag 1],0.21203814322746
+vecm.shortRun[rents: Change of rents lag 1],0.327136797753076
+vecm.shortRun.se[rents: Change of rents lag 1],0.0754713095578481
+vecm.shortRun.p[rents: Change of rents lag 1],2.25586593287098e-05
+vecm.shortRun.upper[rents: Change of rents lag 1],0.475907127112764
+vecm.shortRun[rents: Change of fares lag 1],-0.0473487009126359
+vecm.shortRun.se[rents: Change of fares lag 1],0.0764440196401762
+vecm.shortRun.p[rents: Change of fares lag 1],0.536324197546822
+vecm.shortRun.upper[rents: Change of fares lag 1],0.103339051109614
+vecm.shortRun[fares: Constant],1.41557215588004
+vecm.shortRun.se[fares: Constant],0.409197490078559
+vecm.shortRun.p[fares: Constant],0.000654405597208004
+vecm.shortRun.upper[fares: Constant],2.22218920981473
+vecm.shortRun[fares: Change of wages lag 1],0.0038703668094134
+vecm.shortRun.se[fares: Change of wages lag 1],0.0631131032254072
+vecm.shortRun.p[fares: Change of wages lag 1],0.95115871340889
+vecm.shortRun.upper[fares: Change of wages lag 1],0.128279989602018
+vecm.shortRun[fares: Change of rents lag 1],0.0338730457459072
+vecm.shortRun.se[fares: Change of rents lag 1],0.0727592782137117
+vecm.shortRun.p[fares: Change of rents lag 1],0.642015892747556
+vecm.shortRun.upper[fares: Change of rents lag 1],0.17729737278147
+vecm.shortRun[fares: Change of fares lag 1],0.238385156715905
+vecm.shortRun.se[fares: Change of fares lag 1],0.0736970343480099
+vecm.shortRun.p[fares: Change of fares lag 1],0.00141274316196204
+vecm.shortRun.upper[fares: Change of fares lag 1],0.383658004597018
+vecm.loglik,-527.302262656981
+vecm.aicc,1109.27976647152
+vecm.bic,1194.60139694648
+vecm.portmanteau.lags,10
+vecm.portmanteau.df,75
+vecm.portmanteau,52.2416693447003
+vecm.portmanteau.p,0.978953969973219
+vecm.relations,2
+vecm.response[wages to wages;0],0.6727544800104
+vecm.response.upper[wages to wages;0],0.735902748221347
+vecm.response[wages to wages;1],0.699932241615457
+vecm.response.upper[wages to wages;1],0.81107518932795
+vecm.response[wages to wages;4],0.528876580576137
+vecm.response.upper[wages to wages;4],0.684393979251209
+vecm.response[wages to wages;12],0.517208596276564
+vecm.response.upper[wages to wages;12],0.676747931861909
+vecm.response[wages to rents;0],0.266590609939215
+vecm.response.upper[wages to rents;0],0.33728056086466
+vecm.response[wages to rents;1],0.468039858828639
+vecm.response.upper[wages to rents;1],0.585075443745315
+vecm.response[wages to rents;4],0.640012644797401
+vecm.response.upper[wages to rents;4],0.83035986652999
+vecm.response[wages to rents;12],0.636214695475284
+vecm.response.upper[wages to rents;12],0.832563120977651
+vecm.response[wages to fares;0],0.126886306448789
+vecm.response.upper[wages to fares;0],0.198192120084806
+vecm.response[wages to fares;1],0.203305634116436
+vecm.response.upper[wages to fares;1],0.307961870333076
+vecm.response[wages to fares;4],0.319062456658388
+vecm.response.upper[wages to fares;4],0.440240980248691
+vecm.response[wages to fares;12],0.336243054132601
+vecm.response.upper[wages to fares;12],0.439927400694156
+vecm.response[rents to wages;0],0
+vecm.response.upper[rents to wages;0],0
+vecm.response[rents to wages;1],0.0899392974205962
+vecm.response.upper[rents to wages;1],0.175594995932834
+vecm.response[rents to wages;4],0.331880673115419
+vecm.response.upper[rents to wages;4],0.489533162581404
+vecm.response[rents to wages;12],0.382628675642351
+vecm.response.upper[rents to wages;12],0.5600072579885
+vecm.response[rents to rents;0],0.498040933539847
+vecm.response.upper[rents to rents;0],0.544789670836577
+vecm.response[rents to rents;1],0.59373545792924
+vecm.response.upper[rents to rents;1],0.684390695239389
+vecm.response[rents to rents;4],0.509021608047288
+vecm.response.upper[rents to rents;4],0.696666762119865
+vecm.response[rents to rents;12],0.471474035473295
+vecm.response.upper[rents to rents;12],0.690099253528761
+vecm.response[rents to fares;0],0.187662792021962
+vecm.response.upper[rents to fares;0],0.255724360322512
+vecm.response[rents to fares;1],0.238526961998971
+vecm.response.upper[rents to fares;1],0.336892668265719
+vecm.response[rents to fares;4],0.23742294337862
+vecm.response.upper[rents to fares;4],0.363586937059682
+vecm.response[rents to fares;12],0.248202817439499
+vecm.response.upper[rents to fares;12],0.363723496702545
+vecm.response[fares to wages;0],0
+vecm.response.upper[fares to wages;0],0
+vecm.response[fares to wages;1],0.0353059949082247
+vecm.response.upper[fares to wages;1],0.122919740072401
+vecm.response[fares to wages;4],0.141851156430103
+vecm.response.upper[fares to wages;4],0.310639115765032
+vecm.response[fares to wages;12],0.131355783486874
+vecm.response.upper[fares to wages;12],0.348499913834236
+vecm.response[fares to rents;0],0
+vecm.response.upper[fares to rents;0],0
+vecm.response[fares to rents;1],-0.0170085542010679
+vecm.response.upper[fares to rents;1],0.0565242211795433
+vecm.response[fares to rents;4],0.0618086605995507
+vecm.response.upper[fares to rents;4],0.254649316441793
+vecm.response[fares to rents;12],0.159370682906237
+vecm.response.upper[fares to rents;12],0.427602336910719
+vecm.response[fares to fares;0],0.495252839868047
+vecm.response.upper[fares to fares;0],0.541739872052117
+vecm.response[fares to fares;1],0.501265749145655
+vecm.response.upper[fares to fares;1],0.586335826523775
+vecm.response[fares to fares;4],0.203417664911214
+vecm.response.upper[fares to fares;4],0.339255961447988
+vecm.response[fares to fares;12],0.0865153096143053
+vecm.response.upper[fares to fares;12],0.228526942371312
+vecm.share[wages from wages;1],1
+vecm.share[wages from rents;1],0
+vecm.share[wages from fares;1],0
+vecm.share[wages from wages;5],0.872541844119316
+vecm.share[wages from rents;5],0.107174374397721
+vecm.share[wages from fares;5],0.0202837814829637
+vecm.share[wages from wages;12],0.728746200557815
+vecm.share[wages from rents;12],0.237114634563624
+vecm.share[wages from fares;12],0.0341391648785615
+vecm.share[rents from wages;1],0.222711188673729
+vecm.share[rents from rents;1],0.777288811326271
+vecm.share[rents from fares;1],0
+vecm.share[rents from wages;5],0.489950434757706
+vecm.share[rents from rents;5],0.508404947864848
+vecm.share[rents from fares;5],0.00164461737744523
+vecm.share[rents from wages;12],0.570749513784539
+vecm.share[rents from rents;12],0.410610744784358
+vecm.share[rents from fares;12],0.0186397414311035
+vecm.share[fares from wages;1],0.0542836270348731
+vecm.share[fares from rents;1],0.118739630602594
+vecm.share[fares from fares;1],0.826976742362533
+vecm.share[fares from wages;5],0.233723768909277
+vecm.share[fares from rents;5],0.19676072869778
+vecm.share[fares from fares;5],0.569515502392943
+vecm.share[fares from wages;12],0.417695825165757
+vecm.share[fares from rents;12],0.258263351809904
+vecm.share[fares from fares;12],0.324040823024339
+vecm.correlation,0.471922863054683
+vecm.ahead[1].mean,46.5094290153931
+vecm.ahead[1].lower80,45.6472594583086
+vecm.ahead[1].upper95,47.8280035666515
+vecm.ahead[2].mean,46.7204582390431
+vecm.ahead[2].lower80,45.4701476565807
+vecm.ahead[2].upper95,48.6326432630412
+vecm.ahead[6].mean,47.2973116327416
+vecm.ahead[6].lower80,45.2234517923094
+vecm.ahead[6].upper95,50.4690065574822
+vecm.ahead[12].mean,48.2847640424073
+vecm.ahead[12].lower80,45.3641329030025
+vecm.ahead[12].upper95,52.7514839148354
+vecm.ahead[rents;1].mean,65.558555137829
+vecm.ahead[rents;1].upper95,66.6657445431384
+vecm.ahead[rents;12].mean,67.9270642990508
+vecm.ahead[rents;12].upper95,73.2925666730011
+vecm.ahead[fares;1].mean,38.9577929177911
+vecm.ahead[fares;1].upper95,40.0251959143488
+vecm.ahead[fares;12].mean,39.7198202907494
+vecm.ahead[fares;12].upper95,42.9012953871768
+vecm.fitted[40],21.8029774977784
+vecm.one.rank.trace[0],82.1012839652244
+vecm.one.rank.largest[0],49.5455827936296
+vecm.one.rank.limit[0],29.7961
+vecm.one.rank.largest.limit[0],25.865
+vecm.one.rank.trace[1],32.5557011715948
+vecm.one.rank.largest[1],28.5051916825108
+vecm.one.rank.limit[1],15.4943
+vecm.one.rank.largest.limit[1],18.52
+vecm.one.rank.trace[2],4.05050948908402
+vecm.one.rank.largest[2],4.05050948908402
+vecm.one.rank.limit[2],3.8415
+vecm.one.rank.largest.limit[2],6.6349
+vecm.one.longRun[fares: wages],1.85952310038366
+vecm.one.longRun.se[fares: wages],0.252524263458377
+vecm.one.longRun.p[fares: wages],1.7882741206796e-13
+vecm.one.longRun.upper[fares: wages],2.35446156198458
+vecm.one.longRun[fares: rents],-0.978246816659101
+vecm.one.longRun.se[fares: rents],0.205143651250383
+vecm.one.longRun.p[fares: rents],1.85515962619711e-06
+vecm.one.longRun.upper[fares: rents],-0.576172648551305
+vecm.one.adjustment[fares: Gap of fares],-0.0839492543604495
+vecm.one.adjustment.se[fares: Gap of fares],0.0279760554930409
+vecm.one.adjustment.p[fares: Gap of fares],0.00302064763777984
+vecm.one.adjustment.upper[fares: Gap of fares],-0.0287978331463543
+vecm.one.adjustment[wages: Gap of fares],0.153419965226776
+vecm.one.adjustment.se[wages: Gap of fares],0.0332384072414044
+vecm.one.adjustment.p[wages: Gap of fares],6.83209602472674e-06
+vecm.one.adjustment.upper[wages: Gap of fares],0.218945478597034
+vecm.one.adjustment[rents: Gap of fares],-0.0587748378984374
+vecm.one.adjustment.se[rents: Gap of fares],0.0281804414380553
+vecm.one.adjustment.p[rents: Gap of fares],0.0382232403594016
+vecm.one.adjustment.upper[rents: Gap of fares],-0.00322049443011194
+vecm.one.shortRun[fares: Constant],1.45727719747719
+vecm.one.shortRun.se[fares: Constant],0.463527837764138
+vecm.one.shortRun.p[fares: Constant],0.0019096529953189
+vecm.one.shortRun.upper[fares: Constant],2.37106645670095
+vecm.one.shortRun[fares: Change of fares lag 1],0.174889738718443
+vecm.one.shortRun.se[fares: Change of fares lag 1],0.0748397125472638
+vecm.one.shortRun.p[fares: Change of fares lag 1],0.0203931198525895
+vecm.one.shortRun.upper[fares: Change of fares lag 1],0.322427210942241
+vecm.one.shortRun[fares: Change of wages lag 1],-0.0528858997446179
+vecm.one.shortRun.se[fares: Change of wages lag 1],0.0656955865562006
+vecm.one.shortRun.p[fares: Change of wages lag 1],0.421726152567462
+vecm.one.shortRun.upper[fares: Change of wages lag 1],0.0766250303065948
+vecm.one.shortRun[fares: Change of rents lag 1],0.100849124038907
+vecm.one.shortRun.se[fares: Change of rents lag 1],0.0794020120262388
+vecm.one.shortRun.p[fares: Change of rents lag 1],0.205458381153595
+vecm.one.shortRun.upper[fares: Change of rents lag 1],0.257380619752986
+vecm.one.shortRun[fares: Change of fares lag 2],-0.0146589257001238
+vecm.one.shortRun.se[fares: Change of fares lag 2],0.0757465684718016
+vecm.one.shortRun.p[fares: Change of fares lag 2],0.846735043568204
+vecm.one.shortRun.upper[fares: Change of fares lag 2],0.134666303667891
+vecm.one.shortRun[fares: Change of wages lag 2],-0.099445408128649
+vecm.one.shortRun.se[fares: Change of wages lag 2],0.0659163014552362
+vecm.one.shortRun.p[fares: Change of wages lag 2],0.132895414443362
+vecm.one.shortRun.upper[fares: Change of wages lag 2],0.03050063474138
+vecm.one.shortRun[fares: Change of rents lag 2],0.106756140610898
+vecm.one.shortRun.se[fares: Change of rents lag 2],0.0769284536082105
+vecm.one.shortRun.p[fares: Change of rents lag 2],0.166696137920044
+vecm.one.shortRun.upper[fares: Change of rents lag 2],0.258411314062737
+vecm.one.shortRun[wages: Constant],-2.38778555645851
+vecm.one.shortRun.se[wages: Constant],0.550718347093805
+vecm.one.shortRun.p[wages: Constant],2.25807637720006e-05
+vecm.one.shortRun.upper[wages: Constant],-1.30211071790037
+vecm.one.shortRun[wages: Change of fares lag 1],-0.0521124634060256
+vecm.one.shortRun.se[wages: Change of fares lag 1],0.0889172115094775
+vecm.one.shortRun.p[wages: Change of fares lag 1],0.558455173110559
+vecm.one.shortRun.upper[wages: Change of fares lag 1],0.123177101141837
+vecm.one.shortRun[wages: Change of wages lag 1],0.227118950542335
+vecm.one.shortRun.se[wages: Change of wages lag 1],0.0780530572103386
+vecm.one.shortRun.p[wages: Change of wages lag 1],0.0040080334695907
+vecm.one.shortRun.upper[wages: Change of wages lag 1],0.380991144437792
+vecm.one.shortRun[wages: Change of rents lag 1],0.000897998483488492
+vecm.one.shortRun.se[wages: Change of rents lag 1],0.0943376886055836
+vecm.one.shortRun.p[wages: Change of rents lag 1],0.992414148190493
+vecm.one.shortRun.upper[wages: Change of rents lag 1],0.186873380250404
+vecm.one.shortRun[wages: Change of fares lag 2],-0.0373434715064595
+vecm.one.shortRun.se[wages: Change of fares lag 2],0.0899946488392886
+vecm.one.shortRun.p[wages: Change of fares lag 2],0.678602579820778
+vecm.one.shortRun.upper[wages: Change of fares lag 2],0.140070130864497
+vecm.one.shortRun[wages: Change of wages lag 2],0.117946831898594
+vecm.one.shortRun.se[wages: Change of wages lag 2],0.0783152890214034
+vecm.one.shortRun.p[wages: Change of wages lag 2],0.133563915846315
+vecm.one.shortRun.upper[wages: Change of wages lag 2],0.272335984200548
+vecm.one.shortRun[wages: Change of rents lag 2],-0.0842030662312734
+vecm.one.shortRun.se[wages: Change of rents lag 2],0.0913988489234032
+vecm.one.shortRun.p[wages: Change of rents lag 2],0.357971398353474
+vecm.one.shortRun.upper[wages: Change of rents lag 2],0.0959787473454104
+vecm.one.shortRun[rents: Constant],1.08570531803766
+vecm.one.shortRun.se[rents: Constant],0.466914254236805
+vecm.one.shortRun.p[rents: Constant],0.0210163979572322
+vecm.one.shortRun.upper[rents: Constant],2.00617048914388
+vecm.one.shortRun[rents: Change of fares lag 1],-0.0267088978549977
+vecm.one.shortRun.se[rents: Change of fares lag 1],0.0753864724497589
+vecm.one.shortRun.p[rents: Change of fares lag 1],0.723476524247541
+vecm.one.shortRun.upper[rents: Change of fares lag 1],0.121906445610977
+vecm.one.shortRun[rents: Change of wages lag 1],0.108078805780029
+vecm.one.shortRun.se[rents: Change of wages lag 1],0.066175541800245
+vecm.one.shortRun.p[rents: Change of wages lag 1],0.103929600754986
+vecm.one.shortRun.upper[rents: Change of wages lag 1],0.238535909741812
+vecm.one.shortRun[rents: Change of rents lag 1],0.287507333491162
+vecm.one.shortRun.se[rents: Change of rents lag 1],0.0799821029281911
+vecm.one.shortRun.p[rents: Change of rents lag 1],0.000405219851666997
+vecm.one.shortRun.upper[rents: Change of rents lag 1],0.445182408495179
+vecm.one.shortRun[rents: Change of fares lag 2],0.0664142994384526
+vecm.one.shortRun.se[rents: Change of fares lag 2],0.0762999536329997
+vecm.one.shortRun.p[rents: Change of fares lag 2],0.385060307477952
+vecm.one.shortRun.upper[rents: Change of fares lag 2],0.216830460947578
+vecm.one.shortRun[rents: Change of wages lag 2],0.035829970315105
+vecm.one.shortRun.se[rents: Change of wages lag 2],0.0663978691861885
+vecm.one.shortRun.p[rents: Change of wages lag 2],0.590029910856749
+vecm.one.shortRun.upper[rents: Change of wages lag 2],0.166725365919277
+vecm.one.shortRun[rents: Change of rents lag 2],-0.00208034021083763
+vecm.one.shortRun.se[rents: Change of rents lag 2],0.0774904733215728
+vecm.one.shortRun.p[rents: Change of rents lag 2],0.978607861223387
+vecm.one.shortRun.upper[rents: Change of rents lag 2],0.150682787360909
+vecm.one.loglik,-535.204266127436
+vecm.one.aicc,1138.37590582747
+vecm.one.bic,1242.56524756817
+vecm.one.portmanteau.lags,10
+vecm.one.portmanteau.df,69
+vecm.one.portmanteau,55.7826074506601
+vecm.one.portmanteau.p,0.874621264808797
+vecm.one.relations,1
+vecm.one.response[fares to fares;0],0.565681421248949
+vecm.one.response.upper[fares to fares;0],0.618901454511089
+vecm.one.response[fares to fares;1],0.63826152737387
+vecm.one.response.upper[fares to fares;1],0.735691169450081
+vecm.one.response[fares to fares;4],0.551600327567459
+vecm.one.response.upper[fares to fares;4],0.697639368110334
+vecm.one.response[fares to fares;12],0.537471621850303
+vecm.one.response.upper[fares to fares;12],0.681237284316256
+vecm.one.response[fares to wages;0],0.166427882947278
+vecm.one.response.upper[fares to wages;0],0.254468271417085
+vecm.one.response[fares to wages;1],0.245967552505258
+vecm.one.response.upper[fares to wages;1],0.373331841376216
+vecm.one.response[fares to wages;4],0.421302164560202
+vecm.one.response.upper[fares to wages;4],0.581996366974765
+vecm.one.response[fares to wages;12],0.448694743957722
+vecm.one.response.upper[fares to wages;12],0.621230328079425
+vecm.one.response[fares to rents;0],0.211370510463253
+vecm.one.response.upper[fares to rents;0],0.284530357707216
+vecm.one.response[fares to rents;1],0.247808256837262
+vecm.one.response.upper[fares to rents;1],0.372945867205029
+vecm.one.response[fares to rents;4],0.289969756301889
+vecm.one.response.upper[fares to rents;4],0.502979566205524
+vecm.one.response[fares to rents;12],0.308475969365924
+vecm.one.response.upper[fares to rents;12],0.533372815865611
+vecm.one.response[wages to fares;0],0
+vecm.one.response.upper[wages to fares;0],0
+vecm.one.response[wages to fares;1],0.0714097782437558
+vecm.one.response.upper[wages to fares;1],0.147623922689669
+vecm.one.response[wages to fares;4],0.258317352446195
+vecm.one.response.upper[wages to fares;4],0.413118849177068
+vecm.one.response[wages to fares;12],0.251010820180801
+vecm.one.response.upper[wages to fares;12],0.392768179145032
+vecm.one.response[wages to wages;0],0.651155123739621
+vecm.one.response.upper[wages to wages;0],0.712416632501431
+vecm.one.response[wages to wages;1],0.647122913942088
+vecm.one.response.upper[wages to wages;1],0.756361003639294
+vecm.one.response[wages to wages;4],0.42103936379004
+vecm.one.response.upper[wages to wages;4],0.594332394898854
+vecm.one.response[wages to wages;12],0.441908272067655
+vecm.one.response.upper[wages to wages;12],0.615519948753377
+vecm.one.response[wages to rents;0],0.224166859013344
+vecm.one.response.upper[wages to rents;0],0.29133921790641
+vecm.one.response[wages to rents;1],0.41727058536218
+vecm.one.response.upper[wages to rents;1],0.533637524080132
+vecm.one.response[wages to rents;4],0.603948337915986
+vecm.one.response.upper[wages to rents;4],0.825431708986848
+vecm.one.response[wages to rents;12],0.57311754633267
+vecm.one.response.upper[wages to rents;12],0.802150250016931
+vecm.one.response[rents to fares;0],0
+vecm.one.response.upper[rents to fares;0],0
+vecm.one.response[rents to fares;1],0.00897600103282846
+vecm.one.response.upper[rents to fares;1],0.0852951307338597
+vecm.one.response[rents to fares;4],-0.0281311533001145
+vecm.one.response.upper[rents to fares;4],0.112731205612499
+vecm.one.response[rents to fares;12],-0.0536072788045446
+vecm.one.response.upper[rents to fares;12],0.0954686631310012
+vecm.one.response[rents to wages;0],0
+vecm.one.response.upper[rents to wages;0],0
+vecm.one.response[rents to wages;1],0.0723699422612221
+vecm.one.response.upper[rents to wages;1],0.16329458389208
+vecm.one.response[rents to wages;4],0.243187132602588
+vecm.one.response.upper[rents to wages;4],0.396399198581116
+vecm.one.response[rents to wages;12],0.28425868379108
+vecm.one.response.upper[rents to wages;12],0.459875221727768
+vecm.one.response[rents to rents;0],0.479332752271309
+vecm.one.response.upper[rents to rents;0],0.52442899206506
+vecm.one.response[rents to rents;1],0.589584574930687
+vecm.one.response.upper[rents to rents;1],0.684379611225129
+vecm.one.response[rents to rents;4],0.582243071194019
+vecm.one.response.upper[rents to rents;4],0.778693284137035
+vecm.one.response[rents to rents;12],0.601523152336911
+vecm.one.response.upper[rents to rents;12],0.830254153926938
+vecm.one.share[fares from fares;1],1
+vecm.one.share[fares from wages;1],0
+vecm.one.share[fares from rents;1],0
+vecm.one.share[fares from fares;5],0.929917811537695
+vecm.one.share[fares from wages;5],0.0690865604721292
+vecm.one.share[fares from rents;5],0.000995627990175712
+vecm.one.share[fares from fares;12],0.8518554174557
+vecm.one.share[fares from wages;12],0.142024728094998
+vecm.one.share[fares from rents;12],0.00611985444930144
+vecm.one.share[wages from fares;1],0.0613198239276712
+vecm.one.share[wages from wages;1],0.938680176072329
+vecm.one.share[wages from rents;1],0
+vecm.one.share[wages from fares;5],0.225216861777131
+vecm.one.share[wages from wages;5],0.723758711340168
+vecm.one.share[wages from rents;5],0.0510244268827011
+vecm.one.share[wages from fares;12],0.353647708085188
+vecm.one.share[wages from wages;12],0.517422738741133
+vecm.one.share[wages from rents;12],0.128929553173679
+vecm.one.share[rents from fares;1],0.137601237405996
+vecm.one.share[rents from wages;1],0.154766285780835
+vecm.one.share[rents from rents;1],0.707632476813169
+vecm.one.share[rents from fares;5],0.110419662597681
+vecm.one.share[rents from wages;5],0.382965685718366
+vecm.one.share[rents from rents;5],0.506614651683952
+vecm.one.share[rents from fares;12],0.115627931724154
+vecm.one.share[rents from wages;12],0.410127124954139
+vecm.one.share[rents from rents;12],0.474244943321707
+vecm.one.correlation,0.247628398871517
+vecm.one.ahead[1].mean,38.9135928735835
+vecm.one.ahead[1].lower80,38.1886429625825
+vecm.one.ahead[1].upper95,40.0223080859549
+vecm.one.ahead[2].mean,38.7924150792255
+vecm.one.ahead[2].lower80,37.6955438066637
+vecm.one.ahead[2].upper95,40.4699349291461
+vecm.one.ahead[6].mean,39.2953172588855
+vecm.one.ahead[6].lower80,37.3778337653939
+vecm.one.ahead[6].upper95,42.2278551990164
+vecm.one.ahead[12].mean,39.984738050458
+vecm.one.ahead[12].lower80,37.3050529768912
+vecm.one.ahead[12].upper95,44.0829627144563
+vecm.one.ahead[wages;1].mean,46.5576718520695
+vecm.one.ahead[wages;1].upper95,47.8749386037281
+vecm.one.ahead[wages;12].mean,48.2936433942742
+vecm.one.ahead[wages;12].upper95,52.8947874253211
+vecm.one.ahead[rents;1].mean,65.5584724997415
+vecm.one.ahead[rents;1].upper95,66.6752877034247
+vecm.one.ahead[rents;12].mean,67.7435631703089
+vecm.one.ahead[rents;12].upper95,73.51315430851
+vecm.one.fitted[40],23.1736491857957
+vecm.none.rank.trace[0],26.8551000280134
+vecm.none.rank.largest[0],21.601632969936
+vecm.none.rank.limit[0],15.4943
+vecm.none.rank.largest.limit[0],18.52
+vecm.none.rank.trace[1],5.25346705807743
+vecm.none.rank.largest[1],5.25346705807743
+vecm.none.rank.limit[1],3.8415
+vecm.none.rank.largest.limit[1],6.6349
+vecm.none.shortRun[fares: Constant],0.11187899543379
+vecm.none.shortRun.se[fares: Constant],0.0390806213552192
+vecm.none.shortRun.p[fares: Constant],0.00460900169586246
+vecm.none.shortRun.upper[fares: Constant],0.188903210956458
+vecm.none.shortRun[rents: Constant],0.208477168949772
+vecm.none.shortRun.se[rents: Constant],0.0416653262603327
+vecm.none.shortRun.p[rents: Constant],1.15780877272316e-06
+vecm.none.shortRun.upper[rents: Constant],0.290595593847066
+vecm.none.loglik,-376.053438160734
+vecm.none.aicc,762.292922833096
+vecm.none.bic,779.052234970551
+vecm.none.portmanteau.lags,10
+vecm.none.portmanteau.df,40
+vecm.none.portmanteau,63.0875453621891
+vecm.none.portmanteau.p,0.0114076701017416
+vecm.none.relations,0
+vecm.none.response[fares to fares;0],0.578340381995493
+vecm.none.response.upper[fares to fares;0],0.632502364589653
+vecm.none.response[fares to fares;1],0.578340381995493
+vecm.none.response.upper[fares to fares;1],0.632502364589653
+vecm.none.response[fares to fares;4],0.578340381995493
+vecm.none.response.upper[fares to fares;4],0.632502364589653
+vecm.none.response[fares to fares;12],0.578340381995493
+vecm.none.response.upper[fares to fares;12],0.632502364589653
+vecm.none.response[fares to rents;0],0.24381968727713
+vecm.none.response.upper[fares to rents;0],0.322224941949814
+vecm.none.response[fares to rents;1],0.24381968727713
+vecm.none.response.upper[fares to rents;1],0.322224941949814
+vecm.none.response[fares to rents;4],0.24381968727713
+vecm.none.response.upper[fares to rents;4],0.322224941949814
+vecm.none.response[fares to rents;12],0.24381968727713
+vecm.none.response.upper[fares to rents;12],0.322224941949814
+vecm.none.response[rents to fares;0],0
+vecm.none.response.upper[rents to fares;0],0
+vecm.none.response[rents to fares;1],0
+vecm.none.response.upper[rents to fares;1],0
+vecm.none.response[rents to fares;4],0
+vecm.none.response.upper[rents to fares;4],0
+vecm.none.response[rents to fares;12],0
+vecm.none.response.upper[rents to fares;12],0
+vecm.none.response[rents to rents;0],0.566335440712743
+vecm.none.response.upper[rents to rents;0],0.61937315213193
+vecm.none.response[rents to rents;1],0.566335440712743
+vecm.none.response.upper[rents to rents;1],0.61937315213193
+vecm.none.response[rents to rents;4],0.566335440712743
+vecm.none.response.upper[rents to rents;4],0.61937315213193
+vecm.none.response[rents to rents;12],0.566335440712743
+vecm.none.response.upper[rents to rents;12],0.61937315213193
+vecm.none.share[fares from fares;1],1
+vecm.none.share[fares from rents;1],0
+vecm.none.share[fares from fares;5],1
+vecm.none.share[fares from rents;5],0
+vecm.none.share[fares from fares;12],1
+vecm.none.share[fares from rents;12],0
+vecm.none.share[rents from fares;1],0.156366548898793
+vecm.none.share[rents from rents;1],0.843633451101207
+vecm.none.share[rents from fares;5],0.156366548898793
+vecm.none.share[rents from rents;5],0.843633451101207
+vecm.none.share[rents from fares;12],0.156366548898793
+vecm.none.share[rents from rents;12],0.843633451101207
+vecm.none.correlation,0.395432104031518
+vecm.none.ahead[1].mean,39.1924789954338
+vecm.none.ahead[1].lower80,38.4513059734698
+vecm.none.ahead[1].upper95,40.3260053149501
+vecm.none.ahead[2].mean,39.3043579908676
+vecm.none.ahead[2].lower80,38.2561810511411
+vecm.none.ahead[2].upper95,40.9074062852344
+vecm.none.ahead[6].mean,39.7518739726027
+vecm.none.ahead[6].lower80,37.9363782576743
+vecm.none.ahead[6].upper95,42.5284350654327
+vecm.none.ahead[12].mean,40.4231479452055
+vecm.none.ahead[12].lower80,37.8556492827235
+vecm.none.ahead[12].upper95,44.3497982994431
+vecm.none.ahead[rents;1].mean,66.0544771689498
+vecm.none.ahead[rents;1].upper95,67.2629723844695
+vecm.none.ahead[rents;12].mean,68.3477260273972
+vecm.none.ahead[rents;12].upper95,72.5340762553654
+vecm.none.fitted[40],23.2019789954338
+vecm.automatic.tried,8
+vecm.automatic.rank[1],759.708858925364
+vecm.automatic.rank[2],763.872528143194
+vecm.automatic.rank[3],770.005549013123
+vecm.automatic.rank.trace[0],47.4793475896289
+vecm.automatic.rank.largest[0],43.0379699540565
+vecm.automatic.rank.limit[0],15.4943
+vecm.automatic.rank.largest.limit[0],18.52
+vecm.automatic.rank.trace[1],4.4413776355724
+vecm.automatic.rank.largest[1],4.4413776355724
+vecm.automatic.rank.limit[1],3.8415
+vecm.automatic.rank.largest.limit[1],6.6349
+vecm.automatic.longRun[rents: wages],1.23048803528337
+vecm.automatic.longRun.se[rents: wages],0.0140644980974282
+vecm.automatic.longRun.upper[rents: wages],1.25805394501496
+vecm.automatic.adjustment[rents: Gap of rents],-0.119253637118937
+vecm.automatic.adjustment.se[rents: Gap of rents],0.0383542102072412
+vecm.automatic.adjustment.p[rents: Gap of rents],0.00213048652329073
+vecm.automatic.adjustment.upper[rents: Gap of rents],-0.0436532216006977
+vecm.automatic.adjustment[wages: Gap of rents],0.18038260605307
+vecm.automatic.adjustment.se[wages: Gap of rents],0.0460547888837553
+vecm.automatic.adjustment.p[wages: Gap of rents],0.000120731071182386
+vecm.automatic.adjustment.upper[wages: Gap of rents],0.271161718891101
+vecm.automatic.shortRun[rents: Constant],1.14669952068417
+vecm.automatic.shortRun.se[rents: Constant],0.330638421921231
+vecm.automatic.shortRun.p[rents: Constant],0.000633479719943947
+vecm.automatic.shortRun.upper[rents: Constant],1.79842463634881
+vecm.automatic.shortRun[rents: Change of rents lag 1],0.309275530273766
+vecm.automatic.shortRun.se[rents: Change of rents lag 1],0.0696327661446432
+vecm.automatic.shortRun.p[rents: Change of rents lag 1],1.43168539564124e-05
+vecm.automatic.shortRun.upper[rents: Change of rents lag 1],0.446529459523639
+vecm.automatic.shortRun[rents: Change of wages lag 1],0.080776552708514
+vecm.automatic.shortRun.se[rents: Change of wages lag 1],0.065099049883351
+vecm.automatic.shortRun.p[rents: Change of wages lag 1],0.216028816072477
+vecm.automatic.shortRun.upper[rents: Change of wages lag 1],0.209094022796707
+vecm.automatic.shortRun[wages: Constant],-1.40181001940694
+vecm.automatic.shortRun.se[wages: Constant],0.397022455583387
+vecm.automatic.shortRun.p[wages: Constant],0.000507241950041061
+vecm.automatic.shortRun.upper[wages: Constant],-0.619234587661792
+vecm.automatic.shortRun[wages: Change of rents lag 1],-0.0141801844515845
+vecm.automatic.shortRun.se[wages: Change of rents lag 1],0.0836133067753273
+vecm.automatic.shortRun.p[wages: Change of rents lag 1],0.865490877931194
+vecm.automatic.shortRun.upper[wages: Change of rents lag 1],0.150630945823635
+vecm.automatic.shortRun[wages: Change of wages lag 1],0.211306539052055
+vecm.automatic.shortRun.se[wages: Change of wages lag 1],0.0781693321987567
+vecm.automatic.shortRun.p[wages: Change of wages lag 1],0.00741936927079109
+vecm.automatic.shortRun.upper[wages: Change of wages lag 1],0.365386989752969
+vecm.automatic.loglik,-376.850951954394
+vecm.automatic.aicc,778.557010797148
+vecm.automatic.bic,818.315844662256
+vecm.automatic.portmanteau.lags,10
+vecm.automatic.portmanteau.df,34
+vecm.automatic.portmanteau,31.471698468704
+vecm.automatic.portmanteau.p,0.592151614793317
+vecm.automatic.relations,1
+vecm.automatic.response[rents to rents;0],0.56286661924261
+vecm.automatic.response.upper[rents to rents;0],0.615700235807114
+vecm.automatic.response[rents to rents;1],0.741948463752134
+vecm.automatic.response.upper[rents to rents;1],0.842870307872905
+vecm.automatic.response[rents to rents;4],0.752658520008338
+vecm.automatic.response.upper[rents to rents;4],0.935561103526334
+vecm.automatic.response[rents to rents;12],0.729952065108998
+vecm.automatic.response.upper[rents to rents;12],0.927495072250007
+vecm.automatic.response[rents to wages;0],0.317009061642606
+vecm.automatic.response.upper[rents to wages;0],0.401650482812327
+vecm.automatic.response[rents to wages;1],0.407182044742025
+vecm.automatic.response.upper[rents to wages;1],0.528961572715199
+vecm.automatic.response[rents to wages;4],0.549929102888169
+vecm.automatic.response.upper[rents to wages;4],0.700683902594134
+vecm.automatic.response[rents to wages;12],0.593232370722294
+vecm.automatic.response.upper[rents to wages;12],0.753542362875806
+vecm.automatic.response[wages to rents;0],0
+vecm.automatic.response.upper[wages to rents;0],0
+vecm.automatic.response[wages to rents;1],0.135809398436326
+vecm.automatic.response.upper[wages to rents;1],0.210903669301011
+vecm.automatic.response[wages to rents;4],0.348431295761474
+vecm.automatic.response.upper[wages to rents;4],0.537183572388882
+vecm.automatic.response[wages to rents;12],0.372964053139419
+vecm.automatic.response.upper[wages to rents;12],0.593455869352875
+vecm.automatic.response[wages to wages;0],0.596920501699557
+vecm.automatic.response.upper[wages to wages;0],0.652950594492627
+vecm.automatic.response[wages to wages;1],0.59056204514008
+vecm.automatic.response.upper[wages to wages;1],0.69529697924218
+vecm.automatic.response[wages to wages;4],0.343915963496644
+vecm.automatic.response.upper[wages to wages;4],0.509581584264811
+vecm.automatic.response[wages to wages;12],0.303015286150443
+vecm.automatic.response.upper[wages to wages;12],0.481813960344856
+vecm.automatic.share[rents from rents;1],1
+vecm.automatic.share[rents from wages;1],0
+vecm.automatic.share[rents from rents;5],0.897372171465207
+vecm.automatic.share[rents from wages;5],0.102627828534793
+vecm.automatic.share[rents from rents;12],0.834692690841054
+vecm.automatic.share[rents from wages;12],0.165307309158946
+vecm.automatic.share[wages from rents;1],0.219993000246336
+vecm.automatic.share[wages from wages;1],0.780006999753664
+vecm.automatic.share[wages from rents;5],0.465347630340177
+vecm.automatic.share[wages from wages;5],0.534652369659823
+vecm.automatic.share[wages from rents;12],0.650152748721528
+vecm.automatic.share[wages from wages;12],0.349847251278472
+vecm.automatic.correlation,0.469034114160512
+vecm.automatic.ahead[1].mean,65.5653152271747
+vecm.automatic.ahead[1].lower80,64.8439726300915
+vecm.automatic.ahead[1].upper95,66.66851352899
+vecm.automatic.ahead[2].mean,65.6436326197448
+vecm.automatic.ahead[2].lower80,64.437509062234
+vecm.automatic.ahead[2].upper95,67.4882394207375
+vecm.automatic.ahead[6].mean,66.5146847851219
+vecm.automatic.ahead[6].lower80,64.08063802356
+vecm.automatic.ahead[6].upper95,70.2372380694453
+vecm.automatic.ahead[12].mean,67.7731958833223
+vecm.automatic.ahead[12].lower80,64.2285673281783
+vecm.automatic.ahead[12].upper95,73.1942374499972
+vecm.automatic.ahead[wages;1].mean,46.4712478993208
+vecm.automatic.ahead[wages;1].upper95,47.7959411888578
+vecm.automatic.ahead[wages;12].mean,48.1491934039589
+vecm.automatic.ahead[wages;12].upper95,52.6768850553692
+vecm.automatic.fitted[40],34.4056847934082

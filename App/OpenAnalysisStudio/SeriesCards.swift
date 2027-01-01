@@ -16,7 +16,7 @@ struct SeriesCards: View {
     var body: some View {
         Card(title: "Outcome") { outcome }
         Card(title: "Time") { SeriesTime(draft: $draft, variables: variables, data: data, problem: problem) }
-        if kind.takesPredictors { Card(title: kind.needsPredictors ? "Explanatory variables" : "Explanatory variables (optional)") { predictors } }
+        if kind.takesPredictors { Card(title: kind.isSystem ? "Other series" : kind.needsPredictors ? "Explanatory variables" : "Explanatory variables (optional)") { predictors } }
         Card(title: "Model settings") {
             HStack(alignment: .firstTextBaseline) {
                 Text(kind.use).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -74,7 +74,11 @@ struct SeriesCards: View {
         if variables.contains(where: { [.binary, .categorical].contains($0.column.kind) }) {
             Text("Time series models take numeric variables only. To use a category, add a column with 1 where it applies and 0 elsewhere.").font(.note).foregroundStyle(.secondary)
         }
-        if kind.forecasts, !draft.predictors.isEmpty {
+        if kind.isSystem {
+            if !draft.predictors.isEmpty {
+                Text("Order: \(([draft.value].compactMap { $0 } + draft.predictors).compactMap { i in variables.first { $0.id == i }?.column.name }.formatted(.list(type: .and, width: .narrow))). In the study of shocks a series reacts at once only to those before it. To change the order, clear the series and choose them again.").font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        } else if kind.forecasts, !draft.predictors.isEmpty {
             Text("Forecasts need later values of these variables. Put them in rows after the end, with the outcome left empty. Without them, the last known values are used.").font(.note).foregroundStyle(.secondary)
         }
     }
@@ -165,7 +169,11 @@ private struct SeriesSettings: View {
             case .relatedErrors:
                 SeriesNumber("Autoregressive order of the errors, p", $draft.errorP, 0...8)
                 SeriesNumber("Moving average order of the errors, q", $draft.errorQ, 0...8)
-            case .neweyWest, .ardl, .errorCorrection: lags
+            case .neweyWest, .ardl, .errorCorrection, .vector: lags
+            case .vectorCorrection:
+                lags
+                GridRow { Text("Long-run relations"); Toggle("Find the number with the Johansen test", isOn: $draft.findsRank) }
+                if !draft.findsRank { SeriesNumber("Number of relations", $draft.rank, 0...max(1, draft.predictors.count)) }
             case .volatility: volatility
             default: EmptyView()
             }
@@ -236,7 +244,8 @@ private struct SeriesSettings: View {
         } else if kind == .ardl {
             SeriesNumber("Lags of \(name(draft.value))", Binding { max(1, draft.lags) } set: { draft.lags = $0 }, 1...12)
             ForEach(draft.predictors, id: \.self) { i in SeriesNumber("Lags of \(name(i))", Binding { draft.predictorLags[i] ?? 1 } set: { draft.predictorLags[i] = $0 }, 0...12) }
-        } else { SeriesNumber("Number of lags", $draft.lags, 0...(kind == .neweyWest ? 60 : 12)) }
+        } else if kind == .vector { SeriesNumber("Number of lags", Binding { max(1, draft.lags) } set: { draft.lags = $0 }, 1...12)
+        } else { SeriesNumber(kind == .vectorCorrection ? "Lags of the changes" : "Number of lags", $draft.lags, 0...(kind == .neweyWest ? 60 : 12)) }
     }
 
     private func name(_ i: Int?) -> String { variables.first { $0.id == i }?.column.name ?? String(localized: "the outcome") }

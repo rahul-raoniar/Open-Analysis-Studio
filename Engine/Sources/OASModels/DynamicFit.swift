@@ -12,6 +12,15 @@ public struct SeriesCheck: Sendable, Codable {
         case cointegration(lags: Int)
         /// Engle (1982): does the size of the errors depend on that of earlier ones?
         case unevenErrors(lags: Int)
+        /// Hosking (1980): do the errors of several series depend on earlier ones?
+        case relatedErrorsOfAll(lags: Int, df: Int)
+
+        var isAboutRelatedErrors: Bool {
+            switch self {
+            case .relatedErrors, .relatedErrorsOfAll: true
+            default: false
+            }
+        }
     }
     public struct Limits: Sendable, Codable { public let level: Double, stationary: Double, integrated: Double }
     public let kind: Kind

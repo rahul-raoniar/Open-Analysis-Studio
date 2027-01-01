@@ -22,9 +22,20 @@ public enum SeriesModel: Equatable, Sendable, Codable {
     case volatility(VolatilityForm)
     /// The volatility model with the lowest AICc, with this many earlier values in the mean.
     case automaticVolatility(lags: Int)
+    /// The series and its predictors explain each other. Nil takes the number of lags with the lowest AICc.
+    case vectorAutoregression(lags: Int?)
+    /// The same for series that wander, with lags of the changes and a number of long-run relations. Nil takes the number that Johansen's trace test finds.
+    case vectorCorrection(lags: Int?, rank: Int?)
 
     /// Explains the series, and forecasts nothing.
     public var isExplanation: Bool { if case .neweyWest = self { true } else { false } }
+    /// The predictors are forecast too, so none of their later values are needed.
+    public var isSystem: Bool {
+        switch self {
+        case .vectorAutoregression, .vectorCorrection: true
+        default: false
+        }
+    }
 }
 
 /// What to fit and how far to look ahead.
@@ -93,6 +104,8 @@ public struct SeriesFit: Sendable {
         case fewValues
         /// Shocks to the variance do not fade.
         case volatilityNeverSettles
+        /// A model of levels that do not return to a mean, and a model of changes for series that do.
+        case systemWanders, systemStaysAroundLevels
     }
     public struct Candidate: Sendable, Codable, Identifiable {
         public let id: Int
@@ -136,9 +149,11 @@ public struct SeriesFit: Sendable {
     /// What changes over time inside the model, and numbers that sum it up.
     public let paths: [SeriesPath]
     public let figures: [SeriesFigure]
+    /// Of a model of several series.
+    public let system: SeriesSystem?
 
     public var aic: Double { -2 * logLikelihood + 2 * Double(parameterCount) }
-    public var aicc: Double { Self.aicc(logLikelihood, parameterCount, observations) }
+    public var aicc: Double { system?.aicc ?? Self.aicc(logLikelihood, parameterCount, observations) }
     public var bic: Double { -2 * logLikelihood + log(Double(observations)) * Double(parameterCount) }
     static func aicc(_ l: Double, _ k: Int, _ n: Int) -> Double {
         n - k - 1 > 0 ? -2 * l + 2 * Double(k) + 2 * Double(k * (k + 1)) / Double(n - k - 1) : .infinity
@@ -158,7 +173,7 @@ public struct SeriesFit: Sendable {
         var degreesOfFreedom: Int?, rSquared: Double?, checks: [SeriesCheck] = []
         /// How many standard deviations the intervals of 80% and 95% reach, if the errors are not normal.
         var reach: (Double, Double)?
-        var paths: [SeriesPath] = [], figures: [SeriesFigure] = []
+        var paths: [SeriesPath] = [], figures: [SeriesFigure] = [], system: SeriesSystem?
     }
 
     public static func fit(_ specification: SeriesSpecification, columns: [DataColumn], method: Optimizer.Method = .newtonRaphson, isCancelled: @escaping @Sendable () -> Bool = { false }) throws -> SeriesFit {
@@ -205,6 +220,14 @@ public struct SeriesFit: Sendable {
             var fit = SeriesFit(specification, data, best.parts(data, horizon), observed)
             (fit.candidates, fit.tried) = (candidates, tried)
             return fit
+        case .vectorAutoregression(let lags?): return SeriesFit(specification, data, try SystemFit(data, lags: lags).parts(data, horizon), observed)
+        case .vectorCorrection(let lags?, let rank): return SeriesFit(specification, data, try SystemFit(data, changes: lags, rank: rank).parts(data, horizon), observed)
+        case .vectorAutoregression(nil), .vectorCorrection(nil, _):
+            let scores = try SystemFit.compare(data), best = scores[0].lags
+            let system = if case .vectorCorrection(_, let rank) = specification.model { try SystemFit(data, changes: best - 1, rank: rank) } else { try SystemFit(data, lags: best) }
+            var fit = SeriesFit(specification, data, system.parts(data, horizon), observed)
+            (fit.candidates, fit.tried) = (scores.prefix(8).enumerated().map { .init(id: $0, name: "VAR(\($1.lags))", parameters: $1.parameters, aicc: $1.aicc) }, scores.count)
+            return fit
         }
     }
 
@@ -223,15 +246,15 @@ public struct SeriesFit: Sendable {
                            lower95: back(f.mean - z95 * f.deviation), upper95: back(f.mean + z95 * f.deviation), observed: i < observed.count ? observed[i] : nil)
         }
         roots = p.roots
-        (paths, figures) = (p.paths, p.figures)
+        (paths, figures, system) = (p.paths, p.figures, p.system)
         (degreesOfFreedom, rSquared, checks) = (p.degreesOfFreedom, p.rSquared, p.checks)
         let errors = p.residuals.compactMap { $0 }
         // With earlier values among the regressors this test is not valid, and that of Breusch and Godfrey takes its place.
         ljungBox = p.degreesOfFreedom == nil ? Self.ljungBox(errors, fitted: p.fittedLags, season: p.season) : nil
         accuracy = SeriesAccuracy(zip(data.original, fitted).compactMap { y, f in f.map { (y, $0) } }, history: data.original, season: p.season)
         warnings = p.warnings
-        if !p.model.isExplanation, let chance = ljungBox?.pValue ?? checks.first(where: { if case .relatedErrors = $0.kind { true } else { false } })?.pValue, chance < 0.05 { warnings.append(.relatedErrors) }
-        if !data.predictors.isEmpty, data.futurePredictors[0].count < p.forecasts.count { warnings.append(.predictorsHeld(steps: p.forecasts.count - data.futurePredictors[0].count)) }
+        if !p.model.isExplanation, let chance = ljungBox?.pValue ?? checks.first(where: { $0.kind.isAboutRelatedErrors })?.pValue, chance < 0.05 { warnings.append(.relatedErrors) }
+        if !p.model.isSystem, !data.predictors.isEmpty, data.futurePredictors[0].count < p.forecasts.count { warnings.append(.predictorsHeld(steps: p.forecasts.count - data.futurePredictors[0].count)) }
         if p.observations < 30 { warnings.append(.fewValues) }
     }
 

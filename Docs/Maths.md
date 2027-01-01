@@ -3905,3 +3905,63 @@ The squares of $\hat z_t = \hat e_t/\sqrt{\hat h_t}$ are regressed on a constant
 - Engle, R. F. (1982). Autoregressive conditional heteroscedasticity with estimates of the variance of United Kingdom inflation. *Econometrica*, 50(4), 987–1007.
 - Glosten, L. R., Jagannathan, R. & Runkle, D. E. (1993). On the relation between the expected value and the volatility of the nominal excess return on stocks. *Journal of Finance*, 48(5), 1779–1801.
 - Nelson, D. B. (1991). Conditional heteroskedasticity in asset returns: A new approach. *Econometrica*, 59(2), 347–370.
+
+## 28. Several series together
+
+$y_t$ holds $K$ series, 2 to 8, and $u_t$ their errors with covariance $\Sigma$.
+
+### Vector autoregression
+
+$$y_t = c + \sum_{i=1}^{p}A_iy_{t-i} + u_t \tag{236}$$
+
+Every equation has the same regressors, so least squares for each one is maximum likelihood (Lütkepohl 2005, ch. 3). With $T = n - p$ values and $d = Kp + 1$ coefficients in an equation, $\hat\Sigma = \sum\hat u_t\hat u_t'/(T - d)$ gives the standard errors, $t$ tests and intervals, and $\tilde\Sigma = \sum\hat u_t\hat u_t'/T$ the likelihood. The number of lags has the lowest AICc for several equations (Hurvich & Tsai 1993) over the same values,
+
+$$\ell = -\frac{T}{2}\bigl[K\log 2\pi + K + \log|\tilde\Sigma|\bigr], \qquad \mathrm{AICc} = -2\ell + \frac{2Tm}{T - d - K - 1} \tag{237}$$
+
+with $m$ the number of all parameters, $K(K+1)/2$ of them in $\Sigma$. The app tries 1 to 8 lags, or one more than a season of up to 12, with at least three values for each coefficient. Earlier values of series $j$ help to predict series $i$ if the $F$ test of its $p$ coefficients in equation $i$ rejects that all are zero (Granger 1969). The largest inverse root is the spectral radius $\rho$ of the companion matrix $F$ of the $A_i$, from $\lVert F^{2^s}\rVert^{1/2^s}$.
+
+### Vector error correction
+
+$$\Delta y_t = c + \alpha\beta'y_{t-1} + \sum_{i=1}^{k}\Gamma_i\Delta y_{t-i} + u_t \tag{238}$$
+
+$\beta$ holds $r$ long-run relations and $\alpha$ the speeds at which each series closes their gaps. $R_0$ and $R_1$ are the residuals of $\Delta y_t$ and $y_{t-1}$ on the constant and the earlier changes, and $S_{ij} = R_i'R_j/T$. The eigenvalues $\lambda_1 \ge \dots \ge \lambda_K$ of $S_{11}^{-1}S_{10}S_{00}^{-1}S_{01}$ give Johansen's (1988, 1991) tests of at most $r$ relations,
+
+$$\mathrm{trace}_r = -T\sum_{i=r+1}^{K}\log(1 - \lambda_i), \qquad \mathrm{largest}_r = -T\log(1 - \lambda_{r+1}) \tag{239}$$
+
+The limits are those of MacKinnon, Haug & Michelis (1999) for a constant that is not tied to the relations. `Validation/johansen_limits.py` simulates them. $r$ is the first number whose trace is below its 5% limit, unless the user sets it. If every number is rejected the app takes $K - 1$ and says that the series stay around fixed levels. $r = 0$ gives a VAR of the changes.
+
+The eigenvectors of $\lambda_1, \dots, \lambda_r$ are turned so that $\beta' = (I_r \;\; B')$, and the app shows $-B$: series $i \le r$ in terms of the last $K - r$. With $R_{1b}$ the columns of $R_1$ for these,
+
+$$\mathrm{Var}(\mathrm{vec}\,\hat B') = (R_{1b}'R_{1b})^{-1} \otimes (\hat\alpha'\tilde\Sigma^{-1}\hat\alpha)^{-1} \tag{240}$$
+
+and tests use the normal distribution. The other coefficients follow by least squares with $\hat\beta$ as known, as $\hat\beta$ converges faster. In levels (238) is (236) with $A_1 = I + \alpha\beta' + \Gamma_1$, $A_i = \Gamma_i - \Gamma_{i-1}$ and $A_{k+1} = -\Gamma_k$. The number of lags is that of the best VAR, less one.
+
+### Forecasts, responses and shares
+
+$$\Phi_0 = I, \quad \Phi_h = \sum_{i=1}^{\min(h,p)}\Phi_{h-i}A_i, \qquad \hat\Sigma = PP', \quad \Theta_h = \Phi_hP, \qquad \Sigma_y(h) = \sum_{s=0}^{h-1}\Theta_s\Theta_s' \tag{241}$$
+
+with $P$ lower triangular. $\Theta_h[i, j]$ is the response of series $i$, $h$ steps after a shock of one standard deviation to series $j$ (Sims 1980), and $\sum_{s<h}\Theta_s[i,j]^2/\Sigma_y(h)[i,i]$ the share of series $j$ in the variance of the forecasts of series $i$. With $Q$ the variance of the coefficients of an equation in levels, without the constant and in units of its error variance, and $\theta_{s,j} = (\Theta_s[\cdot,j]', \Theta_{s-1}[\cdot,j]', \dots, \Theta_{s-p+1}[\cdot,j]')'$ with zeros before the shock,
+
+$$\mathrm{Var}(\hat\Theta_h[i,j]) = \sum_{a=0}^{h-1}\sum_{b=0}^{h-1}(\Theta_a\Theta_b')[i,i]\;\theta_{h-1-a,j}'\,Q\,\theta_{h-1-b,j} + \frac{1}{T}\Bigl(\frac{\Theta_h[i,j]^2}{2} + \sum_{l>j}\Theta_h[i,l]^2\Bigr) \tag{242}$$
+
+This is proposition 3.6 of Lütkepohl (2005) written without Kronecker products. The first part comes from the coefficients and the second from $P$.
+
+### Structure left in the errors
+
+With $C_h = \sum_t\hat u_t\hat u_{t-h}'/T$ and $H = \max(k + 3, \min(10, T/5))$ lags, $k$ being the lags of the model (Hosking 1980),
+
+$$Q = T^2\sum_{h=1}^{H}\frac{1}{T - h}\mathrm{tr}(C_h'C_0^{-1}C_hC_0^{-1}) \tag{243}$$
+
+is $\chi^2$ with $K^2(H - p)$ degrees of freedom, and for (238) with $K^2(H - k) - Kr$ (Brüggemann, Lütkepohl & Saikkonen 2006).
+
+### References
+
+- Brüggemann, R., Lütkepohl, H. & Saikkonen, P. (2006). Residual autocorrelation testing for vector error correction models. *Journal of Econometrics*, 134(2), 579–604.
+- Granger, C. W. J. (1969). Investigating causal relations by econometric models and cross-spectral methods. *Econometrica*, 37(3), 424–438.
+- Hosking, J. R. M. (1980). The multivariate portmanteau statistic. *Journal of the American Statistical Association*, 75(371), 602–608.
+- Hurvich, C. M. & Tsai, C.-L. (1993). A corrected Akaike information criterion for vector autoregressive model selection. *Journal of Time Series Analysis*, 14(3), 271–279.
+- Johansen, S. (1988). Statistical analysis of cointegration vectors. *Journal of Economic Dynamics and Control*, 12(2–3), 231–254.
+- Johansen, S. (1991). Estimation and hypothesis testing of cointegration vectors in Gaussian vector autoregressive models. *Econometrica*, 59(6), 1551–1580.
+- Lütkepohl, H. (2005). *New Introduction to Multiple Time Series Analysis*. Springer.
+- MacKinnon, J. G., Haug, A. A. & Michelis, L. (1999). Numerical distribution functions of likelihood ratio tests for cointegration. *Journal of Applied Econometrics*, 14(5), 563–577.
+- Sims, C. A. (1980). Macroeconomics and reality. *Econometrica*, 48(1), 1–48.
