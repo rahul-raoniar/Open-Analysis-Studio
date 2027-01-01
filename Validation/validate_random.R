@@ -7,7 +7,8 @@
 # Negative binomial-Lindley counts (section 19) are those of lindley_table.R.
 # CMP counts (section 18) have the coefficients of log nu there, and their distribution is in cmp_table.R.
 # Zero-inflated counts (section 16) have the coefficients of the extra zeros before log alpha, and their variables beside the counts in y.
-# Usage: validate_random.R <data folder> [correlated | placed | inflated | cmp | lindley | names of models]
+# Linear regression (section 21) has -log of the standard deviation of the error as its extra parameter.
+# Usage: validate_random.R <data folder> [correlated | placed | inflated | cmp | lindley | linear | names of models]
 arguments <- commandArgs(trailingOnly = TRUE)
 here <- dirname(sub("--file=", "", grep("^--file=", commandArgs(), value = TRUE)))
 load <- function(name) read.csv(file.path(arguments[1], name), na.strings = c("NA", ""), check.names = FALSE)
@@ -86,6 +87,18 @@ lindley <- lapply(list(
   list("nblindley.clinics.bounded", "steady", c(Constant = "uniform", age_score = "triangular"), FALSE, 512),
   list("nblindley.clinics.single", "alone", age, FALSE, 512), list("nblindley.clinics.halton", "steady", c(Constant = "normal"))),
   function(c) c(c[1:2], "negativeBinomialLindley", c[-(1:2)]))
+numbers5 <- c("practice", "sleep", "noise", "breaks", "difficulty")
+sources$scores <- list(file = "scores.csv", time = "score", ended = "tutor", panel = "student", vars = c(numbers5, "tutor"), refs = list(tutor = "No"), isAlone = TRUE,
+  at = list(practice = 1, sleep = 0.5, noise = -1, breaks = 0.5, difficulty = 1, tutor = "Yes"))
+linear <- lapply(list(
+  list("linear.routes", "routes", both, FALSE), list("linear.routes.correlated", "routes", both, TRUE),
+  list("linear.routes.bounded", "routes", c(Constant = "uniform", curvature = "triangular"), FALSE),
+  list("linear.routes.category", "routes", c(Constant = "normal", surface = "normal"), FALSE),
+  list("linear.trips", "trips", c(curvature = "normal", grade = "normal"), FALSE), list("linear.scores.six", "scores", normal(numbers5), FALSE),
+  list("linear.scores.mixed", "scores", replace(normal(numbers5), 2:4, c("triangular", "positive", "uniform")), TRUE)),
+  function(c) c(c[1:2], "linear", c[3:4], 512))
+models$linear <- list(extra = 1, l = function(y, eta, r) dnorm(y[, 1], eta, exp(-r), log = TRUE),
+  d = function(y, eta, r) { e <- y[, 1] - eta; h <- exp(2 * r); list(e = h * e, r = cbind(1 - h * e^2), ee = rep(-h, length(e))) })
 halton <- function(t, prime) { value <- numeric(length(t)); place <- 1; while (any(t > 0)) {
   place <- place / prime; value <- value + place * (t %% prime); t <- t %/% prime }; value }
 # w with mean 0 and variance 1; (table under (81)).
@@ -109,7 +122,7 @@ report <- function(name, source, model, kinds, isCorrelated = FALSE, placedDraws
   if (model == "negativeBinomial") rowModel$d <- nbSlopes
   ended <- if (isDuration) m$data[[a$ended]] == "Yes"; time <- if (isDuration) m$data[[a$time]]
   y <- if (isBinary) as.numeric(m$data[[a$binary]] == "Yes") else if (isCount) m$data[[a$count]] else
-    if (isOrdered) match(m$data$comfort, comfort) - 1 else cbind(log(time), ended)
+    if (isOrdered) match(m$data$comfort, comfort) - 1 else if (model == "linear") cbind(time, 1) else cbind(log(time), ended)
   if (isInflated) {
     zeroPart <- if (length(zeros)) read(zeros) else list(X = matrix(1, nrow(m$X), 1), labels = "Constant", assign = 0, vars = character())
     z <- ncol(zeroPart$X); isNB <- model == "zinb"; y <- cbind(y, zeroPart$X)
@@ -181,14 +194,14 @@ report <- function(name, source, model, kinds, isCorrelated = FALSE, placedDraws
       (likelihood(p + unit(p, j, h), columns, random)$gradient - likelihood(p - unit(p, j, h), columns, random)$gradient) / (2 * h) }))
     -(H + t(H)) / 2
   }
-  size <- 1 / sqrt(colMeans(m$X^2)); known <- list()
+  scaleOf <- if (model == "linear") sd(time) else 1; size <- scaleOf / sqrt(colMeans(m$X^2)); known <- list()
   # The best fit with these columns and random coefficients. par is missing if it is one with fewer random ones.
   fit <- function(columns, random, free = !isCorrelated || sum(random %in% tied) < 2) {
     key <- paste(c(columns, "|", random, if (!free) "tied"), collapse = " "); if (!is.null(known[[key]])) return(known[[key]])
     simpler <- -Inf; k <- length(used(columns))
     if (length(random)) {
       for (j in random) simpler <- max(simpler, fit(columns, setdiff(random, j))$value)
-      plain <- fit(columns, integer(0))$par; per <- if (isDuration && q) exp(-plain[k + 1]) else 1
+      plain <- fit(columns, integer(0))$par; per <- if (isDuration && q) exp(-plain[k + 1]) / scaleOf else 1
       starts <- lapply(c(0.5, 0.15), function(spread) { p <- plain
         for (j in random[isLog[random]]) { i <- match(j, used(columns)); b <- p[i] * sign[j]; p[i] <- log(if (b > 0) b else 0.1 * size[j]) }
         c(p, log(spread * ifelse(isLog[random], 1, size[random] * per))) })
@@ -202,7 +215,7 @@ report <- function(name, source, model, kinds, isCorrelated = FALSE, placedDraws
     } else {
       first <- if (isCount) log(sum(m$data[[a$count]]) / sum(exp(off))) else if (isDuration) mean(y[, 1]) + 0.5 else 0
       share <- if (isOrdered) cumsum(table(factor(y, 0:3)))[1:3] / n
-      starts <- list(c(ifelse(used(columns) == 1, first, 0), if (isOrdered) (if (model == "orderedLogit") qlogis else qnorm)(share) else rep(0, q)))
+      starts <- list(c(ifelse(used(columns) == 1, first, 0), if (isOrdered) (if (model == "orderedLogit") qlogis else qnorm)(share) else rep(-log(scaleOf), q)))
     }
     s <- c(ifelse(used(columns) %in% random & isLog[used(columns)], 0.2, 0.1 * size[used(columns)]), rep(0.1, q), if (free) rep(0.2, length(random)) else ifelse(diagonal, 0.2, 0.2 * ifelse(isLog[entries[, 1]], 1, size[entries[, 1]] * per)))
     best <- NULL
@@ -297,8 +310,8 @@ report <- function(name, source, model, kinds, isCorrelated = FALSE, placedDraws
   plainExtra <- function(kind, a, s) { put(paste0("extra", kind), a); put(paste0("extra.se", kind), s)
     put(paste0("extra.lower", kind), a - crit * s); put(paste0("extra.upper", kind), a + crit * s) }
   if (isOrdered) for (c in 1:3) plainExtra(paste0("[", comfort[c], "|", comfort[c + 1], "]"), p[k + c], se[k + c]) else if (q && !isInflated) {
-    kindOf <- switch(model, negativeBinomial = , negativeBinomialLindley = "overdispersion", weibull = "weibullShape", "durationScale")
-    extra(name, kindOf, if (kindOf == "durationScale") -p[k + 1] else p[k + 1], se[k + 1])
+    kindOf <- switch(model, negativeBinomial = , negativeBinomialLindley = "overdispersion", weibull = "weibullShape", linear = "errorDeviation", "durationScale")
+    extra(name, kindOf, if (kindOf %in% c("durationScale", "errorDeviation")) -p[k + 1] else p[k + 1], se[k + 1])
   }
   for (j in random) {
     label <- m$labels[j]; extra(name, paste("sd", label), logSd(p, j), drop(delta(function(p) logSd(p, j), est)))
@@ -328,6 +341,10 @@ report <- function(name, source, model, kinds, isCorrelated = FALSE, placedDraws
     }
   }
 
+  if (model == "linear") {  # the mean of the outcome, from the means of the coefficients; no draws
+    at <- drop(row(m, a$at)); expected <- function(p) sum(at * sapply(all, function(j) if (isLog[j]) sign[j] * exp(logMean(p, j)) else p[j]))
+    v <- expected(p); s <- drop(delta(expected, est)); put("predict", v); put("predict.lower", v - crit * s); put("predict.upper", v + crit * s); return(invisible())
+  }
   # Averages over the draws of each row, or over all of them for the chosen row.
   few <- min(R, ceiling(500000 / n))
   average <- function(f, p, X, shift = 0, columns = 1:R) rowMeans(matrix(f(as.vector(index(split(p, all, random), random, X, shift)[, columns])), n))
@@ -380,8 +397,8 @@ report <- function(name, source, model, kinds, isCorrelated = FALSE, placedDraws
   v <- middle(p); s <- drop(delta(middle, est))
   put("predict", forward(v)); put("predict.lower", forward(v - crit * s)); put("predict.upper", forward(v + crit * s))
 }
-chosen <- if (length(arguments) == 1) cases else if (arguments[2] == "correlated") correlated else if (arguments[2] == "placed") placed else if (arguments[2] == "inflated") inflated else if (arguments[2] == "cmp") cmp else if (arguments[2] == "lindley") lindley else
-  Filter(function(c) c[[1]] %in% arguments[-1], c(cases, correlated, placed, inflated, cmp, lindley))
+chosen <- if (length(arguments) == 1) cases else if (arguments[2] == "correlated") correlated else if (arguments[2] == "placed") placed else if (arguments[2] == "inflated") inflated else if (arguments[2] == "cmp") cmp else if (arguments[2] == "lindley") lindley else if (arguments[2] == "linear") linear else
+  Filter(function(c) c[[1]] %in% arguments[-1], c(cases, correlated, placed, inflated, cmp, lindley, linear))
 if (any(sapply(chosen, function(c) c[[3]] %in% c("cmp", "hcmp")))) { cmpRows <- new.env(); source(file.path(here, "cmp_table.R"), local = cmpRows) }
 if (any(sapply(chosen, function(c) c[[3]] == "negativeBinomialLindley"))) source(file.path(here, "lindley_table.R"), local = models)
 printed <- parallel::mclapply(chosen, function(c) capture.output(do.call(report, c)), mc.cores = max(2, parallel::detectCores() - 4), mc.preschedule = FALSE)

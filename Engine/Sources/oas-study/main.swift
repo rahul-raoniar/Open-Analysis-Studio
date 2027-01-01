@@ -2,6 +2,7 @@
 //   oas-study simulate [repetitions] [family...]     simulation study of random intercepts, prints a table
 //   oas-study slopes [repetitions] [family...]       the same with a random slope too
 //   oas-study parameters [repetitions] [family...]   random parameters, with single rows and with a panel
+//   oas-study linear-parameters [repetitions] [case...]  linear regression with random parameters; the cases are numbered from 1
 //   oas-study correlated [repetitions] [family...]   panels with correlated random parameters; correlated-few has few units
 //   oas-study multinomial [repetitions] [case...]    multinomial logit with random parameters; the cases are numbered from 1
 //   oas-study groups [repetitions] [case...]         the same with random intercepts and slopes by group; the cases are numbered from 1
@@ -143,6 +144,8 @@ struct Scenario {
     var isCorrelated = false
     /// The number of draws, or nil to fit the same model with exact integration.
     var draws: Int? = 500, kind = DrawKind.halton
+    /// The standard deviation of the error of linear regression.
+    var error = 1.0
     static let cuts = [-1.0, 0.3, 1.5]
 
     /// The true value of each parameter in the order of the output.
@@ -150,6 +153,7 @@ struct Scenario {
         let own: [(String, Double)] = switch family {
         case .negativeBinomial, .negativeBinomialLindley: [("alpha", shape)]
         case .weibull: [("shape p", shape)]
+        case .linear: [("error", error)]
         case .logNormal, .logLogistic: [("scale 1/p", 1 / shape)]
         case .orderedLogit, .orderedProbit: Self.cuts.enumerated().map { ("cut-point \($0 + 1)", $1) }
         default: []
@@ -196,6 +200,7 @@ struct Scenario {
         func logistic() -> Double { let u = random.uniform(); return log(u / (1 - u)) }
         switch family {
         case .mixed: return (.number(index + random.normal() / shape), true)
+        case .linear: return (.number(index + error * random.normal()), true)
         case .logit: return (.text(random.uniform() < 1 / (1 + exp(-index)) ? "Yes" : "No"), true)
         case .probit: return (.text(random.uniform() < Distributions.normalCDF(index) ? "Yes" : "No"), true)
         case .poisson: return (.number(poisson(exp(index), &random)), true)
@@ -841,7 +846,7 @@ case "slopes":
     }
 case "parameters":
     let repetitions = arguments.count > 2 ? Int(arguments[2])! : 200, chosen = arguments.dropFirst(3)
-    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) && !$0.isMultinomial && !$0.isZeroInflated && !$0.isCMP && $0 != .negativeBinomialLindley }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
+    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) && $0 != .linear && !$0.isMultinomial && !$0.isZeroInflated && !$0.isCMP && $0 != .negativeBinomialLindley }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
         let sigma = family == .logit ? 0.8 : 0.5, isCoarse = family.isBinary || family.isOrdered
         for (k, scenario) in [
             // Binary and ordered outcomes say little about one row, so they need a stronger effect and more rows.
@@ -851,6 +856,16 @@ case "parameters":
             Scenario(name: "Equal coefficients", family: family, groups: 1500, sizes: 1...1, sigma: 0, slope: (0, 0), distributions: (nil, .normal)),
         ].enumerated() { scenario.run(repetitions, seed: UInt64(2000 + 10 * seed + k)) }
     }
+case "linear-parameters":
+    let repetitions = arguments.count > 2 ? Int(arguments[2])! : 200, chosen = arguments.dropFirst(3).compactMap { Int($0) }
+    for (k, scenario) in [
+        Scenario(name: "Panel", family: .linear, groups: 100, sizes: 5...15, sigma: 0.5, slope: (0.5, 0), distributions: (.normal, .normal), draws: 512, kind: .placed),
+        Scenario(name: "Precise measurements", family: .linear, groups: 100, sizes: 5...15, sigma: 0.5, slope: (0.5, 0), distributions: (.normal, .normal), draws: 512, kind: .placed, error: 0.3),
+        Scenario(name: "Correlated", family: .linear, groups: 100, sizes: 5...15, sigma: 0.5, slope: (0.5, 0.4), distributions: (.normal, .normal), isCorrelated: true, draws: 512, kind: .placed),
+        Scenario(name: "Few units", family: .linear, groups: 12, sizes: 15...45, sigma: 0.5, slope: (0.5, 0), distributions: (.normal, .normal), draws: 512, kind: .placed),
+        Scenario(name: "Single rows", family: .linear, groups: 1500, sizes: 1...1, sigma: 0, slope: (0.5, 0), distributions: (nil, .normal), draws: 512, kind: .placed, error: 0.5),
+        Scenario(name: "Equal coefficients", family: .linear, groups: 100, sizes: 5...15, sigma: 0, slope: (0, 0), distributions: (nil, .normal), draws: 512, kind: .placed),
+    ].enumerated() where chosen.isEmpty || chosen.contains(k + 1) { scenario.run(repetitions, seed: UInt64(9500 + k)) }
 case "multinomial":
     let repetitions = arguments.count > 2 ? Int(arguments[2])! : 200, chosen = arguments.dropFirst(3).compactMap { Int($0) }
     let constants = [(true, "B"), (true, "C")], effects = [(false, "B"), (false, "C")]
@@ -888,7 +903,7 @@ case "groups":
     ].enumerated() where chosen.isEmpty || chosen.contains(k + 1) { scenario.run(repetitions, seed: UInt64(8000 + k)) }
 case "correlated-draws":
     let sets = arguments.count > 2 ? Int(arguments[2])! : 20, draws = arguments.count > 3 ? Int(arguments[3])! : 500, chosen = arguments.dropFirst(4)
-    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) && !$0.isMultinomial && !$0.isZeroInflated && !$0.isCMP && $0 != .negativeBinomialLindley }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
+    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) && $0 != .linear && !$0.isMultinomial && !$0.isZeroInflated && !$0.isCMP && $0 != .negativeBinomialLindley }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
         let sigma = family == .logit ? 0.8 : 0.5
         let scenario = Scenario(name: "", family: family, groups: 100, sizes: 5...15, sigma: sigma, slope: (sigma, 0.4), distributions: (.normal, .normal), isCorrelated: true, draws: draws)
         let all = scenario.compareWithExact(sets, seed: UInt64(5000 + seed)), far = all.filter(\.isFar)
@@ -898,7 +913,7 @@ case "correlated", "correlated-few":
     // A last argument such as draws=2000 changes the number of draws; draws=0 fits the same data with exact integration.
     let draws = arguments.last!.hasPrefix("draws=") ? Int(arguments.last!.dropFirst(6))! : 500
     let repetitions = arguments.count > 2 ? Int(arguments[2])! : 200, chosen = arguments.dropFirst(3).filter { !$0.hasPrefix("draws=") }
-    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) && !$0.isMultinomial && !$0.isZeroInflated && !$0.isCMP && $0 != .negativeBinomialLindley }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
+    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) && $0 != .linear && !$0.isMultinomial && !$0.isZeroInflated && !$0.isCMP && $0 != .negativeBinomialLindley }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
         let sigma = family == .logit ? 0.8 : 0.5
         for (k, scenario) in [
             Scenario(name: "Correlated", family: family, groups: 100, sizes: 5...15, sigma: sigma, slope: (sigma, 0.4), distributions: (.normal, .normal), isCorrelated: true),
@@ -914,7 +929,7 @@ case "draws":
     let sets = arguments.count > 2 ? Int(arguments[2])! : 20, draws = arguments.count > 3 ? Int(arguments[3])! : 500, chosen = arguments.dropFirst(4)
     print("Far off: an estimate moves by more than half a standard error, or a standard error is more than 15% too small.")
     print("family             units   fits   far off   of those warned   warned though close")
-    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) && !$0.isMultinomial && !$0.isZeroInflated && !$0.isCMP && $0 != .negativeBinomialLindley }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
+    for (seed, family) in ModelFamily.allCases.filter({ $0.supports(.randomParameters) && $0 != .linear && !$0.isMultinomial && !$0.isZeroInflated && !$0.isCMP && $0 != .negativeBinomialLindley }).enumerated() where chosen.isEmpty || chosen.contains(family.rawValue) {
         let sigma = family == .logit ? 0.8 : 0.5
         for (k, sizes) in [(100, 5...15), (12, 15...45)].enumerated() {
             let scenario = Scenario(name: "", family: family, groups: sizes.0, sizes: sizes.1, sigma: sigma, slope: (sigma, 0), distributions: (.normal, .normal), draws: draws)

@@ -5,11 +5,11 @@
 <p align="center">A free, open-source Mac app that brings statistical models together in one place, for any field of research.</p>
 
 <p align="center">
-  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.7.0 for Mac"></a>
+  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.8.0 for Mac"></a>
 </p>
 
 <p align="center">
-  <b>Version 0.7.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
+  <b>Version 0.8.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
   <sub>OpenAnalysisStudio.dmg, 8.3 MB, notarised by Apple</sub>
 </p>
 
@@ -35,7 +35,7 @@ possible for me to build it.
 
 **Choose a model.** Each kind of outcome has its own group and colour.
 
-<p align="center"><img src="Images/models.png" width="760" alt="The Model page, with 21 models in six coloured groups"></p>
+<p align="center"><img src="Images/models.png" width="760" alt="The Model page, with 20 models in six coloured groups"></p>
 
 **Test a hypothesis.** Each test says what it is for, what it assumes and whether it is parametric.
 
@@ -60,15 +60,14 @@ It needs macOS 15 or later and runs on Apple silicon and Intel Macs. The app is 
 
 ## Models
 
-The app has 21 models. This table shows which of them can have random effects:
+The app has 20 models. This table shows which of them can have random effects:
 
 <table>
   <thead>
     <tr><th align="left">Outcome</th><th align="left">Model</th><th>Random<br>intercept</th><th>Random<br>slopes</th><th>Random<br>parameters</th></tr>
   </thead>
   <tbody>
-    <tr><th align="left" valign="top" rowspan="2">Continuous</th><td>Linear regression</td><td align="center">–</td><td align="center">–</td><td align="center">–</td></tr>
-    <tr><td>Mixed effects (linear)</td><td align="center">✅</td><td align="center">✅</td><td align="center">–</td></tr>
+    <tr><th align="left" valign="top">Continuous</th><td>Linear regression</td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
     <tr><th align="left" valign="top" rowspan="2">Yes or no</th><td>Binary logit</td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
     <tr><td>Binary probit</td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
     <tr><th align="left" valign="top" rowspan="8">Counts, with optional exposure</th><td>Poisson</td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
@@ -102,7 +101,7 @@ The app has 21 models. This table shows which of them can have random effects:
 - **Random parameters.** Coefficients differ between rows, or between the units of a panel. Choose a normal, uniform,
   triangular or lognormal distribution for each, up to five, or ten with a panel, independent or correlated. They are
   estimated by simulation, and you choose how many draws. Halton draws are the usual choice; placed draws, which lie around
-  the values that fit each unit, need fewer, and the zero-inflated, CMP and negative binomial–Lindley models start with them. The app warns when there
+  the values that fit each unit, need fewer, and the zero-inflated, CMP and negative binomial–Lindley models start with them. Linear regression always uses them. The app warns when there
   are too few, and when the data say little about a correlation. In the multinomial models, each category has its own random coefficients, and random constants need a
   panel, because single rows say too little about them. Poisson with random parameters can need 5,000 Halton draws, or
   placed draws; random intercept and slopes need none.
@@ -152,7 +151,7 @@ of the labels when saving.
 
 The same data go through R, Python and the app's own engine, and a script compares every number.
 
-**Latest run: 22,457 quantities, 0 mismatches.** Two numbers count as equal only if they differ by no more than
+**Latest run: 23,182 quantities, 0 mismatches.** Two numbers count as equal only if they differ by no more than
 0.000001 (relative to their size for values above 1 or below 0.001).
 
 The quantities include coefficients, standard errors, confidence intervals, p-values, log-likelihoods, AIC, BIC,
@@ -179,9 +178,9 @@ The full table, with the Python column, is in
 | Multinomial probit, also with random effects or parameters | Separately written likelihoods in R and Python, each with its own way of computing the probabilities |
 | Zero-inflated models, CMP, heterogeneous CMP | `glmmTMB` |
 | Duration models, Cox | `survival` (`survreg`, `coxph`) |
-| Mixed effects | `nlme` (`lme`) |
+| Linear regression with random effects | `nlme` (`lme`) |
 | Models with a random intercept or slopes | `lme4`, `nlme` and `glmmTMB` where they have the model; for all of them, separately written likelihoods in R and Python |
-| Models with random parameters, also zero-inflated, CMP and negative binomial–Lindley | Separately written simulated likelihoods in R and Python, with exactly the same draws |
+| Models with random parameters, also linear regression, zero-inflated, CMP and negative binomial–Lindley | Separately written simulated likelihoods in R and Python, with exactly the same draws |
 | Zero-inflated models with random intercepts and slopes | Separately written likelihoods in R and Python, and the packages `GLMMadaptive` and `glmmTMB` |
 | CMP and negative binomial–Lindley with random intercepts and slopes | Separately written likelihoods in R and Python, and the packages `glmmTMB` (CMP) and `GLMMadaptive` (negative binomial–Lindley) |
 | Cox with a random intercept | The penalized fits of `survival` (`coxph`) in R, and a separately written likelihood in Python |
@@ -202,7 +201,7 @@ binomial agrees with the estimates printed by Booth et al. (2003). The equations
 
 Some models were also compared with specialized packages ([packages_choice.R](Validation/packages_choice.R), [packages_zero_inflated.R](Validation/packages_zero_inflated.R),
 [packages_cmp_slopes.R](Validation/packages_cmp_slopes.R), [packages_cmp_parameters.R](Validation/packages_cmp_parameters.R), [packages_lindley.R](Validation/packages_lindley.R),
-[probit_scipy.py](Validation/probit_scipy.py)), on the simulated test data:
+[packages_linear_parameters.R](Validation/packages_linear_parameters.R), [probit_scipy.py](Validation/probit_scipy.py)), on the simulated test data:
 
 | Model | Compared with | Log-likelihood, app | Log-likelihood, package | Largest difference of an estimate |
 | --- | --- | --- | --- | --- |
@@ -215,6 +214,9 @@ Some models were also compared with specialized packages ([packages_choice.R](Va
 | Multinomial probit | `mlogit`, 1,000 draws | −1265.834 | −1265.660, simulated | 0.007 of a standard error |
 | Multinomial probit, random intercepts | SciPy, multivariate normal probabilities at the app's estimates | −1177.1810 | −1177.1815, simulation error 0.0006 | – |
 | Multinomial probit, random parameters | The same, exact where the app uses 5,000 draws | −1251.972 | −1251.992 | – |
+| Linear regression, two random parameters by group | `nlme`, no simulation | −3290.745 | −3290.727 | 0.013 of a standard error |
+| Linear regression, two correlated random parameters by group | `nlme`, no simulation | −3290.287 | −3290.268 | 0.002 of a standard error |
+| Linear regression, six random parameters by group | `nlme`, no simulation | −5996.2252 | −5996.2258 | 0.043 of a standard error |
 | Poisson, random parameter by group | `flexCountReg`, other draws | −1506.309 | −1506.358; without simulation −1506.320 | 0.17 of a standard error |
 | Negative binomial, random parameter by group | `flexCountReg`, other draws | −1242.326 | −1242.338 | 0.01 of a standard error |
 | Zero-inflated Poisson, random intercept of the count | `GLMMadaptive`, 21 points | −1272.220912 | −1272.220914 | 0.002 of a standard error |
@@ -232,7 +234,7 @@ Some models were also compared with specialized packages ([packages_choice.R](Va
 
 `glmmTMB` replaces the integral over the groups by an approximation, which is rough where the groups say little, as with extra
 zeros. There the app, R and Python integrate fully and agree with each other. More of these comparisons are in sections 13,
-15 and 17 to 20 of [Docs/Maths.md](Docs/Maths.md).
+15 and 17 to 21 of [Docs/Maths.md](Docs/Maths.md).
 
 To run the check yourself:
 
@@ -260,7 +262,7 @@ that does not match, please open an issue.
 
 If you use Open Analysis Studio in your work, please credit it with this citation:
 
-> Raoniar, R. (2027). *Open Analysis Studio* (version 0.7.0) [Computer software].
+> Raoniar, R. (2027). *Open Analysis Studio* (version 0.8.0) [Computer software].
 > https://github.com/rahul-raoniar/Open-Analysis-Studio
 
 ```bibtex
@@ -268,7 +270,7 @@ If you use Open Analysis Studio in your work, please credit it with this citatio
   author  = {Raoniar, Rahul},
   title   = {{Open Analysis Studio}},
   year    = {2027},
-  version = {0.7.0},
+  version = {0.8.0},
   url     = {https://github.com/rahul-raoniar/Open-Analysis-Studio}
 }
 ```
@@ -318,10 +320,12 @@ bit however many are used, except for CMP with random slopes, where the last dig
   that mean near 1. No package we use has this model, so R and Python integrate likelihoods written
   here, in opposite orders.
 - Cox uses Efron's method for tied durations, as R does. Some programs use Breslow's by default.
-- Mixed effects models are estimated by maximum likelihood. `lme4` uses REML by default.
+- Linear regression with random effects (linear mixed effects) is estimated by maximum likelihood. `lme4` uses REML by default.
 - Models with a random intercept or slopes integrate over the groups numerically and to full accuracy. Programs that use the
   Laplace approximation or few quadrature points give slightly different results. Predictions and marginal effects are
   averages over the groups. The Cox model is the exception: its random intercept uses the Laplace approximation.
+- Linear regression with random parameters that are all normal is the same model as with random intercept and slopes, which
+  need no draws. The results differ only by the small error of the simulation.
 - Models with random parameters are simulated, so their log-likelihood depends a little on the number of draws. Compare
   such models only with the same rows and the same draws.
 - Hypothesis tests: the choices where programs differ, such as continuity corrections and exact p-values, are listed in

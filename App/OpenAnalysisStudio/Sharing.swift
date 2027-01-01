@@ -71,7 +71,7 @@ struct PlotCard<Plot: View, Above: View, Below: View>: View {
     @Environment(\.isExampleData) private var isExample
 
     var body: some View {
-        Card(title: title, symbol: symbol, tint: tint) {
+        Card(title: title, symbol: symbol, tint: tint, headingMargin: 110) {
             above
             plot
             below

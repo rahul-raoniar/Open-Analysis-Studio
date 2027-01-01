@@ -69,7 +69,7 @@ extension Estimator {
         let x = ordinaryMatrix(columns), ordinary = try fit(x, second: second, as: family, isReduced: true)
         let extraCount = simulated(columns, structure, draws: 1).parameterCount - (columns.count - first) - structure.covariance.entries.count
         let shape = (ordinary.parameters.isEmpty ? near.map { Array($0.dropLast(entries.count)) } : ordinary.parameters)?.last
-        let unit = DurationDistribution(family)?.hasShape == true ? exp(-(shape ?? 0)) : 1
+        let unit = errorUnit(shape)
         let sizes = Dictionary(uniqueKeysWithValues: full.entries.map { ($0.column, size(ofColumn: $0.column) / unit) })
 
         func summit(_ result: Result, _ part: RandomParameterStructure) -> Summit {
@@ -277,7 +277,7 @@ extension Estimator {
     func climbCorrelatedAgain(_ structure: RandomParameterStructure, from p: [Double]) throws -> Result {
         let columns = Array(0..<design.coefficientCount), first = family.isOrdered ? 1 : 0
         let extraCount = p.count - (columns.count - first) - structure.covariance.entries.count
-        let unit = DurationDistribution(family)?.hasShape == true ? exp(-p[columns.count - first]) : 1
+        let unit = errorUnit(p[columns.count - first])
         let sizes = Dictionary(uniqueKeysWithValues: structure.entries.map { ($0.column, size(ofColumn: $0.column) / unit) })
         let end = try finish(simulated(columns, structure, draws: structure.draws),
                              Slope(part: structure, columns: columns, sizes: sizes, first: first, extraCount: extraCount), from: p, isExact: true)

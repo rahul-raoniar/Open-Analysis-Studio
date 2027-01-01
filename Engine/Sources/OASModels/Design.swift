@@ -334,6 +334,7 @@ public struct Design: Sendable {
                 }
             }
             guard !entries.isEmpty else { throw ModelError.needsRandomParameter }
+            if spec.family == .linear, spec.drawKind != .placed { throw ModelError.linearNeedsPlacedDraws }
             guard entries.count <= ModelSpecification.mostRandomParameters else { throw ModelError.tooManyRandomParameters(entries.count) }
             if entries.count > ModelSpecification.mostWithHaltonDraws {
                 guard panelColumn != nil else { throw ModelError.manyRandomParametersNeedPanel(entries.count) }

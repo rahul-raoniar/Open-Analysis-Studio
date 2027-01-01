@@ -6,16 +6,18 @@ import UniformTypeIdentifiers
 // The step-by-step guides in Help: one for each model, and one for each kind of random effects.
 
 enum Guide: Hashable, Identifiable {
-    case model(ModelFamily), groups, zeroGroups, categoryGroups, parameters, zeroParameters
+    case model(ModelFamily), linearGroups, linearParameters, groups, zeroGroups, categoryGroups, parameters, zeroParameters
 
     var id: Self { self }
 
-    static let effects: [Guide] = [.groups, .zeroGroups, .categoryGroups, .parameters, .zeroParameters]
+    static let effects: [Guide] = [.linearGroups, .linearParameters, .groups, .zeroGroups, .categoryGroups, .parameters, .zeroParameters]
     static let all = OutcomeType.allCases.flatMap(\.families).map(Guide.model) + effects
 
     var title: LocalizedStringResource {
         switch self {
         case .model(let family): family.title
+        case .linearGroups: "Linear regression with random effects"
+        case .linearParameters: "Linear regression with random parameters"
         case .groups: "Random intercept and slopes"
         case .zeroGroups: "Random effects for zero-inflated counts"
         case .categoryGroups: "Random effects of a multinomial logit"
@@ -27,6 +29,8 @@ enum Guide: Hashable, Identifiable {
     var symbol: String {
         switch self {
         case .model(let family): family.symbol
+        case .linearGroups: "chart.line.uptrend.xyaxis"
+        case .linearParameters: "chart.dots.scatter"
         case .groups: "square.stack.3d.up"
         case .zeroGroups: "0.circle.fill"
         case .categoryGroups: "arrow.triangle.branch"
@@ -38,6 +42,8 @@ enum Guide: Hashable, Identifiable {
     var sheet: ExampleSheet {
         switch self {
         case .model(let family): .example(family)
+        case .linearGroups: .bloodPressure()
+        case .linearParameters: .households()
         case .groups: .clinics()
         case .zeroGroups: .feedingPlaces()
         case .categoryGroups: .cafes()
@@ -49,6 +55,8 @@ enum Guide: Hashable, Identifiable {
     var purpose: LocalizedStringResource {
         switch self {
         case .model(let family): family.advice
+        case .linearGroups: "For measurements taken several times at the same site or on the same person. Rows from one group are alike, and ignoring that usually makes standard errors too small. Each group gets its own intercept, and the effects of variables can differ between groups too. This is also called a linear mixed effects model."
+        case .linearParameters: "For a measurement in which the effect of a variable differs from one person, or one home, to the next for reasons that were not measured. Each coefficient that differs can have a normal, uniform, triangular or lognormal distribution. If all of them are normal and there are at most three, a random intercept and random slopes describe the same kind of model without simulation, so use that guide first."
         case .groups: "For rows that come in groups, such as patients of the same clinic or pupils of the same school. Each group gets its own intercept, and the effect of a variable can differ between groups. This guide adds them to a binary logit. The steps are the same for every model whose card on the Model screen says that it allows them; the zero-inflated and multinomial models have their own guides."
         case .zeroGroups: "For counts with many zeros and rows that come in groups, such as birds counted on many mornings at each of several places. Some groups may have higher counts, some may have more extra zeros, or both. The effect of a variable can differ between groups too. This guide adds random intercepts to a zero-inflated Poisson model, and random slopes are chosen in the same card. The steps are the same for the zero-inflated negative binomial."
         case .categoryGroups: "For rows that come in groups and an outcome with three or more categories without an order, such as orders in several cafés. Some groups may have more of one category than others, and the effect of a variable can differ between groups too. Each category but the base has its own random effects."
@@ -61,8 +69,8 @@ enum Guide: Hashable, Identifiable {
     var layout: LocalizedStringResource {
         switch self {
         case .groups, .zeroGroups, .categoryGroups: "One row for each observation, not one for each group. A column names the group, and its value is repeated in every row of that group. Each group needs several rows, and 20 or more groups are best."
-        case .parameters, .zeroParameters: "One row for each observation. If the same person or site has several rows, a column names it, and its value is repeated in each of those rows. Values that belong to the person, such as income, are repeated too."
-        case .model(.mixed): "One row for each measurement, not one column for each week. A column names the person or site, and its value is repeated in every row of that person or site."
+        case .parameters, .zeroParameters, .linearParameters: "One row for each observation. If the same person or site has several rows, a column names it, and its value is repeated in each of those rows. Values that belong to the person, such as income, are repeated too."
+        case .linearGroups: "One row for each measurement, not one column for each week. A column names the person or site, and its value is repeated in every row of that person or site."
         case .model(let family) where family.isSurvival: "One row for each duration. The duration is a number above 0, in any unit. If some had not ended when recording stopped, add a column with two values that says which ones ended."
         case .model(let family) where family.isCount: "One row for each unit that was counted, such as a person, a site or an hour. The counts are whole numbers from 0. Keep the rows with 0: the model needs them."
         case .model(let family) where family.isOrdered: "One row for each observation. The outcome is one column with the name or number of the category. If the categories are numbers, such as 1, 2 and 3, change the type of that column to Categorical."
@@ -105,17 +113,12 @@ private extension Guide {
             list.append(.init("status", "Did each duration end?", .optional, "A column with two values. Without it, every duration counts as ended. If some were still running, leaving this out makes the results wrong."))
             list.append(.init("ended", "Ended when the value is", .ifNeeded, "Shown after you choose the column above. It says which value means that the duration ended."))
         }
-        if family == .mixed { list.append(.init("group", "Groups", .required, "The variable that names the person, site or other group of each row.")) }
         list.append(.init("predictors", "Explanatory variables", .required, "The variables that may explain the outcome. Tick one or more. Leave out names and row numbers."))
         list.append(.init("reference", "Compare with", .ifNeeded, "Shown for each variable with categories. The others are compared with this reference category. The first one is chosen until you change it."))
         if family.isZeroInflated { list.append(.init("second", "Variables for the extra zeros", .optional, "Variables that may explain why some rows are zero for a separate reason. With none, that chance is the same in every row.")) }
         if family == .heterogeneousCMP { list.append(.init("second", "Variables for the dispersion", .required, "Variables that may explain why some counts are steadier than others. They can be the same variables as above.")) }
-        if family == .mixed {
-            list.append(.init("intercept", "Random intercept", .optional, "On from the start. Every group gets its own level. Leave it on unless you have a clear reason."))
-            list += Self.slopes
-        }
         switch self {
-        case .groups:
+        case .linearGroups, .groups:
             list.append(.init("effects", "Random intercept and slopes", .required, "Select it under Random effects."))
             list.append(.init("group", "Groups", .required, "The variable that names the group of each row."))
             list.append(.init("intercept", "Random intercept", .optional, "On from the start. Every group gets its own level. Leave it on unless you have a clear reason."))
@@ -133,18 +136,21 @@ private extension Guide {
             list.append(.init("intercept", "Intercept", .optional, "One box for each category that is compared with the base. All are ticked from the start if there are three or fewer. A ticked one means that groups differ in how common that category is."))
             list.append(.init("slopes", "Boxes beside each variable", .optional, "Tick a category to let the effect of the variable on it differ between groups. The variable must vary within the groups. Up to three random effects in all, counting the intercepts."))
             list.append(.init("correlated", "Correlated or independent", .optional, "Starts as Correlated, which is the usual choice. With the same random effects in every category, the results then do not depend on the base."))
-        case .parameters, .zeroParameters:
+        case .parameters, .zeroParameters, .linearParameters:
             list.append(.init("effects", "Random parameters", .required, "Select it under Random effects."))
             list.append(.init("panel", "Panel variable", .optional, "The variable that names the person or site, if it has several rows. Those rows then share their coefficients. Use it whenever you can, because it makes the results much more reliable."))
             list.append(.init("distribution", "Distribution of each coefficient", .required, "Fixed means the same for everyone. Choose Normal, Uniform, Triangular or Lognormal for at least one coefficient. Up to five are possible, or ten with a panel variable. A few well-chosen ones usually serve better than many."))
             list.append(.init("correlated", "Independent or correlated", .optional, "Starts as Independent. Correlated also estimates whether two random coefficients go together. It needs two of them, and much data."))
             list.append(.init("draws", "Draws", .optional, self == .zeroParameters
                               ? "Starts with 512 placed draws, which lie where they fit the data of each unit. Halton draws are possible too, but these models need many more of them."
+                              : self == .linearParameters ? "Starts with 512 placed draws, which lie where they fit the data of each unit. More draws are more precise and take longer."
                               : "Starts with 500 Halton draws. More draws are more precise and take longer. Placed draws lie where they fit the data of each unit, so fewer are needed: choose them for counts, for units with many rows, or if the results say that there were too few draws. More than five random coefficients always use them."))
         case .model:
             if family == .cox {
                 list.append(.init("effects", "Random effects", .optional, "A random intercept, for rows that come in groups. See its guide at the end of the list. Without it, every row is independent."))
-            } else if family != .mixed, family.supports(.randomParameters) {
+            } else if family == .linear {
+                list.append(.init("effects", "Random effects", .optional, "A random intercept and random slopes for rows that come in groups, or random parameters. See the two guides to linear regression at the end of the list. Without them, every row is independent."))
+            } else if family.supports(.randomParameters) {
                 list.append(.init("effects", "Random effects", .optional, family.supports(.mixed)
                                   ? "For rows that come in groups, or effects that differ between rows. See the guides at the end of the list. Without them, every row is independent."
                                   : "Random parameters, for effects that differ between rows. See their guide at the end of the list. Without them, every row is independent."))
@@ -162,7 +168,7 @@ private extension Guide {
         func names(_ list: [String]) -> String { list.map { "**\($0)**" }.formatted(.list(type: .and)) }
         func column(_ name: String) -> DataColumn? { data.first { $0.name == name } }
         let family = sheet.family
-        let type = String(localized: OutcomeType.allCases.first { $0.families.contains(family) }!.title), title = String(localized: family.title)
+        let type = String(localized: OutcomeType(family)!.title), title = String(localized: family.title)
         var steps: [LocalizedStringResource] = [
             "Choose **File > Open Data File or Saved Models** (⌘O) and open your Excel or CSV file. To practise, click **Try This Example** above, which does everything up to **Fit Model** for you.",
             "Open **Data Types** and check each column. Here \(names([sheet.outcome])) should be **\(column(sheet.outcome).map { String(localized: $0.kind.title) } ?? "")**. Change a type that is wrong.",
@@ -174,7 +180,6 @@ private extension Guide {
         if let base = sheet.base { steps.append("At **Compare other outcomes with**, choose the base category, here **\(base)**.") }
         if let exposure = sheet.exposure { steps.append("Under **Exposure (optional)**, choose **\(exposure)**. Leave it at **None** if every row had the same opportunity for events.") }
         if let status = sheet.status, let event = sheet.event { steps.append("Under **Did each duration end?**, choose **\(status)**, and then **\(event)** as the value that means it ended. Leave it at **All durations ended** if that is true of your data.") }
-        if family == .mixed, let group = sheet.group { steps.append("Under **Groups**, choose **\(group)**.") }
         steps.append("Under **Explanatory variables**, tick \(names(sheet.predictors)).")
         let references = (sheet.predictors + sheet.second).filter { column($0)?.kind != .numeric }
         if let first = references.first, let level = column(first)?.levels.first {
@@ -214,6 +219,8 @@ extension Guide {
     /// True of the example data, which are made to show it.
     var expected: LocalizedStringResource {
         switch self {
+        case .linearGroups: return "Blood pressure falls by about 0.8 each week, and it is about 7 higher with the usual treatment than with the new one. The patients differ a lot from each other, and the standard deviation of the random intercept shows it."
+        case .linearParameters: return "Each degree of cold adds about 2 to the energy used, guests add about 9, and each square meter about 0.25. The standard deviation of the coefficient of the cold is about 0.8, so some homes need much more heating than others."
         case .groups: return "More sessions make an improvement more likely, and a higher age makes it less likely. The standard deviations are clearly above 0: the clinics differ in how many patients improve, and in how much the sessions help."
         case .zeroGroups: return "Food and warm mornings raise the number of birds, and noise makes an extra zero more likely. Both standard deviations are clearly above 0: the places differ in how many birds come, and in how often none can come."
         case .zeroParameters: return "Reminders raise the number of visits and rain lowers it a little. A holiday makes an extra zero much more likely. The standard deviation of the reminders is about 0.2, so they help some people much more than others."
@@ -222,7 +229,6 @@ extension Guide {
         case .model(let family):
             return switch family {
             case .linear: "Each extra square meter adds about 1.6 to the price, and each year of age takes about 0.6 off. A garden adds about 19. Homes in North and South cost less than those in Center."
-            case .mixed: "Blood pressure falls by about 0.8 each week, and it is about 7 higher with the usual treatment than with the new one. The patients differ a lot from each other, and the standard deviation of the random intercept shows it."
             case .logit, .probit: "Visits, a membership and living in West make a subscription more likely, and a higher age makes it less likely. North hardly differs from East."
             case .zeroInflatedPoisson, .zeroInflatedNegativeBinomial: "A longer stay, more people and a guide raise the catch. The table of extra zeros shows that groups that camped farther from the water were more likely never to have fished."
             case .heterogeneousCMP: "Experience and training raise the number of boxes. The table of the dispersion has a negative coefficient for the night shift, so work is less steady at night."

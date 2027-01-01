@@ -111,7 +111,7 @@ extension ExampleSheet {
         ], rows: rows, family: .linear, outcome: "price_thousands", predictors: ["area_m2", "age_years", "garden", "district"])
     }
 
-    private static func bloodPressure() -> ExampleSheet {
+    static func bloodPressure() -> ExampleSheet {
         var random = ExampleNumbers(12)
         let rows: [[ExportTable.Value]] = (1...40).flatMap { patient -> [[ExportTable.Value]] in
             let age = random.uniform(35, 75), treatment = patient.isMultiple(of: 2) ? "New" : "Usual", intercept = 8 * random.normal(), slope = 0.6 * random.normal()
@@ -120,13 +120,13 @@ extension ExampleSheet {
                 return [.text("P" + String(format: "%02d", patient)), .number(Double(week)), .text(treatment), .number(age), .number(pressure.rounded())]
             }
         }
-        return ExampleSheet(fileName: name(.mixed), story: "Each row is one visit. Every patient came six times, so every patient has six rows.", columns: [
+        return ExampleSheet(fileName: "Example Linear regression with random effects", story: "Each row is one visit. Every patient came six times, so every patient has six rows.", columns: [
             .init(name: "patient", meaning: "Who was measured. This names the groups, and it is the same in all rows of a patient."),
             .init(name: "week", meaning: "The week of the visit. It differs within a patient."),
             .init(name: "treatment", meaning: "New or Usual. It is repeated in every row of a patient."),
             .init(name: "age", meaning: "The patient's age, also repeated."),
             .init(name: "blood_pressure", meaning: "The outcome, a measurement."),
-        ], rows: rows, family: .mixed, outcome: "blood_pressure", group: "patient", predictors: ["week", "treatment", "age"], differing: "week")
+        ], rows: rows, family: .linear, outcome: "blood_pressure", group: "patient", predictors: ["week", "treatment", "age"], effects: .mixed, differing: "week")
     }
 
     private static func subscriptions(_ family: ModelFamily) -> ExampleSheet {
@@ -351,6 +351,26 @@ extension ExampleSheet {
         ], rows: rows, family: .zeroInflatedPoisson, outcome: "visits", group: "member", predictors: ["reminders", "rainy_days"], second: ["holiday"], effects: .randomParameters, differing: "reminders")
     }
 
+    /// Several weeks for each household, for the guide to linear regression with random parameters.
+    static func households() -> ExampleSheet {
+        var random = ExampleNumbers(41)
+        let rows: [[ExportTable.Value]] = (1...120).flatMap { household -> [[ExportTable.Value]] in
+            let slope = 2 + 0.8 * random.normal(), area = random.uniform(50, 180)
+            return (0..<8).map { _ in
+                let cold = random.uniform(0, 20), guests = random.chance(0.3)
+                let energy = 25 + slope * cold + (guests ? 9 : 0) + 0.25 * area + 6 * random.normal()
+                return [.text("H" + String(format: "%03d", household)), .number(cold), yes(guests), .number(area), .number(energy.rounded())]
+            }
+        }
+        return ExampleSheet(fileName: "Example Linear regression with random parameters", story: "Each row is one week of one household. Every household was recorded for eight weeks, so every household has eight rows.", columns: [
+            .init(name: "household", meaning: "Which household it was. This is the panel variable."),
+            .init(name: "cold_degrees", meaning: "How many degrees colder than 18 °C it was outside that week. Some homes need much more heating than others."),
+            .init(name: "guests", meaning: "Yes or No."),
+            .init(name: "area_m2", meaning: "The size of the home, repeated in every row."),
+            .init(name: "energy_kwh", meaning: "The outcome, a measurement: the energy used in the week."),
+        ], rows: rows, family: .linear, outcome: "energy_kwh", group: "household", predictors: ["cold_degrees", "guests", "area_m2"], effects: .randomParameters, differing: "cold_degrees")
+    }
+
     /// Several rows for each person, for the guide to random parameters.
     static func purchases() -> ExampleSheet {
         var random = ExampleNumbers(22)
@@ -386,10 +406,10 @@ extension ExampleSheet {
             return .init(column: column.id, reference: column.kind == .numeric ? nil : column.levels.first)
         }
         var result = ModelSpecification(
-            family: family, outcome: id(outcome), event: event, order: order, baseOutcome: base, status: status.map(id),
+            family: family == .linear && effects == .mixed ? .mixed : family, outcome: id(outcome), event: event, order: order, baseOutcome: base, status: status.map(id),
             group: effects == .randomParameters ? nil : group.map(id), exposure: exposure.map(id),
             predictors: predictors.map(predictor), secondPredictors: second.map(predictor))
-        result.effects = effects
+        result.effects = family == .linear && effects == .mixed ? .none : effects
         if family.isMultinomial, effects == .mixed {
             result.randomCategoryEffects = Set(data[id(outcome)].levels.filter { $0 != base }.map { CategoryCoefficient(variable: nil, category: $0) })
         }

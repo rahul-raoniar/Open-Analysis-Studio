@@ -674,6 +674,7 @@ extension ExtraParameter.Kind {
         case .groupDeviation: "SD between groups"
         case .extraZeroDeviation: "SD between groups, extra zeros"
         case .residualDeviation: "SD within groups"
+        case .errorDeviation: "SD of the error"
         case .slopeDeviation(let name), .coefficientDeviation(let name): "SD of \(name)"
         case .extraZeroSlopeDeviation(let name): "SD of \(name), extra zeros"
         case .extraZeroCorrelation(let a, let b): "Correlation of \(a.isEmpty ? "intercept" : a) and \(b), extra zeros"

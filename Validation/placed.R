@@ -111,7 +111,7 @@ likelihood <- function(p, columns, random, ...) {
 # Where to start: the full model without what is missing here.
 beginning <- function(columns, random, free) {
   everything <- get("random", envir = here2); top <- known[[paste(c("placed", all, "|", everything, if (!allFree) "tied"), collapse = " ")]]; plain <- plainFit(columns, integer(0))$par
-  k <- length(used(columns)); entries <- entriesOf(random, free); diagonal <- entries[, 1] == entries[, 2]; per <- if (isDuration && q) exp(-plain[k + 1]) else 1
+  k <- length(used(columns)); entries <- entriesOf(random, free); diagonal <- entries[, 1] == entries[, 2]; per <- if (isDuration && q) exp(-plain[k + 1]) / scaleOf else 1
   if (is.null(top)) {
     spread <- numeric(nrow(entries)); spread[diagonal] <- log(0.5 * ifelse(isLog[random], 1, size[random] * per))
     if (!free) { apart <- fit(columns, random, TRUE)$par; spread[diagonal] <- apart[-seq_len(k + q)]; return(c(apart[seq_len(k + q)], spread)) }

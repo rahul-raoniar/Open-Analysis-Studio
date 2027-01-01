@@ -177,7 +177,7 @@ struct FitStatistics: View {
             items.append(Item(id: fit.specification.drawKind == .placed ? "Placed draws" : "Halton draws", value: fit.specification.draws.formatted()))
         }
         let note = isSimulated ? String(localized: "Simulated, so a difference of 1 or 2 between two models with random parameters means little.")
-            : !fit.family.isLeastSquares ? "" : String(localized: "Counts the error variance as a parameter, as R does. Programs that leave it out show an AIC that is 2 lower.")
+            : !fit.specification.isLeastSquares ? "" : String(localized: "Counts the error variance as a parameter, as R does. Programs that leave it out show an AIC that is 2 lower.")
         items += [Item(id: isSimulated ? "Simulated log-lik." : "Log-likelihood", value: Format.number(fit.logLikelihood), help: isSimulated ? note : ""),
                   Item(id: "AIC", value: Format.number(fit.aic), help: note),
                   Item(id: "BIC", value: Format.number(fit.bic), help: note)]
@@ -316,7 +316,7 @@ struct CoefficientTable: View {
             let slopes = fit.randomSlopes.map(\.name) + fit.categoryEffects.filter { $0.category == group.category }.compactMap(\.variable)
             Card(title: group.category.map { "\($0), compared with \(fit.design.categories[0])" } ?? "Coefficients") {
                 NumberTable(
-                    headers: ["Coefficient", "Std. error", fit.family.isLeastSquares ? "t" : "z", "p-value", "95% low", "95% high"]
+                    headers: ["Coefficient", "Std. error", fit.specification.isLeastSquares ? "t" : "z", "p-value", "95% low", "95% high"]
                         + (ratio.map { [!isOnlyWithin ? $0 : fit.family.isMultinomial ? "Relative risk ratio within group" : "Odds ratio within group"] } ?? []),
                     rows: group.estimates.map { e in
                         .init(e, values: [Format.number(e.value), Format.number(e.standardError),
@@ -341,7 +341,7 @@ struct CoefficientTable: View {
                                  : "The ratios of the other variables hold for rows of the same group and for all groups together.")
                         }
                         if !random.isEmpty {
-                            Text("For \(random.map(\.name).formatted(.list(type: .and))), the table shows the mean of the distribution. A ratio there belongs to a row with the mean coefficient; it is not the average ratio.")
+                            Text("For \(random.map(\.name).formatted(.list(type: .and))), the table shows the mean of the distribution.\(ratio == nil ? "" : " A ratio there belongs to a row with the mean coefficient; it is not the average ratio.")")
                             if random.contains(where: \.distribution.isLognormal) { Text("A lognormal coefficient cannot be 0, so it has no z or p-value.") }
                         }
                         if let hidden { Text(hidden) }
@@ -481,6 +481,7 @@ struct ExtraParameterTable: View {
     private var note: LocalizedStringKey? {
         // With a random intercept, these describe the rows of one group.
         switch fit.family {
+        case .linear: "The error is what the variables and the random parameters leave unexplained, in the units of the outcome."
         case .negativeBinomial, .zeroInflatedNegativeBinomial: "The variance is mean + α × mean². R's glm.nb reports theta, which is 1/α."
         case .negativeBinomialLindley where fit.specification.effects == .randomParameters: "α belongs to the negative binomial part. The Lindley part adds variation of its own, so for a row with given coefficients the variance is about mean + (1.83α + 0.83) × mean². The random parameters come on top of it."
         case .negativeBinomialLindley where fit.specification.effects == .mixed: "α belongs to the negative binomial part. The Lindley part adds variation of its own, so within a group the variance is about mean + (1.83α + 0.83) × mean². The difference between groups comes on top of it."
@@ -509,6 +510,7 @@ extension ExtraParameter.Kind {
         case .groupDeviation: String(localized: "Std. deviation between groups")
         case .extraZeroDeviation: String(localized: "Std. deviation between groups, extra zeros")
         case .residualDeviation: String(localized: "Std. deviation within groups")
+        case .errorDeviation: String(localized: "Std. deviation of the error")
         case .slopeDeviation(let name): String(localized: "Std. deviation of the slope of \(name)")
         case .extraZeroSlopeDeviation(let name): String(localized: "Std. deviation of the slope of \(name), extra zeros")
         case .extraZeroCorrelation(let a, let b):
@@ -552,7 +554,7 @@ struct TestTable: View {
     let fit: FittedModel
 
     var body: some View {
-        let isF = fit.family.isLeastSquares
+        let isF = fit.specification.isLeastSquares
         if let test = fit.overallTest {
             Card(title: "Whole model") {
                 Text(isF

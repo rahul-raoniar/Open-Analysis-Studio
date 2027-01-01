@@ -24,7 +24,7 @@ struct ModelResult: Identifiable, Sendable {
     let columns: [DataColumn]
     /// Linear and mixed models: fitted value against residual.
     private(set) var residuals: [Point] = []
-    /// Linear and mixed models: normal quantile against standardised residual.
+    /// Linear and mixed models: normal quantile against standardised residual. Empty with random parameters.
     private(set) var quantiles: [Point] = []
     /// Count models: each count against the share of rows with it, observed and fitted.
     private(set) var countShares: [CountShare] = []
@@ -50,6 +50,8 @@ struct ModelResult: Identifiable, Sendable {
             let errors = zip(y, p).map(-)
             isThinned = n > Self.maximumPoints
             residuals = thinned(errors.indices.map { Point(id: $0, x: p[$0], y: errors[$0]) })
+            // With random parameters the residuals of a linear model differ in spread from row to row, so one scale does not suit them.
+            if fit.specification.effects == .randomParameters { return }
             quantiles = thinned(errors.sorted().enumerated().map { Point(id: $0, x: Double($0), y: $1 / sigma) })
                 .map { Point(id: $0.id, x: Distributions.normalQuantile(($0.x + 0.5) / Double(n)), y: $0.y) }
         } else if fit.family.isCount {

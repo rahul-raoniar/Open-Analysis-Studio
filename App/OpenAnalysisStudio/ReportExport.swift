@@ -65,7 +65,7 @@ struct ReportDocument {
             add(String(localized: "Share still ongoing"), SurvivalPlot(curves: curves, fittedInSteps: fit.family == .cox))
         } else if !fit.family.isCategorical {
             add(String(localized: "Residuals and fitted values"), ScatterPlot(points: result.residuals, line: .zero, x: "Fitted value", y: "Residual"))
-            add(String(localized: "Normal Q–Q"), ScatterPlot(points: result.quantiles, line: .diagonal, x: "Normal quantile", y: "Standardised residual"))
+            if !result.quantiles.isEmpty { add(String(localized: "Normal Q–Q"), ScatterPlot(points: result.quantiles, line: .diagonal, x: "Normal quantile", y: "Standardised residual")) }
         }
         if !fit.marginalEffects.isEmpty {
             let height = options.height, rows = MarginalEffectPlot.rows(fit).count * max(2, MarginalEffectPlot.categories(fit).count)

@@ -70,16 +70,19 @@ struct RandomParameterChooser: View {
         if draft.isRandomConstantBlocked {
             warning(draft.families.contains(.negativeBinomialLindley)
                     ? "Without a panel variable, a random constant cannot be told apart from the two terms for extra variation that a negative binomial–Lindley model already has. Choose Fixed, or a panel variable."
-                    : "Without a panel variable, a normal constant cannot be told apart from the error of a probit, ordered probit or log-normal model. Choose Fixed, or a panel variable.")
+                    : "Without a panel variable, a normal constant cannot be told apart from the error of a linear, probit, ordered probit or log-normal model. Choose Fixed, or a panel variable.")
         } else if draft.randomConstant != nil, !hasPanel, draft.families.contains(where: \.absorbsRandomConstant) {
             warning("Without a panel variable, a random constant is hard to tell apart from the variation these models already have. The result may be very uncertain.")
+        }
+        if draft.families.contains(.linear), !hasPanel, draft.randomCoefficients.keys.contains(where: { variables[$0].column.levels.count > 2 }) {
+            warning("Without a panel variable, a random coefficient in linear regression shows only in an error that grows with the variable. Other causes of such an error look the same, so choose a panel variable if you have one.")
         }
         let chosenIDs = draft.family.isMultinomial ? Set(draft.randomCategoryCoefficients(variables).keys.compactMap(\.variable)) : Set(draft.randomCoefficients.keys)
         let twoValued = variables.filter { chosenIDs.contains($0.id) && $0.column.levels.count <= 2 }.map(\.column.name)
         if !twoValued.isEmpty, !hasPanel {
             warning("Without a panel variable, the random coefficient of a variable with two values is hard to estimate: \(twoValued.formatted(.list(type: .and))).")
         }
-        DrawsField(hasPanel: hasPanel, needsPlaced: count > ModelSpecification.mostWithHaltonDraws, kind: draft.drawKind(variables), placed: draft.placedDraws(variables), draft: $draft)
+        DrawsField(hasPanel: hasPanel, needsPlaced: draft.needsPlacedDraws(variables), isLinear: draft.families.contains(.linear), kind: draft.drawKind(variables), placed: draft.placedDraws(variables), draft: $draft)
         caption(draft.drawKind(variables) == .placed
                 ? "Placed draws lie mostly where they fit the data of each \(hasPanel ? "unit" : "row"), so far fewer are needed. \(draft.startsPlaced && count <= ModelSpecification.mostWithHaltonDraws ? "512" : "1,024") is usually enough. The same choices always give the same results."
                 : "More draws are more precise and take longer. 500 is often enough, but counts, durations and units with many rows can need 2,000 or more, or placed draws. The results say so if too few draws fit the data. The same choices always give the same results, but sorting the file differently changes them slightly.")
@@ -275,6 +278,10 @@ private extension RandomParameterWarning {
             "There are \(units.formatted()) units for \(spreads.formatted()) numbers that describe the spread of the random parameters. With fewer than about \((Self.unitsPerSpread * spreads).formatted()) units, some of them can be far off. Try fewer random parameters\(spreads > fit.randomCoefficients.count ? ", or independent ones" : "")."
         case .uncertainErrors(let names):
             "The standard errors of \(names.prefix(3).formatted(.list(type: .and)))\(names.count > 3 ? " and \(names.count - 3) more" : "") change by more than a quarter with four times the draws, so take their p-values and intervals as approximate. For more exact ones, fit the model again with more draws, or try fewer random parameters."
+        case .likeUnequalErrors(let name):
+            "Without a panel variable, the random coefficient of \(name) shows only in how the spread of the outcome changes with \(name). An error that grows with \(name) for another reason would look the same."
+        case .fewPanelUnits(let units):
+            "There are only \(units.formatted()) units, so the standard deviations of the random parameters tend to come out too small, and so do the standard errors. 20 or more units are better."
         case .noExpectedCount(let name):
             "The expected count is infinite for some rows, because the lognormal coefficient of \(name) has no upper limit. Marginal effects and predictions are therefore left out. The coefficients are not affected."
         }
@@ -320,7 +327,7 @@ struct RandomParameterTable: View {
 
 /// The kind of draws and their number, typed or taken from a list.
 private struct DrawsField: View {
-    let hasPanel: Bool, needsPlaced: Bool
+    let hasPanel: Bool, needsPlaced: Bool, isLinear: Bool
     let kind: DrawKind
     let placed: Int
     @Binding var draft: ModelDraft
@@ -334,7 +341,8 @@ private struct DrawsField: View {
         .fixedSize()
         .disabled(needsPlaced)
         if needsPlaced {
-            Text("More than \(ModelSpecification.mostWithHaltonDraws) random parameters need placed draws.").font(.note).foregroundStyle(.secondary)
+            Text(isLinear ? "Linear regression always uses placed draws. Halton draws are not precise enough for it."
+                 : "More than \(ModelSpecification.mostWithHaltonDraws) random parameters need placed draws.").font(.note).foregroundStyle(.secondary)
         }
         if kind == .placed {
             Picker("Placed draws for each \(hasPanel ? "unit" : "row")", selection: Binding(get: { placed }, set: { draft.chosenPlacedDraws = $0 })) {

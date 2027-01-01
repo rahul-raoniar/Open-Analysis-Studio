@@ -239,7 +239,7 @@ struct Estimator {
         let y = design.y
         var start = [Double](repeating: 0, count: x.columns)
         switch family {
-        case .linear: preconditionFailure("linear regression has a closed form")
+        case .linear: return try fitLinear(x)
         case .logit, .probit:
             return try maximize(BinaryLikelihood(x: x, y: y, link: BinaryLink(family)!, backend: backend), family, from: start)
         case .poisson, .negativeBinomial, .poissonLindley, .negativeBinomialLindley:
@@ -455,7 +455,7 @@ struct Estimator {
     }
 
     /// Normal log-likelihood of a linear regression with this residual sum of squares.
-    private func linearLogLikelihood(_ sum: Double) -> Double {
+    func linearLogLikelihood(_ sum: Double) -> Double {
         let n = Double(design.y.count)
         return -n / 2 * (log(2 * .pi) + log(sum / n) + 1)
     }
@@ -519,6 +519,8 @@ struct Estimator {
             [ExtraParameter(.cmpDispersion, log: result.parameters[k], standardError: result.covariance[k, k].squareRoot())]
         case .negativeBinomial, .zeroInflatedNegativeBinomial, .negativeBinomialLindley:
             [ExtraParameter(.overdispersion, log: result.parameters[k], standardError: result.covariance[k, k].squareRoot())]
+        case .linear:
+            [ExtraParameter(.errorDeviation, log: result.parameters[k], standardError: result.covariance[k, k].squareRoot())]
         case .mixed where design.random != nil:
             [ExtraParameter(.residualDeviation, log: result.parameters[k], standardError: result.covariance[k, k].squareRoot())]
         case .mixed:
@@ -623,7 +625,7 @@ extension Design {
     /// always the lowest or highest if ordered, some category missing if multinomial, and
     /// always censored for a duration.
     func levelsWithoutVariation(_ family: ModelFamily) -> [String] {
-        terms.filter { !$0.isNumeric }.flatMap { term -> [String] in
+        family == .linear ? [] : terms.filter { !$0.isNumeric }.flatMap { term -> [String] in
             var seen = [Set<Double>](repeating: [], count: term.levels.count + 1)
             for i in y.indices {
                 let k = term.columns.first { x[i, $0] == 1 }.map { $0 - term.columns.lowerBound + 1 } ?? 0

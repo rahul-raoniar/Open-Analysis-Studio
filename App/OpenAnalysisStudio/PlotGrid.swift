@@ -34,12 +34,14 @@ struct PlotGrid: View {
             } else {
                 PlotCard(title: "Residuals and fitted values", fileName: String(localized: "Residuals and fitted values"),
                          plot: ScatterPlot(points: result.residuals, line: .zero, x: "Fitted value", y: "Residual")) {
-                    PlotNote("Look for an even band around zero. A curve or funnel suggests a problem.")
+                    PlotNote(result.quantiles.isEmpty
+                             ? "The difference between each row and the mean that the model expects. It holds the random parameters as well as the error, so the band may widen where a variable with a random coefficient is far from zero. A curve suggests a problem."
+                             : "Look for an even band around zero. A curve or funnel suggests a problem.")
                 }
-                PlotCard(title: "Normal Q–Q", fileName: String(localized: "Normal Q–Q"),
+                if !result.quantiles.isEmpty { PlotCard(title: "Normal Q–Q", fileName: String(localized: "Normal Q–Q"),
                          plot: ScatterPlot(points: result.quantiles, line: .diagonal, x: "Normal quantile", y: "Standardised residual")) {
                     PlotNote("Points near the dashed line mean the residuals are close to normal.")
-                }
+                } }
             }
         }
         if !result.fit.randomCoefficients.isEmpty {

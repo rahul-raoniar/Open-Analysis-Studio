@@ -28,8 +28,6 @@ public enum ModelFamily: String, CaseIterable, Sendable, Codable {
     public var isSurvival: Bool { isAcceleratedTime || self == .cox }
     /// A duration model with a set shape over time, in which predictors stretch or shrink time.
     public var isAcceleratedTime: Bool { DurationDistribution(self) != nil }
-    /// Estimated by least squares, with t and F tests.
-    public var isLeastSquares: Bool { self == .linear }
 }
 
 /// Effects that vary between groups, added to a model that has none of its own.
@@ -51,7 +49,7 @@ extension ModelFamily {
         case .none: true
         case .mixed: isBinary || self == .poisson || self == .negativeBinomial || isLindley || isOrdered || isMultinomial || isSurvival || isZeroInflated || isCMP
         // The partial likelihood of a Cox model ties all rows together, so it cannot be averaged unit by unit.
-        case .randomParameters: supports(.mixed) && self != .cox
+        case .randomParameters: supports(.mixed) && self != .cox || self == .linear
         }
     }
 }
@@ -190,6 +188,8 @@ public struct ModelSpecification: Equatable, Sendable, Codable {
 
     /// The model has an effect for each group of rows.
     public var usesGroups: Bool { family == .mixed || effects == .mixed }
+    /// Estimated by least squares, with t and F tests.
+    public var isLeastSquares: Bool { family == .linear && effects == .none }
 }
 
 public enum ModelError: LocalizedError, Equatable {
@@ -287,6 +287,11 @@ public enum ModelError: LocalizedError, Equatable {
     case perfectFit
     /// Linear mixed-effects models: no group has more different rows than random effects.
     case noRowsWithinGroups(String)
+    /// Linear regression with random parameters: the same for the units of a panel.
+    case noRowsWithinUnits(String)
+    /// The random parameters reproduce the outcome exactly.
+    case noErrorLeft
+    case linearNeedsPlacedDraws
     case didNotConverge
     /// The same for a model with random parameters, with this number of draws.
     case drawsDidNotConverge(Int)
@@ -442,6 +447,12 @@ public enum ModelError: LocalizedError, Equatable {
             "The variables reproduce the outcome exactly. One of them is probably a copy of it."
         case .noRowsWithinGroups(let name):
             "No group of “\(name)” has more rows with different values than it has random effects, so the spread within groups cannot be told apart from the differences between them. Leave out a random effect, or choose larger groups."
+        case .noRowsWithinUnits(let name):
+            "No value of “\(name)” has more rows with different values than there are random parameters, so the error cannot be told apart from the differences between units. Leave some coefficients fixed, or choose another panel variable."
+        case .noErrorLeft:
+            "The random parameters reproduce the outcome exactly, so nothing is left for the error of the model. Leave some coefficients fixed."
+        case .linearNeedsPlacedDraws:
+            "Linear regression with random parameters needs placed draws. Halton draws are not precise enough for it."
         case .didNotConverge:
             "The estimation did not converge, so no results are shown."
         case .drawsDidNotConverge(let draws):

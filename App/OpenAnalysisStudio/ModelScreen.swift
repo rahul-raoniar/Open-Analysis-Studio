@@ -73,6 +73,8 @@ struct Card<Content: View>: View {
     var symbol: String?
     /// Sets the section apart with a coloured heading, border and background.
     var tint: Color?
+    /// Room at the end of the heading for a button over the card.
+    var headingMargin: CGFloat = 0
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -85,7 +87,8 @@ struct Card<Content: View>: View {
                     }
                     Text(title).font(.system(size: 19, weight: .semibold))
                 }
-            } else { Text(title).font(.system(size: 16, weight: .semibold)) }
+                .padding(.trailing, headingMargin)
+            } else { Text(title).font(.system(size: 16, weight: .semibold)).padding(.trailing, headingMargin) }
             content
         }
         .padding(18)
@@ -134,6 +137,7 @@ struct FamilyChooser: View {
     @ViewBuilder private var chooser: some View {
         Text(draft.type == nil
              ? "Open a group, then select one model to fit or several to compare."
+             : draft.type?.families.count == 1 ? "To use another group, clear the selection first."
              : "Select more models to compare them. To use another group, clear the selection first.")
             .foregroundStyle(.secondary)
         VStack(spacing: 0) {
@@ -261,7 +265,7 @@ struct FamilyTile: View {
             Text(family.explanation).font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Label { Text(family.randomEffectsLabel) } icon: { Image(systemName: "shuffle") }
-                .font(.note).foregroundStyle(family.supports(.mixed) || family.supports(.randomParameters) || family == .mixed ? AnyShapeStyle(color) : AnyShapeStyle(.secondary))
+                .font(.note).foregroundStyle(family.offers(.mixed) || family.offers(.randomParameters) ? AnyShapeStyle(color) : AnyShapeStyle(.secondary))
                 .lineLimit(2).fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)
@@ -387,7 +391,7 @@ struct FlowRow: Layout {
     }
 }
 
-/// The extra variable some models need: exposure, status or group.
+/// The extra variable some models need: exposure or status.
 struct RoleCard: View {
     @Binding var draft: ModelDraft
     let variables: [Variable]
@@ -410,11 +414,6 @@ struct RoleCard: View {
                 }
                 note("Durations still running when recording stopped are censored. They count as lasting at least that long.")
             }
-        } else if draft.family == .mixed {
-            Card(title: "Groups") {
-                RolePicker(none: "Choose…", variables: candidates([.numeric, .binary, .categorical]), selection: draft.group) { draft.setGroup($0) }
-                note("Such as the site or person each row was measured at. Each group gets its own intercept, and under Random effects the effects of variables can differ between groups too.")
-            }
         }
     }
 
@@ -434,47 +433,35 @@ struct RandomEffectsCard: View {
     let variables: [Variable]
 
     var body: some View {
-        if draft.type == .continuous {
-            // Linear regression and mixed effects are the models without and with a random intercept already.
-            if draft.family == .mixed {
-                Card(title: "Random effects") {
+        Card(title: "Random effects (optional)") {
+            EffectsAdvice(draft: $draft, variables: variables)
+            Divider()
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(RandomEffects.allCases, id: \.self) { effects in
+                    RandomEffectsRow(effects: effects, isSelected: draft.effects == effects,
+                                     isAvailable: draft.supports(effects), hasSeveralModels: draft.isComparison, hasSlopes: !draft.hasInterceptOnly) {
+                        draft.setEffects(effects)
+                    }
+                }
+            }
+            if draft.effects == .mixed {
+                RolePicker(title: "Groups", none: "Choose…", variables: variables.filter {
+                    [.numeric, .binary, .categorical].contains($0.column.kind) && $0.id != draft.outcome
+                }, selection: draft.group) { draft.setGroup($0) }
+                if draft.hasInterceptsByPart { InterceptChooser(draft: $draft) } else if draft.canHaveSlopes {
                     Toggle("Random intercept", isOn: $draft.hasRandomIntercept)
-                    RandomSlopeChooser(draft: $draft, variables: variables)
                 }
-            } else {
-                Card(title: "Random effects (optional)") { EffectsAdvice(draft: $draft, variables: variables) }
+                if draft.families.contains(.cox) {
+                    note(draft.isComparison
+                         ? "In the Cox model the random intercept is a shared frailty: durations of some groups end sooner than those of others. It has no random slopes, so they can be chosen only without it."
+                         : "In the Cox model the random intercept is a shared frailty: at any moment, durations of some groups are more likely to end than those of others, by the same factor for all rows of a group.")
+                } else if draft.type == .duration, draft.hasRandomIntercept {
+                    note("For durations the random intercept is a shared frailty on the log-time scale: all durations of a group are longer or shorter by the same factor.")
+                }
+                if draft.canHaveSlopes { RandomSlopeChooser(draft: $draft, variables: variables) }
+                if draft.hasCategoryEffects { CategoryEffectChooser(draft: $draft, variables: variables) }
             }
-        } else {
-            Card(title: "Random effects (optional)") {
-                EffectsAdvice(draft: $draft, variables: variables)
-                Divider()
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(RandomEffects.allCases, id: \.self) { effects in
-                        RandomEffectsRow(effects: effects, isSelected: draft.effects == effects,
-                                         isAvailable: draft.supports(effects), hasSeveralModels: draft.isComparison, hasSlopes: !draft.hasInterceptOnly) {
-                            draft.setEffects(effects)
-                        }
-                    }
-                }
-                if draft.effects == .mixed {
-                    RolePicker(title: "Groups", none: "Choose…", variables: variables.filter {
-                        [.numeric, .binary, .categorical].contains($0.column.kind) && $0.id != draft.outcome
-                    }, selection: draft.group) { draft.setGroup($0) }
-                    if draft.hasInterceptsByPart { InterceptChooser(draft: $draft) } else if draft.canHaveSlopes {
-                        Toggle("Random intercept", isOn: $draft.hasRandomIntercept)
-                    }
-                    if draft.families.contains(.cox) {
-                        note(draft.isComparison
-                             ? "In the Cox model the random intercept is a shared frailty: durations of some groups end sooner than those of others. It has no random slopes, so they can be chosen only without it."
-                             : "In the Cox model the random intercept is a shared frailty: at any moment, durations of some groups are more likely to end than those of others, by the same factor for all rows of a group.")
-                    } else if draft.type == .duration, draft.hasRandomIntercept {
-                        note("For durations the random intercept is a shared frailty on the log-time scale: all durations of a group are longer or shorter by the same factor.")
-                    }
-                    if draft.canHaveSlopes { RandomSlopeChooser(draft: $draft, variables: variables) }
-                    if draft.hasCategoryEffects { CategoryEffectChooser(draft: $draft, variables: variables) }
-                }
-                if draft.effects == .randomParameters { RandomParameterChooser(draft: $draft, variables: variables) }
-            }
+            if draft.effects == .randomParameters { RandomParameterChooser(draft: $draft, variables: variables) }
         }
     }
 }
@@ -485,9 +472,8 @@ private struct EffectsAdvice: View {
     let variables: [Variable]
     @State private var hasGroups: Bool?
 
-    /// What the answer suggests. Linear regression has its random effects in a model of its own.
+    /// What the answer suggests.
     private var suggested: RandomEffects? { hasGroups.map { $0 ? .mixed : .none } }
-    private var isLinear: Bool { draft.type == .continuous }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -497,18 +483,12 @@ private struct EffectsAdvice: View {
             }
             if let hasGroups {
                 Text(hasGroups
-                     ? isLinear ? "Use **Mixed effects**, and choose the variable that names the person, place or group. Rows of one group are alike, and ignoring that usually makes standard errors too small."
-                     : draft.hasInterceptOnly ? "Use a **random intercept**, and choose the variable that names the person, place or group. Rows of one group are alike, and ignoring that usually makes standard errors too small."
+                     ? draft.hasInterceptOnly ? "Use a **random intercept**, and choose the variable that names the person, place or group. Rows of one group are alike, and ignoring that usually makes standard errors too small."
                      : "Use a **random intercept**, and choose the variable that names the person, place or group. Add random slopes only if the effect of a variable may differ between groups."
-                     : draft.supports(.randomParameters) && !isLinear ? "You need **none**. Choose random parameters only if you expect the effect of a variable to differ from row to row, and have many rows."
+                     : draft.supports(.randomParameters) ? "You need **none**. Choose random parameters only if you expect the effect of a variable to differ from row to row, and have many rows."
                      : "You need **none**.")
                     .font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                if hasGroups, isLinear {
-                    Button("Use Mixed Effects") {
-                        draft.toggle(.mixed, variables)
-                        draft.toggle(.linear, variables)
-                    }
-                } else if !isLinear, let suggested, draft.effects != suggested {
+                if let suggested, draft.effects != suggested {
                     Button(hasGroups ? "Use a Random Intercept" : "Use None") { draft.setEffects(suggested) }
                 }
             }
@@ -562,7 +542,7 @@ private struct RandomSlopeChooser: View {
                 note("Data say little about which zeros are extra ones, so these need 50 or more groups.")
             }
             note("Up to \(most) random effects for each group, counting the intercept: \(count) chosen. A categorical variable uses one for each category except the reference. Data can rarely tell more apart.")
-            if draft.family != .mixed { note("Each further random effect multiplies the calculation time.") }
+            if draft.family != .linear { note("Each further random effect multiplies the calculation time.") }
         }
         if !draft.randomSlopes.isEmpty && !draft.hasRandomIntercept || !draft.randomZeroSlopes.isEmpty && !draft.hasRandomZeroIntercept {
             Label("Without a random intercept, all groups are assumed to be equal where these variables are 0. That is seldom true.",

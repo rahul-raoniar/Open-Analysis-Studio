@@ -95,7 +95,7 @@ enum ResultTables {
 
     private static func estimates(_ estimates: [Estimate], title: String, _ fit: FittedModel, ratio: String?) -> ExportTable {
         let hasCategory = estimates.contains { $0.category != nil }
-        let statistic = fit.family.isLeastSquares ? "t" : "z"
+        let statistic = fit.specification.isLeastSquares ? "t" : "z"
         let headers = (hasCategory ? [String(localized: "Outcome category")] : [])
             + [String(localized: "Variable"), String(localized: "Category"), String(localized: "Compared with"), String(localized: "Estimate"), String(localized: "Std. error"),
                statistic, String(localized: "p-value"), String(localized: "95% low"), String(localized: "95% high")] + (ratio.map { [$0] } ?? [])

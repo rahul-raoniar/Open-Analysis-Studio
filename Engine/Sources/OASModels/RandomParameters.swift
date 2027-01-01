@@ -170,13 +170,17 @@ public enum RandomParameterWarning: Hashable, Sendable, Codable {
     case fewUnits(units: Int, spreads: Int)
     /// Many more draws give clearly different standard errors for these.
     case uncertainErrors([String])
+    /// Linear regression without a panel variable: an error that grows with the variable would look the same.
+    case likeUnequalErrors(String)
+    /// Linear regression: so few panel units that the spreads tend to come out too small.
+    case fewPanelUnits(Int)
     /// The expected count is infinite for some rows.
     case noExpectedCount(String)
 }
 
 extension ModelFamily {
     /// The error of a row is normal, so that a normal random constant cannot be told apart from it.
-    public var hasNormalError: Bool { self == .probit || self == .orderedProbit || self == .logNormal }
+    public var hasNormalError: Bool { self == .probit || self == .orderedProbit || self == .logNormal || self == .linear }
     /// A random constant without a panel variable is hard to tell apart from the variation the model has already.
     public var absorbsRandomConstant: Bool { self != .poisson && self != .zeroInflatedPoisson && self != .exponential }
 }

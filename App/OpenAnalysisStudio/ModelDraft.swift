@@ -38,10 +38,12 @@ struct ModelDraft: Equatable {
     var haltonDraws = 500
     /// Nil until the user chooses.
     var chosenPlacedDraws: Int?, prefersPlacedDraws: Bool?
-    /// These models need far more Halton draws than others, so they start with placed ones. Docs/Maths.md, sections 16, 18 and 19.
-    var startsPlaced: Bool { families.contains { $0.isZeroInflated || $0.isCMP || $0 == .negativeBinomialLindley } }
+    /// These models need far more Halton draws than others, so they start with placed ones. Docs/Maths.md, sections 16, 18, 19 and 21.
+    var startsPlaced: Bool { families.contains { $0.isZeroInflated || $0.isCMP || $0 == .negativeBinomialLindley || $0 == .linear } }
+    /// Halton draws are not offered for a linear model, or for many random parameters.
+    func needsPlacedDraws(_ variables: [Variable]) -> Bool { families.contains(.linear) || randomParameterCount(variables) > ModelSpecification.mostWithHaltonDraws }
     func drawKind(_ variables: [Variable]) -> DrawKind {
-        prefersPlacedDraws ?? startsPlaced || randomParameterCount(variables) > ModelSpecification.mostWithHaltonDraws ? .placed : .halton
+        prefersPlacedDraws ?? startsPlaced || needsPlacedDraws(variables) ? .placed : .halton
     }
     func placedDraws(_ variables: [Variable]) -> Int {
         chosenPlacedDraws ?? (startsPlaced && randomParameterCount(variables) <= ModelSpecification.mostWithHaltonDraws ? 512 : 1024)
@@ -71,16 +73,16 @@ struct ModelDraft: Equatable {
     }
 
     /// Whether every selected model can have these effects.
-    func supports(_ effects: RandomEffects) -> Bool { families.allSatisfy { $0.supports(effects) } }
+    func supports(_ effects: RandomEffects) -> Bool { families.allSatisfy { $0.offers(effects) } }
 
     /// The models need a variable that says which group each row belongs to.
-    var usesGroups: Bool { family == .mixed || effects == .mixed }
+    var usesGroups: Bool { effects == .mixed }
 
-    /// The selected models can have slopes that differ between groups. Linear regression next to mixed effects ignores them.
-    var canHaveSlopes: Bool { family == .mixed || usesGroups && !family.isMultinomial && families.allSatisfy(\.supportsRandomSlopes) }
+    /// The selected models can have slopes that differ between groups.
+    var canHaveSlopes: Bool { usesGroups && !family.isMultinomial && families.allSatisfy(\.offersSlopes) }
 
     /// One of the selected models can have a random intercept but no slopes.
-    var hasInterceptOnly: Bool { families.contains { $0.supports(.mixed) && !$0.supportsRandomSlopes } }
+    var hasInterceptOnly: Bool { families.contains { $0.offers(.mixed) && !$0.offersSlopes } }
 
     /// In the zero-inflated models, groups can differ in the expected count, in the chance of an extra zero, or in both.
     var hasInterceptsByPart: Bool { family.isZeroInflated && effects == .mixed }
@@ -200,7 +202,7 @@ struct ModelDraft: Equatable {
     mutating func clearModels() { families = [] }
 
     private mutating func updateFamily(_ variables: [Variable]) {
-        let demanding = [ModelFamily.heterogeneousCMP, .zeroInflatedNegativeBinomial, .zeroInflatedPoisson, .mixed]
+        let demanding = [ModelFamily.heterogeneousCMP, .zeroInflatedNegativeBinomial, .zeroInflatedPoisson]
         guard let new = (demanding + (type?.families ?? [])).first(where: families.contains) else { return }
         family = new
         if !new.isSurvival { status = nil }
@@ -342,7 +344,7 @@ struct ModelDraft: Equatable {
         func names(_ ids: some Sequence<Variable.ID>) -> String { ids.sorted().map { variables[$0].column.name }.formatted(.list(type: .and)) }
         let models = isComparison ? String(localized: "\(families.count) models") : String(localized: family.title)
         var text = String(localized: "\(models): \(variables[outcome].column.name) on \(names(predictors))")
-        if specification.effects == .mixed || family == .mixed, let group {
+        if usesGroups, let group {
             text += String(localized: "; random effects by \(variables[group].column.name)")
         }
         if specification.effects == .randomParameters {
@@ -362,10 +364,11 @@ struct ModelDraft: Equatable {
             variables.filter { ids.contains($0.id) }.map { .init(column: $0.id, reference: reference(of: $0)) }
         }
         var specification = ModelSpecification(
-            family: family, outcome: outcome, event: event, order: order, baseOutcome: baseOutcome(variables),
+            family: family == .linear && usesGroups ? .mixed : family, outcome: outcome, event: event, order: order, baseOutcome: baseOutcome(variables),
             status: status, group: group, exposure: exposure,
             predictors: chosen(predictors), secondPredictors: family.hasSecondPart ? chosen(secondPredictors) : [])
-        specification.effects = effects
+        // The engine has linear regression with random effects as a model of its own.
+        specification.effects = family == .linear && usesGroups ? .none : effects
         if canHaveSlopes {
             specification.hasRandomIntercept = hasRandomIntercept
             specification.randomSlopes = randomSlopes
@@ -457,7 +460,7 @@ enum OutcomeType: CaseIterable {
 
     var families: [ModelFamily] {
         switch self {
-        case .continuous: [.linear, .mixed]
+        case .continuous: [.linear]
         case .yesNo: [.logit, .probit]
         case .count: [.poisson, .negativeBinomial, .poissonLindley, .negativeBinomialLindley, .cmp, .heterogeneousCMP, .zeroInflatedPoisson, .zeroInflatedNegativeBinomial]
         case .ordered: [.orderedLogit, .orderedProbit]
@@ -467,11 +470,23 @@ enum OutcomeType: CaseIterable {
     }
 }
 
+extension OutcomeType {
+    /// The group of a fitted model. The linear model with random effects has no card of its own.
+    init?(_ family: ModelFamily) {
+        guard let type = Self.allCases.first(where: { $0.families.contains(family == .mixed ? .linear : family) }) else { return nil }
+        self = type
+    }
+}
+
 extension ModelFamily {
+    /// Whether the Model screen offers these effects for this model.
+    func offers(_ effects: RandomEffects) -> Bool { self == .linear || supports(effects) }
+    var offersSlopes: Bool { self == .linear || supportsRandomSlopes }
+
     var title: LocalizedStringResource {
         switch self {
         case .linear: "Linear regression"
-        case .mixed: "Mixed effects"
+        case .mixed: "Linear mixed effects"
         case .logit: "Binary logit"
         case .probit: "Binary probit"
         case .poisson: "Poisson"
@@ -549,8 +564,8 @@ extension ModelFamily {
     /// The random effects a model can have, or why it has none, for its card on the Model screen.
     var randomEffectsLabel: LocalizedStringResource {
         switch self {
-        case .linear: "Random effects: choose Mixed effects"
         case .mixed: "Random intercept and slopes"
+        case .linear: "Random effects and parameters"
         case _ where supports(.mixed) && supports(.randomParameters): "Random effects and parameters"
         case _ where supports(.randomParameters): "Random parameters"
         case _ where supports(.mixed): "Random intercept"

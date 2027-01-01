@@ -252,11 +252,24 @@ class Model:
         return p, (np.linalg.inv(-hessian(p, se, True)) if full else None), value
 
 
+def upper_tail(x, df):
+    """P(chi2 > x). SciPy returns 0 below about 1e-308, so smaller ones use the finite sum for whole degrees of freedom."""
+    p = st.chi2.sf(x, df)
+    if p > 1e-290 or not np.isfinite(x):
+        return p
+    # Abramowitz & Stegun (1972), 26.4.4 and 26.4.5, in logarithms.
+    half = df % 2 / 2
+    terms = [-x / 2 + k * np.log(x / 2) - sp.gammaln(k + 1) for k in np.arange(half, df / 2)]
+    if half:
+        terms.append(np.log(2) + st.norm.logsf(np.sqrt(x)))
+    return np.exp(sp.logsumexp(terms))
+
+
 def mixture(statistic, others, effects):
     """The p-value when `others` parameters and the variances of `effects` random effects are removed."""
     if effects == 1:
-        return ((st.chi2.sf(statistic, others) if others else 0) + st.chi2.sf(statistic, others + 1)) / 2
-    return st.chi2.sf(statistic, others + effects)
+        return ((upper_tail(statistic, others) if others else 0) + upper_tail(statistic, others + 1)) / 2
+    return upper_tail(statistic, others + effects)
 
 
 def report(folder, name, model, slopes, intercept, correlated, maker=Model):

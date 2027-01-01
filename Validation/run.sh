@@ -187,6 +187,29 @@ for model in $INFLATED; do cat "$OUT/r-$model.csv"; done > reference/r_zero_infl
 for model in $INFLATED; do cat "$OUT/python-$model.csv"; done > reference/python_zero_inflated_parameters.csv
 "$PYTHON" compare.py reference/r_zero_inflated_parameters.csv reference/python_zero_inflated_parameters.csv "$@" || FAILED=1
 
+# Linear regression with random parameters. Both programs run one model at a time, so the models run side by side.
+LINEAR="linear.routes linear.routes.correlated linear.routes.bounded linear.routes.category linear.trips linear.scores.six linear.scores.mixed"
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend linear-parameters > "$OUT/linear-parameters-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/linear-parameters-$method-$backend.csv"
+  done
+done
+JOBS=
+for model in $LINEAR; do
+  Rscript --vanilla validate_random.R data $model > "$OUT/r-$model.csv" & JOBS="$JOBS $!"
+done
+for job in $JOBS; do wait $job; done
+JOBS=
+for model in $LINEAR; do
+  "$PYTHON" validate_linear_parameters.py data $model > "$OUT/python-$model.csv" & JOBS="$JOBS $!"
+done
+for job in $JOBS; do wait $job; done
+for model in $LINEAR; do cat "$OUT/r-$model.csv"; done > reference/r_linear_parameters.csv
+for model in $LINEAR; do cat "$OUT/python-$model.csv"; done > reference/python_linear_parameters.csv
+"$PYTHON" compare.py reference/r_linear_parameters.csv reference/python_linear_parameters.csv "$@" || FAILED=1
+
 # CMP counts with random parameters. Both programs run one model at a time, so the models run side by side.
 STEADY="cmp.meals.parameters cmp.meals.correlated cmp.spills.parameters hcmp.meals.parameters cmp.meals.bounded cmp.meals.lognormal cmp.meals.single cmp.spills.halton"
 set --

@@ -42,6 +42,8 @@ public enum ValidationPart: CaseIterable, Sendable {
     /// Negative binomial–Lindley models with random effects and random parameters, in Validation/validate_slopes.R, validate_random.R and validate_lindley.py.
     case lindley
     case frailty
+    /// Linear regression with random parameters, in Validation/validate_random.R (linear) and validate_linear_parameters.py.
+    case linearParameters
 }
 
 /// Every engine quantity that is compared with R and Python, as key-value pairs.
@@ -110,7 +112,7 @@ public func validationReport(
         if let r = fit.pseudoRSquared { put("pseudo.r2", r) }
         if let area = fit.areaUnderROC { put("auc", area) }
         if let ratio = fit.pearsonDispersion { put("pearson", ratio) }
-        if family.isLeastSquares {
+        if spec.isLeastSquares {
             put("r2", fit.rSquared!)
             put("adj.r2", fit.adjustedRSquared!)
             put("sigma", fit.residualStandardError!)
@@ -443,6 +445,35 @@ public func validationReport(
         return results
     }
 
+    if part == .linearParameters {
+        let routes = try load("routes.xlsx"), scores = try TextTable.read(contentsOf: dataFolder.appending(path: "scores.csv"))
+        typealias Variables = [(name: String, reference: String?, at: FittedModel.Value)]
+        func linearReport(_ name: String, _ table: DataTable, _ outcome: String, _ constant: CoefficientDistribution?, _ random: [String: CoefficientDistribution],
+                          panel: String?, isCorrelated: Bool = false, _ variables: Variables) throws {
+            guard name.isWanted else { return }
+            try report(name, table, .linear, outcome: outcome, effects: .randomParameters, random: random, constant: constant, panel: panel,
+                       hasCorrelations: isCorrelated, draws: 512, kind: .placed, variables)
+        }
+        let road: Variables = [("traffic_thousands", nil, .number(12)), ("curvature", nil, .number(3)), ("surface", "Good", .level("Poor")), ("median", "No", .level("Yes"))]
+        func routesReport(_ suffix: String, _ constant: CoefficientDistribution, _ random: [String: CoefficientDistribution], isCorrelated: Bool = false) throws {
+            try linearReport("linear.routes\(suffix)", routes, "clearance_min", constant, random, panel: "route", isCorrelated: isCorrelated, road)
+        }
+        try routesReport("", .normal, ["curvature": .normal])
+        try routesReport(".correlated", .normal, ["curvature": .normal], isCorrelated: true)
+        try routesReport(".bounded", .uniform, ["curvature": .triangular])
+        try routesReport(".category", .normal, ["surface": .normal])
+        try linearReport("linear.trips", load("trips.xlsx"), "minutes", nil, ["curvature": .normal, "grade": .normal], panel: nil, [
+            ("curvature", nil, .number(3)), ("grade", nil, .number(-1.5)), ("visibility", nil, .number(2)), ("weather", "Clear", .level("Fog")),
+        ])
+        let test: Variables = [("practice", nil, .number(1)), ("sleep", nil, .number(0.5)), ("noise", nil, .number(-1)), ("breaks", nil, .number(0.5)),
+                               ("difficulty", nil, .number(1)), ("tutor", "No", .level("Yes"))]
+        let normal: [String: CoefficientDistribution] = ["practice": .normal, "sleep": .normal, "noise": .normal, "breaks": .normal, "difficulty": .normal]
+        try linearReport("linear.scores.six", scores, "score", .normal, normal, panel: "student", test)
+        let mixed = normal.merging(["practice": .triangular, "sleep": .lognormal, "noise": .uniform]) { $1 }
+        try linearReport("linear.scores.mixed", scores, "score", .normal, mixed, panel: "student", isCorrelated: true, test)
+        return results
+    }
+
     if part == .placedDraws {
         let visits = try TextTable.read(contentsOf: dataFolder.appending(path: "visits.csv"))
         let six = ["price_change", "distance_km", "wait_10min", "discount", "crowding"], ten = six + ["temperature", "music", "light", "noise"]
@@ -602,7 +633,7 @@ public func validationReport(
             ])
         }
         if hasCorrelations {
-            for family in ModelFamily.allCases where family.supports(.randomParameters) && family != .poisson && !family.isCMP && family != .negativeBinomialLindley && !family.isMultinomial && !family.isZeroInflated { try routesReport(family, ".correlated") }
+            for family in ModelFamily.allCases where family.supports(.randomParameters) && family != .linear && family != .poisson && !family.isCMP && family != .negativeBinomialLindley && !family.isMultinomial && !family.isZeroInflated { try routesReport(family, ".correlated") }
             try driversReport(".correlated")
             try tripsReport(.negativeBinomial, ".correlated")
             try tripsReport(.logit, ".correlated", ["curvature": .lognormal, "visibility": .negativeLognormal])
@@ -612,7 +643,7 @@ public func validationReport(
             try routesReport(.logLogistic, ".correlated.category", constant: nil, ["curvature": .normal, "surface": .normal])
             return results
         }
-        for family in ModelFamily.allCases where family.supports(.randomParameters) && !family.isCMP && family != .negativeBinomialLindley && !family.isMultinomial && !family.isZeroInflated {
+        for family in ModelFamily.allCases where family.supports(.randomParameters) && family != .linear && !family.isCMP && family != .negativeBinomialLindley && !family.isMultinomial && !family.isZeroInflated {
             // The counts of the routes have extra variation, for which the simulated likelihood of Poisson has many false peaks.
             if family != .poisson { try routesReport(family) }
             try tripsReport(family)

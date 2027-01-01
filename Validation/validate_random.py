@@ -54,6 +54,7 @@ DATA["drivers"] = {**DATA["trips"], "file": "trips", "panel": "driver", "count":
 
 class Simulated(Model):
     steps, log_weight = 300, 0.0  # placed.py changes them
+    unit = 1.0  # the size of the outcome, for the steps of a linear model
 
     def __init__(self, folder, data, model, random, correlated=False):
         d = DATA[data]
@@ -70,7 +71,8 @@ class Simulated(Model):
         self.units = self.group.max() + 1
         self.y = column("stops" if data == "trips" and model == "poisson" else d["count"]).astype(float)
         self.sign = np.where(column(d["binary"]) == "Yes", 1.0, -1.0)
-        self.grade = np.array([COMFORT.index(c) for c in column("comfort")])
+        if "comfort" in table[0]:
+            self.grade = np.array([COMFORT.index(c) for c in column("comfort")])
         self.t, self.ended = column(d["time"]).astype(float), column(d["ended"]) == "Yes"
         self.offset = np.log(column(d["exposure"]).astype(float)) if self.is_count else np.zeros(self.n)
         X, self.labels, self.blocks, x = [np.ones(self.n)], ["Constant"], {}, [1.0]
@@ -185,7 +187,7 @@ class Simulated(Model):
                 yield np.concatenate([p[:at], [D[j] * (L[tied.index(j), tied.index(l)] if j in tied else 1.0) for j, l in entries]])
 
     def climb(self, columns, random, start, fixed=None):
-        size = 1 / np.sqrt(np.mean(self.X ** 2, axis=0))
+        size = self.unit / np.sqrt(np.mean(self.X ** 2, axis=0))
         used = self.parts(np.zeros(len(start)), columns, random)[0]
         log_scale = [0.2 if self.kind.get(j) in ("positive", "negative") and j in random else 0.1 * size[j] for j in used]
         scale = np.array(log_scale + [0.1] * self.q + [0.2] * len(random))
@@ -354,8 +356,8 @@ def report(folder, name, data, model, distributions, correlated=False, maker=Sim
         for c in range(3):
             put(f"{COMFORT[c]}|{COMFORT[c + 1]}", p[k + c], se[k + c])
     elif m.q:
-        kind = {"negativeBinomial": "overdispersion", "weibull": "weibullShape"}.get(model, "durationScale")
-        put(kind, -p[k] if kind == "durationScale" else p[k], se[k], np.exp, np.exp)
+        kind = {"negativeBinomial": "overdispersion", "weibull": "weibullShape", "linear": "errorDeviation"}.get(model, "durationScale")
+        put(kind, -p[k] if kind in ("durationScale", "errorDeviation") else p[k], se[k], np.exp, np.exp)
     for a, j in enumerate(random):
         label, sign = m.labels[j], -1 if m.kind[j] == "negative" else 1
         put(f"sd {label}", np.log(population(j, p).std()), delta(lambda p: np.log(population(j, p).std()))[0], np.exp, np.exp)
@@ -395,6 +397,15 @@ def report(folder, name, data, model, distributions, correlated=False, maker=Sim
                     out(f"extra.se{label}", s)
                     for end, z in (("lower", -CRIT), ("upper", CRIT)):
                         out(f"extra.{end}{label}", np.tanh(np.arctanh(r) + z * s / (1 - r ** 2)))
+
+    if model == "linear":  # the mean of the outcome, from the means of the coefficients; no draws
+        sign = {"negative": -1}
+
+        def expected(p):
+            return sum(m.x[0, j] * (sign.get(m.kind[j], 1) * population(j, p).mean() if j in random else p[j]) for j in everything)
+        for key, z in (("predict", 0), ("predict.lower", -CRIT), ("predict.upper", CRIT)):
+            out(key, expected(p) + z * delta(expected)[0])
+        return lines
 
     # Averages over draws: the own ones of each row, or those of all units for a chosen row.
     def average(f, p, X, shift=0.0, few=None):

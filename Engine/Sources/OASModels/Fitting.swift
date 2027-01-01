@@ -38,7 +38,7 @@ extension FittedModel {
         let equations = design.equations
         let slopes = (design.x.columns - 1) * equations
 
-        if !spec.family.isLeastSquares {
+        if !spec.isLeastSquares {
             if design.randomParameters != nil { precondition(spec.hasValidDraws, "too few or too many draws") }
             var estimator = Estimator(family: spec.family, design: design,
                                       groupName: columns.first { $0.id == spec.group }?.name ?? "", outcomeName: outcomeName,
@@ -48,8 +48,9 @@ extension FittedModel {
             let testCount = spec.skipsVariableTests ? 0 : (slopes == 0 ? 0 : 1) + design.terms.count
             estimator.progress = progress
             progress?.plan([.model: estimator.modelCount, .tests: testCount + (design.second?.terms.count ?? 0),
-                            .effects: design.randomParameters == nil || spec.family.isSurvival ? 0 : design.x.columns - 1
+                            .effects: design.randomParameters == nil || spec.family.isSurvival || spec.family == .linear ? 0 : design.x.columns - 1
                                 + (design.second?.terms.filter { t in !design.terms.contains { $0.id == t.id } }.reduce(0) { $0 + $1.columns.count } ?? 0)])
+            try estimator.checkErrorWithinUnits()
             var main = estimator
             main.isMain = true
             let result: Estimator.Result
@@ -253,6 +254,11 @@ extension FittedModel {
                 marginalEffects = Self.inflatedMarginalEffects(design, p, v, (index, secondIndex))
                 categoryProbabilities = []
                 shareCorrect = nil
+            } else if let averages, spec.family == .linear {
+                fitted = averages.linearFitted(design)
+                marginalEffects = []
+                categoryProbabilities = []
+                shareCorrect = nil
             } else if let averages, !spec.family.isSurvival {
                 let values = averages.fitted(design)
                 fitted = spec.family.isCategorical || averages.endlessVariable != nil ? [] : values[0]
@@ -304,7 +310,7 @@ extension FittedModel {
                                                                groupIndex: spec.family == .cox && !effects.isEmpty ? design.groups.map { g in effects[g].value } : []) }
             rSquared = nil
             adjustedRSquared = nil
-            residualStandardError = extraParameters.first { $0.kind == .residualDeviation }?.value
+            residualStandardError = extraParameters.first { $0.kind == .residualDeviation || $0.kind == .errorDeviation }?.value
             areaUnderROC = spec.family.isBinary ? Self.areaUnderROC(ranking ?? fitted, design.y) : nil
             pearsonDispersion = spec.family == .poisson && spread == nil && averages == nil
                 ? zip(design.y, fitted).reduce(0) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) / $1.1 }

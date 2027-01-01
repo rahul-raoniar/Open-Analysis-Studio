@@ -52,6 +52,7 @@ extension Estimator {
                                 offset: design.exposure?.map { log($0) }, rows: rows, members: design.unitRows, source: drawSource!, draws: draws)
         }
         switch family {
+        case .linear: return model(NormalRows(y: y))
         case .logit, .probit: return model(BinaryRows(y: y, link: BinaryLink(family)!))
         case .poisson: return model(PoissonRows(y))
         case .negativeBinomial: return model(NegativeBinomialRows(y))
@@ -119,7 +120,7 @@ extension Estimator {
             start.extra = Array(ordinary.parameters.dropFirst(coefficients))
         }
         // Durations can be spread much more or less than 1.
-        let unit = DurationDistribution(family)?.hasShape == true ? exp(-(start.extra.last ?? 0)) : 1
+        let unit = errorUnit(start.extra.last)
         let sizes = Dictionary(uniqueKeysWithValues: structure.entries.map { ($0.column, size(ofColumn: $0.column) / unit) })
 
         // The random coefficients can explain the zeros, or the variation that a small ν does, which is another place to start from.
@@ -292,7 +293,7 @@ extension Estimator {
     func climbAgain(_ structure: RandomParameterStructure, from p: [Double]) throws -> Result {
         if structure.isCorrelated { return try climbCorrelatedAgain(structure, from: p) }
         let columns = Array(0..<design.coefficientCount), first = family.isOrdered ? 1 : 0
-        let unit = DurationDistribution(family)?.hasShape == true ? exp(-p[columns.count - first]) : 1
+        let unit = errorUnit(p[columns.count - first])
         let sizes = Dictionary(uniqueKeysWithValues: structure.entries.map { ($0.column, size(ofColumn: $0.column) / unit) })
         let peak = try finish(simulated(columns, structure, draws: structure.draws), structure, columns, from: p, sizes: sizes, isExact: true)
         guard case .interior(let hessian) = peak.kind else { throw ModelError.didNotConverge }
@@ -372,6 +373,7 @@ extension Estimator {
 
     /// Whether a parameter besides the spreads runs to infinity: log α, or the constant of the extra zeros if it stands alone.
     func reachesLimit(_ p: [Double], _ coefficients: Int) -> Bool {
+        if family == .linear { return p[coefficients] < lowestError }
         if family == .negativeBinomial || family == .negativeBinomialLindley { return p[coefficients] < -12 }
         if family.isCMP {
             let z = zeroVariables
@@ -389,6 +391,7 @@ extension Estimator {
 
     /// Why there is no maximum, from the parameters between the coefficients and the spreads.
     func limitError(_ extra: [Double]) -> ModelError {
+        if family == .linear { return .noErrorLeft }
         if family.isCMP { return family == .cmp ? .tooDispersed : .tooDispersedInPart }
         if family == .negativeBinomialLindley { return .noVariationBeyondLindleyLeft }
         guard family.isZeroInflated, !extra.isEmpty else { return .noOverdispersionLeft }
@@ -509,7 +512,7 @@ extension Estimator {
 
     func randomParameters(_ structure: RandomParameterStructure, _ result: Result) -> (coefficients: [RandomCoefficient], extra: [ExtraParameter]) {
         let first = family.isOrdered ? 1 : 0, p = result.parameters, v = result.covariance
-        let unit = DurationDistribution(family)?.hasShape == true ? exp(-p[design.x.columns - first]) : 1
+        let unit = errorUnit(family.isMultinomial ? nil : p[design.x.columns - first])
         var coefficients: [RandomCoefficient] = [], extra: [ExtraParameter] = []
         for (a, e) in structure.entries.enumerated() {
             let spread = spread(structure, result, a), sigma = exp(spread.log), s2 = sigma * sigma
@@ -546,7 +549,9 @@ extension Estimator {
         for term in design.terms where !structure.columns.isDisjoint(with: design.places(of: term.columns)) {
             if hasPanel, let units = design.groupsWithVariation[term.id], units < 20 { warnings.append(.rarelyVaries(term.name, units: units)) }
             if !hasPanel, term.columns.allSatisfy({ Set(design.x.column($0)).count == 2 }) { warnings.append(.twoValues(term.name)) }
+            else if !hasPanel, family == .linear { warnings.append(.likeUnequalErrors(term.name)) }
         }
+        if family == .linear, hasPanel, design.unitCount < 20 { warnings.append(.fewPanelUnits(design.unitCount)) }
         if result.hasSeveralPeaks { warnings.append(.severalPeaks) }
         else if let fewest = result.shortUnits.min() { warnings.append(.fewDraws(units: result.shortUnits.count, fewest: max(1, Int(fewest)))) }
         for (a, c) in coefficients.enumerated() {

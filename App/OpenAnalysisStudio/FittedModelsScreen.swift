@@ -87,8 +87,8 @@ private struct FittedRow: View {
     private func description(_ fit: FittedModel) -> String {
         let variables = fit.design.terms.map(\.name).formatted(.list(type: .and))
         let effects = switch fit.specification.effects {
-        case .none: ""
-        case .mixed: String(localized: ", random effects by \(fit.design.groupVariable ?? "")")
+        case .none where fit.family != .mixed: ""
+        case .none, .mixed: String(localized: ", random effects by \(fit.design.groupVariable ?? "")")
         case .randomParameters: String(localized: ", random parameters, \(fit.specification.draws) draws")
         }
         return String(localized: "\(fit.outcomeName) on \(variables)\(effects). \(fit.observations.formatted()) rows")
@@ -155,7 +155,7 @@ private struct SideBySide: View {
     /// Why the likelihoods of these models cannot be compared, if so.
     private static func problem(_ fits: [FittedModel]) -> LocalizedStringKey? {
         let first = fits[0]
-        func type(_ fit: FittedModel) -> OutcomeType? { OutcomeType.allCases.first { $0.families.contains(fit.family) } }
+        func type(_ fit: FittedModel) -> OutcomeType? { OutcomeType(fit.family) }
         if fits.contains(where: { $0.specification.outcome != first.specification.outcome || type($0) != type(first) }) {
             return "The models have different outcomes or treat the outcome differently, so do not compare their AIC, BIC or log-likelihood."
         }

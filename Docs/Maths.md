@@ -28,6 +28,7 @@ The equations behind the models with random effects, one section per model, each
 | [18. Conway–Maxwell–Poisson counts with random parameters](#18-conwaymaxwellpoisson-counts-with-random-parameters) | In the app |
 | [19. Negative binomial–Lindley counts with random effects and random parameters](#19-negative-binomiallindley-counts-with-random-effects-and-random-parameters) | In the app |
 | [20. The Cox model with a random intercept (shared frailty)](#20-the-cox-model-with-a-random-intercept-shared-frailty) | In the app |
+| [21. Linear regression with random parameters](#21-linear-regression-with-random-parameters) | In the app |
 
 ## 1. Binary logit and probit with a random intercept
 
@@ -3510,3 +3511,142 @@ With 30 rows in a group the two are the same. With two rows in a group $\hat\sig
 - Breslow, N. E. & Clayton, D. G. (1993). Approximate inference in generalized linear mixed models. *Journal of the American Statistical Association*, 88(421), 9–25.
 - Ripatti, S. & Palmgren, J. (2000). Estimation of multivariate frailty models using penalized partial likelihood. *Biometrics*, 56(4), 1016–1022.
 - Therneau, T. M., Grambsch, P. M. & Pankratz, V. S. (2003). Penalized survival models and frailty. *Journal of Computational and Graphical Statistics*, 12(1), 156–175.
+
+## 21. Linear regression with random parameters
+
+In section 4 the effects of variables differ between groups, and they follow a normal distribution. Here linear regression gets the random parameters of section 5: the coefficients differ between rows, or between the units of a panel, and each can be normal, uniform, triangular or lognormal. Only what is new is written out.
+
+**Sources.** The random coefficient regression model with normal coefficients is that of Laird and Ware (1982), as in section 4. The simulated likelihood is that of Train (2009), as in section 5, and the placed draws are those of section 10. (204), (205) and the remarks on single rows are worked out here.
+
+### Model
+
+$$y_i = \eta_i + \varepsilon_i, \qquad \varepsilon_i \sim N(0, \sigma_e^2), \qquad \eta_i = x_i'b + \sum_{k=1}^{K} z_{ik}\,\beta_k(w_{uk}) \tag{201}$$
+
+| Symbol | Meaning |
+| --- | --- |
+| $\beta_k(w)$ | The coefficient of a unit, with the four distributions under (81). They can be correlated as in section 6 |
+| $u$ | Units: single rows or, with a panel variable, its different values |
+| $\sigma_e$ | Standard deviation of the error. The extra parameter is $r = \log\sigma_e$ |
+
+One row has, with $e = (y - \eta)/\sigma_e$,
+
+$$\ell = -\log\sigma_e - \tfrac12\log 2\pi - \tfrac12e^2, \qquad \ell' = \frac{e}{\sigma_e}, \qquad \frac{\partial\ell}{\partial r} = e^2 - 1 \tag{202}$$
+
+$$\ell'' = -\frac{1}{\sigma_e^2}, \qquad \frac{\partial^2\ell}{\partial\eta\,\partial r} = -\frac{2e}{\sigma_e}, \qquad \frac{\partial^2\ell}{\partial r^2} = -2e^2 \tag{203}$$
+
+Likelihood (82), gradient and Hessian (88) and (89), correlated coefficients (section 6) and placed draws (121) to (125) hold with this row.
+
+**This row is already in the app.** It is that of the log-normal duration model, (34) with $p = 1/\sigma_e$, for a duration $t = e^y$ that has ended: the two log-likelihoods differ by $\sum_i y_i$, whatever the parameters. So the estimates, standard errors and tests of the two are the same.
+
+### Exact values
+
+Here, unlike for most models of section 5, the integral over every *normal* coefficient has a closed form. With $r_u(w)$ the rest of the unit's outcomes once the fixed part and the other coefficients are taken off, and $k \in \mathcal N$ the independent normal coefficients,
+
+$$L_u = \int N\Big(r_u(w);\; 0,\; \sigma_e^2I + \sum_{k \in \mathcal N}\sigma_k^2z_{uk}z_{uk}'\Big)\,dG(w_{k \notin \mathcal N}) \tag{204}$$
+
+If one uniform coefficient is the only random one, with limits $a, c = b \mp \sqrt3\sigma$, and $S = \sum_i z_i^2$, $\hat\beta = \sum_i z_ih_i/S$, where $h_i$ is $y_i$ less the fixed part,
+
+$$L_u = \frac{(2\pi\sigma_e^2)^{-n_u/2}}{2\sqrt3\,\sigma}\,e^{-\left(\sum_i h_i^2 - S\hat\beta^2\right)/2\sigma_e^2}\;\sqrt{\frac{2\pi\sigma_e^2}{S}}\left[\Phi\!\left(\frac{(c - \hat\beta)\sqrt S}{\sigma_e}\right) - \Phi\!\left(\frac{(a - \hat\beta)\sqrt S}{\sigma_e}\right)\right] \tag{205}$$
+
+and if all are normal, nothing is left to integrate:
+
+$$y_u \sim N\Big(X_ub,\; \sigma_e^2I + \sum_k\sigma_k^2z_{uk}z_{uk}'\Big) \tag{206}$$
+
+which is (66): **with a panel variable and normal coefficients this is the model of section 4**, and both must give the same estimates. The app uses draws for all distributions alike, and these exact values serve to check them.
+
+### Only placed draws
+
+Largest error of $\log\tilde L$ at the true parameters in four simulated data sets for each line, against (204). 100 units of 5 to 15 rows, a random constant and one random coefficient, each with $\sigma = 0.5$:
+
+| $\sigma_e$ | Coefficient | 500 Halton | 5,000 Halton | 512 placed | 2,048 placed |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Normal | 0.74 | 0.06 | 0.010 | 0.001 |
+| | Uniform | 0.26 | 0.03 | 0.027 | 0.009 |
+| | Triangular | 0.36 | 0.02 | 0.011 | 0.005 |
+| | Lognormal | 0.61 | 0.28 | 0.011 | 0.002 |
+| 0.3 | Normal | 10.8 | 0.64 | 0.016 | 0.007 |
+| | Uniform | 3.6 | 0.16 | 0.076 | 0.042 |
+| | Triangular | 4.1 | 0.25 | 0.036 | 0.016 |
+| | Lognormal | 14.9 | 0.41 | 0.015 | 0.007 |
+| 0.1 | Normal | 196 | 11.6 | 0.024 | 0.009 |
+| | Uniform | 73.6 | 4.6 | 0.10 | 0.054 |
+| | Triangular | 95.9 | 6.6 | 0.045 | 0.017 |
+| | Lognormal | 229 | 11.8 | 0.079 | 0.079 |
+
+A measurement says much more about a unit than a yes or no does. The smaller the error, the narrower the peak, and no number of ordinary draws is safe. The app therefore offers **only placed draws** for this model, and starts with 512.
+
+### Limits of what the data can tell
+
+- **Single rows, normal coefficients.** The variance of a row is then
+
+$$\mathrm{Var}(y_i) = \sigma_e^2 + \sum_k\sigma_k^2z_{ik}^2 \tag{209}$$
+
+  so a random constant, or a variable coded −1 and 1, only adds to the error. The app refuses these, by the rule under (92). Any other normal coefficient says that the spread of the outcome grows with the variable, and can be estimated. It cannot be told apart from an error whose variance depends on the variable for another reason, so the app warns.
+- **Single rows, other distributions.** A uniform or triangular constant differs from a normal error only in its shape, which takes very many rows. The app warns.
+- **A panel** in which every unit has only as many different rows as random coefficients leaves nothing for the error. The rules of sections 4 and 6 apply.
+- **A perfect fit.** If the variables explain the outcome without error, $\sigma_e \to 0$ and the likelihood has no maximum. This is checked before the climb.
+- **A few rows where every random variable is 0.** With single rows and a fixed constant, the likelihood also grows without limit if $\sigma_e \to 0$ while the line passes exactly through such rows. This peak is as narrow as the error is small and means nothing. The climb starts from least squares, so it finds the ordinary maximum.
+
+### What is reported
+
+The model is linear, so nothing has to be averaged over draws. With $\mu_k$ the mean of coefficient $k$,
+
+$$E[y_i] = x_i'b + \sum_kz_{ik}\,\mu_k, \qquad \mu_k = b_k \;\text{ or, lognormal, }\; q_ke^{m_k + \sigma_k^2/2}, \qquad \frac{\partial\mu_k}{\partial(m_k, \lambda_k)} = \mu_k\,(1, \sigma_k^2) \tag{207}$$
+
+- **Marginal effects** are the $\mu_k$, and a prediction is $E[y]$, both with limits from (207). Unlike the expected counts in (100), this is finite for a lognormal coefficient too. The marginal effects are the mean coefficients themselves, so the app does not list them a second time.
+- **Variance of a row**: $\sigma_e^2 + \sum_kz_{ik}^2\,\mathrm{Var}(\beta_k)$ for independent coefficients, with $\mathrm{Var}(\beta_k) = \sigma_k^2$ or (96). (208) It is used in the checks; the app does not show limits for a single new row.
+- $\sigma_e$ is shown with limits set on its logarithm. Tests, shares above 0, and AIC and BIC are those of section 5.
+- Coefficients have z values, as in section 4, not the t values of ordinary linear regression.
+
+### Checks of the equations
+
+| Script | What it checks |
+| --- | --- |
+| [linear_parameters.R](../Validation/maths/linear_parameters.R) | 52 comparisons: (202) and (203) with `numDeriv`; the link to log-normal durations; (204) to (208) against numerical integration for all four distributions; (209); and (206) against `nlme` |
+| [linear_parameters.py](../Validation/maths/linear_parameters.py) | The table above, the fit below and the study |
+
+**Against a package.** For [routes.csv](../Validation/data/routes.csv), with the logarithm of the clearance time as the outcome and a random constant and a random coefficient of *curvature*, `nlme` has the exact answer:
+
+| | `nlme` | 512 placed draws | 4,096 placed draws |
+| --- | --- | --- | --- |
+| Log-likelihood | −941.9826 | −941.9866 | −941.9817 |
+| *curvature*, mean | 0.10621 | 0.10625 | 0.10620 |
+| $\sigma$ of the constant | 0.42891 | 0.42873 | 0.42885 |
+| $\sigma$ of *curvature* | 0.09085 | 0.09096 | 0.09087 |
+| $\sigma_e$ | 0.90684 | 0.90679 | 0.90684 |
+
+`nlme` and the other R packages that were at hand have normal coefficients only. The other three distributions are checked against (204) and (205) instead.
+
+**Study of the estimates**, by `linear_parameters.py fits`, with 512 placed draws: 200 simulated data sets for each line, every $\sigma = 0.5$. The last columns are how often the 95% limits contain the truth:
+
+| Model | $\sigma_e$ | Units | Coefficients | $\sigma_e$ | $\sigma$ |
+| --- | --- | --- | --- | --- | --- |
+| Random constant and number, normal | 1 | 100 of 5 to 15 rows | 95% to 97% | 95% | 96%, 97% |
+| The same, precise measurements | 0.3 | 100 of 5 to 15 rows | 96% to 97% | 94% | 97%, 94% |
+| Normal constant, uniform number | 1 | 100 of 5 to 15 rows | 96% to 97% | 95% | 96%, 94% |
+| Normal constant, triangular number | 1 | 100 of 5 to 15 rows | 96% to 97% | 95% | 96%, 96% |
+| Normal constant, lognormal number | 1 | 100 of 5 to 15 rows | 97% to 99% | 95% | 96%, 99% |
+| Few units, normal | 1 | 12 of 15 to 45 rows | 93% to 97% | 95% | 93%, 95% |
+| Single rows, normal number | 0.5 | 1,500 | 93% to 97% | 96% | 98% |
+
+- No fit failed. In one data set with 12 units, one standard deviation came out as zero. The app then names the simpler model.
+- With 12 units the standard deviations are on average about 11% too small, as is usual for maximum likelihood. The app warns about few units.
+- At the estimates $\log\tilde L$ was never further than 0.06 from the exact value (204).
+
+**The same with the app's own engine**, by `oas-study linear-parameters`, on other simulated data with a yes or no of the unit as a third variable, again 200 data sets for each line and every $\sigma = 0.5$:
+
+| Model | $\sigma_e$ | Units | Coefficients | $\sigma_e$ | $\sigma$ |
+| --- | --- | --- | --- | --- | --- |
+| Random constant and number, normal | 1 | 100 of 5 to 15 rows | 95% to 96% | 94% | 98%, 96% |
+| The same, precise measurements | 0.3 | 100 of 5 to 15 rows | 95% to 96% | 96% | 93%, 97% |
+| The same, correlation 0.4 | 1 | 100 of 5 to 15 rows | 95% | 96% | 98%, 96%; correlation 96% |
+| Few units, normal | 1 | 12 of 15 to 45 rows | 89% to 91% | 95% | 89%, 96% |
+| Single rows, normal number | 0.5 | 1,500 | 95% to 97% | 95% | 94% |
+
+- With 12 units the limits are too narrow: they contain the truth in about 90% of the data sets instead of 95%. The standard deviation of the constant is on average 14% too small. This is why the app warns about few units.
+- With equal coefficients, $\sigma = 0$, the standard deviation came out as zero in 101 of 200 data sets, about half, as it should, and the test rejected equal coefficients in 2% of the data sets at the 5% level.
+
+### References
+
+- Laird, N. M. & Ware, J. H. (1982). Random-effects models for longitudinal data. *Biometrics*, 38(4), 963–974.
+- Train, K. E. (2009). *Discrete choice methods with simulation* (2nd ed.). Cambridge University Press.

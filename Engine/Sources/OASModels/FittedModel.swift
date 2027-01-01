@@ -146,6 +146,8 @@ public struct ExtraParameter: Sendable, Codable, Identifiable {
         case durationScale
         /// Standard deviation of the group effects, and of the rows within a group.
         case groupDeviation, residualDeviation
+        /// Linear regression with random parameters.
+        case errorDeviation
         /// Zero-inflated models: standard deviation of the group effects on the logit of the chance of an extra zero.
         case extraZeroDeviation
         /// Standard deviation between groups of the effect of a variable or category.
@@ -336,7 +338,7 @@ public struct FittedModel: Sendable {
     public var aic: Double { -2 * logLikelihood + 2 * Double(parameterCount) }
     public var bic: Double { -2 * logLikelihood + Double(parameterCount) * log(Double(observations)) }
     /// McFadden's pseudo R².
-    public var pseudoRSquared: Double? { family.isLeastSquares || specification.usesGroups || averages != nil || family.hasSecondPart ? nil : 1 - logLikelihood / nullLogLikelihood }
+    public var pseudoRSquared: Double? { specification.isLeastSquares || specification.usesGroups || averages != nil || family.hasSecondPart ? nil : 1 - logLikelihood / nullLogLikelihood }
 
     /// Models with a random intercept: the share of the unexplained variance that lies between groups.
     /// For binary and ordered outcomes it refers to the unobserved variable behind the outcome, and for
@@ -488,6 +490,7 @@ public struct FittedModel: Sendable {
             offset = log(v)
         }
         if design.random?.width != nil { return GroupAverages(design, parameters, isProbit: family == .multinomialProbit).predict(x, covariance, design) }
+        if let averages, family == .linear { return averages.linearPrediction(x, covariance) }
         if let averages {
             return try averages.predict(x, zeros: design.second.map { try row($0.terms, $0.x.columns) } ?? [], offset: offset, covariance, design)
         }

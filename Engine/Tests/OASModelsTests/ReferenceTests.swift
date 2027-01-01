@@ -83,6 +83,10 @@ let dataFolder = URL(fileURLWithPath: #filePath)
         try compare(.lindley, method: .newtonRaphson, usesAccelerate: true)
     }
 
+    @Test func linearParametersMatch() throws {
+        try compare(.linearParameters, method: .newtonRaphson, usesAccelerate: true)
+    }
+
     @Test(arguments: [ValidationPart.plots, .tests, .series], [true, false])
     func plotsAndTestsMatch(part: ValidationPart, usesAccelerate: Bool) throws {
         try compare(part, method: .newtonRaphson, usesAccelerate: usesAccelerate)
@@ -103,6 +107,7 @@ let dataFolder = URL(fileURLWithPath: #filePath)
             : part == .cmpParameters ? ["r_cmp_parameters.csv", "python_cmp_parameters.csv"]
             : part == .frailty ? ["r_frailty.csv", "python_frailty.csv"]
             : part == .lindley ? ["r_lindley.csv", "python_lindley.csv"]
+            : part == .linearParameters ? ["r_linear_parameters.csv", "python_linear_parameters.csv"]
             : part == .cmpGroups ? ["r_cmp_groups.csv", "python_cmp_groups.csv"]
             : part == .multinomialProbit ? ["r_multinomial_probit.csv", "python_multinomial_probit.csv"]
             : part == .multinomialParameters ? ["r_multinomial.csv", "python_multinomial.csv"]
