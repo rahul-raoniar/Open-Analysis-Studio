@@ -5,12 +5,12 @@
 <p align="center">A free, open-source Mac app that brings statistical models together in one place, for any field of research.</p>
 
 <p align="center">
-  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.8.0 for Mac"></a>
+  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.9.0 for Mac"></a>
 </p>
 
 <p align="center">
-  <b>Version 0.8.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
-  <sub>OpenAnalysisStudio.dmg, 8.3 MB, notarised by Apple</sub>
+  <b>Version 0.9.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
+  <sub>OpenAnalysisStudio.dmg, 9.2 MB, notarised by Apple</sub>
 </p>
 
 <p align="center">
@@ -36,7 +36,7 @@ possible for me to build it.
 
 **Choose a model.** Each kind of outcome has its own group and colour.
 
-<p align="center"><img src="Images/models.png" width="760" alt="The Model page, with 20 models in six coloured groups"></p>
+<p align="center"><img src="Images/models.png" width="760" alt="The Model page, with its models in seven coloured groups"></p>
 
 **Test a hypothesis.** Each test says what it is for, what it assumes and whether it is parametric.
 
@@ -61,7 +61,7 @@ It needs macOS 15 or later and runs on Apple silicon and Intel Macs. The app is 
 
 ## Models
 
-The app has 20 models. This table shows which of them can have random effects:
+The app has 20 models for outcomes of six kinds, and six more for [time series](#time-series). This table shows which of the 20 can have random effects:
 
 <table>
   <thead>
@@ -122,16 +122,19 @@ The app has 20 models. This table shows which of them can have random effects:
 
 ## Time series
 
-For one variable measured at regular times, with forecasts and their 80% and 95% intervals:
+For one variable measured at regular times, with forecasts and their 80% and 95% intervals. These models are a group of their own on the **Model** screen. The regression with
+Newey–West errors explains a series and does not forecast it.
 
 | Group | Models |
 | --- | --- |
 | ARIMA | AR, MA, ARMA, ARIMA, seasonal ARIMA, ARIMA with predictors (ARIMAX), and an automatic choice |
 | Exponential smoothing | Simple, Holt, damped trend, Holt–Winters, every other form of ETS with added trends, and an automatic choice |
+| Regression over time | Regression with autocorrelated errors, regression with Newey–West errors, ARDL with long-run effects and the bounds test, error correction model |
 
 - **Time.** The app finds out from the dates whether the rows are hours, days, weeks, months, quarters or years, puts rows of
   one period together if you ask for it, and says which values are missing.
-- **Check the forecasts.** Keep the last values aside, and the app compares its forecasts with them.
+- **Check the forecasts.** Keep the last values aside, and the app compares its forecasts with them. **Find the best forecast
+  model** does this for ARIMA and exponential smoothing together and ranks them.
 - **See what is left.** Residuals over time, their autocorrelations and the Ljung–Box test.
 
 ## Hypothesis tests
@@ -166,7 +169,7 @@ of the labels when saving.
 
 The same data go through R, Python and the app's own engine, and a script compares every number.
 
-**Latest run: 23,182 quantities, 0 mismatches.** Two numbers count as equal only if they differ by no more than
+**Latest run: 24,478 quantities, 0 mismatches.** Two numbers count as equal only if they differ by no more than
 0.000001 (relative to their size for values above 1 or below 0.001).
 
 The quantities include coefficients, standard errors, confidence intervals, p-values, log-likelihoods, AIC, BIC,
@@ -203,6 +206,8 @@ The full table, with the Python column, is in
 | Multinomial logit with random parameters | Separately written simulated likelihoods in R and Python and the package `mlogit`, all with exactly the same draws |
 | ARIMA, seasonal ARIMA, ARIMA with predictors | A separately written likelihood in R with the whole covariance matrix, started from `arima`, and statsmodels (`SARIMAX`) in Python |
 | Exponential smoothing | Separately written recursions in R, started from `ets` of the package `forecast`, and statsmodels (`ETSModel`) in Python |
+| Regression with autocorrelated errors | The whole covariance matrix in R, `gls` of the package `nlme`, and statsmodels (`SARIMAX`) in Python |
+| Newey–West errors, ARDL, error correction model | `lm` with the packages `sandwich` and `lmtest` in R, and statsmodels (HAC errors, `ARDL`, `UECM`, `coint`) in Python |
 | Hypothesis tests, numbers behind the plots | The functions of R, SciPy and statsmodels where they have the test, otherwise the published formula, written separately in R and Python |
 | Poisson–Lindley, negative binomial–Lindley | Separately written likelihoods in R and Python, and the probabilities of `flexCountReg` |
 
@@ -257,7 +262,7 @@ To run the check yourself:
 
     ./Validation/run.sh
 
-It takes several hours, mostly for random slopes and random parameters. It needs R with the packages `glmmTMB`, `lme4`, `urca`, `lmtest` and `forecast`, for the comparison with specialized packages also `GLMMadaptive`, `flexCountReg` and `mlogit`, and Python with NumPy, SciPy, statsmodels, scikit-learn and openpyxl. It
+It takes several hours, mostly for random slopes and random parameters. It needs R with the packages `glmmTMB`, `lme4`, `urca`, `lmtest`, `forecast`, `sandwich` and `nlme`, for the comparison with specialized packages also `GLMMadaptive`, `flexCountReg` and `mlogit`, and Python with NumPy, SciPy, statsmodels, scikit-learn and openpyxl. It
 prints the table and fails if any number differs. The engine's own tests repeat the comparison against the saved
 R and Python results, so they need neither installed:
 
@@ -279,7 +284,7 @@ that does not match, please open an issue.
 
 If you use Open Analysis Studio in your work, please credit it with this citation:
 
-> Raoniar, R. (2027). *Open Analysis Studio* (version 0.8.0) [Computer software].
+> Raoniar, R. (2027). *Open Analysis Studio* (version 0.9.0) [Computer software].
 > https://github.com/rahul-raoniar/Open-Analysis-Studio
 
 ```bibtex
@@ -287,7 +292,7 @@ If you use Open Analysis Studio in your work, please credit it with this citatio
   author  = {Raoniar, Rahul},
   title   = {{Open Analysis Studio}},
   year    = {2027},
-  version = {0.8.0},
+  version = {0.9.0},
   url     = {https://github.com/rahul-raoniar/Open-Analysis-Studio}
 }
 ```
@@ -349,6 +354,10 @@ bit however many are used, except for CMP with random slopes, where the last dig
   wide distribution instead, so its log-likelihood differs a little, by 0.0002 for the seasonal model of the test data.
 - The log-likelihood of exponential smoothing includes all constants. R's `ets()` leaves some out, so its AICc differs by a number
   that depends only on the length of the series.
+- Newey–West standard errors use the lags you choose, or 4(n/100)^(2/9), and no prewhitening. `NeweyWest()` of the package `sandwich`
+  prewhitens and chooses other lags unless you set `prewhite = FALSE` and `lag`.
+- Regression with autocorrelated errors: `gls()` gives the same coefficients. Its standard errors take the autocorrelation as
+  known, and ours do not, so they differ.
 - Hypothesis tests: the choices where programs differ, such as continuity corrections and exact p-values, are listed in
   [Docs/Maths.md](Docs/Maths.md#9-hypothesis-tests).
 - Rows with a missing value in any chosen variable are left out, and the app says how many.

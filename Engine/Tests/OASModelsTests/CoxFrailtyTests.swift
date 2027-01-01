@@ -86,7 +86,7 @@ struct CoxFrailtyTests {
         #expect(own.lower < own.value && own.value < own.upper)
         let curves = try #require(fit.survival)
         #expect(zip(curves.fitted, curves.fitted.dropFirst()).allSatisfy { $0.share >= $1.share })
-        let copy = try SavedModels(try SavedModels(dataName: "Repairs", models: [.init(name: "A", fit: fit, columns: columns)]).encoded()).models[0].fit
+        let copy = try #require(try SavedModels(try SavedModels(dataName: "Repairs", models: [.init(name: "A", fit: fit, columns: columns)]).encoded()).models[0].fit)
         #expect(copy.specification == fit.specification && copy.groupEffects.map(\.value) == fit.groupEffects.map(\.value))
         #expect(try copy.predict([1: .number(0.4), 2: .level("b")]).upper == own.upper)
         // Without variables, and with choices that belong to other families.

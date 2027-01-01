@@ -2,162 +2,185 @@ import OASData
 import OASModels
 import SwiftUI
 
-/// The time series models as people look for them. Several of them are the same model with other settings.
+/// The time series models on the Model screen. Each stands for a family: AR, MA and seasonal models are ARIMA with other orders, and Holt–Winters is one form of exponential smoothing.
 enum SeriesKind: String, CaseIterable, Identifiable {
-    case automaticARIMA, autoregressive, movingAverage, arma, arima, seasonalARIMA, arimax
-    case automaticSmoothing, simpleSmoothing, holt, holtWinters, ets
+    case arima, smoothing, best, relatedErrors, neweyWest, ardl, errorCorrection
 
-    enum Group: CaseIterable {
-        case arima, smoothing
-
-        var title: LocalizedStringResource {
-            switch self {
-            case .arima: "ARIMA models"
-            case .smoothing: "Exponential smoothing"
-            }
-        }
-        var use: LocalizedStringResource {
-            switch self {
-            case .arima: "Each value depends on earlier values and earlier errors."
-            case .smoothing: "A level, a trend and a season that move with every new value."
-            }
-        }
-        var color: Color { self == .arima ? .blue : .teal }
-        var kinds: [SeriesKind] { SeriesKind.allCases.filter { $0.group == self } }
-    }
+    static let groupTitle: LocalizedStringResource = "Time series"
+    static let color = Color.indigo
 
     var id: Self { self }
-    var group: Group {
+
+    var symbol: String {
         switch self {
-        case .automaticARIMA, .autoregressive, .movingAverage, .arma, .arima, .seasonalARIMA, .arimax: .arima
-        case .automaticSmoothing, .simpleSmoothing, .holt, .holtWinters, .ets: .smoothing
+        case .arima: "waveform.path.ecg"
+        case .smoothing: "chart.line.uptrend.xyaxis"
+        case .best: "trophy"
+        case .relatedErrors: "link"
+        case .neweyWest: "ruler"
+        case .ardl: "clock.arrow.trianglehead.counterclockwise.rotate.90"
+        case .errorCorrection: "arrow.triangle.merge"
         }
     }
-    var symbol: String { group == .arima ? "waveform.path.ecg" : "chart.line.uptrend.xyaxis" }
 
     var title: LocalizedStringResource {
         switch self {
-        case .automaticARIMA: "Automatic ARIMA"
-        case .autoregressive: "Autoregressive (AR)"
-        case .movingAverage: "Moving average (MA)"
-        case .arma: "ARMA"
         case .arima: "ARIMA"
-        case .seasonalARIMA: "Seasonal ARIMA"
-        case .arimax: "ARIMA with predictors (ARIMAX)"
-        case .automaticSmoothing: "Automatic smoothing (ETS)"
-        case .simpleSmoothing: "Simple exponential smoothing"
-        case .holt: "Holt’s trend"
-        case .holtWinters: "Holt–Winters"
-        case .ets: "ETS, every part chosen by you"
+        case .smoothing: "Exponential smoothing"
+        case .best: "Find the best forecast model"
+        case .relatedErrors: "Regression with autocorrelated errors"
+        case .neweyWest: "Regression with Newey–West errors"
+        case .ardl: "ARDL"
+        case .errorCorrection: "Error correction model"
+        }
+    }
+
+    /// For its card on the Model screen.
+    var short: LocalizedStringResource {
+        switch self {
+        case .arima: "Each value depends on earlier values and errors. Also AR, MA, seasonal and ARIMAX"
+        case .smoothing: "A level, a trend and a season that move with every value. Also Holt and Holt–Winters"
+        case .best: "Compares ARIMA and smoothing on the last values, kept aside"
+        case .relatedErrors: "A linear regression whose errors depend on the ones before"
+        case .neweyWest: "An ordinary regression with standard errors that suit a series"
+        case .ardl: "Effects that come partly now and partly later"
+        case .errorCorrection: "Series that wander, but keep together in the long run"
+        }
+    }
+
+    /// What it gives and what it takes, for the last line of its card.
+    var purpose: LocalizedStringResource {
+        switch self {
+        case .arima: "Forecasts, predictors optional"
+        case .smoothing, .best: "Forecasts, without predictors"
+        case .neweyWest: "Explains, without forecasts"
+        case .relatedErrors, .ardl, .errorCorrection: "Explains and forecasts"
         }
     }
 
     var use: LocalizedStringResource {
         switch self {
-        case .automaticARIMA: "Tries many ARIMA models and keeps the one with the lowest AICc. A good first choice."
-        case .autoregressive: "For a series that varies around a fixed level, where high values tend to follow high ones."
-        case .movingAverage: "For a series that varies around a fixed level, where a surprise is still felt a few steps later."
-        case .arma: "Both an autoregressive and a moving average part, for a series around a fixed level."
-        case .arima: "For a series that wanders or has a trend. Differences between neighboring values are modelled."
-        case .seasonalARIMA: "For a pattern that returns every year, week or day, on top of what ARIMA describes."
-        case .arimax: "A regression on other variables whose errors follow an ARIMA model."
-        case .automaticSmoothing: "Tries every suitable form of exponential smoothing and keeps the one with the lowest AICc."
-        case .simpleSmoothing: "For a level that shifts slowly, without trend or season. Every forecast is the last level."
-        case .holt: "For a level with a trend, which may fade out."
-        case .holtWinters: "For a level with a trend and a season."
-        case .ets: "You choose the kind of error, trend and season."
+        case .arima: "For a series that depends on its own past: around a fixed level, with a trend, or with a season. The app finds suitable orders, or you set them. Other variables can be added."
+        case .smoothing: "For a level that shifts, with or without a trend and a season. The app finds the best form, or you set its parts."
+        case .best: "If you want a forecast and do not know which model to use. The app finds the best ARIMA model and the best exponential smoothing without the last values, and shows which of the two forecasts them better."
+        case .relatedErrors: "To explain a series by other variables whose effects come at once, when the errors depend on the errors before them."
+        case .neweyWest: "An ordinary linear regression with standard errors that stay right if the errors depend on each other or vary in size. It explains, and does not forecast."
+        case .ardl: "For effects that come partly now and partly later. It also gives the effect in the long run."
+        case .errorCorrection: "For series that wander, but keep together in the long run."
         }
     }
 
-    var hasP: Bool { [.autoregressive, .arma, .arima, .seasonalARIMA, .arimax].contains(self) }
-    var hasQ: Bool { [.movingAverage, .arma, .arima, .seasonalARIMA, .arimax].contains(self) }
-    var hasDifferences: Bool { [.arima, .seasonalARIMA, .arimax].contains(self) }
-    var takesPredictors: Bool { self == .arimax || self == .automaticARIMA }
-    var isAutomatic: Bool { self == .automaticARIMA || self == .automaticSmoothing }
+    var needsPredictors: Bool { [.relatedErrors, .neweyWest, .ardl, .errorCorrection].contains(self) }
+    var takesPredictors: Bool { needsPredictors || self == .arima }
+    var forecasts: Bool { self != .neweyWest }
 }
 
-/// The choices on the Time Series screen. What a model does not use stays here for the next one that does.
+/// The time series choices on the Model screen. What a model does not use stays here for the next one that does.
 struct SeriesDraft: Equatable {
-    var kind = SeriesKind.automaticARIMA
+    /// Nil while another kind of model is used.
+    var kind: SeriesKind?
     var value: Int?
     var time: Int?
+    /// The first date is suggested once, and not again after the user chose none.
+    private var hasSuggestedTime = false
     var spacing = SeriesChoice.Spacing.automatic
     var measure = TimeSeries.Measure.mean
     var fillsGaps = false
     var usesLogarithm = false
     var predictors: [Int] = []
+    /// The app finds the orders of ARIMA or the form of smoothing.
+    var findsForm = true
     var p = 1, d = 1, q = 1, seasonalP = 0, seasonalD = 1, seasonalQ = 1
-    /// A regression can have a seasonal part, and need not.
     var hasSeasonalPart = false
     var hasConstant = true
+    /// The moving average order of a regression with autocorrelated errors, which is rarely needed.
+    var errorP = 1, errorQ = 0
+    /// Lags that the app finds itself, unless they are set.
+    var findsLags = true
+    var mostLags = 4
+    var lags = 1
+    /// For each predictor by its column.
+    var predictorLags: [Int: Int] = [:]
     /// Nil takes the usual one for the dates.
     var season: Int?
     var hasRelativeErrors = false
     var trend = SmoothingForm.Trend.additive
-    var seasonal = SmoothingForm.Season.additive
-    var isDamped = false
+    var seasonal = SmoothingForm.Season.none
     var horizon = 12
     var holdout = 0
 
+    /// Several models are fitted and the best one is kept.
+    var isAutomatic: Bool { kind == .best || findsForm && (kind == .arima || kind == .smoothing) }
+
     var usesSeason: Bool {
         switch kind {
-        case .automaticARIMA, .automaticSmoothing, .seasonalARIMA, .holtWinters: true
-        case .arimax: hasSeasonalPart
-        case .ets: seasonal != .none
+        case .best: true
+        case .arima: findsForm || hasSeasonalPart
+        case .smoothing: findsForm || seasonal != .none
         default: false
         }
     }
 
     /// Nil until a variable is chosen.
     var choice: SeriesChoice? {
-        guard let value else { return nil }
+        guard let kind, let value else { return nil }
         var c = SeriesChoice(value: value, time: time)
         (c.spacing, c.measure, c.fillsGaps, c.usesLogarithm) = (spacing, measure, fillsGaps, usesLogarithm)
         c.predictors = kind.takesPredictors ? predictors : []
         return c
     }
 
-    func season(_ suggested: Int?) -> Int? { season ?? suggested ?? (kind.isAutomatic ? 1 : nil) }
+    func season(_ data: SeriesData?) -> Int? { season ?? data?.suggestedSeason ?? (isAutomatic ? 1 : nil) }
 
     /// The differences of both kinds. With two or more there is no constant.
-    var differences: Int { (kind.hasDifferences ? d : 0) + (usesSeason && kind.group == .arima ? seasonalD : 0) }
+    var differences: Int { d + (hasSeasonalPart ? seasonalD : 0) }
 
-    func specification(suggestedSeason: Int?) -> SeriesSpecification? {
-        guard let choice, missing(suggestedSeason: suggestedSeason) == nil else { return nil }
-        let m = season(suggestedSeason) ?? 1
-        let model: SeriesModel = switch kind {
-        case .automaticARIMA: .automaticARIMA(season: m)
-        case .automaticSmoothing: .automaticSmoothing(season: m)
-        case .autoregressive, .movingAverage, .arma, .arima, .seasonalARIMA, .arimax:
-            .arima(ARIMAOrders(kind.hasP ? p : 0, kind.hasDifferences ? d : 0, kind.hasQ ? q : 0, seasonal: usesSeason ? (seasonalP, seasonalD, seasonalQ) : (0, 0, 0), season: usesSeason ? m : 1),
-                   hasConstant: hasConstant && differences < 2)
-        case .simpleSmoothing: .smoothing(SmoothingForm(relativeErrors: hasRelativeErrors))
-        case .holt: .smoothing(SmoothingForm(relativeErrors: hasRelativeErrors, trend: isDamped ? .damped : .additive))
-        case .holtWinters: .smoothing(SmoothingForm(relativeErrors: hasRelativeErrors || seasonal == .multiplicative, trend: isDamped ? .damped : .additive, seasonal: seasonal == .multiplicative ? .multiplicative : .additive, season: m))
-        case .ets: .smoothing(SmoothingForm(relativeErrors: hasRelativeErrors || seasonal == .multiplicative, trend: trend, seasonal: seasonal, season: seasonal == .none ? 1 : m))
+    /// The best model is found on values that are kept aside, so there are always some.
+    func keptAside(_ data: SeriesData?) -> Int {
+        kind == .neweyWest ? 0 : holdout > 0 || kind != .best ? holdout : suggestedHoldout(data)
+    }
+    func suggestedHoldout(_ data: SeriesData?) -> Int { max(1, min(horizon, (data?.count ?? 10) / 5)) }
+
+    /// What to fit: one model, or two to find the best one. Nil until everything needed has been chosen.
+    func specifications(_ data: SeriesData?) -> [SeriesSpecification]? {
+        guard let kind, let choice, missing(data) == nil else { return nil }
+        let m = max(1, season(data) ?? 1)
+        let models: [SeriesModel] = switch kind {
+        case .best: [.automaticARIMA(season: m), .automaticSmoothing(season: m)]
+        case .arima where findsForm: [.automaticARIMA(season: m)]
+        case .arima: [.arima(ARIMAOrders(p, d, q, seasonal: hasSeasonalPart ? (seasonalP, seasonalD, seasonalQ) : (0, 0, 0), season: hasSeasonalPart ? m : 1), hasConstant: hasConstant && differences < 2)]
+        case .smoothing where findsForm: [.automaticSmoothing(season: m)]
+        case .smoothing: [.smoothing(SmoothingForm(relativeErrors: hasRelativeErrors || seasonal == .multiplicative, trend: trend, seasonal: seasonal, season: m))]
+        case .relatedErrors: [.arima(ARIMAOrders(errorP, 0, errorQ), hasConstant: true)]
+        case .neweyWest: [.neweyWest(lags: findsLags ? nil : lags)]
+        case .ardl: [findsLags ? .automaticARDL(most: mostLags) : .ardl(p: max(1, lags), q: predictors.map { predictorLags[$0] ?? 1 })]
+        case .errorCorrection: [.errorCorrection(lags: findsLags ? nil : lags)]
         }
-        var s = SeriesSpecification(data: choice, model: model)
-        (s.horizon, s.holdout) = (horizon, holdout)
-        return s
+        return models.map { model in
+            var s = SeriesSpecification(data: choice, model: model)
+            (s.horizon, s.holdout) = (horizon, keptAside(data))
+            return s
+        }
     }
 
     /// What still has to be chosen.
-    func missing(suggestedSeason: Int?) -> LocalizedStringResource? {
-        if value == nil { return "Choose the variable to forecast." }
-        if kind == .arimax, predictors.isEmpty { return "Choose at least one predictor." }
-        if usesSeason, !kind.isAutomatic, (season(suggestedSeason) ?? 1) < 2 { return "Enter the length of the season, such as 12 for months." }
+    func missing(_ data: SeriesData?) -> LocalizedStringResource? {
+        guard let kind else { return "Choose a model." }
+        if value == nil { return kind.forecasts ? "Choose the variable to forecast." : "Choose the variable to explain." }
+        if kind.needsPredictors, predictors.isEmpty { return "Choose at least one explanatory variable." }
+        if usesSeason, !isAutomatic, (season(data) ?? 1) < 2 { return "Enter the length of the season, such as 12 for months." }
         return nil
     }
 
-    /// Leaves out variables that do not suit, and fills in the first choices.
+    /// Leaves out variables that do not suit, and suggests the time.
     mutating func makeSuitable(_ variables: [Variable]) {
         func isNumeric(_ i: Int) -> Bool { variables.indices.contains(i) && variables[i].column.kind == .numeric }
         if let t = time, !variables.indices.contains(t) || ![.date, .numeric].contains(variables[t].column.kind) { time = nil }
         if let v = value, !isNumeric(v) { value = nil }
-        if value == nil {
-            // A first visit: the first date is almost certainly the time.
-            if time == nil { time = variables.first { $0.column.kind == .date }?.id }
-            value = variables.first { $0.column.kind == .numeric && $0.id != time && !$0.column.hints.contains(.looksLikeIdentifier) }?.id
+        if !hasSuggestedTime, time == nil {
+            // The first date is almost certainly the time.
+            time = variables.first { $0.column.kind == .date }?.id
+            hasSuggestedTime = time != nil
         }
         if time == value { time = nil }
         predictors = predictors.filter { isNumeric($0) && $0 != value && $0 != time }

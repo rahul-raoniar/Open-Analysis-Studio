@@ -4,29 +4,50 @@ import SwiftUI
 
 extension SeriesKind {
     /// What search finds.
-    var entry: HelpEntry { HelpEntry(title, "\(String(localized: use)) \(String(localized: explanation))") }
+    var entries: [HelpEntry] { [HelpEntry(title, "\(String(localized: use)) \(String(localized: explanation))")] + forms }
 
     var explanation: LocalizedStringResource {
         switch self {
-        case .automaticARIMA: "A unit root test (KPSS) decides how many differences the series needs, and the strength of the season decides about a seasonal difference. All models with up to three lags of each kind, and one seasonal lag of each, are then fitted and ranked by AICc. AICc rewards a close fit and charges for every parameter."
-        case .autoregressive: "AR(p) predicts a value from the p values before it. With p = 1 and a coefficient of 0.6, a value 10 above the mean is followed on average by one 6 above it, then 3.6, and so on. The forecasts return to the mean."
-        case .movingAverage: "MA(q) predicts a value from the last q errors. What happened more than q steps ago no longer matters, so all forecasts beyond q steps are the mean."
-        case .arma: "ARMA(p, q) joins both parts. It often describes a series with fewer coefficients than either part alone."
-        case .arima: "With d = 1 the model describes the changes from one value to the next instead of the values. Its forecasts start from the latest value, and the intervals widen with every step. A drift adds the same amount at each step."
-        case .seasonalARIMA: "Written (p, d, q)(P, D, Q)[m]. The second group works like the first, but on values that are m steps apart: this January and last January. D = 1 takes the change from the same time one season earlier."
-        case .arimax: "Each predictor has a coefficient that reads as in linear regression, and the ARMA part takes care of errors that depend on each other, so that the standard errors are right. To forecast, the model needs later values of the predictors. Put them in rows after the end, with the variable left empty. Without them, the last known values are used."
-        case .automaticSmoothing: "Every combination of errors, trend and season that suits the data is fitted by maximum likelihood, and the one with the lowest AICc is kept. Multiplied parts are tried only if all values are above 0."
-        case .simpleSmoothing: "The level moves toward each new value by a share α of the difference. Near 1 it follows the latest value; near 0 it is almost a mean of all of them."
-        case .holt: "The level and the slope both move with new values, by the shares α and β. A trend that fades out (φ below 1) usually gives safer forecasts far ahead."
-        case .holtWinters: "The level, the slope and the figure of each season move with new values, by the shares α, β and γ. Choose a multiplied season if the swings grow as the level rises."
-        case .ets: "ETS stands for errors, trend and season. A, M, N and Ad mean added, multiplied, none and damped. ETS(M, Ad, M) has errors and a season that grow with the level, and a trend that fades out."
+        case .arima: "ARIMA(p, d, q) predicts a value from the p values before it and the last q errors, after taking differences d times. **Find the best** lets a unit root test (KPSS) decide how many differences the series needs, and the strength of the season decides about a seasonal difference. All models with up to three lags of each kind, and one seasonal lag of each, are then fitted and ranked by AICc. AICc rewards a close fit and charges for every parameter."
+        case .smoothing: "The level moves toward each new value by a share α of the difference. Near 1 it follows the latest value; near 0 it is almost a mean of all of them. A trend (β) and a season (γ) can move in the same way. **Find the best** fits every combination of errors, trend and season that suits the data by maximum likelihood and keeps the one with the lowest AICc. Multiplied parts are tried only if all values are above 0."
+        case .best: "The last values are kept aside. The app then finds the best ARIMA model and the best exponential smoothing by AICc, each without these values, and compares the forecasts of both with them. AICc itself cannot decide between the two, because their likelihoods are on different scales. Open the better model and click **Forecast Ahead** to fit it to all values."
+        case .relatedErrors: "In a series, one month above the line is often followed by another. Ordinary regression then reports standard errors that are too small. This model estimates the coefficients together with the dependence between errors, usually AR with p = 1, by maximum likelihood. It is ARIMA with predictors and without differences."
+        case .neweyWest: "The coefficients are those of ordinary least squares. Only the standard errors change: they count how errors move with the errors a few steps before, with weights that fall to zero. The usual number of lags is 4(n/100)^(2/9), rounded down."
+        case .ardl: "Autoregressive distributed lag: the series is explained by its own earlier values and by the present and earlier values of the predictors. The app can find the numbers of lags with the lowest AICc. The bounds test says whether the variables keep together in the long run. It works for series that stay around a level and for series that wander, but not for those that need two differences."
+        case .errorCorrection: "Two steps (Engle and Granger). First a regression of the levels gives the long-run relation. Then the changes are explained by the last gap to that relation and by changes of the predictors. The speed of adjustment should be negative: it is the share of the gap that closes in each step."
+        }
+    }
+
+    /// The models with a name of their own that are settings of this one.
+    var forms: [HelpEntry] {
+        switch self {
+        case .arima: [
+            HelpEntry("Autoregressive (AR)", "Set d and q to 0. AR(p) predicts a value from the p values before it. With p = 1 and a coefficient of 0.6, a value 10 above the mean is followed on average by one 6 above it, then 3.6, and so on. The forecasts return to the mean."),
+            HelpEntry("Moving average (MA)", "Set p and d to 0. MA(q) predicts a value from the last q errors. What happened more than q steps ago no longer matters, so all forecasts beyond q steps are the mean."),
+            HelpEntry("ARMA", "Set d to 0. ARMA(p, q) joins both parts. It often describes a series with fewer coefficients than either part alone."),
+            HelpEntry("Differences and drift", "With d = 1 the model describes the changes from one value to the next instead of the values. Its forecasts start from the latest value, and the intervals widen with every step. A drift adds the same amount at each step."),
+            HelpEntry("Seasonal ARIMA (SARIMA)", "Turn on **Add a seasonal part**. It is written (p, d, q)(P, D, Q)[m]. The second group works like the first, but on values that are m steps apart: this January and last January. D = 1 takes the change from the same time one season earlier."),
+            HelpEntry("ARIMA with predictors (ARIMAX)", "Choose explanatory variables. Each has a coefficient that reads as in linear regression, and the ARIMA part takes care of errors that depend on each other, so that the standard errors are right. To forecast, the model needs later values of the predictors. Put them in rows after the end, with the outcome left empty. Without them, the last known values are used."),
+        ]
+        case .smoothing: [
+            HelpEntry("Simple exponential smoothing", "Trend **None** and season **None**. For a level that shifts slowly. Every forecast is the last level."),
+            HelpEntry("Holt’s trend", "Trend **Straight**. The level and the slope both move with new values. A trend that fades out (φ below 1) usually gives safer forecasts far ahead."),
+            HelpEntry("Holt–Winters", "A trend and a season. The level, the slope and the figure of each season move with new values. Choose a multiplied season if the swings grow as the level rises."),
+            HelpEntry("ETS names", "ETS stands for errors, trend and season. A, M, N and Ad mean added, multiplied, none and damped. ETS(M, Ad, M) has errors and a season that grow with the level, and a trend that fades out."),
+        ]
+        default: []
         }
     }
 
     var reading: LocalizedStringResource {
-        switch group {
-        case .arima: "AR, MA and seasonal coefficients have standard errors and p-values, but their size matters less than the forecasts and the residuals. The residuals should look like noise: a Ljung–Box p-value below 0.05 says that the model missed something."
+        switch self {
+        case .arima: "The coefficients have standard errors and p-values, but their size matters less than the forecasts and the residuals. The residuals should look like noise: a Ljung–Box p-value below 0.05 says that the model missed something."
         case .smoothing: "The smoothing parameters say how fast each part changes. The first state is where the level, slope and season start. They have no standard errors here. A Ljung–Box p-value below 0.05 says that the residuals still hold a pattern."
+        case .best: "The model with the smallest average error (MAE) comes first. MASE below 1 means better than simply repeating the last value, or the last season. If the two are close, either will do. With fewer than about eight values kept aside, the order can be chance."
+        case .ardl: "Read the long-run effects first: what a lasting rise of a predictor by 1 does in the end. Trust them only if the bounds test finds a long-run relation. Single lags are often uncertain, because neighboring months resemble each other."
+        case .errorCorrection: "Check the Engle–Granger test first. Without a long-run relation this model does not fit. Then read the long-run relation and the speed of adjustment: −0.4 means that 40% of a gap closes in each step."
+        case .neweyWest: "Each coefficient reads as in linear regression. The Breusch–Godfrey test says whether the errors depend on earlier ones. If they do not, ordinary standard errors would do as well."
+        case .relatedErrors: "Each coefficient reads as in linear regression. The AR coefficient says how much of an error is carried to the next step."
         }
     }
 
@@ -34,33 +55,46 @@ extension SeriesKind {
     func exampleDraft(_ columns: [DataColumn]) -> SeriesDraft {
         func id(_ name: String) -> Int? { columns.first { $0.name == name }?.id }
         var d = SeriesDraft()
-        (d.kind, d.time) = (self, id("month"))
-        d.value = id([.autoregressive, .movingAverage, .arma, .simpleSmoothing].contains(self) ? "returns" : "sales")
-        if self == .arimax { (d.predictors, d.hasSeasonalPart, d.horizon) = ([id("price")].compactMap { $0 }, true, 6) }
-        if [.seasonalARIMA, .arimax].contains(self) { (d.p, d.hasConstant) = (0, false) }
-        if self == .holtWinters || self == .ets { d.seasonal = .multiplicative }
-        if self == .ets { d.trend = .damped }
+        (d.kind, d.time, d.value) = (self, id("month"), id("sales"))
+        switch self {
+        case .arima, .smoothing: break
+        case .best: d.holdout = 12
+        case .relatedErrors, .neweyWest, .ardl: (d.value, d.predictors, d.horizon) = (id("visits"), [id("ads")].compactMap { $0 }, 6)
+        case .errorCorrection: (d.value, d.predictors, d.horizon) = (id("cost"), [id("supplier")].compactMap { $0 }, 6)
+        }
         return d
     }
 }
 
 extension ExampleSheet {
-    /// Ten years of a made-up shop, and half a year in which only the price is known.
+    /// Ten years of a made-up shop, and half a year in which only the plans are known.
     static func shop() -> ExampleSheet {
         var random = ExampleNumbers(19), level = 200.0, last = 0.0
+        // Numbers of their own, for the regressions.
+        var more = ExampleNumbers(41), ads = 20.0, gap = 0.0, supplier = 30.0, cost = 25.0
         let season = [0.88, 0.86, 0.95, 1.0, 1.06, 1.12, 1.15, 1.1, 1.0, 0.96, 0.9, 1.02]
         let rows: [[ExportTable.Value]] = (0..<126).map { i in
             let price = random.rounded(12 + 0.02 * Double(i) + 0.9 * random.normal(), 2)
             level += 1.1 + 2.5 * random.normal()
             last = 0.6 * last + 4 * random.normal()
             let sales = random.rounded((level - 5 * (price - 12)) * season[i % 12] * (1 + 0.015 * random.normal()), 1), returns = random.rounded(50 + last, 1), isKnown = i < 120
-            return [.text(String(format: "%d-%02d-01", 2015 + i / 12, i % 12 + 1)), isKnown ? .number(sales) : .text(""), isKnown ? .number(returns) : .text(""), .number(price)]
+            let before = ads
+            ads = more.rounded(20 + 0.5 * (ads - 20) + 3 * more.normal(), 1)
+            gap = 0.6 * gap + 9 * more.normal()
+            let visits = more.rounded(300 + 4 * ads + 3 * before + gap, 0), relation = 4 + 0.7 * supplier
+            supplier = more.rounded(supplier + 0.05 + 0.6 * more.normal(), 2)
+            cost = more.rounded(cost + 0.4 * (relation - cost) + 0.3 * more.normal(), 2)
+            return [.text(String(format: "%d-%02d-01", 2015 + i / 12, i % 12 + 1)), isKnown ? .number(sales) : .text(""), isKnown ? .number(returns) : .text(""), .number(price), isKnown ? .number(visits) : .text(""), .number(ads), isKnown ? .number(cost) : .text(""), .number(supplier)]
         }
-        return ExampleSheet(fileName: "Example Time series", story: "Each row is one month of a made-up shop. In the last six rows only the price is known.", columns: [
+        return ExampleSheet(fileName: "Example Time series", story: "Each row is one month of a made-up shop. In the last six rows only the plans are known: the price, the advertising and the price of the supplier.", columns: [
             .init(name: "month", meaning: "The first day of the month. It puts the rows in order."),
             .init(name: "sales", meaning: "What was sold. It rises over the years and has a season."),
             .init(name: "returns", meaning: "What was brought back. It varies around a fixed level."),
             .init(name: "price", meaning: "The average price, also planned for the six months to come."),
+            .init(name: "visits", meaning: "People who came in. Advertising brings them in the same month and the next."),
+            .init(name: "ads", meaning: "What was spent on advertising, in hundreds."),
+            .init(name: "cost", meaning: "What one product costs the shop. It follows the price of the supplier with a delay."),
+            .init(name: "supplier", meaning: "The price of the supplier. It wanders."),
         ], rows: rows, family: .linear, outcome: "", predictors: [], hasDates: true)
     }
 }
@@ -73,11 +107,12 @@ struct SeriesGuidePage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(kind.title).font(.largeTitle.bold())
-            Text(kind.group.title).foregroundStyle(.secondary)
+            Text(SeriesKind.groupTitle).foregroundStyle(.secondary)
         }
         TryExampleBox(example: .series(kind))
         section("When to use it", kind.use)
         section("How it works", kind.explanation)
+        ForEach(kind.forms.indices, id: \.self) { HelpSection(entry: kind.forms[$0]) }
         section("How to read the result", kind.reading)
         VStack(alignment: .leading, spacing: 10) {
             Text("Example data sheet").font(.headline)
@@ -106,15 +141,17 @@ struct SeriesGuidePage: View {
 extension HelpEntry {
     static let series = [
         HelpEntry("What these models need", "One numeric variable, measured at regular times: every month, every day, every hour. Put each time in its own row. Ordinary regression treats rows as unrelated; these models use the order."),
-        HelpEntry("Set the time", "Choose a date at **Time**. The app finds out whether the dates are days, weeks, months, quarters or years. To turn daily rows into months, choose **Month** at **One value per**, and a sum or a mean. Without dates, a column of numbers or the order of the sheet works too."),
+        HelpEntry("Where to find them", "On the **Model** screen, open **Time series** and choose a model. Choose the series at **Outcome**, and click **Fit Model**. The app fills in the date, the season and the settings, and you can change all of them. The results appear in **Results**, and every model stays in **Fitted Models**."),
+        HelpEntry("Set the time", "The app takes the first date in your sheet. Choose another one at **Date or order**. The app finds out whether the dates are days, weeks, months, quarters or years. To turn daily rows into months, choose **Month** at **One value per**, and a sum or a mean. Without dates, a column of numbers or the order of the sheet works too."),
         HelpEntry("Gaps", "A missing month would shift everything after it, so the app stops and tells you which value is missing. **Fill gaps along a straight line** draws a line between the neighbors instead. Use it for a few gaps only."),
-        HelpEntry("Which model", "Start with **Automatic ARIMA** and **Automatic smoothing**, and keep some values aside to see which forecasts better. Use **ARIMA with predictors** if you also want to know what moves the series."),
+        HelpEntry("Which model", "For a forecast, start with **Find the best forecast model**. It compares ARIMA and exponential smoothing on values that were kept aside. Use **ARIMA** with explanatory variables if you also want to know what moves the series."),
+        HelpEntry("Explaining a series", "**Regression with autocorrelated errors** or **Newey–West errors** suit effects that come at once. **ARDL** suits effects that are spread over several steps, and the **error correction model** suits series that wander but keep together. Two series that both rise are not proof of an effect: check for a long-run relation first."),
         HelpEntry("Season", "A pattern that returns after a fixed number of steps: 12 for months, 4 for quarters, 7 for days. The app fills this in from the dates. The series should cover at least three seasons."),
         HelpEntry("Differences", "ARMA models suit a series that stays around one level. If it wanders or has a trend, model its changes instead: d = 1. More than two differences in all are hardly ever needed. The unit root tests under **Hypothesis Tests** help to decide."),
         HelpEntry("Logarithm", "Use it if the ups and downs grow with the level. Forecasts are turned back to the original units, where they are medians and their intervals are not symmetric."),
         HelpEntry("Autocorrelations", "Open **Autocorrelations of the series** to see how strongly values depend on those some steps before. In an AR(p) series the partial autocorrelations stop after lag p, and in an MA(q) series the autocorrelations stop after lag q."),
-        HelpEntry("Check the forecasts", "**Keep the last values aside** fits the model without them and compares its forecasts with what happened. That says more than how well the model fits the past. MASE below 1 means better than simply repeating the last value, or the last season."),
+        HelpEntry("Check the forecasts", "**Keep the last values aside** fits the model without them and compares its forecasts with what happened. That says more than how well the model fits the past. Then click **Forecast Ahead** in the results to fit the same model to all values. MASE below 1 means better than simply repeating the last value, or the last season."),
         HelpEntry("Forecast intervals", "The value should fall inside the 95% interval 19 times in 20, if the series goes on as before. They cannot know about changes that never happened in the data."),
-        HelpEntry("Comparing AICc", "Lower is better, but only among models of the same series with the same differences and the same scale. Do not compare the AICc of ARIMA with that of exponential smoothing. Use values kept aside for that."),
+        HelpEntry("Comparing AICc", "Lower is better, but only among models of the same series with the same differences and the same scale. Do not compare the AICc of ARIMA with that of exponential smoothing. Keep the same number of last values aside in both instead, and tick the two models in **Fitted Models**."),
     ]
 }

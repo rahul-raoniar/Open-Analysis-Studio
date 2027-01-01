@@ -109,7 +109,7 @@ struct LindleyGroupsTests {
             #expect(abs(fit.countShares(upTo: 3000).reduce(0, +) - 1) < 2e-3)
             let own = try fit.predict([1: .number(0.4)])
             #expect(own.lower < own.value && own.value < own.upper)
-            let copy = try SavedModels(try SavedModels(dataName: "Sites", models: [.init(name: "A", fit: fit, columns: Self.columns)]).encoded()).models[0].fit
+            let copy = try #require(try SavedModels(try SavedModels(dataName: "Sites", models: [.init(name: "A", fit: fit, columns: Self.columns)]).encoded()).models[0].fit)
             #expect(copy.specification == fit.specification && copy.countShares(upTo: 5) == fit.countShares(upTo: 5))
         }
         for (a, b) in zip(drawn.countShares(upTo: 6), exact.countShares(upTo: 6)) { #expect(abs(a - b) < 0.005) }

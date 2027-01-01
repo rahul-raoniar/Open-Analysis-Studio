@@ -99,7 +99,7 @@ struct LinearParametersTests {
 
     @Test func savedAndSteady() throws {
         let columns = Self.data(), fit = try FittedModel(Self.specification(.lognormal), columns: columns)
-        let copy = try SavedModels(try SavedModels(dataName: "Units", models: [.init(name: "A", fit: fit, columns: columns)]).encoded()).models[0].fit
+        let copy = try #require(try SavedModels(try SavedModels(dataName: "Units", models: [.init(name: "A", fit: fit, columns: columns)]).encoded()).models[0].fit)
         #expect(copy.specification == fit.specification && copy.parameters == fit.parameters && copy.fitted == fit.fitted)
         #expect(try copy.predict(Self.values).upper == fit.predict(Self.values).upper)
         #expect(try StabilityCheck(fit, isCancelled: { false }).isStable)

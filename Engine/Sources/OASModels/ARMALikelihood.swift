@@ -16,7 +16,7 @@ struct Dual {
 }
 
 /// The orders of a seasonal ARIMA model (p, d, q)(P, D, Q)ₘ.
-public struct ARIMAOrders: Equatable, Hashable, Sendable {
+public struct ARIMAOrders: Equatable, Hashable, Sendable, Codable {
     public var p: Int, d: Int, q: Int
     public var seasonalP: Int, seasonalD: Int, seasonalQ: Int
     /// The length of the season. 1 if there is none.

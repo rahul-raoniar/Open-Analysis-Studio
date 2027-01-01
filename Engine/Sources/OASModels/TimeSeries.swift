@@ -2,7 +2,7 @@ import Foundation
 import OASData
 
 /// A length of time that rows are grouped by. Times are Excel's day numbers.
-public enum TimePeriod: String, CaseIterable, Sendable {
+public enum TimePeriod: String, CaseIterable, Sendable, Codable {
     case hour, day, week, month, quarter, year
 
     /// One that gives a readable number of points.
@@ -74,7 +74,7 @@ public enum TimePeriod: String, CaseIterable, Sendable {
 }
 
 public enum TimeSeries {
-    public enum Measure: CaseIterable, Sendable { case count, sum, mean }
+    public enum Measure: String, CaseIterable, Sendable, Codable { case count, sum, mean }
     public struct Point: Sendable, Equatable { public let time: Double, value: Double, count: Int, period: Int? }
 
     /// The rows of each period put together. Without a period, rows with the same time are.

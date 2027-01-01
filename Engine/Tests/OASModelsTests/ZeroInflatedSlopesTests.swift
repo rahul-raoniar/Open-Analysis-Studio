@@ -124,7 +124,7 @@ struct ZeroInflatedSlopesTests {
         let first = try fit.predict([1: .number(fit.design.x[0, 1]), 2: .number(fit.design.x[0, 2])])
         #expect(abs(first.value - fit.fitted[0]) < 1e-10 && first.lower < first.value && first.value < first.upper)
 
-        let copy = try SavedModels(try SavedModels(dataName: "Sites", models: [.init(name: "A", fit: fit, columns: Self.columns)]).encoded()).models[0].fit
+        let copy = try #require(try SavedModels(try SavedModels(dataName: "Sites", models: [.init(name: "A", fit: fit, columns: Self.columns)]).encoded()).models[0].fit)
         #expect(copy.specification == fit.specification && copy.zeroRandomSlopes.map(\.deviation) == fit.zeroRandomSlopes.map(\.deviation))
         #expect(copy.zeroSlopeTests[2]?.statistic == fit.zeroSlopeTests[2]?.statistic)
     }

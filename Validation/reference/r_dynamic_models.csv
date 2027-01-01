@@ -1,0 +1,495 @@
+neweywest.coef[Constant],109.5175928283
+neweywest.coef.se[Constant],7.12932442677164
+neweywest.coef.p[Constant],7.91081679107169e-30
+neweywest.coef.upper[Constant],123.636846269534
+neweywest.coef[price],-1.23444661258536
+neweywest.coef.se[price],0.252875378068243
+neweywest.coef.p[price],3.36081578329929e-06
+neweywest.coef.upper[price],-0.733640177323947
+neweywest.coef[warmth],0.961759382703471
+neweywest.coef.se[warmth],0.0970961539428774
+neweywest.coef.p[warmth],3.63874805743157e-17
+neweywest.coef.upper[warmth],1.15405322762104
+neweywest.loglik,-358.6074273631
+neweywest.aicc,725.562680813157
+neweywest.bic,736.364821697329
+neweywest.variance,23.6705390691026
+neweywest.bg.lags,24
+neweywest.bg,48.6785954327698
+neweywest.bg.p,0.00207823441447935
+neweywest.r2,0.651633994703343
+neweywest.lags,4
+neweywest.fitted[40],86.7959719580085
+neweywest.9.coef[Constant],109.5175928283
+neweywest.9.coef.se[Constant],6.27516202319381
+neweywest.9.coef.upper[Constant],121.945222388483
+neweywest.9.coef[price],-1.23444661258536
+neweywest.9.coef.se[price],0.213279312085534
+neweywest.9.coef.p[price],6.08393038840801e-08
+neweywest.9.coef.upper[price],-0.812058111116713
+neweywest.9.coef[warmth],0.961759382703471
+neweywest.9.coef.se[warmth],0.0996955805241693
+neweywest.9.coef.p[warmth],1.4809794501705e-16
+neweywest.9.coef.upper[warmth],1.15920125575191
+neweywest.9.loglik,-358.6074273631
+neweywest.9.aicc,725.562680813157
+neweywest.9.bic,736.364821697329
+neweywest.9.variance,23.6705390691026
+neweywest.9.bg.lags,24
+neweywest.9.bg,48.6785954327698
+neweywest.9.bg.p,0.00207823441447935
+neweywest.9.r2,0.651633994703343
+neweywest.9.lags,9
+neweywest.9.fitted[40],86.7959719580085
+neweywest.0.coef[Constant],5.90252314597034
+neweywest.0.coef.se[Constant],0.940846857920414
+neweywest.0.coef.p[Constant],3.68264335870582e-09
+neweywest.0.coef.upper[Constant],7.76175178495268
+neweywest.0.coef[stable],0.211667222352451
+neweywest.0.coef.se[stable],0.0933693998581391
+neweywest.0.coef.p[stable],0.0248397306508502
+neweywest.0.coef.upper[stable],0.396176593627335
+neweywest.0.loglik,-241.705286302107
+neweywest.0.aicc,489.574956165858
+neweywest.0.bic,498.442478486503
+neweywest.0.variance,1.4892655881967
+neweywest.0.bg.lags,10
+neweywest.0.bg,20.4404707646221
+neweywest.0.bg.p,0.0253513056439481
+neweywest.0.r2,0.037545843864791
+neweywest.0.lags,0
+neweywest.0.fitted[40],8.1909209869894
+related.ar.coef[Mean],111.367507171009
+related.ar.coef.se[Mean],7.10387382410072
+related.ar.coef.upper[Mean],125.290844016963
+related.ar.coef[price],-1.27596072511867
+related.ar.coef.se[price],0.235317220754938
+related.ar.coef.p[price],5.88368055768138e-08
+related.ar.coef.upper[price],-0.814747447496931
+related.ar.coef[warmth],0.919489008049419
+related.ar.coef.se[warmth],0.0843891059772862
+related.ar.coef.p[warmth],1.20666739971952e-27
+related.ar.coef.upper[warmth],1.08488861645243
+related.ar.coef[AR 1],0.556176572400528
+related.ar.coef.se[AR 1],0.0761430741817417
+related.ar.coef.p[AR 1],2.78585564816145e-13
+related.ar.coef.upper[AR 1],0.705414255468903
+related.ar.loglik,-336.643248418111
+related.ar.aicc,683.812812625696
+related.ar.bic,697.223955550132
+related.ar.variance,15.9547980529883
+related.ar.ahead[1].mean,74.8285970936843
+related.ar.ahead[1].upper95,82.6573709257122
+related.ar.ahead[2].mean,75.5805941556932
+related.ar.ahead[2].upper95,84.5387517997401
+related.ar.ahead[6].mean,91.8093111192475
+related.ar.ahead[6].upper95,101.225363662704
+related.ar.ahead[12].mean,91.9488351659852
+related.ar.ahead[12].upper95,101.369011495095
+related.ar.fitted[40],85.3617675694195
+related.arma.coef[Mean],7.61053912643713
+related.arma.coef.se[Mean],1.09044251897361
+related.arma.coef.p[Mean],2.96627972359177e-12
+related.arma.coef.upper[Mean],9.74776719083653
+related.arma.coef[stable],0.0411555131938014
+related.arma.coef.se[stable],0.107764571350384
+related.arma.coef.p[stable],0.702534002600589
+related.arma.coef.upper[stable],0.252370191849951
+related.arma.coef[AR 1],0.0646860394529219
+related.arma.coef.se[AR 1],0.26174242568927
+related.arma.coef.p[AR 1],0.804802786408767
+related.arma.coef.upper[AR 1],0.577691767030042
+related.arma.coef[MA 1],0.357061918014805
+related.arma.coef.se[MA 1],0.241164036785322
+related.arma.coef.p[MA 1],0.138719336993957
+related.arma.coef.upper[MA 1],0.829734744480328
+related.arma.loglik,-231.329081071412
+related.arma.aicc,473.07482880949
+related.arma.bic,487.711338613304
+related.arma.variance,1.27796508917939
+related.arma.ahead[1].mean,7.43896359676676
+related.arma.ahead[1].upper95,9.65464639544696
+related.arma.ahead[2].mean,7.98933563511916
+related.arma.ahead[2].upper95,10.3940113274861
+related.arma.ahead[6].mean,8.0273985376001
+related.arma.ahead[6].upper95,10.4328370250922
+related.arma.ahead[12].mean,8.02739920402577
+related.arma.ahead[12].upper95,10.4328376915181
+related.arma.fitted[40],8.09105589489958
+ardl.lags[0],1
+ardl.lags[1],2
+ardl.loglik,-209.9342442155
+ardl.aicc,432.464233111851
+ardl.bic,449.851762073585
+ardl.variance,1.03400521878078
+ardl.bg.lags,10
+ardl.bg,5.81011917060224
+ardl.bg.p,0.830955859947349
+ardl.coef[Constant],1.12442245795526
+ardl.coef.se[Constant],1.02128799587429
+ardl.coef.p[Constant],0.272753104869646
+ardl.coef.upper[Constant],3.14319447123933
+ardl.coef[effect lag 1],0.323879599811713
+ardl.coef.se[effect lag 1],0.0794220352223435
+ardl.coef.p[effect lag 1],7.51181923116402e-05
+ardl.coef.upper[effect lag 1],0.480872517179425
+ardl.coef[stable],-0.0486647614881192
+ardl.coef.se[stable],0.0842893074232307
+ardl.coef.p[stable],0.564608292022478
+ardl.coef.upper[stable],0.117949254864287
+ardl.coef[stable lag 1],0.538474194665765
+ardl.coef.se[stable lag 1],0.0947964923773879
+ardl.coef.p[stable lag 1],7.2565837712207e-08
+ardl.coef.upper[stable lag 1],0.725857681539258
+ardl.coef[stable lag 2],-0.0626880621625935
+ardl.coef.se[stable lag 2],0.0977029066273219
+ardl.coef.p[stable lag 2],0.522147567778526
+ardl.coef.upper[stable lag 2],0.130440511082696
+ardl.r2,0.34998072202809
+ardl.pull[Speed of adjustment],-0.676120400188287
+ardl.pull.se[Speed of adjustment],0.0794220352223435
+ardl.pull.p[Speed of adjustment],2.10660284404372e-14
+ardl.pull.upper[Speed of adjustment],-0.519127482820575
+ardl.long[Constant],1.66305063068971
+ardl.long.se[Constant],1.47855992904284
+ardl.long.p[Constant],0.262567830571997
+ardl.long.upper[Constant],4.58570850660032
+ardl.long[stable],0.631723833352909
+ardl.long.se[stable],0.146673167994482
+ardl.long.p[stable],3.05738059294616e-05
+ardl.long.upper[stable],0.921651540173247
+ardl.bounds,36.5790805850798
+ardl.ahead[1].mean,7.55322461795911
+ardl.ahead[1].upper95,9.54623451967289
+ardl.ahead[2].mean,7.8970274793822
+ardl.ahead[2].upper95,9.99196246293455
+ardl.ahead[6].mean,8.05990597764212
+ardl.ahead[6].upper95,10.1664614605064
+ardl.ahead[12].mean,8.0617160746111
+ardl.ahead[12].upper95,10.1682729607604
+ardl.fitted[40],7.53142480235237
+ardl.two.lags[0],2
+ardl.two.lags[1],1
+ardl.two.lags[2],0
+ardl.two.loglik,-338.068826273989
+ardl.two.aicc,691.15583436616
+ardl.two.bic,709.532444919238
+ardl.two.variance,18.997146679008
+ardl.two.bg.lags,23
+ardl.two.bg,25.2378388335239
+ardl.two.bg.p,0.338140052873925
+ardl.two.coef[Constant],80.5269478752086
+ardl.two.coef.se[Constant],9.72089870919913
+ardl.two.coef.p[Constant],2.86694735563461e-13
+ardl.two.coef.upper[Constant],99.7876625928833
+ardl.two.coef[trips lag 1],0.523396049507524
+ardl.two.coef.se[trips lag 1],0.0914553856726791
+ardl.two.coef.p[trips lag 1],8.87247871093067e-08
+ardl.two.coef.upper[trips lag 1],0.704603172998013
+ardl.two.coef[trips lag 2],-0.270237790896391
+ardl.two.coef.se[trips lag 2],0.0728033058747408
+ardl.two.coef.p[trips lag 2],0.00032215430552224
+ardl.two.coef.upper[trips lag 2],-0.125987372606361
+ardl.two.coef[price],-1.37616412967871
+ardl.two.coef.se[price],0.286165700189802
+ardl.two.coef.p[price],4.76022350349088e-06
+ardl.two.coef.upper[price],-0.809163476938296
+ardl.two.coef[price lag 1],0.515833543209071
+ardl.two.coef.se[price lag 1],0.28317841855897
+ardl.two.coef.p[price lag 1],0.0711868876081825
+ardl.two.coef.upper[price lag 1],1.07691528032306
+ardl.two.coef[warmth],0.674655836915894
+ardl.two.coef.se[warmth],0.0887566814835673
+ardl.two.coef.p[warmth],9.68662810552389e-12
+ardl.two.coef.upper[warmth],0.850515823989388
+ardl.two.r2,0.727559414923604
+ardl.two.pull[Speed of adjustment],-0.746841741388867
+ardl.two.pull.se[Speed of adjustment],0.0756541226821844
+ardl.two.pull.p[Speed of adjustment],6.51145737314279e-17
+ardl.two.pull.upper[Speed of adjustment],-0.596942795027192
+ardl.two.long[Constant],107.823309025896
+ardl.two.long.se[Constant],6.78353507945894
+ardl.two.long.p[Constant],1.76095137820484e-30
+ardl.two.long.upper[Constant],121.264014237561
+ardl.two.long[price],-1.15195835850013
+ardl.two.long.se[price],0.226096386423754
+ardl.two.long.p[price],1.42621189951742e-06
+ardl.two.long.upper[price],-0.703977350994724
+ardl.two.long[warmth],0.9033451125285
+ardl.two.long.se[warmth],0.086693743652795
+ardl.two.long.p[warmth],3.49485280982546e-18
+ardl.two.long.upper[warmth],1.07511765272826
+ardl.two.bounds,32.916118542693
+ardl.two.ahead[1].mean,75.0092043910539
+ardl.two.ahead[1].upper95,83.5518478155505
+ardl.two.ahead[2].mean,76.0388115482306
+ardl.two.ahead[2].upper95,85.6808164912712
+ardl.two.ahead[6].mean,92.0484008303736
+ardl.two.ahead[6].upper95,101.78438150406
+ardl.two.ahead[12].mean,91.8318332969479
+ardl.two.ahead[12].upper95,101.569679048486
+ardl.two.fitted[40],89.0400269987153
+ardl.kept.lags[0],2
+ardl.kept.lags[1],2
+ardl.kept.loglik,-250.239134180024
+ardl.kept.aicc,515.353268360049
+ardl.kept.bic,534.866852560201
+ardl.kept.variance,2.42839522079277
+ardl.kept.bg.lags,10
+ardl.kept.bg,4.00791471017339
+ardl.kept.bg.p,0.94698922966294
+ardl.kept.coef[Constant],5.78526286504322
+ardl.kept.coef.se[Constant],2.40332160755154
+ardl.kept.coef.p[Constant],0.017480541062965
+ardl.kept.coef.upper[Constant],10.5399472414106
+ardl.kept.coef[follower lag 1],-0.00872828195364009
+ardl.kept.coef.se[follower lag 1],0.0874517858154447
+ardl.kept.coef.p[follower lag 1],0.920651467507479
+ardl.kept.coef.upper[follower lag 1],0.164284617524984
+ardl.kept.coef[follower lag 2],-0.0327284793255361
+ardl.kept.coef.se[follower lag 2],0.0874157656246998
+ardl.kept.coef.p[follower lag 2],0.708716607352698
+ardl.kept.coef.upper[follower lag 2],0.140213158513518
+ardl.kept.coef[walk],0.695193291942755
+ardl.kept.coef.se[walk],0.140208477677049
+ardl.kept.coef.p[walk],2.17749576768876e-06
+ardl.kept.coef.upper[walk],0.972578996856584
+ardl.kept.coef[walk lag 1],0.187133955969283
+ardl.kept.coef.se[walk lag 1],0.198242701761249
+ardl.kept.coef.p[walk lag 1],0.346939157105236
+ardl.kept.coef.upper[walk lag 1],0.579333432656613
+ardl.kept.coef[walk lag 2],-0.0707520764836691
+ardl.kept.coef.se[walk lag 2],0.154148411503174
+ardl.kept.coef.p[walk lag 2],0.64701019309106
+ardl.kept.coef.upper[walk lag 2],0.234212120364993
+ardl.kept.r2,0.920107038820322
+ardl.kept.pull[Speed of adjustment],-1.04145676127918
+ardl.kept.pull.se[Speed of adjustment],0.124698742822816
+ardl.kept.pull.p[Speed of adjustment],8.73018689353741e-14
+ardl.kept.pull.upper[Speed of adjustment],-0.79475521189464
+ardl.kept.long[Constant],5.55497172820255
+ardl.kept.long.se[Constant],2.20835638838257
+ardl.kept.long.p[Constant],0.0131069631098032
+ardl.kept.long.upper[Constant],9.92394073522236
+ardl.kept.long[walk],0.779269194461301
+ardl.kept.long.se[walk],0.0193437160299288
+ardl.kept.long.upper[walk],0.817538423223443
+ardl.kept.bounds,34.8761454353314
+ardl.kept.ahead[1].mean,101.35254173545
+ardl.kept.ahead[1].upper95,104.406814192361
+ardl.kept.ahead[2].mean,100.830465742751
+ardl.kept.ahead[2].upper95,103.884854539122
+ardl.kept.ahead[6].mean,99.4764908155062
+ardl.kept.ahead[6].upper95,102.532509531814
+ardl.kept.ahead[12].mean,100.45236109494
+ardl.kept.ahead[12].upper95,103.508379813076
+ardl.kept.kept.rmse,1.00248443330826
+ardl.kept.fitted[40],91.7912242012445
+ardl.automatic.tried,48
+ardl.automatic.rank[1],670.281577925429
+ardl.automatic.rank[2],670.5424283424
+ardl.automatic.rank[3],670.881092768644
+ardl.automatic.lags[0],3
+ardl.automatic.lags[1],1
+ardl.automatic.lags[2],1
+ardl.automatic.loglik,-325.299667467387
+ardl.automatic.aicc,670.281577925429
+ardl.automatic.bic,693.458900347954
+ardl.automatic.variance,16.3401793013234
+ardl.automatic.bg.lags,23
+ardl.automatic.bg,14.6480109439414
+ardl.automatic.bg.p,0.906803709619436
+ardl.automatic.coef[Constant],61.2985374974024
+ardl.automatic.coef.se[Constant],11.7056701816348
+ardl.automatic.coef.p[Constant],8.02958150521359e-07
+ardl.automatic.coef.upper[Constant],84.4987952429803
+ardl.automatic.coef[trips lag 1],0.57947221938722
+ardl.automatic.coef.se[trips lag 1],0.0900953958322458
+ardl.automatic.coef.p[trips lag 1],3.44786058834663e-09
+ardl.automatic.coef.upper[trips lag 1],0.758038364901671
+ardl.automatic.coef[trips lag 2],-0.0310246007853303
+ardl.automatic.coef.se[trips lag 2],0.0952742715574032
+ardl.automatic.coef.p[trips lag 2],0.745325102177916
+ardl.automatic.coef.upper[trips lag 2],0.157805908049768
+ardl.automatic.coef[trips lag 3],-0.118371597605712
+ardl.automatic.coef.se[trips lag 3],0.0754919413348731
+ardl.automatic.coef.p[trips lag 3],0.119778983501075
+ardl.automatic.coef.upper[trips lag 3],0.0312509758571005
+ardl.automatic.coef[price],-1.39457935261161
+ardl.automatic.coef.se[price],0.266528423341913
+ardl.automatic.coef.p[price],8.1791489097803e-07
+ardl.automatic.coef.upper[price],-0.866328682457217
+ardl.automatic.coef[price lag 1],0.794011349611098
+ardl.automatic.coef.se[price lag 1],0.280445459011535
+ardl.automatic.coef.p[price lag 1],0.00552289088319138
+ardl.automatic.coef.upper[price lag 1],1.34984513201619
+ardl.automatic.coef[warmth],0.859243105566733
+ardl.automatic.coef.se[warmth],0.104804587277411
+ardl.automatic.coef.p[warmth],5.19615284756853e-13
+ardl.automatic.coef.upper[warmth],1.06696239032581
+ardl.automatic.coef[warmth lag 1],-0.448903587179766
+ardl.automatic.coef.se[warmth lag 1],0.127533081566514
+ardl.automatic.coef.p[warmth lag 1],0.000631243753720918
+ardl.automatic.coef.upper[warmth lag 1],-0.196137165649023
+ardl.automatic.r2,0.771675030771812
+ardl.automatic.pull[Speed of adjustment],-0.569923979003822
+ardl.automatic.pull.se[Speed of adjustment],0.0968878367534394
+ardl.automatic.pull.p[Speed of adjustment],4.51097584075442e-08
+ardl.automatic.pull.upper[Speed of adjustment],-0.377895436407609
+ardl.automatic.long[Constant],107.555638568765
+ardl.automatic.long.se[Constant],8.26378050622255
+ardl.automatic.long.p[Constant],6.20940392689945e-24
+ardl.automatic.long.upper[Constant],123.934182874416
+ardl.automatic.long[price],-1.053768616738
+ardl.automatic.long.se[price],0.276837288267869
+ardl.automatic.long.p[price],0.000233266951059368
+ardl.automatic.long.upper[price],-0.50508611144428
+ardl.automatic.long[warmth],0.71998991708371
+ardl.automatic.long.se[warmth],0.12011298207707
+ardl.automatic.long.p[warmth],2.69350369339314e-08
+ardl.automatic.long.upper[warmth],0.958049942655763
+ardl.automatic.bounds,11.8893142784377
+ardl.automatic.ahead[1].mean,75.7682046757088
+ardl.automatic.ahead[1].upper95,83.690964668842
+ardl.automatic.ahead[2].mean,76.2414115711859
+ardl.automatic.ahead[2].upper95,85.39824422647
+ardl.automatic.ahead[6].mean,93.1667859391505
+ardl.automatic.ahead[6].upper95,102.66765674432
+ardl.automatic.ahead[12].mean,90.6128143985954
+ardl.automatic.ahead[12].upper95,100.120912619539
+ardl.automatic.fitted[40],86.7365361249883
+correction.lags,0
+correction.loglik,-270.67479311412
+correction.aicc,549.627364006018
+correction.bic,561.365371452022
+correction.variance,2.26071541238955
+correction.bg.lags,10
+correction.bg,6.01028709576681
+correction.bg.p,0.814398227561811
+correction.short[Constant],0.0210652176266362
+correction.short.se[Constant],0.124592143729392
+correction.short.p[Constant],0.865972925729296
+correction.short.upper[Constant],0.267302359482747
+correction.pull[Speed of adjustment],-1.02180200085158
+correction.pull.se[Speed of adjustment],0.0824319452127154
+correction.pull.p[Speed of adjustment],1.46507757722443e-24
+correction.pull.upper[Speed of adjustment],-0.858887984130717
+correction.short[Change of walk],0.72753429210218
+correction.short.se[Change of walk],0.127064494399527
+correction.short.p[Change of walk],5.66174561711613e-08
+correction.short.upper[Change of walk],0.978657653461844
+correction.long[Constant],5.38206899423728
+correction.long[walk],0.780652728670341
+correction.r2,0.926689981741179
+correction.adf,-12.4704518765032
+correction.adf.lags,0
+correction.adf.p,3.5618112517913e-22
+correction.ahead[1].mean,100.622611683845
+correction.ahead[1].upper95,103.569549952965
+correction.ahead[2].mean,100.59305227636
+correction.ahead[2].upper95,103.54069084229
+correction.ahead[6].mean,100.593682979843
+correction.ahead[6].upper95,103.541321878763
+correction.ahead[12].mean,100.593682979986
+correction.ahead[12].upper95,103.541321878905
+correction.fitted[40],91.4281533280715
+correction.0.lags,0
+correction.0.loglik,-270.67479311412
+correction.0.aicc,549.627364006018
+correction.0.bic,561.365371452022
+correction.0.variance,2.26071541238955
+correction.0.bg.lags,10
+correction.0.bg,6.01028709576681
+correction.0.bg.p,0.814398227561811
+correction.0.short[Constant],0.0210652176266362
+correction.0.short.se[Constant],0.124592143729392
+correction.0.short.p[Constant],0.865972925729296
+correction.0.short.upper[Constant],0.267302359482747
+correction.0.pull[Speed of adjustment],-1.02180200085158
+correction.0.pull.se[Speed of adjustment],0.0824319452127154
+correction.0.pull.p[Speed of adjustment],1.46507757722443e-24
+correction.0.pull.upper[Speed of adjustment],-0.858887984130717
+correction.0.short[Change of walk],0.72753429210218
+correction.0.short.se[Change of walk],0.127064494399527
+correction.0.short.p[Change of walk],5.66174561711613e-08
+correction.0.short.upper[Change of walk],0.978657653461844
+correction.0.long[Constant],5.38206899423728
+correction.0.long[walk],0.780652728670341
+correction.0.r2,0.926689981741179
+correction.0.adf,-12.4704518765032
+correction.0.adf.lags,0
+correction.0.adf.p,3.5618112517913e-22
+correction.0.ahead[1].mean,100.622611683845
+correction.0.ahead[1].upper95,103.569549952965
+correction.0.ahead[2].mean,100.59305227636
+correction.0.ahead[2].upper95,103.54069084229
+correction.0.ahead[6].mean,100.593682979843
+correction.0.ahead[6].upper95,103.541321878763
+correction.0.ahead[12].mean,100.593682979986
+correction.0.ahead[12].upper95,103.541321878905
+correction.0.fitted[40],91.4281533280715
+correction.two.lags,2
+correction.two.loglik,-287.589829798488
+correction.two.aicc,600.018369274396
+correction.two.bic,626.37322344871
+correction.two.variance,15.4886564198926
+correction.two.bg.lags,21
+correction.two.bg,22.6776251654429
+correction.two.bg.p,0.361404580296465
+correction.two.short[Constant],-0.0620879305615816
+correction.two.short.se[Constant],0.384856665548413
+correction.two.short.p[Constant],0.872178128620698
+correction.two.short.upper[Constant],0.701949150924184
+correction.two.pull[Speed of adjustment],-0.592789001132402
+correction.two.pull.se[Speed of adjustment],0.116830031576272
+correction.two.pull.p[Speed of adjustment],1.92937736337091e-06
+correction.two.pull.upper[Speed of adjustment],-0.36085206370603
+correction.two.short[Change of trips lag 1],0.126320006581977
+correction.two.short.se[Change of trips lag 1],0.114571359289534
+correction.two.short.p[Change of trips lag 1],0.273010370269867
+correction.two.short.upper[Change of trips lag 1],0.353772912584513
+correction.two.short[Change of trips lag 2],0.18479469174579
+correction.two.short.se[Change of trips lag 2],0.103274148926113
+correction.two.short.p[Change of trips lag 2],0.0767434358237469
+correction.two.short.upper[Change of trips lag 2],0.389819799537531
+correction.two.short[Change of price],-1.51199444244954
+correction.two.short.se[Change of price],0.274162151576576
+correction.two.short.p[Change of price],2.99806841802627e-07
+correction.two.short.upper[Change of price],-0.967713755908917
+correction.two.short[Change of price lag 1],-0.220678248351578
+correction.two.short.se[Change of price lag 1],0.29854568116432
+correction.two.short.p[Change of price lag 1],0.461621728359341
+correction.two.short.upper[Change of price lag 1],0.372009864772121
+correction.two.short[Change of price lag 2],0.37212867915964
+correction.two.short.se[Change of price lag 2],0.300871164367583
+correction.two.short.p[Change of price lag 2],0.21919633413507
+correction.two.short.upper[Change of price lag 2],0.969433460146251
+correction.two.short[Change of warmth],1.0031330054635
+correction.two.short.se[Change of warmth],0.0974260216600251
+correction.two.short.p[Change of warmth],3.85003914593611e-17
+correction.two.short.upper[Change of warmth],1.19654811273161
+correction.two.short[Change of warmth lag 1],0.00282621348352722
+correction.two.short.se[Change of warmth lag 1],0.13968834380119
+correction.two.short.p[Change of warmth lag 1],0.983900512257087
+correction.two.short.upper[Change of warmth lag 1],0.280142638192861
+correction.two.short[Change of warmth lag 2],-0.186802346014835
+correction.two.short.se[Change of warmth lag 2],0.12964458655623
+correction.two.short.p[Change of warmth lag 2],0.152906388906672
+correction.two.short.upper[Change of warmth lag 2],0.0705746995449757
+correction.two.long[Constant],111.686684888625
+correction.two.long[price],-1.30274561841515
+correction.two.long[warmth],0.982380606607422
+correction.two.r2,0.79142597434729
+correction.two.adf,-5.32391351367029
+correction.two.adf.lags,3
+correction.two.adf.p,0.000198176702022649
+correction.two.ahead[1].mean,73.8350200482342
+correction.two.ahead[1].upper95,81.5485818600626
+correction.two.ahead[2].mean,78.7734459079719
+correction.two.ahead[2].upper95,87.5162002638362
+correction.two.ahead[6].mean,91.0512600603909
+correction.two.ahead[6].upper95,100.230944114415
+correction.two.ahead[12].mean,79.0641817360565
+correction.two.ahead[12].upper95,88.2584008508038
+correction.two.kept.rmse,6.91935187378428
+correction.two.fitted[40],87.1879151367984

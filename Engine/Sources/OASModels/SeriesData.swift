@@ -9,8 +9,8 @@ public struct SeriesProblem: LocalizedError, Equatable {
 }
 
 /// Which values make up a series, and how its rows follow each other.
-public struct SeriesChoice: Equatable, Sendable {
-    public enum Spacing: Hashable, Sendable {
+public struct SeriesChoice: Equatable, Sendable, Codable {
+    public enum Spacing: Hashable, Sendable, Codable {
         /// Found from the dates.
         case automatic
         /// Each row follows the one before it, however long the time between them is.

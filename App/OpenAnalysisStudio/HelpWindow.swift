@@ -100,13 +100,10 @@ struct HelpWindow: View {
                         group("\(Text(family.title))", family.symbol, HypothesisTest.allCases.filter { $0.family == family }.map(HelpDestination.test))
                     }
                 }
-                Section("Time series") {
-                    row(.topic(.series))
-                    ForEach(SeriesKind.Group.allCases, id: \.self) { g in group("\(Text(g.title))", "clock", g.kinds.map(HelpDestination.series)) }
-                }
                 Section("Models") {
                     ForEach([HelpTopic.models, .results]) { row(.topic($0)) }
                     ForEach(OutcomeType.allCases, id: \.self) { type in group("\(Text(type.title))", "function", type.families.map { .guide(.model($0)) }) }
+                    group("\(Text(SeriesKind.groupTitle))", "clock", [.topic(.series)] + SeriesKind.allCases.map(HelpDestination.series))
                     group("Random effects", "square.stack.3d.up", Guide.effects.map(HelpDestination.guide))
                 }
             }
@@ -222,9 +219,11 @@ struct HelpEntry {
 
     /// The entries that contain every word of `query`, those with all of them in the title first.
     static func matches(_ query: String) -> [Match] {
-        let words = query.split(whereSeparator: \.isWhitespace)
-        func holds(_ text: String) -> Bool { words.allSatisfy { text.localizedStandardContains($0) } }
-        let found = (HelpTopic.allCases.flatMap { topic in topic.entries.map { (HelpDestination.topic(topic), $0) } } + HypothesisTest.allCases.map { (.test($0), HelpEntry($0.info.title, $0.info.use)) } + PlotKind.allCases.map { (.plot($0), HelpEntry($0.title, $0.use)) } + SeriesKind.allCases.map { (.series($0), $0.entry) } + Guide.all.map { (.guide($0), $0.entry) }).enumerated().compactMap { i, item in
+        let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        // Nobody types the dash of names such as Holt–Winters.
+        func plain(_ text: String) -> String { text.replacing("–", with: "-").replacing("’", with: "'") }
+        func holds(_ text: String) -> Bool { let text = plain(text); return words.allSatisfy { text.localizedStandardContains(plain($0)) } }
+        let found = (HelpTopic.allCases.flatMap { topic in topic.entries.map { (HelpDestination.topic(topic), $0) } } + HypothesisTest.allCases.map { (.test($0), HelpEntry($0.info.title, $0.info.use)) } + PlotKind.allCases.map { (.plot($0), HelpEntry($0.title, $0.use)) } + SeriesKind.allCases.flatMap { kind in kind.entries.map { (.series(kind), $0) } } + Guide.all.map { (.guide($0), $0.entry) }).enumerated().compactMap { i, item in
             let title = String(localized: item.1.title)
             let text = String(localized: item.1.text).replacing("**", with: "")
             return holds(title + " " + text) ? (match: Match(id: i, page: item.0, entry: item.1), isInTitle: holds(title)) : nil
@@ -260,7 +259,7 @@ private struct HelpPage: View {
     }
 }
 
-private struct HelpSection: View {
+struct HelpSection: View {
     let entry: HelpEntry
 
     var body: some View {
@@ -277,10 +276,10 @@ private extension HelpEntry {
         HelpEntry("1. Open your data", "Choose **File > Open Data File or Saved Models** (⌘O) and pick an Excel .xlsx or a CSV file. The first row must hold the variable names, with one observation in each row below. To use other data, click **Change File** above the table, or **Remove** to start again. Both clear the current model, and neither changes the file on your Mac. Without a file, **Fit a Model**, **Run a Test** or **Draw a Plot** on the Data screen opens an example with made-up data."),
         HelpEntry("2. Check the variable types", "The Data Types screen shows what each column was read as. Change any type that is wrong, such as a severity code of 1, 2, 3 that was read as a number."),
         HelpEntry("3. Look at the numbers", "The Descriptive Statistics screen summarises every variable. Look for impossible values, such as a speed of 999, before you fit a model."),
-        HelpEntry("4. Test or plot, if you like", "**Hypothesis Tests** compares groups and checks relationships, and **Visualize** draws plots. Neither is needed for a model. To forecast a variable measured every day, month or year, use **Time Series**."),
-        HelpEntry("5. Fit a model", "Every model has its own guide under **Models** in this window, with an example data sheet. **Try This Example** in a guide opens that sheet with every choice filled in, and tests and plots have the same button. On the Model screen, open a group with **+** and select a model. Then choose the outcome and the explanatory variables, and click **Fit Model**. Select several models of the group to compare them. If something is missing, the bar at the bottom says what. While a slow model is being fitted, a panel shows one block for each part of the work and fills it when that part is done: your model, the test of each variable and the average effects. The line under it shows the current search climbing. The parts can take different times. **Stop** ends the fit and keeps your choices."),
-        HelpEntry("5. Read the results", "The Results screen has the coefficients, tests, marginal effects where they apply, plots, and a form for predictions. After a comparison it shows the ranking first. Click **Open** to see one model, and **Back to Comparison** to return."),
-        HelpEntry("6. Go back to earlier models", "Every model you fit is kept on the **Fitted Models** screen until you open other data or quit. Click a name to change it, and **Open** to see the results again. Tick two or more to see their coefficients side by side."),
+        HelpEntry("4. Test or plot, if you like", "**Hypothesis Tests** compares groups and checks relationships, and **Visualize** draws plots. Neither is needed for a model."),
+        HelpEntry("5. Fit a model", "Every model has its own guide under **Models** in this window, with an example data sheet. **Try This Example** in a guide opens that sheet with every choice filled in, and tests and plots have the same button. On the Model screen, open a group with **+** and select a model. Then choose the outcome and the explanatory variables, and click **Fit Model**. Select several models of the group to compare them. To forecast a variable measured every day, month or year, open **Time series**. If something is missing, the bar at the bottom says what. While a slow model is being fitted, a panel shows one block for each part of the work and fills it when that part is done: your model, the test of each variable and the average effects. The line under it shows the current search climbing. The parts can take different times. **Stop** ends the fit and keeps your choices."),
+        HelpEntry("6. Read the results", "The Results screen has the coefficients, tests, marginal effects where they apply, plots, and a form for predictions. After a comparison it shows the ranking first. Click **Open** to see one model, and **Back to Comparison** to return."),
+        HelpEntry("7. Go back to earlier models", "Every model you fit is kept on the **Fitted Models** screen until you open other data or quit. Click a name to change it, and **Open** to see the results again. Tick two or more to see their coefficients side by side."),
         HelpEntry("7. Use the results elsewhere", "**Copy Table** puts a table on the clipboard as it is shown, ready for Word or Excel. The **Save** menu at the top right of the Results screen saves every table of the model to Excel or CSV with all digits. **Save Plot** first asks for the size, the resolution (DPI), the size of the axis labels and tick labels and the words on the axes, shows the result, and then saves a PDF or a PNG image on a white background."),
         HelpEntry("8. Save a model to open later", "Choose **Save Model to Open Later** in the **Save** menu of the Results screen, or **File > Save Fitted Models** (⌘S) for all of them. Open the .oasmodel file like a data file, or double-click it: the summary, tables, plots and predictions are there at once, without fitting again. The file contains your data as well, so share it only with people who may see the data."),
         HelpEntry("Finding help", "Click the **?** icon at the top right of the main window to open the page for the screen you are on, or press ⌘?. To look something up, type in **Search Help** at the top of this window. Model names work too."),
@@ -386,6 +385,19 @@ private struct ModelAdvice: View {
                         Text(family.title).fontWeight(.medium)
                         Text(family.advice).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                     }
+                }
+            }
+        }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Circle().fill(SeriesKind.color).frame(width: 9, height: 9).accessibilityHidden(true)
+                Text(SeriesKind.groupTitle)
+            }
+            .font(.headline)
+            ForEach(SeriesKind.allCases) { kind in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(kind.title).fontWeight(.medium)
+                    Text(kind.use).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

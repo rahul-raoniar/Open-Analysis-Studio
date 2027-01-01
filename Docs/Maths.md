@@ -31,6 +31,8 @@ The equations behind the models with random effects and the time series models, 
 | [21. Linear regression with random parameters](#21-linear-regression-with-random-parameters) | In the app |
 | [22. Time series: regression with ARIMA errors](#22-time-series-regression-with-arima-errors) | In the app |
 | [23. Time series: exponential smoothing](#23-time-series-exponential-smoothing) | In the app |
+| [24. Time series: regression with Newey–West errors](#24-time-series-regression-with-neweywest-errors) | In the app |
+| [25. Time series: ARDL and error correction](#25-time-series-ardl-and-error-correction) | In the app |
 
 ## 1. Binary logit and probit with a random intercept
 
@@ -3657,7 +3659,7 @@ $$E[y_i] = x_i'b + \sum_kz_{ik}\,\mu_k, \qquad \mu_k = b_k \;\text{ or, lognorma
 
 ## 22. Time series: regression with ARIMA errors
 
-AR, MA, ARMA, ARIMA, seasonal ARIMA and ARIMA with predictors are one model with different settings.
+AR, MA, ARMA, ARIMA, seasonal ARIMA, ARIMA with predictors and regression with autocorrelated errors are one model with different settings. The last one has no differences.
 
 ### Model
 
@@ -3760,3 +3762,73 @@ Every form is fitted whose parts suit the series, relative and multiplied ones o
 
 - Hyndman, R. J., Koehler, A. B., Snyder, R. D. & Grose, S. (2002). A state space framework for automatic forecasting using exponential smoothing methods. *International Journal of Forecasting*, 18(3), 439–454.
 - Gardner, E. S. (1985). Exponential smoothing: The state of the art. *Journal of Forecasting*, 4(1), 1–28.
+
+---
+
+## 24. Time series: regression with Newey–West errors
+
+The coefficients are those of ordinary least squares, $y_t = x_t'\beta + u_t$. Their standard errors allow for errors $u_t$ that depend on earlier ones and vary in size (Newey & West 1987):
+
+$$\widehat{\mathrm{Var}}(\hat\beta) = \frac{n}{n-k}\,(X'X)^{-1}\Big(\Gamma_0 + \sum_{j=1}^{L}\Big(1 - \frac{j}{L+1}\Big)(\Gamma_j + \Gamma_j')\Big)(X'X)^{-1}, \qquad \Gamma_j = \sum_{t=j+1}^{n}\hat u_t\hat u_{t-j}\,x_tx_{t-j}' \tag{221}$$
+
+Without a choice $L = \lfloor 4(n/100)^{2/9}\rfloor$, a rule cited in many texts from Newey & West (1994). Tests and limits use the $t$ distribution with $n - k$ degrees of freedom. With $L = 0$ these are the standard errors of White with a correction for $k$. The same numbers come from `NeweyWest(prewhite = FALSE, adjust = TRUE)` of the package `sandwich`, whose default is another one.
+
+**Breusch–Godfrey test**, for this model and those of section 25: the residuals are regressed on the regressors and on $h$ earlier residuals, with zeros before the first one. Then $nR^2 \sim \chi^2_h$ if the errors do not depend on earlier ones (Breusch 1978, Godfrey 1978). It stays valid with earlier outcomes among the regressors, where the Ljung–Box test does not. $h$ is two seasons, or 10, and at most $n/5$.
+
+### References
+
+- Breusch, T. S. (1978). Testing for autocorrelation in dynamic linear models. *Australian Economic Papers*, 17(31), 334–355.
+- Godfrey, L. G. (1978). Testing against general autoregressive and moving average error models when the regressors include lagged dependent variables. *Econometrica*, 46(6), 1293–1301.
+- Newey, W. K. & West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. *Econometrica*, 55(3), 703–708.
+- Newey, W. K. & West, K. D. (1994). Automatic lag selection in covariance matrix estimation. *Review of Economic Studies*, 61(4), 631–653.
+
+---
+
+## 25. Time series: ARDL and error correction
+
+### ARDL
+
+$$y_t = c + \sum_{i=1}^{p}\phi_iy_{t-i} + \sum_{j=1}^{k}\sum_{i=0}^{q_j}\beta_{ji}x_{j,t-i} + u_t \tag{222}$$
+
+is fitted by least squares to the $N = n - \max(p, q_1, \dots, q_k)$ values that have all lags. The same model in changes shows a return to a long-run relation:
+
+$$\Delta y_t = \pi\,(y_{t-1} - \theta_0 - \theta'x_{t-1}) + \text{changes} + u_t, \qquad \pi = \sum_i\phi_i - 1, \qquad \theta_j = -\frac{\sum_i\beta_{ji}}{\pi}, \qquad \theta_0 = -\frac c\pi \tag{223}$$
+
+$\pi$ is the **speed of adjustment** and $\theta_j$ the **long-run effect**. Its variance follows from the delta method with
+
+$$\frac{\partial\theta_j}{\partial\beta_{ji}} = -\frac1\pi, \qquad \frac{\partial\theta_j}{\partial\phi_i} = -\frac{\theta_j}{\pi} \tag{224}$$
+
+The instrumental variable regression of Bewley (1979) gives the same estimates and standard errors, which the R script uses as a check.
+
+**Choice of lags.** Every combination with $1 \le p \le m$ and $0 \le q_j \le m$ is fitted to the same $n - m$ values, and the lowest AICc wins. The winner is then fitted to all values it can use.
+
+**Bounds test** (Pesaran, Shin & Smith 2001), with a constant that is not restricted and no trend, their case III. $F$ tests
+
+$$\pi = 0, \quad \sum_i\beta_{1i} = 0, \quad \dots, \quad \sum_i\beta_{ki} = 0 \tag{225}$$
+
+together. Its distribution depends on whether the predictors wander. Above the limit for predictors that all wander there is a long-run relation; below the limit for predictors that all stay around a level there is no sign of one; between them the test does not decide. The limits for 1 to 10 predictors are those that statsmodels holds for long series. `Validation/bounds_limits.py` simulates them again, 40,000 times with 1,000 steps each.
+
+### Error correction model
+
+The two steps of Engle & Granger (1987):
+
+$$y_t = \theta_0 + \theta'x_t + e_t \tag{226}$$
+
+$$\Delta y_t = c + \pi\hat e_{t-1} + \sum_{i=1}^{p}\gamma_i\Delta y_{t-i} + \sum_{j=1}^{k}\sum_{i=0}^{p}\delta_{ji}\Delta x_{j,t-i} + u_t \tag{227}$$
+
+Both are fitted by least squares. The standard errors of (226) are not valid for series that wander, so the app shows none. $p$ is the one with the lowest AICc, at most 4, over the same values. The long-run relation is tested by the Dickey–Fuller statistic of $\hat e_t$, as in section 9, with MacKinnon's p-value for $k + 1$ series, up to 6.
+
+### Forecasts
+
+(222) and (227) run forward with the later values of the predictors, or with their last ones where there are none. Written in levels, both have coefficients $\phi^*_i$ of earlier outcomes, and the effects $\psi_h$ of an error on later values give
+
+$$\psi_0 = 1, \qquad \psi_h = \sum_{i=1}^{\min(h, p^*)}\phi^*_i\psi_{h-i}, \qquad \mathrm{Var}(y_{n+h} \mid y, x) = \hat\sigma^2\sum_{j=0}^{h-1}\psi_j^2, \qquad \hat\sigma^2 = \frac{\hat u'\hat u}{N - K} \tag{228}$$
+
+with $K$ the number of coefficients. The estimates and the predictors count as known.
+
+### References
+
+- Bewley, R. A. (1979). The direct estimation of the equilibrium response in a linear dynamic model. *Economics Letters*, 3(4), 357–361.
+- Engle, R. F. & Granger, C. W. J. (1987). Co-integration and error correction: Representation, estimation, and testing. *Econometrica*, 55(2), 251–276.
+- MacKinnon, J. G. (1994). Approximate asymptotic distribution functions for unit-root and cointegration tests. *Journal of Business & Economic Statistics*, 12(2), 167–176.
+- Pesaran, M. H., Shin, Y. & Smith, R. J. (2001). Bounds testing approaches to the analysis of level relationships. *Journal of Applied Econometrics*, 16(3), 289–326.

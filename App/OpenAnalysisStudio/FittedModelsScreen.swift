@@ -1,11 +1,24 @@
+import OASData
 import OASModels
 import SwiftUI
+
+/// A result of either kind of model.
+enum KeptResult: Identifiable, Sendable {
+    case model(ModelResult), series(SeriesReport)
+
+    var id: UUID { switch self { case .model(let r): r.id; case .series(let r): r.id } }
+    var title: String { switch self { case .model(let r): String(localized: r.fit.family.title); case .series(let r): r.name } }
+    var columns: [DataColumn] { switch self { case .model(let r): r.columns; case .series(let r): r.columns } }
+    var saved: SavedModels.Model.Result { switch self { case .model(let r): .model(r.fit); case .series(let r): .series(r.fit) } }
+    var fit: FittedModel? { if case .model(let r) = self { r.fit } else { nil } }
+    var report: SeriesReport? { if case .series(let r) = self { r } else { nil } }
+}
 
 /// A model that was fitted since the data were opened.
 struct FittedEntry: Identifiable {
     let id: Int
     var name: String
-    let result: ModelResult
+    let result: KeptResult
 }
 
 /// Every model fitted to the open data, to look at again, rename or put side by side.
@@ -42,7 +55,18 @@ struct FittedModelsScreen: View {
                     Button(selected.isEmpty || selected.count == model.fitted.count ? "Save All Models…" : "Save \(selected.count) Ticked Models…", systemImage: "square.and.arrow.down") {
                         model.save(selected.isEmpty ? model.fitted : selected)
                     }
-                    if selected.count > 1 { SideBySide(entries: selected) }
+                    if selected.count > 1 {
+                        let fits = selected.compactMap(\.result.fit), reports = selected.compactMap(\.result.report)
+                        if fits.count == selected.count { SideBySide(entries: selected, fits: fits) } else {
+                            Card(title: "Side by side") {
+                                if !fits.isEmpty {
+                                    problem("Time series models can be compared only with each other. Tick only models of one kind.")
+                                } else if let text = SeriesRanking.problem(reports) { problem(text) } else {
+                                    SeriesRanking(items: zip(selected.map(\.name), reports).map { ($0, $1) })
+                                }
+                            }
+                        }
+                    }
                 }
                 .largeText()
                 .frame(maxWidth: 1000)
@@ -51,6 +75,10 @@ struct FittedModelsScreen: View {
             }
             .navigationTitle("Fitted Models")
         }
+    }
+
+    private func problem(_ text: LocalizedStringKey) -> some View {
+        Label { Text(text).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange) }
     }
 }
 
@@ -63,7 +91,6 @@ private struct FittedRow: View {
     let remove: () -> Void
 
     var body: some View {
-        let fit = entry.result.fit
         HStack(spacing: 12) {
             Toggle("Show \(entry.name) side by side", isOn: Binding(get: { isChosen }, set: { _ in toggle() }))
                 .toggleStyle(.checkbox).labelsHidden()
@@ -71,10 +98,10 @@ private struct FittedRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 TextField("Name", text: $entry.name).textFieldStyle(.plain).fontWeight(.medium)
                     .help("Click to rename")
-                Text(description(fit)).font(.note).foregroundStyle(.secondary).lineLimit(2)
+                Text(description).font(.note).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer(minLength: 12)
-            Text("AIC \(Format.number(fit.aic))").monospacedDigit().foregroundStyle(.secondary).fixedSize()
+            if let measure { Text(measure).monospacedDigit().foregroundStyle(.secondary).fixedSize() }
             Button("Open", action: open).controlSize(.small)
                 .accessibilityLabel("Open \(entry.name)")
             Button("Remove from the list", systemImage: "xmark", action: remove)
@@ -82,6 +109,27 @@ private struct FittedRow: View {
                 .help("Remove from the list")
         }
         .padding(.vertical, 8)
+    }
+
+    /// Time series models of different kinds cannot be compared by AIC, so their forecasts are judged, if they were checked.
+    private var measure: String? {
+        switch entry.result {
+        case .model(let result): "AIC \(Format.number(result.fit.aic))"
+        case .series(let report): report.fit.holdoutAccuracy.map { String(localized: "Average error \(Format.number($0.meanAbsolute))") }
+        }
+    }
+
+    private var description: String {
+        switch entry.result {
+        case .model(let result): description(result.fit)
+        case .series(let report): description(report.fit)
+        }
+    }
+
+    private func description(_ fit: SeriesFit) -> String {
+        let data = fit.data, predictors = data.predictorNames.isEmpty ? "" : String(localized: " on \(data.predictorNames.formatted(.list(type: .and)))")
+        let ahead = fit.forecasts.isEmpty ? "" : fit.holdoutAccuracy == nil ? String(localized: ", \(fit.forecasts.count) forecasts") : String(localized: ", checked on the last \(fit.forecasts.count)")
+        return String(localized: "\(data.name)\(predictors). \(data.count.formatted()) values\(ahead)")
     }
 
     private func description(_ fit: FittedModel) -> String {
@@ -98,6 +146,8 @@ private struct FittedRow: View {
 /// The coefficients and fit of several models in one table, as in a paper.
 private struct SideBySide: View {
     let entries: [FittedEntry]
+    /// Of the same entries.
+    let fits: [FittedModel]
 
     private struct Line: Identifiable {
         let id: String
@@ -106,7 +156,7 @@ private struct SideBySide: View {
     }
 
     var body: some View {
-        let fits = entries.map(\.result.fit), problem = Self.problem(fits), measures = measures(fits)
+        let problem = Self.problem(fits), measures = measures(fits)
         let lines = coefficients(fits) + measures
         let best = problem == nil ? fits.map(\.aic).min() : nil
         Card(title: "Side by side") {

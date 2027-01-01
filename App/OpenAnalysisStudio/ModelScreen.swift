@@ -4,15 +4,25 @@ import SwiftUI
 
 struct ModelScreen: View {
     @Bindable var model: AppModel
+    @Binding var help: HelpState
+    /// The time series with the choices made so far, or why there is none.
+    @State private var preview: Result<SeriesData, SeriesProblem>?
+
+    private struct Request: Equatable {
+        let choice: SeriesChoice?
+        let kinds: [ColumnKind]
+    }
 
     var body: some View {
         if let file = model.file {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     Card(title: "Model") {
-                        FamilyChooser(draft: $model.draft, variables: file.variables)
+                        FamilyChooser(draft: $model.draft, series: $model.series, variables: file.variables)
                     }
-                    if !model.draft.families.isEmpty {
+                    if let kind = model.series.kind {
+                        SeriesCards(draft: $model.series, kind: kind, variables: file.variables, preview: preview, help: $help)
+                    } else if !model.draft.families.isEmpty {
                         Card(title: "Outcome") {
                             OutcomeChooser(draft: $model.draft, variables: file.variables)
                         }
@@ -30,19 +40,42 @@ struct ModelScreen: View {
                 .frame(maxWidth: .infinity)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                let count = model.draft.families.count
-                FitBar(title: count > 1 ? "Compare \(count) Models" : "Fit Model",
-                       isReady: model.draft.specification(file.variables) != nil,
-                       summary: model.draft.summary(file.variables),
-                       hint: model.draft.missingChoice(file.variables)
-                           ?? "Rows with a missing value in any chosen variable are left out.",
-                       error: model.fitError, model: model,
-                       fit: count > 1 ? model.compare : model.fit, stop: model.stopFitting)
+                if let kind = model.series.kind { seriesBar(kind) } else {
+                    let count = model.draft.families.count
+                    FitBar(title: count > 1 ? "Compare \(count) Models" : "Fit Model",
+                           isReady: model.draft.specification(file.variables) != nil,
+                           summary: model.draft.summary(file.variables),
+                           hint: model.draft.missingChoice(file.variables)
+                               ?? "Rows with a missing value in any chosen variable are left out.",
+                           error: model.fitError, model: model,
+                           fit: count > 1 ? model.compare : model.fit, stop: model.stopFitting)
+                }
             }
+            .task(id: Request(choice: model.series.choice, kinds: file.variables.map(\.column.kind))) {
+                guard let choice = model.series.choice else { preview = nil; return }
+                let columns = file.variables.map(\.column)
+                let new = await Task.detached(priority: .userInitiated) { () -> Result<SeriesData, SeriesProblem> in
+                    do { return .success(try SeriesData(choice, columns: columns)) } catch { return .failure(error as? SeriesProblem ?? SeriesProblem(error.localizedDescription)) }
+                }.value
+                if !Task.isCancelled { preview = new }
+            }
+            .onChange(of: model.series) { model.forgetError() }
             .navigationTitle("Model")
         } else {
             NoData(model: model).navigationTitle("Model")
         }
+    }
+
+    private func seriesBar(_ kind: SeriesKind) -> some View {
+        let data: SeriesData? = if case .success(let d) = preview { d } else { nil }
+        let specifications = data == nil ? nil : model.series.specifications(data)
+        let hint: LocalizedStringResource = if let missing = model.series.missing(data) { missing }
+            else if case .failure = preview { "The series cannot be used yet. The Time card says why." }
+            else { kind.forecasts ? "Forecasts come with 80% and 95% intervals." : "Coefficients come with 95% intervals." }
+        return FitBar(title: kind == .best ? "Compare 2 Models" : "Fit Model", isReady: specifications != nil,
+                      summary: data.map { String(localized: "\(String(localized: kind.title)) for \($0.name), \($0.count) values") }, hint: hint,
+                      error: model.fitError, model: model, activity: model.series.isAutomatic ? "Fitting and comparing models…" : "Fitting the model…",
+                      fit: { if let specifications { model.fitSeries(specifications) } }, stop: model.stopFitting)
     }
 }
 
@@ -105,47 +138,57 @@ struct Card<Content: View>: View {
 /// group can be used, because models of different outcomes cannot be compared.
 struct FamilyChooser: View {
     @Binding var draft: ModelDraft
+    @Binding var series: SeriesDraft
     let variables: [Variable]
     @State private var open: Set<OutcomeType>
+    @State private var isSeriesOpen: Bool
     /// Shows every model again after an outcome was chosen.
     @State private var isChanging = false
 
-    init(draft: Binding<ModelDraft>, variables: [Variable]) {
+    init(draft: Binding<ModelDraft>, series: Binding<SeriesDraft>, variables: [Variable]) {
         _draft = draft
+        _series = series
+        _isSeriesOpen = State(initialValue: series.wrappedValue.kind != nil)
         self.variables = variables
         _open = State(initialValue: draft.wrappedValue.type.map { [$0] } ?? [])
     }
 
     var body: some View {
-        if let type = draft.type, draft.outcome != nil, !isChanging {
-            HStack(spacing: 10) {
-                Circle().fill(type.color).frame(width: 9, height: 9).accessibilityHidden(true)
-                Text(type.families.filter(draft.families.contains).map { String(localized: $0.title) }.formatted(.list(type: .and)))
-                    .fontWeight(.semibold)
-                Text(type.title).foregroundStyle(.secondary)
-                Spacer()
-                Button("Change") { withAnimation(.snappy) { isChanging = true } }
-            }
+        if let kind = series.kind, series.value != nil, !isChanging {
+            chosen(String(localized: kind.title), SeriesKind.groupTitle, SeriesKind.color)
+        } else if let type = draft.type, draft.outcome != nil, !isChanging {
+            chosen(type.families.filter(draft.families.contains).map { String(localized: $0.title) }.formatted(.list(type: .and)), type.title, type.color)
         } else {
             chooser
-            if draft.type != nil, draft.outcome != nil {
+            if series.kind != nil ? series.value != nil : draft.type != nil && draft.outcome != nil {
                 Button("Done") { withAnimation(.snappy) { isChanging = false } }
             }
         }
     }
 
+    private func chosen(_ names: String, _ group: LocalizedStringResource, _ color: Color) -> some View {
+        HStack(spacing: 10) {
+            Circle().fill(color).frame(width: 9, height: 9).accessibilityHidden(true)
+            Text(verbatim: names).fontWeight(.semibold)
+            Text(group).foregroundStyle(.secondary)
+            Spacer()
+            Button("Change") { withAnimation(.snappy) { isChanging = true } }
+        }
+    }
+
     @ViewBuilder private var chooser: some View {
-        Text(draft.type == nil
+        Text(series.kind != nil ? "Select another model of this group to change it. To use another group, clear the selection first."
+             : draft.type == nil
              ? "Open a group, then select one model to fit or several to compare."
              : draft.type?.families.count == 1 ? "To use another group, clear the selection first."
              : "Select more models to compare them. To use another group, clear the selection first.")
             .foregroundStyle(.secondary)
         VStack(spacing: 0) {
             ForEach(OutcomeType.allCases, id: \.self) { type in
-                let isLocked = draft.type != nil && draft.type != type
+                let isLocked = series.kind != nil || draft.type != nil && draft.type != type
                 if type != OutcomeType.allCases.first { Divider() }
-                FamilyGroup(
-                    type: type, selected: draft.families.intersection(type.families), isOpen: open.contains(type) && !isLocked,
+                ModelGroup(
+                    title: type.title, color: type.color, items: type.families, selected: draft.families.intersection(type.families), isOpen: open.contains(type) && !isLocked,
                     toggleOpen: { withAnimation(.snappy) { open.formSymmetricDifference([type]) } },
                     toggle: { family in
                         draft.toggle(family, variables)
@@ -156,22 +199,63 @@ struct FamilyChooser: View {
                     .disabled(isLocked)
                     .opacity(isLocked ? 0.75 : 1)
             }
+            Divider()
+            let isLocked = draft.type != nil
+            ModelGroup(
+                title: SeriesKind.groupTitle, color: SeriesKind.color, items: SeriesKind.allCases, selected: Set([series.kind].compactMap { $0 }), isOpen: isSeriesOpen && !isLocked,
+                toggleOpen: { withAnimation(.snappy) { isSeriesOpen.toggle() } },
+                toggle: { kind in
+                    series.kind = series.kind == kind ? nil : kind
+                    series.makeSuitable(variables)
+                    isSeriesOpen = true
+                },
+                clear: { series.kind = nil })
+                .disabled(isLocked)
+                .opacity(isLocked ? 0.75 : 1)
         }
     }
 }
 
-struct FamilyGroup: View {
-    let type: OutcomeType
-    let selected: Set<ModelFamily>
+/// What the card of a model shows.
+protocol ModelChoice: Hashable {
+    var title: LocalizedStringResource { get }
+    var symbol: String { get }
+    var cardText: LocalizedStringResource { get }
+    var cardNote: LocalizedStringResource { get }
+    var cardNoteSymbol: String { get }
+    /// The note is about something the model can do, and not about what it lacks.
+    var isNoteStrong: Bool { get }
+}
+
+extension ModelFamily: ModelChoice {
+    var cardText: LocalizedStringResource { explanation }
+    var cardNote: LocalizedStringResource { randomEffectsLabel }
+    var cardNoteSymbol: String { "shuffle" }
+    var isNoteStrong: Bool { offers(.mixed) || offers(.randomParameters) }
+}
+
+extension SeriesKind: ModelChoice {
+    var cardText: LocalizedStringResource { short }
+    var cardNote: LocalizedStringResource { purpose }
+    var cardNoteSymbol: String { forecasts ? "arrow.forward" : "text.magnifyingglass" }
+    var isNoteStrong: Bool { true }
+}
+
+struct ModelGroup<Item: ModelChoice>: View {
+    let title: LocalizedStringResource
+    let color: Color
+    let items: [Item]
+    let selected: Set<Item>
     let isOpen: Bool
     let toggleOpen: () -> Void
-    let toggle: (ModelFamily) -> Void
-    let selectAll: () -> Void
+    let toggle: (Item) -> Void
+    /// Nil if only one of the models can be used at a time.
+    var selectAll: (() -> Void)?
     let clear: () -> Void
 
     /// While closed: the selected models, or else all of them.
     private var names: String {
-        type.families.filter { selected.isEmpty || selected.contains($0) }
+        items.filter { selected.isEmpty || selected.contains($0) }
             .map { String(localized: $0.title) }.formatted(.list(type: .and))
     }
 
@@ -181,9 +265,9 @@ struct FamilyGroup: View {
                 Button(action: toggleOpen) {
                     HStack(spacing: 10) {
                         Image(systemName: isOpen ? "minus.circle.fill" : "plus.circle.fill")
-                            .font(.title3).foregroundStyle(type.color)
+                            .font(.title3).foregroundStyle(color)
                             .contentTransition(.symbolEffect(.replace))
-                        Text(type.title).fontWeight(.semibold).fixedSize()
+                        Text(title).fontWeight(.semibold).fixedSize()
                         if !isOpen { Text(names).font(.note).foregroundStyle(.secondary).lineLimit(1) }
                         Spacer(minLength: 0)
                     }
@@ -192,9 +276,9 @@ struct FamilyGroup: View {
                 .buttonStyle(.plain)
                 .accessibilityValue(isOpen ? Text("Open") : Text("Closed"))
                 if !selected.isEmpty {
-                    Text("\(selected.count) selected").font(.note.weight(.medium)).foregroundStyle(type.color)
+                    Text("\(selected.count) selected").font(.note.weight(.medium)).foregroundStyle(color)
                 }
-                if isOpen, type.families.count > 1, selected.count < type.families.count {
+                if let selectAll, isOpen, items.count > 1, selected.count < items.count {
                     Button("Select all", action: selectAll).buttonStyle(.link)
                 }
                 if !selected.isEmpty { Button("Clear", action: clear).buttonStyle(.link) }
@@ -203,11 +287,11 @@ struct FamilyGroup: View {
             if isOpen {
                 // A grid makes all cards of a row as tall as the tallest one.
                 Grid(horizontalSpacing: 10, verticalSpacing: 10) {
-                    ForEach(Array(stride(from: 0, to: type.families.count, by: 3)), id: \.self) { start in
+                    ForEach(Array(stride(from: 0, to: items.count, by: 3)), id: \.self) { start in
                         GridRow {
                             ForEach(0..<3, id: \.self) { offset in
-                                if start + offset < type.families.count {
-                                    tile(type.families[start + offset])
+                                if start + offset < items.count {
+                                    tile(items[start + offset])
                                 } else {
                                     Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
                                 }
@@ -223,14 +307,14 @@ struct FamilyGroup: View {
         .clipped()
     }
 
-    private func tile(_ family: ModelFamily) -> some View {
-        let isSelected = selected.contains(family)
-        return Button { toggle(family) } label: {
-            FamilyTile(family: family, color: type.color, isSelected: isSelected)
+    private func tile(_ item: Item) -> some View {
+        let isSelected = selected.contains(item)
+        return Button { toggle(item) } label: {
+            ModelTile(item: item, color: color, isSelected: isSelected)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(family.title))
-        .accessibilityHint(Text("\(Text(family.explanation)). \(Text(family.randomEffectsLabel))"))
+        .accessibilityLabel(Text(item.title))
+        .accessibilityHint(Text("\(Text(item.cardText)). \(Text(item.cardNote))"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .frame(minHeight: 146, maxHeight: .infinity)
     }
@@ -248,24 +332,24 @@ struct OutcomeTypeLabel: View {
     }
 }
 
-struct FamilyTile: View {
-    let family: ModelFamily
+struct ModelTile<Item: ModelChoice>: View {
+    let item: Item
     let color: Color
     let isSelected: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Image(systemName: family.symbol).font(.title2).foregroundStyle(color)
+                Image(systemName: item.symbol).font(.title2).foregroundStyle(color)
                 Spacer()
                 if isSelected { Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(color) }
             }
             .frame(height: 22)  // icons differ in height, and the titles should line up
-            Text(family.title).fontWeight(.semibold)
-            Text(family.explanation).font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(item.title).fontWeight(.semibold)
+            Text(item.cardText).font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Label { Text(family.randomEffectsLabel) } icon: { Image(systemName: "shuffle") }
-                .font(.note).foregroundStyle(family.offers(.mixed) || family.offers(.randomParameters) ? AnyShapeStyle(color) : AnyShapeStyle(.secondary))
+            Label { Text(item.cardNote) } icon: { Image(systemName: item.cardNoteSymbol) }
+                .font(.note).foregroundStyle(item.isNoteStrong ? AnyShapeStyle(color) : AnyShapeStyle(.secondary))
                 .lineLimit(2).fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)

@@ -101,7 +101,7 @@ struct TryExampleBox: View {
         switch example {
         case .model: "Opens the made-up data below in the main window, with the model and all its choices filled in. Look at the choices, and click **Fit Model**."
         case .test: "Opens the made-up data below in the main window, with the test and all its choices filled in. The result appears at once."
-        case .series: "Opens the made-up data below in the main window, with the model and all its choices filled in. Click **Fit Model** to see the forecasts."
+        case .series: "Opens the made-up data below in the main window, with the model and all its choices filled in. Click **Fit Model** to see the results."
         case .plot: "Opens the made-up data below in the main window and draws the plot. Then change the choices and see what they do."
         }
     }

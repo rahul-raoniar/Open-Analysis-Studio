@@ -9,19 +9,35 @@ struct ResultsScreen: View {
             ResultView(model: model, result: result).id(result.id).navigationTitle("Results")
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
-                        let name = model.name(of: result)
+                        let entry = model.entry(of: .model(result)), name = entry.name
                         ExportMenu(name: name, isExample: model.file?.isExample == true, tables: { ResultTables.all(result.fit, name: name) }, document: { ReportDocument(result, name: name) },
-                                   saveModel: { model.save([model.fitted.first { $0.result.id == result.id } ?? FittedEntry(id: 0, name: name, result: result)]) })
+                                   saveModel: { model.save([entry]) })
                     }
                     if model.comparison != nil {
                         ToolbarItem(placement: .navigation) {
-                            Button("Back to Comparison", systemImage: "chevron.left") { model.open(nil) }
+                            Button("Back to Comparison", systemImage: "chevron.left") { model.open(ModelResult?.none) }
+                                .labelStyle(.titleAndIcon)
+                        }
+                    }
+                }
+        } else if let report = model.seriesReport {
+            SeriesResultView(model: model, report: report).id(report.id).navigationTitle("Results")
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) {
+                        let entry = model.entry(of: .series(report)), name = entry.name
+                        ExportMenu(name: name, isExample: model.file?.isExample == true, tables: { report.tables }, document: { ReportDocument(report, name: name) }, saveModel: { model.save([entry]) })
+                    }
+                    if model.seriesComparison != nil {
+                        ToolbarItem(placement: .navigation) {
+                            Button("Back to Comparison", systemImage: "chevron.left") { model.open(SeriesReport?.none) }
                                 .labelStyle(.titleAndIcon)
                         }
                     }
                 }
         } else if let comparison = model.comparison {
             ComparisonView(comparison: comparison, open: model.open, criterion: $model.criterion).navigationTitle("Results")
+        } else if let comparison = model.seriesComparison {
+            SeriesComparisonView(comparison: comparison, open: model.open).navigationTitle("Results")
         } else {
             ContentUnavailableView {
                 Label("No results yet", systemImage: "chart.bar.xaxis")

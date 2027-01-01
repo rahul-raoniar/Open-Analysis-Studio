@@ -6,16 +6,25 @@ import OASData
 /// It holds the data and every result. The design matrix and the draws are made again from the data and the choices, which always gives the same ones.
 public struct SavedModels: Sendable {
     public struct Model: Sendable {
+        public enum Result: Sendable { case model(FittedModel), series(SeriesFit) }
+
         public let name: String
-        public let fit: FittedModel
+        public let result: Result
         /// The data as they were read for this model.
         public let columns: [DataColumn]
 
         public init(name: String, fit: FittedModel, columns: [DataColumn]) {
-            self.name = name
-            self.fit = fit
-            self.columns = columns
+            self.init(name: name, result: .model(fit), columns: columns)
         }
+
+        public init(name: String, result: Result, columns: [DataColumn]) {
+            (self.name, self.result, self.columns) = (name, result, columns)
+        }
+
+        /// Nil for a time series model.
+        public var fit: FittedModel? { if case .model(let fit) = result { fit } else { nil } }
+        /// Nil for every other model.
+        public var series: SeriesFit? { if case .series(let fit) = result { fit } else { nil } }
     }
 
     public enum Problem: LocalizedError, Equatable {
@@ -31,7 +40,7 @@ public struct SavedModels: Sendable {
     }
 
     public static let fileExtension = "oasmodel"
-    private static let format = "Open Analysis Studio models", version = 1
+    private static let format = "Open Analysis Studio models", version = 2
 
     public let dataName: String
     public let models: [Model]
@@ -50,9 +59,10 @@ public struct SavedModels: Sendable {
         encoder.outputFormatting = [.sortedKeys]
         encoder.nonConformingFloatEncodingStrategy = .convertToString(positiveInfinity: "Infinity", negativeInfinity: "-Infinity", nan: "NaN")
         return try encoder.encode(File(
-            format: Self.format, version: Self.version, dataName: dataName,
+            // Versions of the app before time series models can still open files without them.
+            format: Self.format, version: models.contains { $0.series != nil } ? 2 : 1, dataName: dataName,
             variables: (models.first?.columns ?? []).map { .init(name: $0.name, cells: $0.cells) },
-            models: models.map { .init(name: $0.name, types: $0.columns.map(\.kind), fit: StoredFit($0.fit)) }, isExample: isExample ? true : nil))
+            models: models.map { .init(name: $0.name, types: $0.columns.map(\.kind), fit: $0.fit.map(StoredFit.init), series: $0.series.map(StoredSeries.init)) }, isExample: isExample ? true : nil))
     }
 
     public init(_ data: Data) throws {
@@ -69,7 +79,11 @@ public struct SavedModels: Sendable {
             var columns = plain
             guard model.types.count == columns.count else { throw Problem.damaged }
             for i in columns.indices { guard columns[i].setKind(model.types[i]) else { throw Problem.damaged } }
-            return Model(name: model.name, fit: try FittedModel(model.fit, columns: columns), columns: columns)
+            switch (model.fit, model.series) {
+            case (let fit?, nil): return Model(name: model.name, fit: try FittedModel(fit, columns: columns), columns: columns)
+            case (nil, let series?): return Model(name: model.name, result: .series(try SeriesFit(series, columns: columns)), columns: columns)
+            default: throw Problem.damaged
+            }
         }
     }
 
@@ -82,7 +96,9 @@ public struct SavedModels: Sendable {
             let name: String, cells: [Cell]
         }
         struct Model: Codable {
-            let name: String, types: [ColumnKind], fit: StoredFit
+            let name: String, types: [ColumnKind]
+            /// One of the two.
+            let fit: StoredFit?, series: StoredSeries?
         }
         let format: String, version: Int, dataName: String, variables: [Variable], models: [Model]
         /// Only in files of examples.

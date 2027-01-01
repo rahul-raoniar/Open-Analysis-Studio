@@ -23,17 +23,17 @@ final class AppModel {
     var test = TestChoice(.oneSampleT)
     /// Shows every test. Once one is chosen only its name stays, so that its choices and result are in view.
     var isChoosingTest = true
-    /// The choices on the Time Series screen, and its last result.
-    var series = SeriesDraft()
-    var isChoosingSeries = true
-    private(set) var seriesReport: SeriesReport?
-    private(set) var seriesError: String?
+    /// The choices on the Model screen. Only one of the two has a model at a time.
     var draft = ModelDraft()
+    var series = SeriesDraft()
     private(set) var isFitting = false
     private(set) var fitError: String?
+    /// What the Results screen shows: one model of either kind, or a comparison.
     private(set) var result: ModelResult?
+    private(set) var seriesReport: SeriesReport?
     /// Kept while one of its models is open in `result`.
     private(set) var comparison: ComparisonResult?
+    private(set) var seriesComparison: SeriesComparison?
     /// Every model fitted to the open data, oldest first.
     var fitted: [FittedEntry] = []
     @ObservationIgnored private var fittedCount = 0
@@ -57,7 +57,12 @@ final class AppModel {
                 let saved = try SavedModels(Data(contentsOf: url))
                 // The data are shown as the newest model read them.
                 let columns = saved.models.last!.columns
-                return LoadedFile(name: saved.dataName, columns: columns, saved: saved.models.map { .init(name: $0.name, result: ModelResult($0.fit, columns: $0.columns)) }, isExample: saved.isExample)
+                return LoadedFile(name: saved.dataName, columns: columns, saved: saved.models.map { model in
+                    switch model.result {
+                    case .model(let fit): .init(name: model.name, result: .model(ModelResult(fit, columns: model.columns)))
+                    case .series(let fit): .init(name: model.name, result: .series(SeriesReport(fit: fit, columns: model.columns)))
+                    }
+                }, isExample: saved.isExample)
             }
             if ["csv", "tsv", "txt"].contains(url.pathExtension.lowercased()) {
                 return LoadedFile(name: url.lastPathComponent, table: try TextTable.read(contentsOf: url))
@@ -95,8 +100,7 @@ final class AppModel {
                 step = .tests
             case .series(let kind):
                 series = kind.exampleDraft(columns)
-                isChoosingSeries = false
-                step = .series
+                step = .model
             case .plot(let kind):
                 plot = kind.exampleDesign(columns)
                 step = .visualize
@@ -109,7 +113,7 @@ final class AppModel {
 
     /// Asks first if a model would be lost with the data.
     func askToRemoveData() {
-        if result != nil || seriesReport != nil || comparison != nil || !fitted.isEmpty || draft.outcome != nil { isConfirmingRemoval = true } else { removeData() }
+        if !fitted.isEmpty || draft.outcome != nil || series.value != nil || result != nil || seriesReport != nil { isConfirmingRemoval = true } else { removeData() }
     }
 
     /// Clears the app only. The file on disk is not touched.
@@ -162,27 +166,53 @@ final class AppModel {
             isFitting = false
             switch outcome {
             case .success(let new):
-                remember(new)
-                result = new
-                comparison = nil
-                step = .results
+                remember(.model(new))
+                present(new)
             case .failure(let error): fitError = error.localizedDescription
             }
         }
     }
 
-    func fitSeries(_ specification: SeriesSpecification) {
+    /// Fits a time series model, or both kinds of forecast models to see which one is better.
+    func fitSeries(_ specifications: [SeriesSpecification]) {
         guard let file else { return }
-        let columns = file.variables.map(\.column), kind = series.kind, signal = startFitting()
-        seriesError = nil
-        fitting = Task {
-            let outcome = await Task.detached(priority: .userInitiated) { Result { try SeriesFit.fit(specification, columns: columns, isCancelled: { signal.isSet }) } }.value
-            guard !Task.isCancelled else { return }
-            isFitting = false
-            switch outcome {
-            case .success(let fit): seriesReport = SeriesReport(fit: fit, kind: kind)
-            case .failure(let error): seriesError = error.localizedDescription
+        let columns = file.variables.map(\.column)
+        fitSeries(specifications, columns) { [self] outcomes in
+            let reports = outcomes.compactMap { try? $0.get() }
+            guard !reports.isEmpty else {
+                if case .failure(let problem) = outcomes[0] { fitError = problem.message }
+                return
             }
+            reports.forEach { remember(.series($0)) }
+            if outcomes.count == 1 { present(report: reports[0]) } else {
+                present(seriesComparison: SeriesComparison(entries: zip([SeriesKind.arima, .smoothing], outcomes).map { .init(kind: $0, outcome: $1) }))
+            }
+        }
+    }
+
+    /// Fits a model that was checked on the last values again, with the same orders and with all values.
+    func forecastAhead(_ old: SeriesReport) {
+        var specification = old.fit.specification
+        (specification.model, specification.holdout) = (old.fit.model, 0)
+        fitSeries([specification], old.columns) { [self] outcomes in
+            switch outcomes[0] {
+            case .success(let report): remember(.series(report)); present(report: report)
+            case .failure(let problem): fitError = problem.message
+            }
+        }
+    }
+
+    private func fitSeries(_ specifications: [SeriesSpecification], _ columns: [DataColumn], then: @escaping ([Result<SeriesReport, ComparisonResult.Problem>]) -> Void) {
+        let signal = startFitting()
+        fitting = Task {
+            var outcomes: [Result<SeriesReport, ComparisonResult.Problem>] = []
+            for specification in specifications {
+                let outcome = await Task.detached(priority: .userInitiated) { Result { SeriesReport(fit: try SeriesFit.fit(specification, columns: columns, isCancelled: { signal.isSet }), columns: columns) } }.value
+                guard !Task.isCancelled else { return }
+                outcomes.append(outcome.mapError { .init(message: $0.localizedDescription) })
+            }
+            isFitting = false
+            then(outcomes)
         }
     }
 
@@ -210,45 +240,52 @@ final class AppModel {
                 fitError = compared.commonProblem ?? String(localized: "None of the models could be fitted.")
                 return
             }
-            compared.fits.forEach(remember)
-            comparison = compared
+            compared.fits.forEach { remember(.model($0)) }
             criterion = .aic
-            result = nil
-            step = .results
+            present(comparison: compared)
         }
     }
 
     /// Shows one model of the comparison, or the comparison again if nil.
     func open(_ compared: ModelResult?) { result = compared }
+    func open(_ compared: SeriesReport?) { seriesReport = compared }
 
     /// Opens a model from the list of fitted models.
-    func show(_ old: ModelResult) {
-        result = old
-        if comparison?.fits.contains(where: { $0.id == old.id }) != true { comparison = nil }
+    func show(_ old: KeptResult) {
+        switch old {
+        case .model(let old): present(old, comparison: comparison?.fits.contains { $0.id == old.id } == true ? comparison : nil)
+        case .series(let old): present(report: old, seriesComparison: seriesComparison?.reports.contains { $0.id == old.id } == true ? seriesComparison : nil)
+        }
+    }
+
+    private func present(_ result: ModelResult? = nil, report: SeriesReport? = nil, comparison: ComparisonResult? = nil, seriesComparison: SeriesComparison? = nil) {
+        (self.result, seriesReport, self.comparison, self.seriesComparison) = (result, report, comparison, seriesComparison)
         step = .results
     }
 
+    /// An error belongs to the choices it came from.
+    func forgetError() { fitError = nil }
+
     func removeFitted(_ id: FittedEntry.ID) { fitted.removeAll { $0.id == id } }
 
-    func name(of result: ModelResult) -> String {
-        fitted.first { $0.result.id == result.id }?.name ?? String(localized: result.fit.family.title)
-    }
+    /// The model in the list, or one of its own if it was removed from there.
+    func entry(of result: KeptResult) -> FittedEntry { fitted.first { $0.result.id == result.id } ?? FittedEntry(id: 0, name: result.title, result: result) }
 
     /// Asks for a place and saves the models with their data, to open later without fitting them again.
     func save(_ entries: [FittedEntry], then: (() -> Void)? = nil) {
         guard let first = entries.first, let file,
               let url = SavePanel.choose(name: entries.count == 1 ? first.name : String(localized: "\((file.name as NSString).deletingPathExtension) models"), type: .savedModels,
                                          message: String(localized: "The file will contain your data as well as the results. Share it only with people who may see the data.")) else { return }
-        let saved = SavedModels(dataName: file.name, models: entries.map { .init(name: $0.name, fit: $0.result.fit, columns: $0.result.columns) }, isExample: file.isExample)
+        let saved = SavedModels(dataName: file.name, models: entries.map { .init(name: $0.name, result: $0.result.saved, columns: $0.result.columns) }, isExample: file.isExample)
         Task {
             let outcome = await Task.detached(priority: .userInitiated) { Result { try saved.encoded().write(to: url, options: .atomic) } }.value
             if case .failure(let error) = outcome { saveError = error.localizedDescription } else { then?() }
         }
     }
 
-    private func remember(_ new: ModelResult) {
+    private func remember(_ new: KeptResult) {
         fittedCount += 1
-        fitted.append(FittedEntry(id: fittedCount, name: "\(fittedCount). \(String(localized: new.fit.family.title))", result: new))
+        fitted.append(FittedEntry(id: fittedCount, name: "\(fittedCount). \(new.title)", result: new))
     }
 
     /// Ends the calculation and leaves everything else as it was before it started.
@@ -273,13 +310,10 @@ final class AppModel {
         stopFitting()
         fitError = nil
         series = SeriesDraft()
-        isChoosingSeries = true
-        (seriesReport, seriesError) = (nil, nil)
         draft = ModelDraft()
         fitted = []
         fittedCount = 0
-        result = nil
-        comparison = nil
+        (result, seriesReport, comparison, seriesComparison) = (nil, nil, nil, nil)
     }
 
     /// Reads off the main thread. A newer request replaces an unfinished one, and a
@@ -328,7 +362,7 @@ struct LoadedFile: Sendable {
     /// A model that was saved with the data.
     struct Saved: Sendable {
         let name: String
-        let result: ModelResult
+        let result: KeptResult
     }
 
     /// New for every file that is opened, even the same one again.

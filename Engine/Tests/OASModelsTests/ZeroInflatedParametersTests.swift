@@ -98,7 +98,7 @@ struct ZeroInflatedParametersTests {
         let one = try fit.predict([1: .number(0.4), 2: .number(-0.2)])
         #expect(one.lower < one.value && one.value < one.upper)
 
-        let copy = try SavedModels(try SavedModels(dataName: "Sites", models: [.init(name: "A", fit: fit, columns: Self.columns)]).encoded()).models[0].fit
+        let copy = try #require(try SavedModels(try SavedModels(dataName: "Sites", models: [.init(name: "A", fit: fit, columns: Self.columns)]).encoded()).models[0].fit)
         #expect(copy.specification == fit.specification && copy.marginalEffects.map(\.value) == fit.marginalEffects.map(\.value))
         #expect(try copy.predict([1: .number(0.4), 2: .number(-0.2)]).value == one.value && copy.fitted == fit.fitted)
         let check = try StabilityCheck(fit)

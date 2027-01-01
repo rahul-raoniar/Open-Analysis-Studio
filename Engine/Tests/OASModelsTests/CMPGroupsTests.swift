@@ -139,7 +139,7 @@ struct CMPGroupsTests {
     @Test func savesAndOpens() throws {
         let fit = try Self.fit(.heterogeneousCMP)
         let file = try SavedModels(dataName: "Sites", models: [.init(name: "A", fit: fit, columns: Self.columns)]).encoded()
-        let copy = try SavedModels(file).models[0].fit
+        let copy = try #require(try SavedModels(file).models[0].fit)
         #expect(copy.specification == fit.specification && copy.groupEffects.map(\.value) == fit.groupEffects.map(\.value))
         #expect(copy.interceptTests[.cmpDispersion]?.statistic == fit.interceptTests[.cmpDispersion]?.statistic)
         #expect(copy.countShares(upTo: 5) == fit.countShares(upTo: 5))

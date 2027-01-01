@@ -27,7 +27,7 @@ struct ForecastPlot: View {
     var isNear = false
 
     var body: some View {
-        let ahead = fit?.forecasts ?? [], first = isNear ? max(0, data.count - max(4 * ahead.count, 24)) : 0
+        let ahead = fit?.forecasts ?? [], first = isNear && !ahead.isEmpty ? max(0, data.count - max(4 * ahead.count, 24)) : 0
         let places = Array(data.places[first...]), values = Array(data.original[first...])
         let last = SeriesPoint(id: -1, x: places.last!, y: values.last!)
         Chart {
@@ -42,7 +42,7 @@ struct ForecastPlot: View {
                 ForEach(SeriesPoint.list(places, Array(fit.fitted[first...]))) { p in
                     LineMark(x: .value("Time", p.x), y: .value("Value", p.y), series: .value("Line", "fitted")).foregroundStyle(by: .value("Line", String(localized: "Fitted"))).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 2]))
                 }
-                ForEach([last] + ahead.map { SeriesPoint(id: $0.id, x: $0.place, y: $0.mean) }) { p in
+                ForEach(ahead.isEmpty ? [] : [last] + ahead.map { SeriesPoint(id: $0.id, x: $0.place, y: $0.mean) }) { p in
                     LineMark(x: .value("Time", p.x), y: .value("Value", p.y), series: .value("Line", "forecast")).foregroundStyle(by: .value("Line", String(localized: "Forecast"))).lineStyle(StrokeStyle(lineWidth: 2))
                 }
                 ForEach(ahead.filter { $0.observed != nil }) { f in
@@ -60,7 +60,8 @@ struct ForecastPlot: View {
     private var names: [String] {
         var n = [String(localized: "Observed")]
         if let fit {
-            n += [String(localized: "Fitted"), String(localized: "Forecast")]
+            n.append(String(localized: "Fitted"))
+            if !fit.forecasts.isEmpty { n.append(String(localized: "Forecast")) }
             if fit.forecasts.contains(where: { $0.observed != nil }) { n.append(String(localized: "Kept aside")) }
         }
         return n

@@ -2,9 +2,9 @@ import Foundation
 import OASCore
 
 /// A model of exponential smoothing, named by its error, trend and season as in ETS(A, Ad, M).
-public struct SmoothingForm: Equatable, Hashable, Sendable {
-    public enum Trend: String, CaseIterable, Sendable { case none = "N", additive = "A", damped = "Ad" }
-    public enum Season: String, CaseIterable, Sendable { case none = "N", additive = "A", multiplicative = "M" }
+public struct SmoothingForm: Equatable, Hashable, Sendable, Codable {
+    public enum Trend: String, CaseIterable, Sendable, Codable { case none = "N", additive = "A", damped = "Ad" }
+    public enum Season: String, CaseIterable, Sendable, Codable { case none = "N", additive = "A", multiplicative = "M" }
     /// Errors that grow with the level of the series.
     public var hasRelativeErrors: Bool
     public var trend: Trend

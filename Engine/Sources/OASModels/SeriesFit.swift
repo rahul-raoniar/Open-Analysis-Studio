@@ -3,7 +3,7 @@ import OASCore
 import OASData
 
 /// A time series model with its settings.
-public enum SeriesModel: Equatable, Sendable {
+public enum SeriesModel: Equatable, Sendable, Codable {
     /// With regressors this is a regression with ARIMA errors. The constant is the mean without differences and the drift with one.
     case arima(ARIMAOrders, hasConstant: Bool)
     /// The ARIMA model with the lowest AICc.
@@ -11,10 +11,21 @@ public enum SeriesModel: Equatable, Sendable {
     case smoothing(SmoothingForm)
     /// The smoothing model with the lowest AICc.
     case automaticSmoothing(season: Int)
+    /// Least squares whose standard errors allow for related errors. Nil takes the usual number of lags.
+    case neweyWest(lags: Int?)
+    /// The lags of the series, at least 1, and of each predictor, from 0.
+    case ardl(p: Int, q: [Int])
+    /// The ARDL model with the lowest AICc, with up to this many lags of each variable.
+    case automaticARDL(most: Int)
+    /// Nil takes the number of lags with the lowest AICc.
+    case errorCorrection(lags: Int?)
+
+    /// Explains the series, and forecasts nothing.
+    public var isExplanation: Bool { if case .neweyWest = self { true } else { false } }
 }
 
 /// What to fit and how far to look ahead.
-public struct SeriesSpecification: Equatable, Sendable {
+public struct SeriesSpecification: Equatable, Sendable, Codable {
     public var data: SeriesChoice
     public var model: SeriesModel
     public var horizon = 12
@@ -23,8 +34,8 @@ public struct SeriesSpecification: Equatable, Sendable {
     public init(data: SeriesChoice, model: SeriesModel) { (self.data, self.model) = (data, model) }
 }
 
-public struct SeriesEstimate: Sendable, Identifiable {
-    public enum Part: Sendable { case regression, arma, smoothing, start }
+public struct SeriesEstimate: Sendable, Codable, Identifiable {
+    public enum Part: String, Sendable, Codable { case regression, arma, smoothing, start, longRun, adjustment, shortRun }
     public let id: Int
     public let part: Part
     public let name: String
@@ -35,7 +46,7 @@ public struct SeriesEstimate: Sendable, Identifiable {
     public var lower: Double?, upper: Double?
 }
 
-public struct SeriesForecast: Sendable, Identifiable {
+public struct SeriesForecast: Sendable, Codable, Identifiable {
     public let id: Int
     public let label: String
     public let place: Double
@@ -46,7 +57,7 @@ public struct SeriesForecast: Sendable, Identifiable {
 }
 
 /// How far forecasts are from the values.
-public struct SeriesAccuracy: Sendable {
+public struct SeriesAccuracy: Sendable, Codable {
     public let rootMeanSquare: Double, meanAbsolute: Double
     /// Nil if a value is 0.
     public let meanAbsolutePercent: Double?
@@ -66,7 +77,7 @@ public struct SeriesAccuracy: Sendable {
 }
 
 public struct SeriesFit: Sendable {
-    public enum Warning: Sendable, Equatable {
+    public enum Warning: Sendable, Equatable, Codable {
         /// A root of the moving average lies on the unit circle.
         case movingAverageAtLimit
         case autoregressionNearLimit
@@ -76,7 +87,7 @@ public struct SeriesFit: Sendable {
         case predictorsHeld(steps: Int)
         case fewValues
     }
-    public struct Candidate: Sendable, Identifiable {
+    public struct Candidate: Sendable, Codable, Identifiable {
         public let id: Int
         public let name: String
         public let parameters: Int
@@ -106,6 +117,10 @@ public struct SeriesFit: Sendable {
     public internal(set) var tried = 0
     public internal(set) var warnings: [Warning] = []
     public let ljungBox: LjungBox?
+    /// Nil where tests use the normal distribution.
+    public let degreesOfFreedom: Int?
+    public let rSquared: Double?
+    public let checks: [SeriesCheck]
     public let accuracy: SeriesAccuracy?
     public internal(set) var holdoutAccuracy: SeriesAccuracy?
     /// Roots of the two polynomials, each turned into its inverse, which lies inside the unit circle.
@@ -118,7 +133,7 @@ public struct SeriesFit: Sendable {
         n - k - 1 > 0 ? -2 * l + 2 * Double(k) + 2 * Double(k * (k + 1)) / Double(n - k - 1) : .infinity
     }
 
-    public struct LjungBox: Sendable { public let statistic: Double, lags: Int, df: Int, pValue: Double }
+    public struct LjungBox: Sendable, Codable { public let statistic: Double, lags: Int, df: Int, pValue: Double }
 
     /// What a fit of one model gives, before it is described.
     struct Parts {
@@ -128,11 +143,14 @@ public struct SeriesFit: Sendable {
         /// Coefficients that use up degrees of freedom of the errors.
         var fittedLags: Int, season: Int
         var warnings: [Warning] = [], roots: (autoregressive: [SIMD2<Double>], movingAverage: [SIMD2<Double>]) = ([], [])
+        /// Of a regression by least squares.
+        var degreesOfFreedom: Int?, rSquared: Double?, checks: [SeriesCheck] = []
     }
 
     public static func fit(_ specification: SeriesSpecification, columns: [DataColumn], method: Optimizer.Method = .newtonRaphson, isCancelled: @escaping @Sendable () -> Bool = { false }) throws -> SeriesFit {
         let all = try SeriesData(specification.data, columns: columns), kept = specification.holdout
         guard specification.horizon > 0, specification.horizon <= 1000 else { throw SeriesProblem("Choose between 1 and 1,000 forecasts.") }
+        if kept > 0, specification.model.isExplanation { throw SeriesProblem("This model explains a series and does not forecast it, so no values can be kept aside.") }
         guard kept == 0 else {
             guard kept > 0, kept <= all.count / 2 else { throw SeriesProblem("At most half of the series can be kept aside.") }
             let early = all.withoutLast(kept)
@@ -159,6 +177,14 @@ public struct SeriesFit: Sendable {
             var fit = SeriesFit(specification, data, best.parts(data, horizon), observed)
             (fit.candidates, fit.tried) = (candidates, tried)
             return fit
+        case .neweyWest(let lags): return SeriesFit(specification, data, try DynamicFit.neweyWest(data, lags: lags).parts(data, 0), observed)
+        case .ardl(let p, let q): return SeriesFit(specification, data, try DynamicFit.ardl(data, p: p, q: q).parts(data, horizon), observed)
+        case .automaticARDL(let most):
+            let (best, candidates, tried) = try DynamicFit.bestARDL(data, most: most, isCancelled)
+            var fit = SeriesFit(specification, data, best.parts(data, horizon), observed)
+            (fit.candidates, fit.tried) = (candidates, tried)
+            return fit
+        case .errorCorrection(let lags): return SeriesFit(specification, data, try DynamicFit.errorCorrection(data, lags: lags).parts(data, horizon), observed)
         }
     }
 
@@ -177,11 +203,13 @@ public struct SeriesFit: Sendable {
                            lower95: back(f.mean - z95 * f.deviation), upper95: back(f.mean + z95 * f.deviation), observed: i < observed.count ? observed[i] : nil)
         }
         roots = p.roots
+        (degreesOfFreedom, rSquared, checks) = (p.degreesOfFreedom, p.rSquared, p.checks)
         let errors = p.residuals.compactMap { $0 }
-        ljungBox = Self.ljungBox(errors, fitted: p.fittedLags, season: p.season)
+        // With earlier values among the regressors this test is not valid, and that of Breusch and Godfrey takes its place.
+        ljungBox = p.degreesOfFreedom == nil ? Self.ljungBox(errors, fitted: p.fittedLags, season: p.season) : nil
         accuracy = SeriesAccuracy(zip(data.original, fitted).compactMap { y, f in f.map { (y, $0) } }, history: data.original, season: p.season)
         warnings = p.warnings
-        if let test = ljungBox, test.pValue < 0.05 { warnings.append(.relatedErrors) }
+        if !p.model.isExplanation, let chance = ljungBox?.pValue ?? checks.first(where: { if case .relatedErrors = $0.kind { true } else { false } })?.pValue, chance < 0.05 { warnings.append(.relatedErrors) }
         if !data.predictors.isEmpty, data.futurePredictors[0].count < p.forecasts.count { warnings.append(.predictorsHeld(steps: p.forecasts.count - data.futurePredictors[0].count)) }
         if p.observations < 30 { warnings.append(.fewValues) }
     }

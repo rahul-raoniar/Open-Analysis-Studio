@@ -7,6 +7,8 @@ extension Tests {
     /// Least squares by orthogonal columns, which stays accurate for long trends.
     struct LeastSquares {
         let coefficients: [Double], standardErrors: [Double], residuals: [Double], squares: Double
+        /// The inverse of the cross products of the columns.
+        let inverse: [[Double]]
         init(_ columns: [[Double]], _ y: [Double]) throws {
             let k = columns.count, n = y.count
             func dot(_ a: [Double], _ b: [Double]) -> Double { var s = 0.0; for i in 0..<n { s += a[i] * b[i] }; return s }
@@ -31,10 +33,11 @@ extension Tests {
             coefficients = solve(projected)
             residuals = rest
             squares = dot(rest, rest)
-            var variances = [Double](repeating: 0, count: k)
-            for j in 0..<k { let e = solve((0..<k).map { $0 == j ? 1 : 0 }); for i in 0..<k { variances[i] += e[i] * e[i] } }
+            var inverse = [[Double]](repeating: [Double](repeating: 0, count: k), count: k)
+            for j in 0..<k { let e = solve((0..<k).map { $0 == j ? 1 : 0 }); for a in 0..<k { for b in 0..<k { inverse[a][b] += e[a] * e[b] } } }
+            self.inverse = inverse
             let s = squares / Double(n - k)
-            standardErrors = variances.map { ($0 * s).squareRoot() }
+            standardErrors = (0..<k).map { (inverse[$0][$0] * s).squareRoot() }
         }
     }
 
@@ -64,7 +67,11 @@ extension Tests {
         switch (hasTrend, series) {
         case (false, 1): (middle, low, high) = (-1.61, -18.83, 2.74); far = [2.1659, 1.4412, 0.038269]; near = [1.7339, 0.93202, -0.12745, -0.010368]
         case (true, 1): (middle, low, high) = (-2.89, -16.18, 0.7); far = [3.2512, 1.6047, 0.049588]; near = [2.5261, 0.61654, -0.37956, -0.060285]
-        case (false, _): (middle, low, high) = (-2.62, -18.86, 0.92); far = [2.92, 1.5012, 0.039796]; near = [2.1945, 0.64695, -0.29198, -0.042377]
+        case (false, 2): (middle, low, high) = (-2.62, -18.86, 0.92); far = [2.92, 1.5012, 0.039796]; near = [2.1945, 0.64695, -0.29198, -0.042377]
+        case (false, 3): (middle, low, high) = (-3.13, -23.48, 0.55); far = [3.4699, 1.4856, 0.03164]; near = [2.5893, 0.45168, -0.36529, -0.050074]
+        case (false, 4): (middle, low, high) = (-3.47, -28.07, 0.61); far = [3.9673, 1.4777, 0.026315]; near = [3.0387, 0.45452, -0.33666, -0.041921]
+        case (false, 5): (middle, low, high) = (-3.78, -25.96, 0.79); far = [4.5509, 1.5338, 0.029545]; near = [3.5049, 0.52098, -0.29158, -0.033468]
+        case (false, _): (middle, low, high) = (-3.93, -23.27, 1); far = [5.1399, 1.6036, 0.034445]; near = [3.9489, 0.58933, -0.25359, -0.02721]
         default: (middle, low, high) = (-3.19, -21.15, 0.63); far = [3.6646, 1.5419, 0.036448]; near = [2.85, 0.5272, -0.36622, -0.051695]
         }
         if t > high { return 1 }
@@ -158,6 +165,13 @@ extension Tests {
         r.estimates = [.init(quantity: .slope, value: fit.coefficients.last!), .init(quantity: .lags, value: Double(found.lags))]
         r.notes = [.approximate]
         return r
+    }
+
+    /// The test of `cointegration` for errors of a regression on several variables with a constant. `series` counts all of them.
+    /// The p-value is known for up to 6 series.
+    static func residualUnitRoot(_ e: [Double], series: Int) throws -> (t: Double, lags: Int, p: Double?) {
+        let found = try augmented(e, nil, nil)
+        return (found.t, found.lags, series <= 6 ? unitRootP(found.t, hasTrend: false, series: series) : nil)
     }
 
     // MARK: Trend and change

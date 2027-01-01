@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum Step: String, CaseIterable, Identifiable {
-    case data, types, statistics, tests, visualize, series, model, results, fitted
+    case data, types, statistics, tests, visualize, model, results, fitted
 
     var id: Self { self }
 
@@ -13,7 +13,6 @@ enum Step: String, CaseIterable, Identifiable {
         case .statistics: "Descriptive Statistics"
         case .tests: "Hypothesis Tests"
         case .visualize: "Visualize"
-        case .series: "Time Series"
         case .model: "Model"
         case .results: "Results"
         case .fitted: "Fitted Models"
@@ -27,7 +26,6 @@ enum Step: String, CaseIterable, Identifiable {
         case .statistics: "sum"
         case .tests: "checkmark.seal"
         case .visualize: "chart.xyaxis.line"
-        case .series: "clock.arrow.trianglehead.counterclockwise.rotate.90"
         case .model: "function"
         case .results: "chart.bar.xaxis"
         case .fitted: "square.stack"
@@ -41,7 +39,6 @@ enum Step: String, CaseIterable, Identifiable {
         case .types, .statistics: .data
         case .tests: .tests
         case .visualize: .plots
-        case .series: .series
         case .model: .models
         case .results, .fitted: .results
         }
@@ -104,8 +101,7 @@ struct ContentView: View {
                     case .statistics: StatisticsScreen(model: model)
                     case .tests: TestScreen(model: model, help: $help)
                     case .visualize: VisualizeScreen(model: model)
-                    case .series: SeriesScreen(model: model, help: $help)
-                    case .model: ModelScreen(model: model)
+                    case .model: ModelScreen(model: model, help: $help)
                     case .results: ResultsScreen(model: model)
                     case .fitted: FittedModelsScreen(model: model)
                     }
@@ -119,7 +115,8 @@ struct ContentView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Help", systemImage: "questionmark.circle") {
-                    help.show((model.step ?? .data).helpTopic)
+                    let isSeries = model.step == .model ? model.series.kind != nil : model.step == .results && (model.seriesReport != nil || model.seriesComparison != nil)
+                    help.show(isSeries ? .series : (model.step ?? .data).helpTopic)
                     openWindow(id: HelpWindow.id)
                 }
                 .help("Open Help for this screen")

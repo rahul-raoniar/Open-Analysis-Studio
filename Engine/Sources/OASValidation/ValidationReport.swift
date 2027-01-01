@@ -13,6 +13,8 @@ public enum ValidationPart: CaseIterable, Sendable {
     case series
     /// Time series models, in Validation/validate_series_models.R and validate_series_models.py.
     case seriesModels
+    /// Regressions of time series, in Validation/validate_dynamic_models.R and validate_dynamic_models.py.
+    case dynamicModels
     /// Written independently in Validation/validate.R and validate.py.
     case ordinary
     /// Models with random slopes, in Validation/validate_slopes.R and validate_slopes.py.
@@ -64,6 +66,10 @@ public func validationReport(
     }
     if part == .series {
         try seriesReport(TextTable.read(contentsOf: dataFolder.appending(path: "series.csv")), out)
+        return results
+    }
+    if part == .dynamicModels {
+        try dynamicModelsReport(dataFolder, method: method, out)
         return results
     }
     if part == .seriesModels {

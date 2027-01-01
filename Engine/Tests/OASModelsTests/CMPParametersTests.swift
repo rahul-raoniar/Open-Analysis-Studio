@@ -74,7 +74,7 @@ struct CMPParametersTests {
         #expect(abs(own.upper / other.upper - 1) < 0.02)
         #expect(abs(fit.marginalEffects[0].value / exact.marginalEffects[0].value - 1) < 0.01)
 
-        let copy = try SavedModels(try SavedModels(dataName: "Sites", models: [.init(name: "A", fit: fit, columns: Self.base.columns)]).encoded()).models[0].fit
+        let copy = try #require(try SavedModels(try SavedModels(dataName: "Sites", models: [.init(name: "A", fit: fit, columns: Self.base.columns)]).encoded()).models[0].fit)
         #expect(copy.specification == fit.specification && copy.countShares(upTo: 5) == fit.countShares(upTo: 5))
         #expect(try copy.predict([1: .number(0.4)]).value == own.value)
     }

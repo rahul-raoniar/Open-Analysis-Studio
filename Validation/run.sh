@@ -285,6 +285,18 @@ Rscript --vanilla validate_series_models.R data > reference/r_series_models.csv
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_series_models.py data > reference/python_series_models.csv
 "$PYTHON" compare.py reference/r_series_models.csv reference/python_series_models.csv "$@" || FAILED=1
 
+# Regressions of time series.
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend dynamic-models > "$OUT/dynamic-models-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/dynamic-models-$method-$backend.csv"
+  done
+done
+Rscript --vanilla validate_dynamic_models.R data > reference/r_dynamic_models.csv
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_dynamic_models.py data > reference/python_dynamic_models.csv
+"$PYTHON" compare.py reference/r_dynamic_models.csv reference/python_dynamic_models.csv "$@" || FAILED=1
+
 # The numbers behind the plots, and the hypothesis tests. These take seconds.
 for part in plots tests series; do
   set --

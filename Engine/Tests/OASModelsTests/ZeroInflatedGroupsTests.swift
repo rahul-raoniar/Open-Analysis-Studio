@@ -119,7 +119,7 @@ struct ZeroInflatedGroupsTests {
     @Test func savesAndOpens() throws {
         let fit = try Self.fit((true, true))
         let file = try SavedModels(dataName: "Sites", models: [.init(name: "A", fit: fit, columns: Self.columns)]).encoded()
-        let copy = try SavedModels(file).models[0].fit
+        let copy = try #require(try SavedModels(file).models[0].fit)
         #expect(copy.specification == fit.specification && copy.zeroGroupEffects.map(\.value) == fit.zeroGroupEffects.map(\.value))
         #expect(copy.interceptTests[.groupDeviation]?.statistic == fit.interceptTests[.groupDeviation]?.statistic)
         #expect(try copy.predict([1: .number(0.3)]).value == fit.predict([1: .number(0.3)]).value)
