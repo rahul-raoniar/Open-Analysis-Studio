@@ -15,6 +15,7 @@
 
 <p align="center">
   <a href="#models">Models</a> ·
+  <a href="#time-series">Time series</a> ·
   <a href="#hypothesis-tests">Hypothesis tests</a> ·
   <a href="#plots">Plots</a> ·
   <a href="#how-the-results-were-checked">How the results were checked</a> ·
@@ -119,6 +120,20 @@ The app has 20 models. This table shows which of them can have random effects:
 - **No hidden choices.** You set the order of outcome categories and the reference category, and the app says
   how many rows were left out and why. If a model has no valid estimate for your data, it explains the reason.
 
+## Time series
+
+For one variable measured at regular times, with forecasts and their 80% and 95% intervals:
+
+| Group | Models |
+| --- | --- |
+| ARIMA | AR, MA, ARMA, ARIMA, seasonal ARIMA, ARIMA with predictors (ARIMAX), and an automatic choice |
+| Exponential smoothing | Simple, Holt, damped trend, Holt–Winters, every other form of ETS with added trends, and an automatic choice |
+
+- **Time.** The app finds out from the dates whether the rows are hours, days, weeks, months, quarters or years, puts rows of
+  one period together if you ask for it, and says which values are missing.
+- **Check the forecasts.** Keep the last values aside, and the app compares its forecasts with them.
+- **See what is left.** Residuals over time, their autocorrelations and the Ljung–Box test.
+
 ## Hypothesis tests
 
 77 tests, most of them labelled parametric or nonparametric:
@@ -186,6 +201,8 @@ The full table, with the Python column, is in
 | Cox with a random intercept | The penalized fits of `survival` (`coxph`) in R, and a separately written likelihood in Python |
 | Multinomial logit with random intercepts and slopes | Separately written likelihoods in R and Python |
 | Multinomial logit with random parameters | Separately written simulated likelihoods in R and Python and the package `mlogit`, all with exactly the same draws |
+| ARIMA, seasonal ARIMA, ARIMA with predictors | A separately written likelihood in R with the whole covariance matrix, started from `arima`, and statsmodels (`SARIMAX`) in Python |
+| Exponential smoothing | Separately written recursions in R, started from `ets` of the package `forecast`, and statsmodels (`ETSModel`) in Python |
 | Hypothesis tests, numbers behind the plots | The functions of R, SciPy and statsmodels where they have the test, otherwise the published formula, written separately in R and Python |
 | Poisson–Lindley, negative binomial–Lindley | Separately written likelihoods in R and Python, and the probabilities of `flexCountReg` |
 
@@ -240,7 +257,7 @@ To run the check yourself:
 
     ./Validation/run.sh
 
-It takes several hours, mostly for random slopes and random parameters. It needs R with the packages `glmmTMB`, `lme4`, `urca` and `lmtest`, for the comparison with specialized packages also `GLMMadaptive`, `flexCountReg` and `mlogit`, and Python with NumPy, SciPy, statsmodels, scikit-learn and openpyxl. It
+It takes several hours, mostly for random slopes and random parameters. It needs R with the packages `glmmTMB`, `lme4`, `urca`, `lmtest` and `forecast`, for the comparison with specialized packages also `GLMMadaptive`, `flexCountReg` and `mlogit`, and Python with NumPy, SciPy, statsmodels, scikit-learn and openpyxl. It
 prints the table and fails if any number differs. The engine's own tests repeat the comparison against the saved
 R and Python results, so they need neither installed:
 
@@ -288,7 +305,7 @@ GitHub's **Cite this repository** button gives the same details.
   - `OASModels` – the statistical models.
   - `OASValidation` – every quantity compared with R and Python, used by the tests and `oas-validate`.
 - `Validation/` – test data (simulated, not real crashes) and the R and Python scripts.
-- `Docs/` – the equations of the models with random effects, and the methods behind the plots and tests, with their sources.
+- `Docs/` – the equations of the models with random effects and the time series models, and the methods behind the plots and tests, with their sources.
 
 ## Build it yourself
 
@@ -328,6 +345,10 @@ bit however many are used, except for CMP with random slopes, where the last dig
   need no draws. The results differ only by the small error of the simulation.
 - Models with random parameters are simulated, so their log-likelihood depends a little on the number of draws. Compare
   such models only with the same rows and the same draws.
+- ARIMA models with differences use the exact likelihood of the differenced series. R's `arima()` gives the first values a very
+  wide distribution instead, so its log-likelihood differs a little, by 0.0002 for the seasonal model of the test data.
+- The log-likelihood of exponential smoothing includes all constants. R's `ets()` leaves some out, so its AICc differs by a number
+  that depends only on the length of the series.
 - Hypothesis tests: the choices where programs differ, such as continuity corrections and exact p-values, are listed in
   [Docs/Maths.md](Docs/Maths.md#9-hypothesis-tests).
 - Rows with a missing value in any chosen variable are left out, and the app says how many.

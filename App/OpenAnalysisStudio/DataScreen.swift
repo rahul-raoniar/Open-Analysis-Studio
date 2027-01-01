@@ -77,6 +77,7 @@ struct DropZone: View {
                     Button("Fit a Model", systemImage: "function") { tryExample(.model(.model(.linear))) }
                     Button("Run a Test", systemImage: "checkmark.seal") { tryExample(.test(.welchT)) }
                     Button("Draw a Plot", systemImage: "chart.xyaxis.line") { tryExample(.plot(.scatter)) }
+                    Button("Forecast a Series", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90") { tryExample(.series(.automaticARIMA)) }
                 }
                 .controlSize(.large)
             }

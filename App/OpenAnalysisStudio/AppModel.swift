@@ -23,6 +23,11 @@ final class AppModel {
     var test = TestChoice(.oneSampleT)
     /// Shows every test. Once one is chosen only its name stays, so that its choices and result are in view.
     var isChoosingTest = true
+    /// The choices on the Time Series screen, and its last result.
+    var series = SeriesDraft()
+    var isChoosingSeries = true
+    private(set) var seriesReport: SeriesReport?
+    private(set) var seriesError: String?
     var draft = ModelDraft()
     private(set) var isFitting = false
     private(set) var fitError: String?
@@ -88,6 +93,10 @@ final class AppModel {
                 test = chosen.exampleChoice(columns)
                 isChoosingTest = false
                 step = .tests
+            case .series(let kind):
+                series = kind.exampleDraft(columns)
+                isChoosingSeries = false
+                step = .series
             case .plot(let kind):
                 plot = kind.exampleDesign(columns)
                 step = .visualize
@@ -100,7 +109,7 @@ final class AppModel {
 
     /// Asks first if a model would be lost with the data.
     func askToRemoveData() {
-        if result != nil || comparison != nil || !fitted.isEmpty || draft.outcome != nil { isConfirmingRemoval = true } else { removeData() }
+        if result != nil || seriesReport != nil || comparison != nil || !fitted.isEmpty || draft.outcome != nil { isConfirmingRemoval = true } else { removeData() }
     }
 
     /// Clears the app only. The file on disk is not touched.
@@ -119,6 +128,7 @@ final class AppModel {
         file?.variables[variable].setKind(kind)
         plot.makeSuitable(file?.variables ?? [])
         test.makeSuitable(file?.variables ?? [])
+        series.makeSuitable(file?.variables ?? [])
         draft.removeUnsuitable(file?.variables ?? [])
     }
 
@@ -157,6 +167,21 @@ final class AppModel {
                 comparison = nil
                 step = .results
             case .failure(let error): fitError = error.localizedDescription
+            }
+        }
+    }
+
+    func fitSeries(_ specification: SeriesSpecification) {
+        guard let file else { return }
+        let columns = file.variables.map(\.column), kind = series.kind, signal = startFitting()
+        seriesError = nil
+        fitting = Task {
+            let outcome = await Task.detached(priority: .userInitiated) { Result { try SeriesFit.fit(specification, columns: columns, isCancelled: { signal.isSet }) } }.value
+            guard !Task.isCancelled else { return }
+            isFitting = false
+            switch outcome {
+            case .success(let fit): seriesReport = SeriesReport(fit: fit, kind: kind)
+            case .failure(let error): seriesError = error.localizedDescription
             }
         }
     }
@@ -247,6 +272,9 @@ final class AppModel {
     private func forgetModel() {
         stopFitting()
         fitError = nil
+        series = SeriesDraft()
+        isChoosingSeries = true
+        (seriesReport, seriesError) = (nil, nil)
         draft = ModelDraft()
         fitted = []
         fittedCount = 0

@@ -753,12 +753,16 @@ struct FitBar: View {
     let hint: LocalizedStringResource
     let error: String?
     let model: AppModel
+    /// Shown while fitting, for a model that does not tell how far it has come.
+    var activity: LocalizedStringKey?
     let fit: () -> Void
     let stop: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if model.isFitting { FittingView(model: model) }
+            if model.isFitting {
+                if let activity { HStack(spacing: 10) { ProgressView().controlSize(.small); Text(activity) } } else { FittingView(model: model) }
+            }
             bar
         }
         .padding(.horizontal, 24)

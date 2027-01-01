@@ -1,6 +1,6 @@
 # Maths notes
 
-The equations behind the models with random effects, one section per model, each written before its code. Sections 8 and 9 name the methods behind the plots and the hypothesis tests.
+The equations behind the models with random effects and the time series models, one section per model. Sections 8 and 9 name the methods behind the plots and the hypothesis tests.
 
 - An equation number in brackets after a source, such as "eq. (5)", is that paper's own number.
 - The scripts in [Validation/maths](../Validation/maths) check the derivatives, symbolically with SymPy and
@@ -29,6 +29,8 @@ The equations behind the models with random effects, one section per model, each
 | [19. Negative binomial–Lindley counts with random effects and random parameters](#19-negative-binomiallindley-counts-with-random-effects-and-random-parameters) | In the app |
 | [20. The Cox model with a random intercept (shared frailty)](#20-the-cox-model-with-a-random-intercept-shared-frailty) | In the app |
 | [21. Linear regression with random parameters](#21-linear-regression-with-random-parameters) | In the app |
+| [22. Time series: regression with ARIMA errors](#22-time-series-regression-with-arima-errors) | In the app |
+| [23. Time series: exponential smoothing](#23-time-series-exponential-smoothing) | In the app |
 
 ## 1. Binary logit and probit with a random intercept
 
@@ -3650,3 +3652,111 @@ $$E[y_i] = x_i'b + \sum_kz_{ik}\,\mu_k, \qquad \mu_k = b_k \;\text{ or, lognorma
 
 - Laird, N. M. & Ware, J. H. (1982). Random-effects models for longitudinal data. *Biometrics*, 38(4), 963–974.
 - Train, K. E. (2009). *Discrete choice methods with simulation* (2nd ed.). Cambridge University Press.
+
+---
+
+## 22. Time series: regression with ARIMA errors
+
+AR, MA, ARMA, ARIMA, seasonal ARIMA and ARIMA with predictors are one model with different settings.
+
+### Model
+
+With $B$ the step back in time, $By_t = y_{t-1}$, and $s$ the length of the season,
+
+$$y_t = x_t'\beta + n_t, \qquad \phi(B)\,\Phi(B^s)\,(1-B)^d(1-B^s)^D\,n_t = \theta(B)\,\Theta(B^s)\,a_t, \qquad a_t \sim N(0, \sigma^2) \tag{210}$$
+
+$$\phi(B) = 1 - \phi_1B - \dots - \phi_pB^p, \qquad \theta(B) = 1 + \theta_1B + \dots + \theta_qB^q \tag{211}$$
+
+and the same for $\Phi$ and $\Theta$ (Box & Jenkins 1970). The signs of (211) are those of R and statsmodels; some books write $\theta$ with minus signs. The constant is a column of ones, the **mean**, if $d + D = 0$, and the time $t$, the **drift**, if $d + D = 1$. With more differences it would be a curved trend, and the app refuses it.
+
+### Likelihood
+
+Differences are taken of the outcome and of every predictor, which leaves $N = n - d - sD$ values $w$ and a regression with stationary errors:
+
+$$w = W\beta + u, \qquad u \sim N(0, \sigma^2 V(\phi, \theta, \Phi, \Theta)) \tag{212}$$
+
+$$\log L = -\frac N2\Big(\log\frac{2\pi\,u'V^{-1}u}{N} + 1\Big) - \frac12\log|V|, \qquad \hat\sigma^2 = \frac{u'V^{-1}u}{N} \tag{213}$$
+
+This is the exact likelihood of the differenced series. $V$ is never formed. Multiplying out the two polynomials gives an ARMA$(p^*, q^*)$ model, and with $m = \max(p^*, q^*)$ the values
+
+$$z_t = u_t \;(t \le m), \qquad z_t = u_t - \sum_i\phi^*_iu_{t-i} \;(t > m) \tag{214}$$
+
+have a covariance matrix with at most $m$ bands below the diagonal and the same determinant (Ansley 1979). Its Cholesky factor takes time in proportion to $N$. The derivatives are carried through the whole calculation as dual numbers, so they are exact too.
+
+The climb starts from zero, from the two regressions of Hannan & Rissanen (1982), and from four other points, because the likelihood can have several peaks. First $\beta$ is replaced by its best value for given $\phi, \theta$; then all parameters are climbed together by Newton's method. Roots of the moving averages inside the unit circle are turned outside, which leaves the likelihood as it is. Standard errors come from the Hessian of (213).
+
+### Forecasts
+
+$E[w_{N+h} \mid w]$ and its error follow from the rows of the same Cholesky factor for $N + h$ values. Undoing the differences adds them up, so with $\psi_{hj}$ the weight of the later error $j$ in the value $h$ steps ahead
+
+$$\mathrm{Var}(y_{n+h} \mid y) = \sigma^2\sum_{j=1}^h\psi_{hj}^2 \tag{215}$$
+
+exactly for the sample, not only for long series. The estimates count as known, as in other software, so the intervals are a little too narrow for short series. A logarithm is turned back by $e^{(\cdot)}$, which gives the median and its limits.
+
+### Automatic choice
+
+1. $D = 1$ if the strength of the season (Wang, Smith & Hyndman 2006), $1 - \mathrm{Var}(\text{rest})/\mathrm{Var}(\text{season} + \text{rest})$ by classical decomposition, is above 0.64.
+2. $d$ is the number of differences, at most 2, until the KPSS test no longer rejects a steady level at 5%. The test looks back $\lfloor 3\sqrt n/13\rfloor$ values, the default of the package `forecast`.
+3. Every model with $p, q \le 3$, $P, Q \le 1$ and at most five terms, with and without a constant, is fitted, and the lowest $\mathrm{AICc} = -2\log L + 2k + 2k(k+1)/(N-k-1)$ wins. $k$ counts $\sigma^2$. Models with a root of the moving average on the unit circle are left out.
+
+Hyndman & Khandakar (2008) describe a search by steps instead. Fitting all of them takes a few seconds and cannot miss the best one.
+
+### What is reported
+
+- **Ljung–Box test** of the residuals, with the degrees of freedom less the number of ARMA terms.
+- **Accuracy.** MASE divides the mean absolute error by that of repeating the value of one season before, or of one step before without a season (Hyndman & Koehler 2006).
+
+### References
+
+- Ansley, C. F. (1979). An algorithm for the exact likelihood of a mixed autoregressive-moving average process. *Biometrika*, 66(1), 59–65.
+- Box, G. E. P. & Jenkins, G. M. (1970). *Time series analysis: Forecasting and control*. Holden-Day.
+- Hannan, E. J. & Rissanen, J. (1982). Recursive estimation of mixed autoregressive-moving average order. *Biometrika*, 69(1), 81–94.
+- Hyndman, R. J. & Khandakar, Y. (2008). Automatic time series forecasting: The forecast package for R. *Journal of Statistical Software*, 27(3), 1–22.
+- Hyndman, R. J. & Koehler, A. B. (2006). Another look at measures of forecast accuracy. *International Journal of Forecasting*, 22(4), 679–688.
+- Ljung, G. M. & Box, G. E. P. (1978). On a measure of lack of fit in time series models. *Biometrika*, 65(2), 297–303.
+- Wang, X., Smith, K. & Hyndman, R. (2006). Characteristic-based clustering for time series data. *Data Mining and Knowledge Discovery*, 13(3), 335–364.
+
+---
+
+## 23. Time series: exponential smoothing
+
+Simple exponential smoothing, Holt's trend and Holt–Winters are members of one family, named by errors, trend and season (Hyndman, Koehler, Snyder & Grose 2002).
+
+### Model
+
+A level $l$, a slope $b$ and $m$ seasonal figures $s$ move with the error of each forecast. With $q_t = l_{t-1} + \phi b_{t-1}$,
+
+$$\mu_t = q_t + s_{t-m} \;\text{ or }\; q_ts_{t-m}, \qquad e_t = y_t - \mu_t, \qquad r_t = 1 \;\text{ or }\; s_{t-m} \tag{216}$$
+
+$$l_t = q_t + \alpha e_t/r_t, \qquad b_t = \phi b_{t-1} + \beta e_t/r_t, \qquad s_t = s_{t-m} + \gamma e_t \;\text{ or }\; s_{t-m} + \gamma e_t/q_t \tag{217}$$
+
+where the second form is that of a multiplied season. Errors are added, $e_t \sim N(0, \sigma^2)$, or relative, $e_t/\mu_t \sim N(0, \sigma^2)$. A multiplied season needs relative errors here. Without damping $\phi = 1$. In the paper the trend fades from the second step on; here it does from the first, as in `forecast`. The paper's slope gain $\alpha\beta$ is our $\beta$.
+
+### Likelihood
+
+$$\log L = -\frac n2\big(\log 2\pi\hat\sigma^2 + 1\big) - \sum_t\log|k_t|, \qquad \hat\sigma^2 = \frac1n\sum_t\Big(\frac{e_t}{k_t}\Big)^2, \qquad k_t = 1 \;\text{ or }\; \mu_t \tag{218}$$
+
+This is the paper's eq. (9), $L^* = -2\log L$, without its constants. R's `ets()` leaves the same constants out, so its log-likelihood and AICc differ from ours by a number that depends only on $n$. The first states are estimated with the smoothing parameters. The seasonal figures add up to 0, or to $m$ if multiplied, so one of them is not free.
+
+The parameters keep within $0 \le \alpha \le 1$, $0 \le \beta \le \alpha$, $0 \le \gamma \le 1 - \alpha$ and $0.8 \le \phi \le 0.98$. The best value often lies on a limit, so the climb holds such parameters there and lets them go again if the gradient points inside. The likelihood can have one peak inside the limits and a higher one where the slope or the season never changes. Climbs therefore also start with $\beta = 0$ and $\gamma = 0$. The gradient comes from one pass back through (216) and (217).
+
+### Forecasts
+
+With $c_j = \alpha + \beta(\phi + \dots + \phi^j) + \gamma\,1\{m \mid j\}$, the variance $h$ steps ahead is, for added errors,
+
+$$v_h = \sigma^2\Big(1 + \sum_{j=1}^{h-1}c_j^2\Big) \tag{219}$$
+
+and, for relative errors without a multiplied season,
+
+$$v_h = (1 + \sigma^2)\,\vartheta_h - \mu_h^2, \qquad \vartheta_h = \mu_h^2 + \sigma^2\sum_{j=1}^{h-1}c_j^2\,\vartheta_{h-j} \tag{220}$$
+
+For a multiplied season, every product of the level or slope with a seasonal figure is a linear function of these products one step before, with coefficients of up to the second power of the error. Their means and second moments then follow exactly, step by step. The mean shown is that of the recursion without errors, as in `forecast`, and the limits are normal ones.
+
+### Automatic choice
+
+Every form is fitted whose parts suit the series, relative and multiplied ones only for values above 0, and the lowest AICc wins.
+
+### References
+
+- Hyndman, R. J., Koehler, A. B., Snyder, R. D. & Grose, S. (2002). A state space framework for automatic forecasting using exponential smoothing methods. *International Journal of Forecasting*, 18(3), 439–454.
+- Gardner, E. S. (1985). Exponential smoothing: The state of the art. *Journal of Forecasting*, 4(1), 1–28.

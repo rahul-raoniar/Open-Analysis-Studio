@@ -49,7 +49,7 @@ struct PlotLabels: PreferenceKey, Equatable {
     }
 }
 
-enum PlotTicks { case numbers, categories, names }
+enum PlotTicks { case numbers, categories, names, places([PlotContent.Tick]) }
 
 private struct PlotAxes: ViewModifier {
     let labels: PlotLabels
@@ -91,6 +91,14 @@ private struct PlotAxes: ViewModifier {
                     AxisValueLabel(collisionResolution: .disabled).font(tickFont).foregroundStyle(color)
                 }
             case .categories: AxisMarks { AxisValueLabel().font(tickFont).foregroundStyle(color) }
+            case .places(let places):
+                AxisMarks(values: places.map(\.value)) { mark in
+                    AxisGridLine()
+                    AxisTick()
+                    AxisValueLabel(collisionResolution: .greedy) {
+                        if let x = mark.as(Double.self), let place = places.first(where: { $0.value == x }) { Text(verbatim: place.name).font(tickFont).foregroundStyle(color) }
+                    }
+                }
             case .names: AxisMarks { AxisValueLabel(orientation: .vertical).font(tickFont).foregroundStyle(color) }
             }
         }

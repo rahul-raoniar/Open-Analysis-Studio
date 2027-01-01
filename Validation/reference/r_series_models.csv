@@ -1,0 +1,801 @@
+arima.ar.coef[AR 1],0.47256075936594155
+arima.ar.se[AR 1],0.071450408673992979
+arima.ar.p[AR 1],3.745052350363803e-11
+arima.ar.coef[Mean],10.051057322787354
+arima.ar.se[Mean],0.15311109587239083
+arima.ar.loglik,-212.20845727324874
+arima.ar.aic,430.41691454649748
+arima.ar.aicc,430.58129810814131
+arima.ar.bic,439.44882042878623
+arima.ar.variance,0.98993523141920337
+arima.ar.ahead[1].mean,10.08784271744204
+arima.ar.ahead[1].lower80,8.8127567216212448
+arima.ar.ahead[1].upper95,12.03791846639416
+arima.ar.ahead[2].mean,10.068440656818948
+arima.ar.ahead[2].lower80,8.658150773286863
+arima.ar.ahead[2].upper95,12.225292908261091
+arima.ar.ahead[6].mean,10.051924212198925
+arima.ar.ahead[6].lower80,8.6051867967856435
+arima.ar.ahead[6].upper95,12.26451815342798
+arima.ar.ahead[12].mean,10.051066976839332
+arima.ar.ahead[12].lower80,8.6042398519910055
+arima.ar.ahead[12].upper95,12.263798116809731
+arima.ar.ahead[13].mean,10.051061884913487
+arima.ar.ahead[13].lower80,8.6042347514231263
+arima.ar.ahead[13].upper95,12.263793038100738
+arima.ar.ahead[24].mean,10.051057323984651
+arima.ar.ahead[24].lower80,8.604230188009522
+arima.ar.ahead[24].upper95,12.263788480972027
+arima.ar.fitted[30],10.530254100360434
+arima.ar.residual[30],-1.6433541003604342
+arima.ar.fitted[31],9.5009222543095397
+arima.ar.residual[31],0.4278777456904605
+arima.ar.fitted[100],10.135854890593619
+arima.ar.residual[100],0.47774510940638082
+arima.ar.box,5.4469355407340805
+arima.ar.box.p,0.79373860975621713
+arima.ar.rmse,0.99495683945978741
+arima.ar.mae,0.79935633226999092
+arima.ar.mape,0.081877227865990249
+arima.ar.mase,0.85261135292980184
+arima.arma.coef[AR 1],-0.30656677233211616
+arima.arma.se[AR 1],0.22051794107132353
+arima.arma.p[AR 1],0.16446439433863178
+arima.arma.coef[AR 2],0.18897830832833784
+arima.arma.se[AR 2],0.13176423564662254
+arima.arma.p[AR 2],0.15151077684975189
+arima.arma.coef[MA 1],0.74448444065376163
+arima.arma.se[MA 1],0.1974735988931795
+arima.arma.p[MA 1],0.0001632178286189295
+arima.arma.coef[Mean],8.0239409299010305
+arima.arma.se[Mean],0.14327923917930263
+arima.arma.loglik,-230.9922494961329
+arima.arma.aic,471.9844989922658
+arima.arma.aicc,472.40116565893248
+arima.arma.bic,487.03767546274707
+arima.arma.variance,1.2719092868418354
+arima.arma.ahead[1].mean,7.4656185965839885
+arima.arma.ahead[1].lower80,6.0202981230901411
+arima.arma.ahead[1].upper95,9.676045512150603
+arima.arma.ahead[2].mean,7.9697207401711392
+arima.arma.ahead[2].lower80,6.391888875738033
+arima.arma.ahead[2].upper95,10.382806339761823
+arima.arma.ahead[6].mean,8.0339020937358168
+arima.arma.ahead[6].lower80,6.450990325944038
+arima.arma.ahead[6].upper95,10.454756735084654
+arima.arma.ahead[12].mean,8.0245386434972588
+arima.arma.ahead[12].lower80,6.4415735190179735
+arima.arma.ahead[12].upper95,10.445474886857797
+arima.arma.ahead[13].mean,8.0235728661562415
+arima.arma.ahead[13].lower80,6.4406076325669179
+arima.arma.ahead[13].upper95,10.444509276386183
+arima.arma.ahead[24].mean,8.0239426566050671
+arima.arma.ahead[24].lower80,6.4409773565741437
+arima.arma.ahead[24].upper95,10.444879168448667
+arima.arma.fitted[30],8.4199135413531554
+arima.arma.residual[30],-0.18241354123874393
+arima.arma.fitted[31],8.0947500054146033
+arima.arma.residual[31],-2.0921500046873009
+arima.arma.fitted[100],7.8813754803887717
+arima.arma.residual[100],0.84902451961122816
+arima.arma.box,1.6202426506045109
+arima.arma.box.p,0.97785262004266116
+arima.arma.rmse,1.1279357922729993
+arima.arma.mae,0.87493913000130452
+arima.arma.mape,0.11408913859678052
+arima.arma.mase,0.80157756748750064
+arima.drift.coef[MA 1],-0.06178969921204483
+arima.drift.se[MA 1],0.081826694270288158
+arima.drift.p[MA 1],0.45017166206442299
+arima.drift.coef[Drift],0.14730865602924317
+arima.drift.se[Drift],0.074399258063091653
+arima.drift.p[Drift],0.047706360496348778
+arima.drift.loglik,-206.50694953674304
+arima.drift.aic,419.01389907348607
+arima.drift.aicc,419.17941631486536
+arima.drift.bic,428.02573799132244
+arima.drift.variance,0.93613332025316542
+arima.drift.ahead[1].mean,122.0953913973789
+arima.drift.ahead[1].lower80,120.85543921509402
+arima.drift.ahead[1].upper95,123.99173461537301
+arima.drift.ahead[2].mean,122.24270005340816
+arima.drift.ahead[2].lower80,120.5424554081804
+arima.drift.ahead[2].upper95,124.84299984558808
+arima.drift.ahead[6].mean,122.83193467752513
+arima.drift.ahead[6].lower80,119.95022795915214
+arima.drift.ahead[6].upper95,127.23912478510226
+arima.drift.ahead[12].mean,123.71578661370059
+arima.drift.ahead[12].lower80,119.66309167744501
+arima.drift.ahead[12].upper95,129.91384865735569
+arima.drift.ahead[13].mean,123.86309526972983
+arima.drift.ahead[13].lower80,119.64673585838641
+arima.drift.ahead[13].upper95,130.31146052813267
+arima.drift.ahead[24].mean,125.48349048605151
+arima.drift.ahead[24].lower80,119.76820033439492
+arima.drift.ahead[24].upper95,134.22427248781446
+arima.drift.fitted[30],105.163685502289
+arima.drift.residual[30],0.79981449771099167
+arima.drift.fitted[31],106.06138835879024
+arima.drift.residual[31],0.45731164120975099
+arima.drift.fitted[100],116.79697215755085
+arima.drift.residual[100],-0.034572157550848401
+arima.drift.box,9.4237218344180445
+arima.drift.box.p,0.39911492324972908
+arima.drift.rmse,0.96753989029601739
+arima.drift.mae,0.7523109565437367
+arima.drift.mape,0.0066148723127906301
+arima.drift.mase,0.96947036673966214
+arima.walk.loglik,-208.49213632083791
+arima.walk.aic,418.98427264167583
+arima.walk.aicc,419.01148352602956
+arima.walk.bic,421.98821894762131
+arima.walk.variance,0.96143828610738336
+arima.walk.ahead[1].mean,121.93770000000001
+arima.walk.ahead[1].lower80,120.68110076283318
+arima.walk.ahead[1].upper95,123.85950269141249
+arima.walk.ahead[2].mean,121.93770000000001
+arima.walk.ahead[2].lower80,120.16060031633099
+arima.walk.ahead[2].upper95,124.65553943040065
+arima.walk.ahead[6].mean,121.93770000000001
+arima.walk.ahead[6].lower80,118.85967305777069
+arima.walk.ahead[6].upper95,126.64513598026798
+arima.walk.ahead[12].mean,121.93770000000001
+arima.walk.ahead[12].lower80,117.58471255294953
+arima.walk.ahead[12].upper95,128.59501980729806
+arima.walk.ahead[13].mean,121.93770000000001
+arima.walk.ahead[13].lower80,117.40696701768607
+arima.walk.ahead[13].upper95,128.8668581452124
+arima.walk.ahead[24].mean,121.93770000000001
+arima.walk.ahead[24].lower80,115.78164611554138
+arima.walk.ahead[24].upper95,131.35257196053595
+arima.walk.fitted[30],105.05370000000001
+arima.walk.residual[30],0.90979999999998995
+arima.walk.fitted[31],105.9635
+arima.walk.residual[31],0.55519999999999925
+arima.walk.fitted[100],116.6455
+arima.walk.residual[100],0.11690000000000111
+arima.walk.box,10.520573287847249
+arima.walk.box.p,0.39606712403006633
+arima.walk.rmse,0.9805295947126651
+arima.walk.mae,0.77600201342281916
+arima.walk.mape,0.0068251592263074883
+arima.walk.mase,1
+arima.seasonal.coef[MA 1],-0.73442587076924637
+arima.seasonal.se[MA 1],0.081069044286173758
+arima.seasonal.p[MA 1],1.3133377020073335e-19
+arima.seasonal.coef[Seasonal MA 1],-0.53317548231619927
+arima.seasonal.se[Seasonal MA 1],0.091907345087023515
+arima.seasonal.p[Seasonal MA 1],6.5830935880600087e-09
+arima.seasonal.loglik,-386.20995127486822
+arima.seasonal.aic,778.41990254973643
+arima.seasonal.aicc,778.65291225847432
+arima.seasonal.bic,786.43838905312214
+arima.seasonal.variance,76.401293625845497
+arima.seasonal.ahead[1].mean,236.65769602760872
+arima.seasonal.ahead[1].lower80,225.4559000077
+arima.seasonal.ahead[1].upper95,253.78936466386472
+arima.seasonal.ahead[2].mean,234.26838432719524
+arima.seasonal.ahead[2].lower80,222.67829031413757
+arima.seasonal.ahead[2].upper95,251.99390349768058
+arima.seasonal.ahead[6].mean,323.51330910837765
+arima.seasonal.ahead[6].lower80,310.48524479049047
+arima.seasonal.ahead[6].upper95,343.43801408150858
+arima.seasonal.ahead[12].mean,259.37865284239069
+arima.seasonal.ahead[12].lower80,244.45113694622631
+arima.seasonal.ahead[12].upper95,282.20831832112486
+arima.seasonal.ahead[13].mean,248.28424122900975
+arima.seasonal.ahead[13].lower80,231.25073724243791
+arima.seasonal.ahead[13].upper95,274.33473755064091
+arima.seasonal.ahead[24].mean,271.00519804379178
+arima.seasonal.ahead[24].lower80,248.65352527296568
+arima.seasonal.ahead[24].upper95,305.18913164651588
+arima.seasonal.fitted[30],239.5594915540272
+arima.seasonal.residual[30],7.8026110108690938
+arima.seasonal.fitted[31],265.87450031696056
+arima.seasonal.residual[31],14.02535362942854
+arima.seasonal.fitted[100],249.32790849996124
+arima.seasonal.residual[100],13.781839058705206
+arima.seasonal.box,23.108592292154633
+arima.seasonal.box.p,0.23259265636339035
+arima.seasonal.rmse,8.9196359317458143
+arima.seasonal.mae,7.4194688183172
+arima.seasonal.mape,0.031708072914119229
+arima.seasonal.mase,0.69046266135150092
+arima.airline.coef[AR 1],0.097819887275476469
+arima.airline.se[AR 1],0.1398459223211207
+arima.airline.p[AR 1],0.48425004583607567
+arima.airline.coef[MA 1],-0.79490090095583321
+arima.airline.se[MA 1],0.092154776804271421
+arima.airline.p[MA 1],6.3693091734290623e-18
+arima.airline.coef[Seasonal AR 1],-0.40060673549705678
+arima.airline.se[Seasonal AR 1],0.10082355121915473
+arima.airline.p[Seasonal AR 1],7.0870334793223598e-05
+arima.airline.loglik,168.5911611498569
+arima.airline.aic,-329.1823222997138
+arima.airline.aicc,-328.73787785526935
+arima.airline.bic,-318.96681473331165
+arima.airline.variance,0.0016307626364356362
+arima.airline.ahead[1].mean,225.43005000148065
+arima.airline.ahead[1].lower80,214.06022401345894
+arima.airline.ahead[1].upper95,243.99764001292971
+arima.airline.ahead[2].mean,225.05616700425119
+arima.airline.ahead[2].lower80,213.2094867542109
+arima.airline.ahead[2].upper95,244.45965704497689
+arima.airline.ahead[6].mean,325.83197916506202
+arima.airline.ahead[6].lower80,307.14606435295008
+arima.airline.ahead[6].upper95,356.6318175534945
+arima.airline.ahead[12].mean,247.21248424995562
+arima.airline.ahead[12].lower80,231.48925805159757
+arima.airline.ahead[12].upper95,273.3492477610564
+arima.airline.fitted[30],240.63099449302683
+arima.airline.residual[30],0.028530987661622088
+arima.airline.fitted[31],268.41928488447644
+arima.airline.residual[31],0.043393351441911594
+arima.airline.fitted[100],247.02828521454987
+arima.airline.residual[100],0.063069350575494107
+arima.airline.box,23.941896089970431
+arima.airline.box.p,0.090781253107980048
+arima.airline.rmse,9.4372825468699002
+arima.airline.mae,7.9386800466327641
+arima.airline.mape,0.03452744672758349
+arima.airline.mase,0.73601422022747898
+arima.airline.kept.rmse,9.150342734002713
+arima.airline.kept.mase,0.71188430985120743
+arima.predictors.coef[AR 1],0.556176572400922
+arima.predictors.se[AR 1],0.076143074178554468
+arima.predictors.p[AR 1],2.7858556417199924e-13
+arima.predictors.coef[Mean],111.36750717100662
+arima.predictors.se[Mean],7.1038738059620474
+arima.predictors.coef[price],-1.2759607251185781
+arima.predictors.se[price],0.23531722012643402
+arima.predictors.p[price],5.8836800808713384e-08
+arima.predictors.coef[warmth],0.91948900804940215
+arima.predictors.se[warmth],0.084389105957972541
+arima.predictors.p[warmth],1.2066673666646261e-27
+arima.predictors.loglik,-336.64324841811106
+arima.predictors.aic,683.28649683622211
+arima.predictors.aicc,683.81281262569576
+arima.predictors.bic,697.22395555013236
+arima.predictors.variance,15.954798052988258
+arima.predictors.ahead[1].mean,74.828597093682632
+arima.predictors.ahead[1].lower80,69.709637031217795
+arima.predictors.ahead[1].upper95,82.657370925710552
+arima.predictors.ahead[2].mean,75.580594155691642
+arima.predictors.ahead[2].lower80,69.723169711323791
+arima.predictors.ahead[2].upper95,84.538751799740012
+arima.predictors.ahead[6].mean,91.809311119247283
+arima.predictors.ahead[6].lower80,85.652485293107404
+arima.predictors.ahead[6].upper95,101.22536366270639
+arima.predictors.ahead[12].mean,91.948835165985557
+arima.predictors.ahead[12].lower80,85.78931294133902
+arima.predictors.ahead[12].upper95,101.36901149509877
+arima.predictors.ahead[13].mean,91.95072395814968
+arima.predictors.ahead[13].lower80,85.791200100861033
+arima.predictors.ahead[13].upper95,101.37090278417354
+arima.predictors.ahead[24].mean,91.953087166401104
+arima.predictors.ahead[24].lower80,85.793562577895727
+arima.predictors.ahead[24].upper95,101.37326711072444
+arima.predictors.fitted[30],95.070778342716821
+arima.predictors.residual[30],-6.1447783427168199
+arima.predictors.fitted[31],88.678524471566234
+arima.predictors.residual[31],4.7384755284337663
+arima.predictors.fitted[100],76.230430332036292
+arima.predictors.residual[100],3.8315696679637106
+arima.predictors.box,19.591524082060676
+arima.predictors.box.p,0.66640979846500403
+arima.predictors.rmse,3.9944001107026637
+arima.predictors.mae,3.1465867883633667
+arima.predictors.mape,0.036863388369595768
+arima.predictors.mase,0.52260202430881364
+arima.predictors.difference.coef[AR 1],0.56667827863411191
+arima.predictors.difference.se[AR 1],0.077749267765850741
+arima.predictors.difference.p[AR 1],3.1334292025127902e-13
+arima.predictors.difference.coef[MA 1],-1.0000000000493723
+arima.predictors.difference.se[MA 1],0.034459515138805893
+arima.predictors.difference.coef[Drift],-0.011887248271503994
+arima.predictors.difference.se[Drift],0.023730054097892059
+arima.predictors.difference.p[Drift],0.61641587207309612
+arima.predictors.difference.coef[price],-1.2649131244072578
+arima.predictors.difference.se[price],0.23915063932885222
+arima.predictors.difference.p[price],1.2285934541592805e-07
+arima.predictors.difference.coef[warmth],0.91832347292150163
+arima.predictors.difference.se[warmth],0.085140403969667905
+arima.predictors.difference.p[warmth],4.0090684752629436e-27
+arima.predictors.difference.loglik,-335.78974217881461
+arima.predictors.difference.aic,683.57948435762921
+arima.predictors.difference.aicc,684.32948435762921
+arima.predictors.difference.bic,700.2542253162984
+arima.predictors.difference.variance,16.05525275549687
+arima.predictors.difference.ahead[1].mean,74.458688115456027
+arima.predictors.difference.ahead[1].lower80,69.302741202591918
+arima.predictors.difference.ahead[1].upper95,82.344028453766768
+arima.predictors.difference.ahead[2].mean,75.036308853450208
+arima.predictors.difference.ahead[2].lower80,69.089526602467245
+arima.predictors.difference.ahead[2].upper95,84.131127469566991
+arima.predictors.difference.ahead[6].mean,91.024665796059594
+arima.predictors.difference.ahead[6].lower80,84.71040479339581
+arima.predictors.difference.ahead[6].upper95,100.68149466423525
+arima.predictors.difference.ahead[12].mean,91.086554012842939
+arima.predictors.difference.ahead[12].lower80,84.763222231467864
+arima.predictors.difference.ahead[12].upper95,100.75725543992596
+arima.predictors.difference.ahead[13].mean,91.076643721651479
+arima.predictors.difference.ahead[13].lower80,84.753223442671882
+arima.predictors.difference.ahead[13].upper95,100.74748049414099
+arima.predictors.difference.ahead[24].mean,90.948464361544026
+arima.predictors.difference.ahead[24].lower80,84.62493060018933
+arima.predictors.difference.ahead[24].upper95,100.61947469034924
+arima.predictors.difference.fitted[30],94.845255058865703
+arima.predictors.difference.residual[30],-5.8278056835795322
+arima.predictors.difference.fitted[31],88.180826380936949
+arima.predictors.difference.residual[31],5.1577023156901802
+arima.predictors.difference.fitted[100],76.22703492083879
+arima.predictors.difference.residual[100],3.8162332421776259
+arima.predictors.difference.box,19.116539437889521
+arima.predictors.difference.box.p,0.57766429507360961
+arima.predictors.difference.rmse,4.0544003618990558
+arima.predictors.difference.mae,3.2180717198271616
+arima.predictors.difference.mape,0.037618779419876264
+arima.predictors.difference.mase,0.53447462544878954
+smoothing.ANN.coef[α (level)],0.96373774917154498
+smoothing.ANN.coef[First level],100.00443969604771
+smoothing.ANN.loglik,-209.2854203109072
+smoothing.ANN.aic,424.5708406218144
+smoothing.ANN.aicc,424.73522418345823
+smoothing.ANN.bic,433.60274650410315
+smoothing.ANN.variance,0.95370126537001942
+smoothing.ANN.ahead[1].mean,121.93695592761796
+smoothing.ANN.ahead[1].lower80,120.68542304433453
+smoothing.ANN.ahead[1].upper95,123.8510102994065
+smoothing.ANN.ahead[2].mean,121.93695592761796
+smoothing.ANN.ahead[2].lower80,120.19881579069795
+smoothing.ANN.ahead[2].upper95,124.59521187301883
+smoothing.ANN.ahead[6].mean,121.93695592761796
+smoothing.ANN.ahead[6].lower80,118.96368879429482
+smoothing.ANN.ahead[6].upper95,126.48417560601895
+smoothing.ANN.ahead[12].mean,121.93695592761796
+smoothing.ANN.ahead[12].lower80,117.74540527041542
+smoothing.ANN.ahead[12].upper95,128.34737947074012
+smoothing.ANN.ahead[13].mean,121.93695592761796
+smoothing.ANN.ahead[13].lower80,117.57531707398419
+smoothing.ANN.ahead[13].upper95,128.60750691950096
+smoothing.ANN.ahead[24].mean,121.93695592761796
+smoothing.ANN.ahead[24].lower80,116.01862374333834
+smoothing.ANN.ahead[24].upper95,130.98826392145821
+smoothing.ANN.fitted[30],105.02513602837423
+smoothing.ANN.residual[30],0.93836397162576191
+smoothing.ANN.fitted[31],105.92947281029252
+smoothing.ANN.residual[31],0.58922718970747212
+smoothing.ANN.fitted[100],116.64197979020938
+smoothing.ANN.residual[100],0.12042020979062329
+smoothing.ANN.box,9.8639898265448984
+smoothing.ANN.box.p,0.45250597944452814
+smoothing.ANN.rmse,0.97657629777197619
+smoothing.ANN.mae,0.77014405987443846
+smoothing.ANN.mape,0.0067719981284285469
+smoothing.ANN.mase,0.99245111037464684
+smoothing.MNN.coef[α (level)],0.94651357766925159
+smoothing.MNN.coef[First level],99.999461767305235
+smoothing.MNN.loglik,-210.29297672810196
+smoothing.MNN.aic,426.58595345620392
+smoothing.MNN.aicc,426.75033701784776
+smoothing.MNN.bic,435.61785933849268
+smoothing.MNN.variance,7.4319759869424955e-05
+smoothing.MNN.ahead[1].mean,121.93773633975745
+smoothing.MNN.ahead[1].lower80,120.59055405630573
+smoothing.MNN.ahead[1].upper95,123.99807384561016
+smoothing.MNN.ahead[2].mean,121.93773633975745
+smoothing.MNN.ahead[2].lower80,120.08275168101832
+smoothing.MNN.ahead[2].upper95,124.77469056052499
+smoothing.MNN.ahead[6].mean,121.93773633975745
+smoothing.MNN.ahead[6].lower80,118.7839572186146
+smoothing.MNN.ahead[6].upper95,126.76102528015026
+smoothing.MNN.ahead[12].mean,121.93773633975745
+smoothing.MNN.ahead[12].lower80,117.49841164337346
+smoothing.MNN.ahead[12].upper95,128.72709757540491
+smoothing.MNN.ahead[13].mean,121.93773633975745
+smoothing.MNN.ahead[13].lower80,117.31876858988009
+smoothing.MNN.ahead[13].upper95,129.00183791702369
+smoothing.MNN.ahead[24].mean,121.93773633975745
+smoothing.MNN.ahead[24].lower80,115.67340333552359
+smoothing.MNN.ahead[24].upper95,131.51820692366752
+smoothing.MNN.fitted[30],105.01253296804924
+smoothing.MNN.residual[30],0.0090557479671506593
+smoothing.MNN.fitted[31],105.91263617570645
+smoothing.MNN.residual[31],0.0057222994930283639
+smoothing.MNN.fitted[100],116.64057435199041
+smoothing.MNN.residual[100],0.0010444534304328158
+smoothing.MNN.box,10.112847086418459
+smoothing.MNN.box.p,0.43064927558777505
+smoothing.MNN.rmse,0.97672969182266567
+smoothing.MNN.mae,0.77035979303833479
+smoothing.MNN.mape,0.0067732336617318985
+smoothing.MNN.mase,0.99272911630783345
+smoothing.AAN.coef[α (level)],0.93779214919389153
+smoothing.AAN.coef[β (slope)],0
+smoothing.AAN.coef[First level],99.851793164897444
+smoothing.AAN.coef[First slope],0.14730931177442699
+smoothing.AAN.loglik,-207.38928957828546
+smoothing.AAN.aic,424.77857915657091
+smoothing.AAN.aicc,425.1952458232376
+smoothing.AAN.bic,439.83175562705219
+smoothing.AAN.variance,0.92989226958662707
+smoothing.AAN.ahead[1].mean,122.09549924279509
+smoothing.AAN.ahead[1].lower80,120.85968725369048
+smoothing.AAN.ahead[1].upper95,123.98551058172902
+smoothing.AAN.ahead[2].mean,122.24280855456952
+smoothing.AAN.ahead[2].lower80,120.54859454812457
+smoothing.AAN.ahead[2].upper95,124.83388528063503
+smoothing.AAN.ahead[6].mean,122.83204580166722
+smoothing.AAN.ahead[6].lower80,119.96100410769799
+smoothing.AAN.ahead[6].upper95,127.22292516195365
+smoothing.AAN.ahead[12].mean,123.71590167231379
+smoothing.AAN.ahead[12].lower80,119.67837032607989
+smoothing.AAN.ahead[12].upper95,129.8907730062715
+smoothing.AAN.ahead[13].mean,123.86321098408821
+smoothing.AAN.ahead[13].lower80,119.66264088003794
+smoothing.AAN.ahead[13].upper95,130.28742858080705
+smoothing.AAN.ahead[24].mean,125.48361341360692
+smoothing.AAN.ahead[24].lower80,119.78982580794013
+smoothing.AAN.ahead[24].upper95,134.19151010911375
+smoothing.AAN.fitted[30],105.16346493630691
+smoothing.AAN.residual[30],0.80003506369308752
+smoothing.AAN.fitted[31],106.06104084989255
+smoothing.AAN.residual[31],0.45765915010744607
+smoothing.AAN.fitted[100],116.79701316227343
+smoothing.AAN.residual[100],-0.034613162273430476
+smoothing.AAN.box,9.4807701498018684
+smoothing.AAN.box.p,0.4871633468642938
+smoothing.AAN.rmse,0.96430921886427445
+smoothing.AAN.mae,0.74727083974831321
+smoothing.AAN.mape,0.0065705426208414125
+smoothing.AAN.mase,0.96297538772125424
+smoothing.MAdN.coef[α (level)],0.76728476593830952
+smoothing.MAdN.coef[β (slope)],0.76728476593830952
+smoothing.MAdN.coef[φ (damping)],0.80000000000000004
+smoothing.MAdN.coef[First level],147.81821265865577
+smoothing.MAdN.coef[First slope],14.279995310926658
+smoothing.MAdN.loglik,-540.06616749044724
+smoothing.MAdN.aic,1092.1323349808945
+smoothing.MAdN.aicc,1092.8756978127528
+smoothing.MAdN.bic,1108.8572854375868
+smoothing.MAdN.variance,0.0093170671067705248
+smoothing.MAdN.ahead[1].mean,246.07476812794917
+smoothing.MAdN.ahead[1].lower80,215.63489893696149
+smoothing.MAdN.ahead[1].upper95,292.62853070175009
+smoothing.MAdN.ahead[2].mean,250.07149034041865
+smoothing.MAdN.ahead[2].lower80,197.71852928730797
+smoothing.MAdN.ahead[2].upper95,330.13843489954803
+smoothing.MAdN.ahead[6].mean,259.51014951738659
+smoothing.MAdN.ahead[6].lower80,96.6368495092118
+smoothing.MAdN.ahead[6].upper95,508.60336639746856
+smoothing.MAdN.ahead[12].mean,264.34180007092129
+smoothing.MAdN.ahead[12].lower80,-71.353102647616765
+smoothing.MAdN.ahead[12].upper95,777.7428498698132
+smoothing.MAdN.ahead[13].mean,264.68511589479635
+smoothing.MAdN.ahead[13].lower80,-100.47006519324032
+smoothing.MAdN.ahead[13].upper95,823.14177338919626
+smoothing.MAdN.ahead[24].mean,265.94041677143719
+smoothing.MAdN.ahead[24].lower80,-471.20818572642065
+smoothing.MAdN.ahead[24].upper95,1393.3119178439408
+smoothing.MAdN.fitted[30],235.45364927735992
+smoothing.MAdN.residual[30],0.051671956497511579
+smoothing.MAdN.fitted[31],263.23047013963179
+smoothing.MAdN.residual[31],0.065036277340108459
+smoothing.MAdN.fitted[100],238.34850396428112
+smoothing.MAdN.residual[100],0.10388777619275365
+smoothing.MAdN.box,182.90682783819696
+smoothing.MAdN.box.p,2.0383011545777578e-26
+smoothing.MAdN.rmse,22.350747543128097
+smoothing.MAdN.mae,17.550525147239018
+smoothing.MAdN.mape,0.074898005629853853
+smoothing.MAdN.mase,1.633268175662683
+smoothing.ANA.coef[α (level)],0.42776763093507414
+smoothing.ANA.coef[γ (season)],0
+smoothing.ANA.coef[First level],206.46166936311576
+smoothing.ANA.coef[Season 1],-42.346162417319917
+smoothing.ANA.coef[Season 2],-46.642693492958465
+smoothing.ANA.coef[Season 3],-18.184224568602826
+smoothing.ANA.coef[Season 4],-2.9197556442322523
+smoothing.ANA.coef[Season 5],22.990713280123558
+smoothing.ANA.coef[Season 6],35.955182204482824
+smoothing.ANA.coef[Season 7],63.67965112884287
+smoothing.ANA.coef[Season 8],51.315120053208439
+smoothing.ANA.coef[Season 9],14.51858897757602
+smoothing.ANA.coef[Season 10],-8.4859420980673121
+smoothing.ANA.coef[Season 11],-36.360473173706559
+smoothing.ANA.coef[Season 12],-33.520004249346378
+smoothing.ANA.loglik,-423.30473965164538
+smoothing.ANA.aic,876.60947930329075
+smoothing.ANA.aicc,881.2248639186754
+smoothing.ANA.bic,918.42185544502149
+smoothing.ANA.variance,67.843387763251897
+smoothing.ANA.ahead[1].mean,237.01923602243517
+smoothing.ANA.ahead[1].lower80,226.46346772735342
+smoothing.ANA.ahead[1].upper95,253.16289051418255
+smoothing.ANA.ahead[2].mean,232.72270494679663
+smoothing.ANA.ahead[2].lower80,221.24171082960572
+smoothing.ANA.ahead[2].upper95,250.28137022519914
+smoothing.ANA.ahead[6].mean,315.32058064423791
+smoothing.ANA.ahead[6].lower80,300.71341964707426
+smoothing.ANA.ahead[6].upper95,337.66030558433636
+smoothing.ANA.ahead[12].mean,245.84539419040871
+smoothing.ANA.ahead[12].lower80,227.52319339153647
+smoothing.ANA.ahead[12].upper95,273.86678220848671
+smoothing.ANA.ahead[13].mean,237.01923602243517
+smoothing.ANA.ahead[13].lower80,218.14883529182762
+smoothing.ANA.ahead[13].upper95,265.87902348647845
+smoothing.ANA.ahead[24].mean,245.84539419040871
+smoothing.ANA.ahead[24].lower80,221.75450749961928
+smoothing.ANA.ahead[24].upper95,282.68922594798408
+smoothing.ANA.fitted[30],241.24289333831604
+smoothing.ANA.residual[30],6.3771066616839676
+smoothing.ANA.fitted[31],271.69528207156492
+smoothing.ANA.residual[31],8.6547179284351046
+smoothing.ANA.fitted[100],251.81281227885879
+smoothing.ANA.residual[100],11.297187721141228
+smoothing.ANA.box,24.264271353934419
+smoothing.ANA.box.p,0.44657146122623315
+smoothing.ANA.rmse,8.236709765631657
+smoothing.ANA.mae,6.7476988527277264
+smoothing.ANA.mape,0.028870671198371063
+smoothing.ANA.mase,0.62794712424029908
+smoothing.AAdA.coef[α (level)],0.34886848638510437
+smoothing.AAdA.coef[β (slope)],0.0085423821621291932
+smoothing.AAdA.coef[γ (season)],0
+smoothing.AAdA.coef[φ (damping)],0.97999999999999998
+smoothing.AAdA.coef[First level],204.50177095281316
+smoothing.AAdA.coef[First slope],0.18068786407234616
+smoothing.AAdA.coef[Season 1],-42.229617298681354
+smoothing.AAdA.coef[Season 2],-46.538129482789444
+smoothing.AAdA.coef[Season 3],-18.094530263510592
+smoothing.AAdA.coef[Season 4],-2.8477618689023254
+smoothing.AAdA.coef[Season 5],23.042232317502851
+smoothing.AAdA.coef[Season 6],35.983507779886011
+smoothing.AAdA.coef[Season 7],63.68211889273951
+smoothing.AAdA.coef[Season 8],51.289118943037842
+smoothing.AAdA.coef[Season 9],14.461560152027518
+smoothing.AAdA.coef[Season 10],-8.5765063034436011
+smoothing.AAdA.coef[Season 11],-36.487030270117664
+smoothing.AAdA.coef[Season 12],-33.684962597748743
+smoothing.AAdA.loglik,-422.46918636425835
+smoothing.AAdA.aic,880.9383727285167
+smoothing.AAdA.aicc,887.71064995623942
+smoothing.AAdA.bic,931.11322409859349
+smoothing.AAdA.variance,66.905156350789994
+smoothing.AAdA.ahead[1].mean,238.57560596536061
+smoothing.AAdA.ahead[1].lower80,228.09308160182414
+smoothing.AAdA.ahead[1].upper95,254.60724353030267
+smoothing.AAdA.ahead[2].mean,234.75155967717717
+smoothing.AAdA.ahead[2].lower80,223.6202222247318
+smoothing.AAdA.ahead[2].upper95,251.77547123338798
+smoothing.AAdA.ahead[6].mean,319.11608590682869
+smoothing.AAdA.ahead[6].lower80,305.45865835950036
+smoothing.AAdA.ahead[6].upper95,340.00331887810086
+smoothing.AAdA.ahead[12].mean,251.94720390072794
+smoothing.AAdA.ahead[12].lower80,234.6264240913203
+smoothing.AAdA.ahead[12].upper95,278.43705067966823
+smoothing.AAdA.ahead[13].mean,243.79047623103131
+smoothing.AAdA.ahead[13].lower80,225.86885777034794
+smoothing.AAdA.ahead[13].upper95,271.19922643038882
+smoothing.AAdA.ahead[24].mean,256.12291401254339
+smoothing.AAdA.ahead[24].lower80,231.72341330979745
+smoothing.AAdA.ahead[24].upper95,293.43873017154402
+smoothing.AAdA.fitted[30],242.44973019598388
+smoothing.AAdA.residual[30],5.1702698040161295
+smoothing.AAdA.fitted[31],272.11496180168547
+smoothing.AAdA.residual[31],8.2350381983145553
+smoothing.AAdA.fitted[100],253.62928091506373
+smoothing.AAdA.residual[100],9.4807190849362826
+smoothing.AAdA.box,28.850711499786282
+smoothing.AAdA.box.p,0.22579998545981478
+smoothing.AAdA.rmse,8.179557222172237
+smoothing.AAdA.mae,6.6721579831096314
+smoothing.AAdA.mape,0.028621093574420362
+smoothing.AAdA.mase,0.62091722073176914
+smoothing.MAA.coef[α (level)],0.23465102633869134
+smoothing.MAA.coef[β (slope)],0
+smoothing.MAA.coef[γ (season)],0
+smoothing.MAA.coef[First level],202.63913862095933
+smoothing.MAA.coef[First slope],0.63171768294115294
+smoothing.MAA.coef[Season 1],-41.16715700129847
+smoothing.MAA.coef[Season 2],-45.992793411266298
+smoothing.MAA.coef[Season 3],-17.037773088959877
+smoothing.MAA.coef[Season 4],-2.4922857078205465
+smoothing.MAA.coef[Season 5],22.168678238623723
+smoothing.MAA.coef[Season 6],35.79470077506209
+smoothing.MAA.coef[Season 7],62.685317741775457
+smoothing.MAA.coef[Season 8],49.641507919297993
+smoothing.MAA.coef[Season 9],14.537488087068896
+smoothing.MAA.coef[Season 10],-8.4591398752020464
+smoothing.MAA.coef[Season 11],-35.869796269690681
+smoothing.MAA.coef[Season 12],-33.808747407590246
+smoothing.MAA.loglik,-414.20966836827859
+smoothing.MAA.aic,862.41933673655717
+smoothing.MAA.aicc,868.41933673655717
+smoothing.MAA.bic,909.80669636385198
+smoothing.MAA.variance,0.0011249789056099128
+smoothing.MAA.ahead[1].mean,240.24069684207356
+smoothing.MAA.ahead[1].lower80,229.91415631112389
+smoothing.MAA.ahead[1].upper95,256.03377772130727
+smoothing.MAA.ahead[2].mean,236.04677811504689
+smoothing.MAA.ahead[2].lower80,225.61485856080293
+smoothing.MAA.ahead[2].upper95,252.00102230283235
+smoothing.MAA.ahead[6].mean,320.36114303313991
+smoothing.MAA.ahead[6].lower80,305.32975173767227
+smoothing.MAA.ahead[6].upper95,343.34967222597487
+smoothing.MAA.ahead[12].mean,254.54800094813447
+smoothing.MAA.ahead[12].lower80,239.92290416212887
+smoothing.MAA.ahead[12].upper95,276.91515631016028
+smoothing.MAA.ahead[13].mean,247.8213090373674
+smoothing.MAA.ahead[13].lower80,233.18386496355114
+smoothing.MAA.ahead[13].upper95,270.20734794654516
+smoothing.MAA.ahead[24].mean,262.12861314342831
+smoothing.MAA.ahead[24].lower80,244.04735721257191
+smoothing.MAA.ahead[24].upper95,289.78150778498724
+smoothing.MAA.fitted[30],244.72363543284399
+smoothing.MAA.residual[30],0.011835246571232066
+smoothing.MAA.fitted[31],272.92560500083266
+smoothing.MAA.residual[31],0.02720299914383156
+smoothing.MAA.fitted[100],254.67687068492899
+smoothing.MAA.residual[100],0.033113055348885576
+smoothing.MAA.box,26.057784982932105
+smoothing.MAA.box.p,0.3502393722379778
+smoothing.MAA.rmse,8.1352414626272207
+smoothing.MAA.mae,6.4970141313718965
+smoothing.MAA.mape,0.027643967330867391
+smoothing.MAA.mase,0.60461817117021077
+smoothing.MNM.coef[α (level)],0.35700435248297807
+smoothing.MNM.coef[γ (season)],0
+smoothing.MNM.coef[First level],202.65656910350285
+smoothing.MNM.coef[Season 1],0.81604014813125025
+smoothing.MNM.coef[Season 2],0.79653773087469892
+smoothing.MNM.coef[Season 3],0.92397794481988837
+smoothing.MNM.coef[Season 4],0.98945381305434266
+smoothing.MNM.coef[Season 5],1.0990791146326637
+smoothing.MNM.coef[Season 6],1.1575371729756434
+smoothing.MNM.coef[Season 7],1.2747101887015893
+smoothing.MNM.coef[Season 8],1.2184702076536367
+smoothing.MNM.coef[Season 9],1.0628209330726199
+smoothing.MNM.coef[Season 10],0.96281425777786711
+smoothing.MNM.coef[Season 11],0.84360702708211965
+smoothing.MNM.coef[Season 12],0.85495146122367949
+smoothing.MNM.loglik,-408.26401521190905
+smoothing.MNM.aic,846.52803042381811
+smoothing.MNM.aicc,851.14341503920275
+smoothing.MNM.bic,888.34040656554885
+smoothing.MNM.variance,0.001035312644040634
+smoothing.MNM.ahead[1].mean,230.75901745716263
+smoothing.MNM.ahead[1].lower80,221.24354129519935
+smoothing.MNM.ahead[1].upper95,245.31168242563936
+smoothing.MNM.ahead[2].mean,225.2441433980035
+smoothing.MNM.ahead[2].lower80,215.38135271652931
+smoothing.MNM.ahead[2].upper95,240.32798008664426
+smoothing.MNM.ahead[6].mean,327.32720481669168
+smoothing.MNM.ahead[6].lower80,310.05202206852294
+smoothing.MNM.ahead[6].upper95,353.74731690821721
+smoothing.MNM.ahead[12].mean,241.76231968161741
+smoothing.MNM.ahead[12].lower80,226.3041030484768
+smoothing.MNM.ahead[12].upper95,265.40362189741904
+smoothing.MNM.ahead[13].mean,230.75901745716263
+smoothing.MNM.ahead[13].lower80,215.61738515527435
+smoothing.MNM.ahead[13].upper95,253.91614572007254
+smoothing.MNM.ahead[24].mean,241.76231968161741
+smoothing.MNM.ahead[24].lower80,221.9772892490505
+smoothing.MNM.ahead[24].upper95,272.02091256498784
+smoothing.MNM.fitted[30],238.03350405086138
+smoothing.MNM.residual[30],0.040273725278145073
+smoothing.MNM.fitted[31],265.89757520412866
+smoothing.MNM.residual[31],0.054353353108904018
+smoothing.MNM.fitted[100],255.82639094334937
+smoothing.MNM.residual[100],0.028470905717712065
+smoothing.MNM.box,25.720582781294308
+smoothing.MNM.box.p,0.36749336794608906
+smoothing.MNM.rmse,7.4553949590337707
+smoothing.MNM.mae,6.1761494389546057
+smoothing.MNM.mape,0.026583039430651545
+smoothing.MNM.mase,0.57475820479186002
+smoothing.MAdM.coef[α (level)],0.16724870631838351
+smoothing.MAdM.coef[β (slope)],0.035216876135038537
+smoothing.MAdM.coef[γ (season)],0
+smoothing.MAdM.coef[φ (damping)],0.94516223656951437
+smoothing.MAdM.coef[First level],203.47380728104619
+smoothing.MAdM.coef[First slope],-1.1427210304137829
+smoothing.MAdM.coef[Season 1],0.8149643090023394
+smoothing.MAdM.coef[Season 2],0.79619727518980232
+smoothing.MAdM.coef[Season 3],0.92411886675971777
+smoothing.MAdM.coef[Season 4],0.98959356184707126
+smoothing.MAdM.coef[Season 5],1.0987972908129935
+smoothing.MAdM.coef[Season 6],1.157832133083099
+smoothing.MAdM.coef[Season 7],1.2750413004033567
+smoothing.MAdM.coef[Season 8],1.2186498126829028
+smoothing.MAdM.coef[Season 9],1.0630231702531063
+smoothing.MAdM.coef[Season 10],0.96319859331716007
+smoothing.MAdM.coef[Season 11],0.84391820811990781
+smoothing.MAdM.coef[Season 12],0.85466547852854013
+smoothing.MAdM.loglik,-404.48014267084034
+smoothing.MAdM.aic,844.96028534168067
+smoothing.MAdM.aicc,851.7325625694034
+smoothing.MAdM.bic,895.13513671175747
+smoothing.MAdM.variance,0.00096732178371455499
+smoothing.MAdM.ahead[1].mean,229.3319221988589
+smoothing.MAdM.ahead[1].lower80,220.19108275583906
+smoothing.MAdM.ahead[1].upper95,243.31162974903361
+smoothing.MAdM.ahead[2].mean,224.71025834650803
+smoothing.MAdM.ahead[2].lower80,215.57618077124113
+smoothing.MAdM.ahead[2].upper95,238.67962451236369
+smoothing.MAdM.ahead[6].mean,330.11206509146172
+smoothing.MAdM.ahead[6].lower80,314.87500892208038
+smoothing.MAdM.ahead[6].upper95,353.41513156597415
+smoothing.MAdM.ahead[12].mean,246.47058756929226
+smoothing.MAdM.ahead[12].lower80,231.69734033474498
+smoothing.MAdM.ahead[12].upper95,269.06431948995368
+smoothing.MAdM.ahead[13].mean,235.3844067038101
+smoothing.MAdM.ahead[13].lower80,220.63995174700463
+smoothing.MAdM.ahead[13].upper95,257.93410463557547
+smoothing.MAdM.ahead[24].mean,249.88378361384932
+smoothing.MAdM.ahead[24].lower80,226.14973039540862
+smoothing.MAdM.ahead[24].upper95,286.1818856691753
+smoothing.MAdM.fitted[30],241.82296253142715
+smoothing.MAdM.residual[30],0.023972237408262972
+smoothing.MAdM.fitted[31],268.08737659507261
+smoothing.MAdM.residual[31],0.045741144401025835
+smoothing.MAdM.fitted[100],261.46136587782263
+smoothing.MAdM.residual[100],0.0063054597632132333
+smoothing.MAdM.box,28.654301198394023
+smoothing.MAdM.box.p,0.23341295858779723
+smoothing.MAdM.rmse,7.0854293040152596
+smoothing.MAdM.mae,5.8993831817823708
+smoothing.MAdM.mape,0.025723239711245814
+smoothing.MAdM.mase,0.54900207976743032
+smoothing.MAM.coef[α (level)],0.24426261382672304
+smoothing.MAM.coef[β (slope)],0
+smoothing.MAM.coef[γ (season)],0
+smoothing.MAM.coef[First level],199.2218720090716
+smoothing.MAM.coef[First slope],0.65175236751834109
+smoothing.MAM.coef[Season 1],0.81670327120732111
+smoothing.MAM.coef[Season 2],0.79695629960261938
+smoothing.MAM.coef[Season 3],0.92443124564733969
+smoothing.MAM.coef[Season 4],0.98978092042689758
+smoothing.MAM.coef[Season 5],1.0989941359796409
+smoothing.MAM.coef[Season 6],1.157427332903473
+smoothing.MAM.coef[Season 7],1.2745254352555644
+smoothing.MAM.coef[Season 8],1.2183451826952676
+smoothing.MAM.coef[Season 9],1.0623836654048668
+smoothing.MAM.coef[Season 10],0.96243478484471012
+smoothing.MAM.coef[Season 11],0.84342744591606944
+smoothing.MAM.coef[Season 12],0.85459028011623239
+smoothing.MAM.loglik,-403.22640222612569
+smoothing.MAM.aic,840.45280445225137
+smoothing.MAM.aicc,846.45280445225137
+smoothing.MAM.bic,887.84016407954618
+smoothing.MAM.variance,0.00093766098754824781
+smoothing.MAM.ahead[1].mean,231.23088119900481
+smoothing.MAM.ahead[1].lower80,222.15675440828545
+smoothing.MAM.ahead[1].upper95,245.10856055200233
+smoothing.MAM.ahead[2].mean,226.159395281396
+smoothing.MAM.ahead[2].lower80,217.02429981588446
+smoothing.MAM.ahead[2].upper95,240.130318176043
+smoothing.MAM.ahead[6].mean,331.47089859618075
+smoothing.MAM.ahead[6].lower80,316.67069303034827
+smoothing.MAM.ahead[6].upper95,354.10585972667093
+smoothing.MAM.ahead[12].mean,248.08451621432326
+smoothing.MAM.ahead[12].lower80,235.61868068542574
+smoothing.MAM.ahead[12].upper95,267.14936645580082
+smoothing.MAM.ahead[13].mean,237.61834068583696
+smoothing.MAM.ahead[13].lower80,225.47397442255098
+smoothing.MAM.ahead[13].upper95,256.19154611201799
+smoothing.MAM.ahead[24].mean,254.76829107421025
+smoothing.MAM.ahead[24].lower80,239.59429520102378
+smoothing.MAM.ahead[24].upper95,277.97491514818307
+smoothing.MAM.fitted[30],241.1992011054636
+smoothing.MAM.residual[30],0.026620315760204068
+smoothing.MAM.fitted[31],268.15927877625131
+smoothing.MAM.residual[31],0.045460747356501109
+smoothing.MAM.fitted[100],257.84498577765265
+smoothing.MAM.residual[100],0.0204193004043427
+smoothing.MAM.box,21.953460371049253
+smoothing.MAM.box.p,0.58204464542089207
+smoothing.MAM.rmse,7.1074042668894286
+smoothing.MAM.mae,5.8657847054519889
+smoothing.MAM.mape,0.025492138657723672
+smoothing.MAM.mase,0.54587537434518252
