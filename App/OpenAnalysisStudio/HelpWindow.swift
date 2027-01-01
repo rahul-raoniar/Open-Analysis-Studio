@@ -419,7 +419,7 @@ extension ModelFamily {
         case .zeroInflatedNegativeBinomial: "Zero-inflated, for counts that also vary more than Poisson allows. Compare its AIC with the plain negative binomial, which often explains many zeros on its own."
         case .cmp: "Conway–Maxwell–Poisson. For counts that vary less than Poisson allows, which negative binomial cannot describe, and also for moderate extra variation. It is slower than the other count models."
         case .heterogeneousCMP: "CMP in which the dispersion depends on variables you choose, for example when counts at signalised sites are steadier than elsewhere."
-        case .orderedLogit: "For categories from low to high. It assumes each variable has the same effect at every step of the scale. The app does not test that yet."
+        case .orderedLogit: "For categories from low to high. It assumes each variable has the same effect at every step of the scale. The Tests section of the results checks that."
         case .orderedProbit: "Like ordered logit, but with normal errors."
         case .multinomialProbit: "Like multinomial logit, but with normal errors. The two usually lead to the same conclusions. The errors of the categories are independent, so this model does not show which categories are close substitutes. With random effects or random parameters it takes much longer than the multinomial logit, from seconds to several minutes."
         case .multinomial: "For categories with no order, or when the ordered models' assumption looks wrong. It estimates a separate set of coefficients for each category except the base. It assumes that the odds between two categories do not depend on the others."
@@ -427,7 +427,7 @@ extension ModelFamily {
         case .logNormal: "For durations whose chance of ending first rises and then falls, as is common for repair and recovery times. Compare its AIC with the other duration models."
         case .logLogistic: "Similar to log-normal, but it allows for more very long durations."
         case .weibull: "For durations such as waiting or survival time. It assumes the chance of ending rises or falls steadily over time, and it can predict a median duration."
-        case .cox: "For durations, without assuming a shape over time. It assumes that hazard ratios stay constant over time. The app does not test that yet."
+        case .cox: "For durations, without assuming a shape over time. It assumes that hazard ratios stay constant over time. The Tests section of the results checks that."
         }
     }
 }

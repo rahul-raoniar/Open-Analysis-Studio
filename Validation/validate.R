@@ -263,6 +263,26 @@ for (family in c("poisson", "nb", "lindley")) for (exposure in c(TRUE, FALSE)) {
   out(paste0(name, ".predict.upper"), exp(e + crit * s))
 }
 
+# The test of parallel lines of Brant (1990) from separate binary models of y > c.
+brant <- function(name, m, y, isLogit) {
+  link <- binomial(if (isLogit) "logit" else "probit"); X <- m$X; u <- sqrt(colMeans(X^2)); Z <- sweep(X, 2, u, "/"); J <- max(y); q <- ncol(X) - 1
+  fits <- lapply(1:J, function(c) glm.fit(Z, as.numeric(y >= c), family = link, control = glm.control(epsilon = 1e-15, maxit = 100)))
+  # Each row's influence on the coefficients, with the covariance of the indicators y >= c that the models expect.
+  parts <- lapply(fits, function(f) { s <- link$mu.eta(f$linear.predictors) / (f$fitted.values * (1 - f$fitted.values)); list(s = s, A = solve(crossprod(Z * s * f$fitted.values * (1 - f$fitted.values) * s, Z))) })
+  V <- do.call(rbind, lapply(1:J, function(a) do.call(cbind, lapply(1:J, function(b) {
+    w <- fits[[max(a, b)]]$fitted.values * (1 - fits[[min(a, b)]]$fitted.values)
+    parts[[a]]$A %*% crossprod(Z * parts[[a]]$s * w * parts[[b]]$s, Z) %*% parts[[b]]$A }))))
+  b <- unlist(lapply(fits, coef)); k <- q + 1
+  test <- function(key, own) {
+    R <- do.call(rbind, lapply(2:J, function(c) t(sapply(own, function(j) { r <- numeric(J * k); r[(c - 1) * k + j] <- 1; r[j] <- -1; r }))))
+    stat <- drop(t(R %*% b) %*% solve(R %*% V %*% t(R), R %*% b))
+    out(paste0(name, ".assumption.stat", key), stat); out(paste0(name, ".assumption.p", key), pchisq(stat, nrow(R), lower.tail = FALSE))
+  }
+  test("", 2:k)
+  for (v in seq_along(m$vars)) test(paste0("[", m$vars[v], "]"), which(m$assign == v))
+  for (c in 1:J) for (j in 2:k) out(paste0(name, ".step[", m$labels[j], ";", c, "]"), coef(fits[[c]])[j] / u[j])
+}
+
 # Ordered and multinomial outcomes
 severity <- c("No injury", "Minor", "Serious", "Fatal")
 for (model in c("ologit", "oprobit", "mlogit", "mprobit")) {
@@ -320,6 +340,7 @@ for (model in c("ologit", "oprobit", "mlogit", "mprobit")) {
   est <- mlreport(name, m, run, ll, labels, null)
   fitted <- prob(est$par, m$X)
   out(paste0(name, ".share.correct"), mean(max.col(fitted, "first") == y))
+  if (startsWith(model, "o")) brant(name, m, y - 1, model == "ologit")
   if (startsWith(model, "o")) for (c in 1:3) {
     s <- sqrt(est$V[k - 1 + c, k - 1 + c]); z <- est$par[k - 1 + c]
     put <- function(key, v) out(paste0(name, ".", key, "[", severity[c], "|", severity[c + 1], "]"), v)
@@ -394,6 +415,11 @@ for (model in c("exponential", "weibull", "logNormal", "logLogistic", "cox")) {
     base <- c(mean(m$data$lanes_blocked), mean(m$data$response_min), 0, 0, 0)
     middle <- function(p) sum((x - base) * p)
     f <- coxph(form(m$vars), m$data, ties = "efron", control = coxph.control(eps = 1e-14, toler.chol = 1e-16, iter.max = 100))
+    zph <- cox.zph(f, transform = "km")$table
+    for (v in rownames(zph)) {
+      key <- if (v == "GLOBAL") "" else paste0("[", v, "]")
+      out(paste0(name, ".assumption.stat", key), zph[v, "chisq"]); out(paste0(name, ".assumption.p", key), zph[v, "p"])
+    }
     H <- basehaz(f, centered = FALSE)
     average <- function(t) mean(exp(-tail(H$hazard[H$time <= t], 1) * exp(drop(m$X[, -1] %*% est$par))))
   }

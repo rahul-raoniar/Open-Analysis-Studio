@@ -234,6 +234,15 @@ public func validationReport(
             put("correlation.stat", test.statistic)
             put("correlation.p", test.pValue)
         }
+        if let check = fit.assumption {
+            put("assumption.stat", check.overall.statistic)
+            put("assumption.p", check.overall.pValue)
+            for v in check.variables {
+                put("assumption.stat[\(v.name)]", v.test.statistic)
+                put("assumption.p[\(v.name)]", v.test.pValue)
+            }
+            for s in check.steps { for (c, b) in s.values.enumerated() { put("step[\(plain(s.name));\(c + 1)]", b) } }
+        }
         if let test = fit.extraTest {
             put("extra.stat", test.statistic)
             put("extra.p", test.pValue)

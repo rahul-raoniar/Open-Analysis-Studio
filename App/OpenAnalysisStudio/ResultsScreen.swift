@@ -660,6 +660,7 @@ struct TestTable: View {
                     .font(.note).foregroundStyle(.secondary)
             }
         }
+        if let check = fit.assumption { AssumptionCard(check: check, categories: fit.design.categories) }
         Card(title: "Each variable") {
             NumberTable(
                 headers: [isF ? "F" : "LR χ²", "df", "p-value", "VIF"],
@@ -733,6 +734,45 @@ struct TestTable: View {
     }
 
     private func pText(_ p: Double) -> String { p < 0.001 ? Format.p(p) : "= " + Format.p(p) }
+}
+
+/// Whether what the model takes for granted holds: steady hazard ratios, or the same effect at every step of the scale.
+struct AssumptionCard: View {
+    let check: AssumptionTest
+    let categories: [String]
+
+    private var isCox: Bool { check.kind == .proportionalHazards }
+    private var doubtful: [String] { check.variables.filter { $0.test.pValue < 0.05 }.map(\.name) }
+
+    var body: some View {
+        Card(title: isCox ? "Do the hazard ratios stay the same over time?" : "Is each effect the same at every step of the scale?") {
+            NumberTable(
+                headers: ["χ²", "df", "p-value"],
+                rows: [.init(id: -1, name: String(localized: "All together"), values: values(check.overall), isSignificant: check.overall.pValue < 0.05)]
+                    + check.variables.map { .init(id: $0.id, name: $0.name, values: values($0.test), isSignificant: $0.test.pValue < 0.05) })
+            Text(verdict).fixedSize(horizontal: false, vertical: true)
+            if !check.steps.isEmpty {
+                Text("Coefficients at each step").font(.headline).padding(.top, 8)
+                NumberTable(headers: categories.dropFirst().map { "≥ \($0)" }, rows: check.steps.map { .init(id: $0.id, name: $0.name, values: $0.values.map(Format.number)) })
+            }
+            MoreAbout {
+                Text(isCox ? "This is the proportional hazards test of Grambsch and Therneau. It asks whether the effect of a variable grows or shrinks as more durations have ended. With many rows even a small change gives a small p-value."
+                     : "This is the test of parallel lines of Brant. It compares separate models, one for each step: \(categories.count > 1 ? categories[1] : "") or higher against lower, and so on. If the assumption holds, the coefficients of a row are about equal. With many rows even a small difference gives a small p-value.")
+            }
+        }
+    }
+
+    private func values(_ t: SignificanceTest) -> [String] { [Format.statistic(t.statistic), "\(t.df)", Format.p(t.pValue)] }
+
+    private var verdict: LocalizedStringKey {
+        let names = doubtful.formatted(.list(type: .and))
+        if doubtful.isEmpty {
+            return check.overall.pValue < 0.05 ? "Together the variables give reason for doubt, but no single one stands out."
+                : isCox ? "No sign that a hazard ratio changes over time." : "No sign that an effect differs between the steps."
+        }
+        return isCox ? "The hazard ratio seems to change over time for \(names). Its estimate is then an average over time. An accelerated time model, such as Weibull or log-normal, may suit better."
+            : "The effect seems to differ between the steps for \(names). A multinomial logit does not need this assumption."
+    }
 }
 
 struct MarginalEffectTable: View {

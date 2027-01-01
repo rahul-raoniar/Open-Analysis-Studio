@@ -245,6 +245,7 @@ extension FittedModel {
         randomConstantTest = stored.randomConstantTest
         correlationTest = stored.correlationTest
         warnings = stored.warnings
+        assumption = AssumptionTest(design, spec, stored.parameters)
         categoryEffects = stored.categoryEffects ?? []
         zeroGroupEffects = stored.zeroGroupEffects ?? []
         interceptTests = stored.interceptTests ?? [:]

@@ -406,6 +406,75 @@ for family in ("poisson", "nb", "lindley"):
         out(f"{name}.predict.upper", np.exp(e + CRIT * s))
 
 
+def chi_squared(name, key, u, V):
+    stat = u @ np.linalg.solve(V, u)
+    out(f"{name}.assumption.stat{key}", stat)
+    out(f"{name}.assumption.p{key}", st.chi2.sf(stat, len(u)))
+
+
+def brant(name, m, y, link):
+    """The test of parallel lines of Brant (1990), from binary models of y > c and the expected products of their scores."""
+    u = np.sqrt(np.mean(m.X ** 2, axis=0))
+    Z, steps, k = m.X / u, y.max(), m.X.shape[1]
+    b, influence, share = [], [], []
+    for c in range(1, steps + 1):
+        above, t = (y >= c).astype(float), np.zeros(k)
+        for _ in range(100):  # Fisher scoring
+            p = link.cdf(Z @ t)
+            s = link.pdf(Z @ t) / (p * link.sf(Z @ t))
+            A = np.linalg.inv((Z * (s * s * p * (1 - p))[:, None]).T @ Z)
+            move = A @ (Z.T @ (s * (above - p)))
+            t = t + move
+            if np.abs(move).max() < 1e-14:
+                break
+        b.append(t)
+        share.append(p)
+        influence.append((Z * s[:, None]) @ A)
+    V = np.block([[influence[c].T @ (influence[d] * (share[max(c, d)] * (1 - share[min(c, d)]))[:, None]) for d in range(steps)] for c in range(steps)])
+    b = np.array(b)
+
+    def test(key, own):
+        R = np.zeros(((steps - 1) * len(own), steps * k))
+        for i, (c, j) in enumerate((c, j) for c in range(1, steps) for j in own):
+            R[i, c * k + j], R[i, j] = 1, -1
+        chi_squared(name, key, R @ b.ravel(), R @ V @ R.T)
+
+    test("", list(range(1, k)))
+    for v in m.variables:
+        test(f"[{v}]", m.blocks[v])
+    for c in range(steps):
+        for j in range(1, k):
+            out(f"{name}.step[{m.labels[j]};{c + 1}]", b[c, j] / u[j])
+
+
+def proportional_hazards(name, m, time, event, b):
+    """The score test of a log hazard ratio that changes with the share of durations that had ended before (Grambsch & Therneau 1994)."""
+    km = SurvfuncRight(time, event)
+    before = lambda t: 1 - (km.surv_prob[km.surv_times < t][-1] if np.any(km.surv_times < t) else 1)
+    X = (m.X[:, 1:] - m.X[:, 1:].mean(axis=0)) / m.X[:, 1:].std(axis=0)
+    w, q = np.exp(m.X[:, 1:] @ b), X.shape[1]
+    centre = np.mean([before(t) for t in time[event]])
+    score, H = np.zeros(2 * q), np.zeros((2 * q, 2 * q))
+    for t in np.unique(time[event]):
+        ended, g = event & (time == t), np.array([1, before(t) - centre])
+        for i in range(ended.sum()):
+            v = w * (time >= t) * (1 - i / ended.sum() * ended)
+            v = v / v.sum()
+            mean = v @ X
+            score += np.kron(g, X[ended][i] - mean)
+            H += np.kron(np.outer(g, g), (X * v[:, None]).T @ X - np.outer(mean, mean))
+
+    def test(key, own):
+        kept = [*range(q), *(q + j for j in own)]
+        stat = score[kept] @ np.linalg.solve(H[np.ix_(kept, kept)], score[kept])
+        out(f"{name}.assumption.stat{key}", stat)
+        out(f"{name}.assumption.p{key}", st.chi2.sf(stat, len(own)))
+
+    test("", list(range(q)))
+    for v in m.variables:
+        test(f"[{v}]", [j - 1 for j in m.blocks[v]])
+
+
 # Ordered and multinomial outcomes
 
 SEVERITY = ["No injury", "Minor", "Serious", "Fatal"]
@@ -493,6 +562,7 @@ for model in ("ologit", "oprobit", "mlogit", "mprobit"):
     p, V, value = ml_report(name, m, fit, labels)
     out(f"{name}.share.correct", np.mean(prob(p, m.X).argmax(axis=1) == y))
     if model.startswith("o"):
+        brant(name, m, y, st.logistic if model == "ologit" else st.norm)
         for c in range(3):
             z, s = p[k - 1 + c], np.sqrt(V[k - 1 + c, k - 1 + c])
             for key, number in (("extra", z), ("extra.se", s), ("extra.lower", z - CRIT * s), ("extra.upper", z + CRIT * s)):
@@ -558,6 +628,7 @@ for model in ("exponential", "weibull", "logNormal", "logLogistic", "cox"):
         base = np.array([np.mean(m.X[:, 1]), np.mean(m.X[:, 2]), 0, 0, 0])
         middle = lambda t: (x[1:] - base) @ t
         risk = np.exp(m.X[:, 1:] @ p)
+        proportional_hazards(name, m, time, event, p)
 
         def average(limit):
             hazard = 0

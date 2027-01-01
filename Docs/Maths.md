@@ -3832,3 +3832,28 @@ with $K$ the number of coefficients. The estimates and the predictors count as k
 - Engle, R. F. & Granger, C. W. J. (1987). Co-integration and error correction: Representation, estimation, and testing. *Econometrica*, 55(2), 251–276.
 - MacKinnon, J. G. (1994). Approximate asymptotic distribution functions for unit-root and cointegration tests. *Journal of Business & Economic Statistics*, 12(2), 167–176.
 - Pesaran, M. H., Shin, Y. & Smith, R. J. (2001). Bounds testing approaches to the analysis of level relationships. *Journal of Applied Econometrics*, 16(3), 289–326.
+
+## 26. Checks of proportional hazards and parallel lines
+
+Both are calculated for models without random effects and without random parameters.
+
+### Proportional hazards
+
+The Cox model takes the effect $\beta_j$ of a variable to be the same at all times. Against it stands $\beta_j + \theta_j g(t)$ (Grambsch & Therneau 1994), with $g(t) = 1 - \hat S(t^-)$, where $\hat S(t^-)$ is the Kaplan–Meier share still ongoing just before $t$. The test is the score test of $\theta = 0$ at the estimates $\hat\beta$, so no other model has to be fitted. With $\bar x_{kl}$ and $V_{kl}$ the mean and the covariance of the variables over the rows at risk, weighted by $e^{x'\hat\beta}$ and by Efron's share for the $l$-th of the $d_k$ durations that end at $t_k$,
+
+$$U = \sum_k\sum_{l=1}^{d_k}\begin{pmatrix}1\\ g_k\end{pmatrix}\otimes(x_{kl} - \bar x_{kl}), \qquad I = \sum_k\sum_{l=1}^{d_k}\begin{pmatrix}1 & g_k\\ g_k & g_k^2\end{pmatrix}\otimes V_{kl}, \qquad U'I^{-1}U \sim \chi^2 \tag{229}$$
+
+The test of one variable keeps the rows and columns of all $\beta$ and of its own $\theta$. The level of $g$ has no influence, because $\beta$ takes it up.
+
+### Parallel lines
+
+An ordered model takes the effects to be the same for every boundary $c$ between two categories. Brant (1990) fits a separate binary model of $y \ge c$ for each, $P(y \ge c) = F(x'b_c)$, and compares their coefficients. With $\pi_c = F(x'\hat b_c)$ and $s_c = F'(x'\hat b_c)/[\pi_c(1 - \pi_c)]$, and because $y \ge d$ implies $y \ge c$ for $c \le d$,
+
+$$\mathrm{Cov}(\hat b_c, \hat b_d) = (X'W_{cc}X)^{-1}X'W_{cd}X(X'W_{dd}X)^{-1}, \qquad W_{cd} = \mathrm{diag}\{s_cs_d\,\pi_d(1 - \pi_c)\} \quad (c \le d) \tag{230}$$
+
+The differences $\hat b_c - \hat b_1$ for $c > 1$ give a Wald statistic with $(J - 2)$ degrees of freedom for each coefficient of a variable, $J$ being the number of categories. Brant gives it for the logit, where $s_c = 1$. (230) is the same for any $F$, and the app uses it for the probit too. There is no result if a boundary can be predicted without error.
+
+### References
+
+- Brant, R. (1990). Assessing proportionality in the proportional odds model for ordinal logistic regression. *Biometrics*, 46(4), 1171–1178.
+- Grambsch, P. M. & Therneau, T. M. (1994). Proportional hazards tests and diagnostics based on weighted residuals. *Biometrika*, 81(3), 515–526.

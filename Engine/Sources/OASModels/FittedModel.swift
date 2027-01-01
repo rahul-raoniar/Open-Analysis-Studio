@@ -331,6 +331,8 @@ public struct FittedModel: Sendable {
     public let correlationTest: SignificanceTest?
     public let warnings: [RandomParameterWarning]
     let averages: DrawAverages?
+    /// For Cox and the ordered models without random effects.
+    public let assumption: AssumptionTest?
 
     public var family: ModelFamily { specification.family }
     public var observations: Int { design.y.count }

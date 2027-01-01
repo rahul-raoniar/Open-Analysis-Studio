@@ -131,6 +131,12 @@ enum ResultTables {
         add(fit.family == .cmp ? String(localized: "Dispersion, compared with Poisson") : String(localized: "Dispersion, compared with CMP"), fit.interceptTests[.cmpDispersion])
         for e in fit.categoryEffects { add(String(localized: "Random effect of \(e.name)"), e.test) }
         for d in fit.secondDiagnostics { add(fit.family.isZeroInflated ? String(localized: "\(d.name), extra zeros") : String(localized: "\(d.name), dispersion"), d.test) }
+        if let check = fit.assumption {
+            let isCox = check.kind == .proportionalHazards
+            func addCheck(_ name: String, _ t: SignificanceTest) { rows.append([.text(name), .text("χ²"), .number(t.statistic), .number(Double(t.df)), .text(""), .number(t.pValue), .text(""), .text("")]) }
+            addCheck(isCox ? String(localized: "Proportional hazards, all variables") : String(localized: "Parallel lines, all variables"), check.overall)
+            for v in check.variables { addCheck(isCox ? String(localized: "Proportional hazards, \(v.name)") : String(localized: "Parallel lines, \(v.name)"), v.test) }
+        }
         return ExportTable(title: String(localized: "Tests"), headers: [String(localized: "Tested"), String(localized: "Test"), String(localized: "Statistic"), "df", String(localized: "Residual df"),
                                                                        String(localized: "p-value"), "VIF", String(localized: "Note")], rows: rows)
     }

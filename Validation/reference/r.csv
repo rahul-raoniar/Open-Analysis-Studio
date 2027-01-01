@@ -1270,6 +1270,31 @@ ologit.severity.test.stat[helmet],15.507381412276231
 ologit.severity.test.p[helmet],8.2183703828382087e-05
 ologit.severity.vif[helmet],1.0065214225492485
 ologit.severity.share.correct,0.6785714285714286
+ologit.severity.assumption.stat,9.3279446381155324
+ologit.severity.assumption.p,0.50128885629994524
+ologit.severity.assumption.stat[speed_limit],1.9287307522396724
+ologit.severity.assumption.p[speed_limit],0.38122505751207497
+ologit.severity.assumption.stat[aadt],1.7483508322535553
+ologit.severity.assumption.p[aadt],0.41720589913653722
+ologit.severity.assumption.stat[lighting],5.8093676388764308
+ologit.severity.assumption.p[lighting],0.21384431952463423
+ologit.severity.assumption.stat[helmet],0.10674257351393532
+ologit.severity.assumption.p[helmet],0.94802795690392205
+ologit.severity.step[speed_limit;1],0.037641245744532752
+ologit.severity.step[aadt;1],2.43005303999538e-05
+ologit.severity.step[lighting=Dark - lit;1],-0.11675975820893804
+ologit.severity.step[lighting=Dark - unlit;1],0.31664718257570412
+ologit.severity.step[helmet=Yes;1],-0.71764525843620697
+ologit.severity.step[speed_limit;2],0.045664467813694244
+ologit.severity.step[aadt;2],3.3772066344847477e-05
+ologit.severity.step[lighting=Dark - lit;2],-0.42856995659655489
+ologit.severity.step[lighting=Dark - unlit;2],-0.27170763900057887
+ologit.severity.step[helmet=Yes;2],-0.79876652242175439
+ologit.severity.step[speed_limit;3],0.041144674285347044
+ologit.severity.step[aadt;3],3.5916061757407862e-05
+ologit.severity.step[lighting=Dark - lit;3],-1.9621052408919644
+ologit.severity.step[lighting=Dark - unlit;3],-0.92495886754581047
+ologit.severity.step[helmet=Yes;3],-0.8330124643234541
 ologit.severity.extra[No injury|Minor],3.0818334680590707
 ologit.severity.extra.se[No injury|Minor],0.31065224056718793
 ologit.severity.extra.lower[No injury|Minor],2.4729662648307098
@@ -1385,6 +1410,31 @@ oprobit.severity.test.stat[helmet],15.012049319328867
 oprobit.severity.test.p[helmet],0.00010682691279120991
 oprobit.severity.vif[helmet],1.0065214225492485
 oprobit.severity.share.correct,0.67346938775510201
+oprobit.severity.assumption.stat,10.226477058356149
+oprobit.severity.assumption.p,0.4208535337978751
+oprobit.severity.assumption.stat[speed_limit],1.2144916512815234
+oprobit.severity.assumption.p[speed_limit],0.54484941478699811
+oprobit.severity.assumption.stat[aadt],1.5163064596546199
+oprobit.severity.assumption.p[aadt],0.46853089741146203
+oprobit.severity.assumption.stat[lighting],7.1644290482220443
+oprobit.severity.assumption.p[lighting],0.12744987584654829
+oprobit.severity.assumption.stat[helmet],0.029650654445835537
+oprobit.severity.assumption.p[helmet],0.98528402687033301
+oprobit.severity.step[speed_limit;1],0.022527045083372076
+oprobit.severity.step[aadt;1],1.4160590757136038e-05
+oprobit.severity.step[lighting=Dark - lit;1],-0.057347210541426538
+oprobit.severity.step[lighting=Dark - unlit;1],0.17890618356467072
+oprobit.severity.step[helmet=Yes;1],-0.41631230325819452
+oprobit.severity.step[speed_limit;2],0.024260539413521805
+oprobit.severity.step[aadt;2],1.9399856067322114e-05
+oprobit.severity.step[lighting=Dark - lit;2],-0.21405954754975806
+oprobit.severity.step[lighting=Dark - unlit;2],-0.20449500488527506
+oprobit.severity.step[helmet=Yes;2],-0.43612558504627258
+oprobit.severity.step[speed_limit;3],0.019591911085692412
+oprobit.severity.step[aadt;3],1.9054847213070394e-05
+oprobit.severity.step[lighting=Dark - lit;3],-0.87608526980575707
+oprobit.severity.step[lighting=Dark - unlit;3],-0.54969287881364415
+oprobit.severity.step[helmet=Yes;3],-0.40991364846079581
 oprobit.severity.extra[No injury|Minor],1.7634163518708357
 oprobit.severity.extra.se[No injury|Minor],0.17312037641157804
 oprobit.severity.extra.lower[No injury|Minor],1.4241066491141252
@@ -2133,6 +2183,16 @@ cox.incidents.vif[incident_type],1.006530145902645
 cox.incidents.test.stat[truck_involved],14.74990474509832
 cox.incidents.test.p[truck_involved],0.0001227537276303502
 cox.incidents.vif[truck_involved],1.0058730148915218
+cox.incidents.assumption.stat[lanes_blocked],0.67777950519869246
+cox.incidents.assumption.p[lanes_blocked],0.41035239370681847
+cox.incidents.assumption.stat[response_min],0.055572753381330955
+cox.incidents.assumption.p[response_min],0.81363540701932058
+cox.incidents.assumption.stat[incident_type],0.28201594729330426
+cox.incidents.assumption.p[incident_type],0.86848238669838396
+cox.incidents.assumption.stat[truck_involved],0.41878790558036261
+cox.incidents.assumption.p[truck_involved],0.5175424762306805
+cox.incidents.assumption.stat,1.7867363302608978
+cox.incidents.assumption.p,0.87779634813541685
 cox.incidents.predict,0.3229343408644938
 cox.incidents.predict.lower,0.2204634062060965
 cox.incidents.predict.upper,0.47303355375038753

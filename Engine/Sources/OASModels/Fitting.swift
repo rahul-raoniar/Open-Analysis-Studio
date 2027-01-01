@@ -112,6 +112,7 @@ extension FittedModel {
             if design.random?.isByPart == true || spec.family.isCMP, result.hasSeveralPeaks { warnings.append(.severalMaxima) }
             if let name = averages?.endlessVariable { warnings.append(.noExpectedCount(name)) }
             self.warnings = warnings
+            assumption = AssumptionTest(design, spec, p, backend: backend)
             extraParameters = estimator.extraParameters(result)
             logLikelihood = result.value
             nullLogLikelihood = null.value
@@ -354,6 +355,7 @@ extension FittedModel {
         randomConstantTest = nil
         warnings = []
         averages = nil
+        assumption = nil
         slopeTests = [:]
         rowDeviations = []
         categoryProbabilities = []
