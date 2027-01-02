@@ -154,10 +154,14 @@ try {
     foreach ($format in 'Word', 'PDF', 'Excel', 'CSV') {
         $file = Join-Path $env:TEMP ('OpenAnalysisStudioTest result.' + @{ Word = 'docx'; PDF = 'pdf'; Excel = 'xlsx'; CSV = 'csv' }[$format])
         Remove-Item $file -ErrorAction SilentlyContinue
-        Push-Button 'Save Results*'
-        # The menu is a window of its own.
+        # The menu is a window of its own. It closes when another program comes to the front, so it may have to be opened again.
         $ours = New-Object System.Windows.Automation.AndCondition((New-Condition $element::ProcessIdProperty $app.Id), (New-Condition $element::ControlTypeProperty ([System.Windows.Automation.ControlType]::MenuItem)))
-        $item = $element::RootElement.FindAll($below, $ours) | Where-Object { $_.Current.Name -like "* to $format*" } | Select-Object -First 1
+        foreach ($try in 1..3) {
+            Push-Button 'Save Results*'
+            $item = $element::RootElement.FindAll($below, $ours) | Where-Object { $_.Current.Name -like "* to $format*" } | Select-Object -First 1
+            if ($item) { break }
+            "        (the menu had closed, try $try)"; Start-Sleep 1
+        }
         $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 1
         Save-As $file
         Test-That "saves the result for $format" ((Test-Path $file) -and (Get-Item $file).Length -gt 200)
