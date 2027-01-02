@@ -25,7 +25,7 @@ struct AboutWindow: View {
                     Text("MIT License. Free to use, change and share, as long as the copyright notice is kept.")
                 }
                 AboutRow(title: "Citation") {
-                    Text("Raoniar, R. (2026). *Open Analysis Studio* (version \(Self.version)) [Computer software]. \(Self.sourceCode.absoluteString)")
+                    Text("Raoniar, R. (2027). *Open Analysis Studio* (version \(Self.version)) [Computer software]. \(Self.sourceCode.absoluteString)")
                 }
                 AboutRow(title: "Links") {
                     HStack(spacing: 14) {
