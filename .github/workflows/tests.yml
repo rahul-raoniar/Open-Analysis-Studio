@@ -26,8 +26,11 @@ jobs:
 
   # The app compiles the rules it shares with the Windows app, so a change made for Windows that breaks the Mac app shows up here.
   mac-app:
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 45
+    env:
+      # The version the project is made with. The compiler of Xcode 26.6 crashes on DataScreen.swift.
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
       - name: Build the app, unsigned
