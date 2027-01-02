@@ -28,7 +28,8 @@ import Testing
     @Test func fourCounts() throws {
         let data = try table(["site", "year", "programme", "crashes"], [["A", "2020", "yes", "84"], ["A", "2023", "yes", "61"], ["B", "2020", "no", "240"], ["B", "2023", "no", "262"]])
         let r = try CountStudy(form(.comparison, data) { $0.start = nil; $0.after = "2023"; $0.unit = nil }, columns: data)
-        let expected = 84.0 * 262 / 241, v = 1 / 84.0 + 1 / 240 + 1 / 262
+        let expected: Double = 84.0 * 262 / 241
+        let v: Double = 1 / 84.0 + 1 / 240.0 + 1 / 262.0
         #expect(abs(r.expected - expected) < 1e-12 && abs(r.expectedVariance - v * expected * expected) < 1e-10)
         #expect(abs(r.effect.ratio - 61 / expected / (1 + v)) < 1e-14)
         #expect(abs(r.effect.upper / r.effect.ratio - exp(1.959963984540054 * (1 / 61.0 + v).squareRoot())) < 1e-12)

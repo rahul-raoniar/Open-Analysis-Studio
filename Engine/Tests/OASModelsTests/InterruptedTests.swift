@@ -98,7 +98,10 @@ import Testing
         #expect(message { try fit(Self.programme, comparison: "admissions") }?.contains("another comparison") == true)
         #expect(message { try fit(Self.programme) { $0.season = 60 } }?.contains("two whole seasons") == true)
         #expect(message { try fit(Self.programme) { ($0.errors, $0.lags) = (.neweyWest, 500) } }?.contains("too short") == true)
-        let exact = try table(["t", "y"], (0..<20).map { [Double($0), Double($0) * 2 + ($0 >= 10 ? 5 : 0)] })
+        let exact = try table(["t", "y"], (0..<20).map { t -> [Double] in
+            let jump: Double = t >= 10 ? 5 : 0
+            return [Double(t), Double(t) * 2 + jump]
+        })
         #expect(message { try fit(exact, "y", "t", start: 10) }?.contains("exactly") == true)
         #expect(message {
             var choice = SeriesChoice(value: 1, time: 0), form = InterventionForm(start: Self.july)

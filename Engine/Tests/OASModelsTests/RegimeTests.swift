@@ -34,7 +34,10 @@ import Testing
 
     /// Low for 40 steps and high for 40, four times over.
     @Test func regimesAreFound() throws {
-        let y = (0..<320).map { t in (t / 40 % 2 == 0 ? 2.0 : 9) + sin(Double(t * t)) }
+        let y: [Double] = (0..<320).map { t in
+            let level: Double = t / 40 % 2 == 0 ? 2 : 9
+            return level + sin(Double(t * t))
+        }
         let f = try fit(.regimes(.init(lags: 0)), "y", columns: series(y)), chance = f.paths[1].values.map { $0! }
         for t in y.indices { #expect(abs(chance[t] - (t / 40 % 2 == 0 ? 0 : 1)) < 1e-3) }
         #expect(abs(f.estimates[0].value - 2) < 0.1 && abs(f.estimates[1].value - 9) < 0.1 && f.figures[0].value > f.aicc + 100)

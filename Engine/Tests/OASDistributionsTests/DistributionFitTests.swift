@@ -61,12 +61,14 @@ private let measurements = DistributionKind.allCases.filter { !$0.isCount }
     @Test(arguments: DistributionKind.allCases.filter(\.isCount)) func countsAddUpToOne(kind: DistributionKind) throws {
         let fit = try #require(fits[kind]), x = (0...3000).map(Double.init)
         // The zeta and Yule–Simon distributions have long tails.
-        #expect(abs(fit.density(x).reduce(0, +) - 1) < ([.zeta, .yuleSimon].contains(kind) ? 1e-3 : 1e-10), "\(kind)")
+        let total: Double = fit.density(x).reduce(0, +), tolerance: Double = [.zeta, .yuleSimon].contains(kind) ? 1e-3 : 1e-10
+        #expect(abs(total - 1) < tolerance, "\(kind)")
     }
 
     @Test func zetaFunction() {
-        #expect(abs(DistributionKind.zetaFunction(2.0) - .pi * .pi / 6) < 1e-14)
-        #expect(abs(DistributionKind.zetaFunction(4.0) - pow(.pi, 4) / 90) < 1e-14)
+        let atTwo: Double = Double.pi * Double.pi / 6, atFour: Double = pow(Double.pi, 4) / 90
+        #expect(abs(DistributionKind.zetaFunction(2.0) - atTwo) < 1e-14)
+        #expect(abs(DistributionKind.zetaFunction(4.0) - atFour) < 1e-14)
         #expect(abs(DistributionKind.zetaFunction(1.01) - 100.5779433384968) < 1e-9)
     }
 

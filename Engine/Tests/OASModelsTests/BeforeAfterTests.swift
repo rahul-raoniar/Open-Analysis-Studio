@@ -71,7 +71,10 @@ import Testing
         (mixed.cluster, mixed.effects) = (nil, .randomParameters)
         #expect(problem { _ = try FittedModel(mixed, columns: Self.zones) } == .unsupported)
         // Units that start at different dates, with a group that says whether they have started.
-        let rows = (0..<8).flatMap { u in (0..<6).map { t in ["u\(u)", t >= 2 + u && u < 4 ? "yes" : "no", "\(t)", "\(Double((u * 3 + t * t) % 7))"] } }
+        let rows = (0..<8).flatMap { u in (0..<6).map { t -> [String] in
+            let has = t >= 2 + u && u < 4, y = Double((u * 3 + t * t) % 7)
+            return ["u\(u)", has ? "yes" : "no", "\(t)", "\(y)"]
+        } }
         let columns = try table(["zone", "cameras", "quarter", "speed"], rows)
         #expect(problem { _ = try FittedModel(specification(.linear, "speed", columns) { $0.start = 3 }, columns: columns) } == .groupChanges(group: "cameras", unit: "zone", example: "u0"))
         #expect(throws: ModelError.usedTwice("traffic")) {
@@ -91,7 +94,10 @@ import Testing
 
     /// Many dates are put together for the plot, but the start stays where it is.
     @Test func manyDates() throws {
-        let rows = (0..<12).flatMap { u in (0..<200).map { d in ["u\(u)", u < 6 ? "yes" : "no", ExcelDate(serial: Double(44_927 + d)).description, "\((u * 7 + d * 3 + u * d) % 13)"] } }
+        let rows = (0..<12).flatMap { u in (0..<200).map { d -> [String] in
+            let day = ExcelDate(serial: Double(44_927 + d)).description, y = (u * 7 + d * 3 + u * d) % 13
+            return ["u\(u)", u < 6 ? "yes" : "no", day, "\(y)"]
+        } }
         let columns = try table(["zone", "cameras", "quarter", "speed"], rows)
         let fit = try FittedModel(specification(.linear, "speed", columns) { $0.start = 44_927 + 100 }, columns: columns)
         #expect(fit.beforeAfter!.periods.count <= 60 && fit.beforeAfter!.cells[0].rows == 600 && fit.beforeAfter!.cells[1].rows == 600)

@@ -156,12 +156,25 @@ struct InterruptedFit {
         guard let s = state(rho) else { throw SeriesProblem("The errors of this model depend on each other too strongly to be estimated.") }
         let s2 = s.squares / df, d = slopes(rho, s)
         // The second derivatives of (272) in ρ and log σ².
-        let ja = s.inverse.map { row in (0..<k).map { c in (0..<k).reduce(0) { $0 + row[$1] * d.j[$1][c] } } }
-        let aTrace = (0..<k).reduce(0.0) { sum, i in sum + 2 * (0..<k).reduce(0) { $0 + s.inverse[i][$1] * qa[$1][i] } }
-        let jj = (0..<k).reduce(0.0) { sum, i in sum + (0..<k).reduce(0) { $0 + ja[i][$1] * ja[$1][i] } }
+        let ja: [[Double]] = s.inverse.map { row in (0..<k).map { c in
+            var sum = 0.0
+            for m in 0..<k { sum += row[m] * d.j[m][c] }
+            return sum
+        } }
+        var aTrace = 0.0, jj = 0.0
+        for i in 0..<k {
+            for m in 0..<k {
+                aTrace += 2 * s.inverse[i][m] * qa[m][i]
+                jj += ja[i][m] * ja[m][i]
+            }
+        }
         let qab = qa.map { dot($0, s.shift) }
-        let second = 2 * (eea - 2 * dot(ea, s.shift) + dot(s.shift, qab)) - 2 * dot(d.cross, s.inverse.map { dot($0, d.cross) })
-        let rr = 0.5 * (second / s2 + 2 * (1 + rho * rho) / pow(1 - rho * rho, 2) + aTrace - jj), rs = -0.5 * d.squares / s2, ss = df / 2
+        let crossed: [Double] = s.inverse.map { dot($0, d.cross) }
+        let inner: Double = eea - 2 * dot(ea, s.shift) + dot(s.shift, qab)
+        let second: Double = 2 * inner - 2 * dot(d.cross, crossed)
+        let stationary: Double = 2 * (1 + rho * rho) / pow(1 - rho * rho, 2)
+        let rr: Double = 0.5 * (second / s2 + stationary + aTrace - jj)
+        let rs: Double = -0.5 * d.squares / s2, ss: Double = df / 2
         let determinant = rr * ss - rs * rs, isPeak = determinant > 0 && rr > 0
         let vq = s.inverse.map { $0.map { $0 * s2 } }
         self.b = zip(b, s.shift).map(+)

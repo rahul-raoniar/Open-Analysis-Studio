@@ -81,7 +81,8 @@ struct ThresholdFit {
             return (plain, list)
         }
         let found = squares(z), size = Double(n)
-        guard let best = splits.indices.flatMap({ i in found.splits[i].indices.map { (i, $0) } }).min(by: { found.splits[$0.0][$0.1] < found.splits[$1.0][$1.1] }) else {
+        let places: [(Int, Int)] = splits.indices.flatMap { i in found.splits[i].indices.map { (i, $0) } }
+        guard let best = places.min(by: { a, b in found.splits[a.0][a.1] < found.splits[b.0][b.1] }) else {
             throw SeriesProblem("No threshold leaves enough different values on both sides. This series takes too few different values for the model.")
         }
         let split = splits[best.0], rest = found.splits[best.0][best.1]
