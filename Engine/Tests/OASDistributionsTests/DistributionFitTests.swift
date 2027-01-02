@@ -112,7 +112,8 @@ private let measurements = DistributionKind.allCases.filter { !$0.isCount }
     @Test func ranking() throws {
         let all = try DistributionComparison(DistributionKind.allCases, samples[.gamma]!, areCounts: false)
         #expect(all.fits.count + all.skipped.count == measurements.count)
-        #expect(abs(all.fits.reduce(0) { $0 + all.weight($1) } - 1) < 1e-12)
+        let total: Double = all.fits.reduce(0.0) { $0 + all.weight($1) }
+        #expect(abs(total - 1) < 1e-12)
         #expect(all.top.contains { $0.kind == .gamma } && !all.top.contains { $0.kind == .normal })
         for criterion in DistributionComparison.Criterion.all(counts: false) {
             let values = all.ranked(by: criterion).compactMap(criterion.value)

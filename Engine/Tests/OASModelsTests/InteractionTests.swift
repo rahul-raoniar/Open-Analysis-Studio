@@ -23,10 +23,13 @@ import Testing
 
     /// Outcome 0, then v, w, g and h, and v·w made by hand. `shift` is added to w.
     private static func columns(_ family: ModelFamily, shift: Double = 0) -> [DataColumn] {
-        let index = (0..<n).map { i in
-            0.2 + 0.4 * v[i] - 0.3 * w[i] + 0.35 * v[i] * w[i] + (g[i] == "b" ? 0.3 : 0) + (h[i] == "yes" ? 0.4 : 0) - (g[i] == "c" && h[i] == "yes" ? 0.5 : 0)
+        let index: [Double] = (0..<n).map { i in
+            let inB: Double = g[i] == "b" ? 0.3 : 0, yes: Double = h[i] == "yes" ? 0.4 : 0
+            let both: Double = g[i] == "c" && h[i] == "yes" ? 0.5 : 0
+            let line: Double = 0.2 + 0.4 * v[i] - 0.3 * w[i] + 0.35 * v[i] * w[i]
+            return line + inB + yes - both
         }
-        let noise = (0..<n).map { Double($0 * 37 % 101) / 101 }, w = w.map { $0 + shift }
+        let noise: [Double] = (0..<n).map { Double($0 * 37 % 101) / 101 }, w: [Double] = w.map { $0 + shift }
         let outcome = switch family {
         case .linear: number(0, "y", zip(index, noise).map { $0 + 2 * $1 })
         case .logit, .probit: label(0, "y", zip(index, noise).map { $1 < 1 / (1 + exp(-$0)) ? "Yes" : "No" })

@@ -17,9 +17,12 @@ import Testing
 
     /// Outcome 0, x, a category that differs within clusters, one that does not, and clusters of 12 rows.
     private static func columns(_ family: ModelFamily, clusters: Int = 20, treated: Int = 10) -> [DataColumn] {
-        let x = (0..<n).map { sin(Double($0) * 1.7) }, g = (0..<n).map { $0 * clusters / n }
-        let index = (0..<n).map { i in 0.3 + 0.5 * x[i] + (i % 3 == 0 ? 0.3 : 0) + 0.4 * sin(Double(g[i]) * 2.3) }
-        let noise = (0..<n).map { Double($0 * 37 % 101) / 101 }
+        let x: [Double] = (0..<n).map { sin(Double($0) * 1.7) }, g: [Int] = (0..<n).map { $0 * clusters / n }
+        let index: [Double] = (0..<n).map { i in
+            let late: Double = i % 3 == 0 ? 0.3 : 0, site: Double = 0.4 * sin(Double(g[i]) * 2.3)
+            return 0.3 + 0.5 * x[i] + late + site
+        }
+        let noise: [Double] = (0..<n).map { Double($0 * 37 % 101) / 101 }
         let values: [Double] = switch family {
         case .linear: zip(index, noise).map { $0 + $1 }
         case .logit, .probit: zip(index, noise).map { $1 < 1 / (1 + exp(-$0)) ? 1 : 0 }
@@ -79,7 +82,8 @@ import Testing
         let b = fit.coefficients
         let meat = zip(x, y).reduce(0) { sum, row in
             let e = row.1 - b[0].value - b[1].value * row.0
-            return sum + (row.0 - mean) * (row.0 - mean) * e * e
+            let d: Double = row.0 - mean
+            return sum + d * d * e * e
         }
         #expect(Self.close(b[1].standardError, (meat * n / (n - 2)).squareRoot() / sxx))
     }
