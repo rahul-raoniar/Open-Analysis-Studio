@@ -51,7 +51,15 @@ possible for me to build it.
 
 <p align="center"><img src="Images/comparison.png" alt="The model comparison page, with six count models ranked by AIC"></p>
 
-*The screenshots use the simulated test data in this repository.*
+**Find the distribution.** Fit many distributions to one variable and see which describes it best.
+
+<p align="center"><img src="Images/distributions.png" width="760" alt="The Distribution Fitter page, with distributions ranked by AICc"></p>
+
+**Compare before and after.** Estimate how much an intervention changed a number of events.
+
+<p align="center"><img src="Images/before-after.png" width="760" alt="The Before and After page, with the effect of an intervention and a plot over time"></p>
+
+*The screenshots use simulated data.*
 
 ## Install
 
