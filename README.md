@@ -207,10 +207,6 @@ Fits up to 55 distributions to one variable, ranks them, and tests how well each
 Colours, titles, axes and the numbers on bars can be changed. For publication, set the size, the resolution and the size
 of the labels when saving.
 
-## Future plans
-
-- A Windows app, in the near future
-
 ## How the results were checked
 
 The same data go through R, Python and the app's own engine, and a script compares every number.
