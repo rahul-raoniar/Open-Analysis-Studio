@@ -186,7 +186,8 @@ private struct DistributionRanking: View {
                 table(ranked, top)
                 ScrollView(.horizontal) { table(ranked, top) }
             }
-            .preference(key: CopyableTables.self, value: [fitter.tables[0].shown])
+            // The results can be cleared while this is still on screen.
+            .preference(key: CopyableTables.self, value: fitter.tables.prefix(1).map(\.shown))
             Text("★ marks the distributions within 2 AICc units of the best, which the data cannot clearly tell apart. Click a row to see its parameters and plots.").font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Text("A small p-value speaks against a distribution. A large one does not prove that it is right, so do not rank by it.").font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
