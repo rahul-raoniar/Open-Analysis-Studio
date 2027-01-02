@@ -27,10 +27,14 @@ public enum WordExport {
         func twips(_ points: Double) -> Int { Int((points * 20).rounded()) }
         let margin = 1134, room = twips(pageWidth) - 2 * margin
         var body = paragraph(report.title, style: "Title"), images: [Data] = []
-        for part in report.parts {
+        for (i, part) in report.parts.enumerated() {
             switch part {
             case .heading(let text): body += paragraph(text, style: "Heading1")
-            case .paragraph(let text): body += paragraph(text, style: nil)
+            case .paragraph(let text):
+                // The title of a plot stays on the page of the plot.
+                var isTitle = false
+                if i + 1 < report.parts.count, case .image = report.parts[i + 1] { isTitle = true }
+                body += paragraph(text, style: nil, staysWithNext: isTitle)
             case .note(let text): body += paragraph(text, style: "Note")
             case .table(let headers, let rows): body += table(headers, rows, width: room)
             case .image(let data, let width, let height, let description):
@@ -74,8 +78,8 @@ public enum WordExport {
         return TableExport.archive(of: files.map { ($0.0, Data((start + $0.1).utf8)) } + images.enumerated().map { ("word/media/plot\($0 + 1).png", $1) })
     }
 
-    private static func paragraph(_ text: String, style: String?, isRight: Bool = false, isBold: Bool = false) -> String {
-        let look = (style.map { "<w:pStyle w:val=\"\($0)\"/>" } ?? "") + (isRight ? "<w:jc w:val=\"right\"/>" : "")
+    private static func paragraph(_ text: String, style: String?, isRight: Bool = false, isBold: Bool = false, staysWithNext: Bool = false) -> String {
+        let look = (style.map { "<w:pStyle w:val=\"\($0)\"/>" } ?? "") + (staysWithNext ? "<w:keepNext/>" : "") + (isRight ? "<w:jc w:val=\"right\"/>" : "")
         return "<w:p>\(look.isEmpty ? "" : "<w:pPr>\(look)</w:pPr>")<w:r>\(isBold ? "<w:rPr><w:b/></w:rPr>" : "")<w:t xml:space=\"preserve\">\(TableExport.escape(text))</w:t></w:r></w:p>"
     }
 

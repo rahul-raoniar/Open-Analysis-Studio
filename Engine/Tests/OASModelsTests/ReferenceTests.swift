@@ -87,7 +87,7 @@ let dataFolder = URL(fileURLWithPath: #filePath)
         try compare(.linearParameters, method: .newtonRaphson, usesAccelerate: true)
     }
 
-    @Test(arguments: [ValidationPart.plots, .tests, .series, .seriesModels, .dynamicModels, .volatility, .systems, .structural, .regimes], [true, false])
+    @Test(arguments: [ValidationPart.plots, .distributions, .tests, .series, .seriesModels, .dynamicModels, .volatility, .systems, .structural, .regimes], [true, false])
     func plotsAndTestsMatch(part: ValidationPart, usesAccelerate: Bool) throws {
         try compare(part, method: .newtonRaphson, usesAccelerate: usesAccelerate)
     }
@@ -97,6 +97,7 @@ let dataFolder = URL(fileURLWithPath: #filePath)
         let results = try validationReport(part, dataFolder: dataFolder, method: method, backend: backend)
         for reference in part == .ordinary ? ["r.csv", "python.csv"] : part == .randomSlopes ? ["r_slopes.csv", "python_slopes.csv"]
             : part == .plots ? ["r_plots.csv", "python_plots.csv"] : part == .tests ? ["r_tests.csv", "python_tests.csv"]
+            : part == .distributions ? ["r_distributions.csv", "python_distributions.csv"]
             : part == .series ? ["r_series.csv", "python_series.csv"]
             : part == .dynamicModels ? ["r_dynamic_models.csv", "python_dynamic_models.csv"]
             : part == .volatility ? ["r_volatility.csv", "python_volatility.csv"] : part == .systems ? ["r_systems.csv", "python_systems.csv"]

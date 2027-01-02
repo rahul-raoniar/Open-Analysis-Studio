@@ -2,7 +2,7 @@ import OASModels
 import SwiftUI
 
 enum HelpTopic: String, CaseIterable, Identifiable {
-    case start, data, plots, tests, series, models, results, otherSoftware
+    case start, data, distributions, plots, tests, series, models, results, otherSoftware
 
     var id: Self { self }
 
@@ -10,6 +10,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         switch self {
         case .start: "Getting started"
         case .data: "Preparing your data"
+        case .distributions: "Fitting distributions"
         case .plots: "Making a plot"
         case .tests: "Choosing a test"
         case .series: "Forecasting a time series"
@@ -23,6 +24,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         switch self {
         case .start: "play.circle"
         case .data: "tablecells"
+        case .distributions: "chart.bar.doc.horizontal"
         case .plots: "chart.xyaxis.line"
         case .tests: "checkmark.seal"
         case .series: "clock.arrow.trianglehead.counterclockwise.rotate.90"
@@ -88,6 +90,7 @@ struct HelpWindow: View {
                 get: { isSearching ? nil : state.page },
                 set: { if let page = $0 { state.show(page) } })) {
                 Section("General") { ForEach([HelpTopic.start, .data, .otherSoftware]) { row(.topic($0)) } }
+                Section("Distributions") { row(.topic(.distributions)) }
                 Section("Plots") {
                     row(.topic(.plots))
                     ForEach(PlotKind.Purpose.allCases, id: \.self) { purpose in
@@ -238,6 +241,7 @@ private extension HelpTopic {
         switch self {
         case .start: HelpEntry.start
         case .data: HelpEntry.data
+        case .distributions: HelpEntry.distributions
         case .plots: HelpEntry.plots
         case .tests: HelpEntry.tests
         case .series: HelpEntry.series
@@ -276,7 +280,7 @@ private extension HelpEntry {
         HelpEntry("1. Open your data", "Choose **File > Open Data File or Saved Models** (⌘O) and pick an Excel .xlsx or a CSV file. The first row must hold the variable names, with one observation in each row below. To use other data, click **Change File** above the table, or **Remove** to start again. Both clear the current model, and neither changes the file on your Mac. Without a file, **Fit a Model**, **Run a Test** or **Draw a Plot** on the Data screen opens an example with made-up data."),
         HelpEntry("2. Check the variable types", "The Data Types screen shows what each column was read as. Change any type that is wrong, such as a severity code of 1, 2, 3 that was read as a number."),
         HelpEntry("3. Look at the numbers", "The Descriptive Statistics screen summarises every variable. Look for impossible values, such as a speed of 999, before you fit a model."),
-        HelpEntry("4. Test or plot, if you like", "**Hypothesis Tests** compares groups and checks relationships, and **Visualize** draws plots. Neither is needed for a model."),
+        HelpEntry("4. Fit distributions, test or plot, if you like", "**Distribution Fitter** finds the distribution that describes a variable best, **Hypothesis Tests** compares groups and checks relationships, and **Visualize** draws plots. None of them is needed for a model."),
         HelpEntry("5. Fit a model", "Every model has its own guide under **Models** in this window, with an example data sheet. **Try This Example** in a guide opens that sheet with every choice filled in, and tests and plots have the same button. On the Model screen, open a group with **+** and select a model. Then choose the outcome and the explanatory variables, and click **Fit Model**. Select several models of the group to compare them. To forecast a variable measured every day, month or year, open **Time series**. If something is missing, the bar at the bottom says what. While a slow model is being fitted, a panel shows one block for each part of the work and fills it when that part is done: your model, the test of each variable and the average effects. The line under it shows the current search climbing. The parts can take different times. **Stop** ends the fit and keeps your choices."),
         HelpEntry("6. Read the results", "The Results screen has the coefficients, tests, marginal effects where they apply, plots, and a form for predictions. After a comparison it shows the ranking first. Click **Open** to see one model, and **Back to Comparison** to return."),
         HelpEntry("7. Go back to earlier models", "Every model you fit is kept on the **Fitted Models** screen until you open other data or quit. Click a name to change it, and **Open** to see the results again. Tick two or more to see their coefficients side by side."),
@@ -295,6 +299,19 @@ private extension HelpEntry {
         HelpEntry("Descriptive statistics", "They use every value that is present in a column, so they can cover more rows than a model does. Quartiles are interpolated as in R, Python and Excel. Skewness is 0 for a symmetric variable and positive for one with a long right tail."),
         HelpEntry("CSV files", "Values can be separated by commas, semicolons or tabs. Put text that contains the separator in quotation marks. Write numbers without thousands separators, as 12000 and not 12,000. Write dates as 2024-03-01: other forms, such as 03/01/2024, mean different days in different countries, so they are read as text."),
         HelpEntry("Missing values", "Leave the cell empty. Rows with a missing value in any variable the model uses are left out, and the Results screen shows how many rows were used."),
+    ]
+
+    static let distributions = [
+        HelpEntry("What the fitter does", "Open **Distribution Fitter**, choose a numeric variable and click **Fit Distributions**. Each distribution is fitted by maximum likelihood, and then they are ranked. Use it to choose a distribution for a simulation or a design value, or to see which kind of model may suit an outcome."),
+        HelpEntry("Which distributions to compare", "**Popular** compares the best known ones, **All suitable** the whole catalogue, and **My choice** only those you select. Distributions that cannot produce your values are listed under **Not fitted** with the reason, such as values of 0 for the gamma distribution."),
+        HelpEntry("Counts or measurements", "Whole numbers can be counts, such as visits, or rounded measurements, such as minutes. The app guesses from the values, and you can change it. The two kinds are never ranked together, because their likelihoods are on different scales."),
+        HelpEntry("The ranking", "AICc rewards a good fit and penalises extra parameters. The lowest is best. A star marks every distribution within 2 units of the best: the data cannot clearly tell these apart, so choose among them by what makes sense for your subject. The weight shares 100% among the fitted distributions. The more distributions you compare, the more easily one comes first by luck."),
+        HelpEntry("The p-value", "It tests whether the values could come from that distribution. A small one, such as below 0.05, speaks against it. A large one does not prove it. With thousands of rows nearly every distribution is rejected, even one that is good enough in practice, and with few rows hardly any. Judge the fit by the plots too."),
+        HelpEntry("How the p-values are calculated", "The parameters are estimated from the same values that are tested, and the p-values of printed tables are then too large. The app draws 999 samples from the fitted distribution, fits each of them again, and counts how many lie as far from their fit as your values do. The five best get a p-value at once; click **Calculate** for others. Counts use the chi-squared test, whose p-value is approximate."),
+        HelpEntry("Anderson–Darling, Cramér–von Mises, Kolmogorov–Smirnov", "All three measure the distance between the values and the distribution, and smaller is better. Anderson–Darling gives the tails more weight and usually finds a poor fit most easily. Its p-value is the one in the ranking."),
+        HelpEntry("No best fit of its own", "Some distributions contain a simpler one as a limit. Student’s t turns into the normal when its degrees of freedom grow without end. If your values fit best at such a limit, there is nothing to estimate, and the simpler distribution is the one to use."),
+        HelpEntry("Location and scale", "Distributions of positive values start at 0 here and have no extra parameter that shifts them. Programs that add one, such as SciPy unless it is told not to, give other estimates."),
+        HelpEntry("Rounded values", "Values that are rounded so much that many are equal can be rejected by these tests for that reason alone."),
     ]
 
     static let plots = [

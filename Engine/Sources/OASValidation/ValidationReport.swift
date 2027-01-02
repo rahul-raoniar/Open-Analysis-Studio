@@ -48,6 +48,8 @@ public enum ValidationPart: CaseIterable, Sendable {
     case frailty
     /// Linear regression with random parameters, in Validation/validate_random.R (linear) and validate_linear_parameters.py.
     case linearParameters
+    /// Distributions of one variable, in Validation/validate_distributions.R and validate_distributions.py.
+    case distributions
 }
 
 /// Every engine quantity that is compared with R and Python, as key-value pairs.
@@ -62,6 +64,10 @@ public func validationReport(
     }
     if part == .tests {
         try testReport(TextTable.read(contentsOf: dataFolder.appending(path: "tests.csv")), out)
+        return results
+    }
+    if part == .distributions {
+        try distributionReport(TextTable.read(contentsOf: dataFolder.appending(path: "distributions.csv")), out)
         return results
     }
     if part == .series {

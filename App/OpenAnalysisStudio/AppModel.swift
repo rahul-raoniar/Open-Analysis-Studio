@@ -19,6 +19,8 @@ final class AppModel {
     var step: Step? = .data
     /// The choices on the Visualize screen.
     var plot = PlotDesign()
+    /// The choices and results on the Distribution Fitter screen.
+    let distributions = DistributionFitter()
     /// The choices on the Hypothesis Tests screen.
     var test = TestChoice(.oneSampleT)
     /// Shows every test. Once one is chosen only its name stays, so that its choices and result are in view.
@@ -124,6 +126,7 @@ final class AppModel {
         plot = PlotDesign()
         test = TestChoice(.oneSampleT)
         isChoosingTest = true
+        distributions.reset()
         forgetModel()
         step = .data
     }
@@ -133,6 +136,7 @@ final class AppModel {
         plot.makeSuitable(file?.variables ?? [])
         test.makeSuitable(file?.variables ?? [])
         series.makeSuitable(file?.variables ?? [])
+        distributions.makeSuitable(file?.variables ?? [])
         draft.removeUnsuitable(file?.variables ?? [])
     }
 
@@ -331,6 +335,7 @@ final class AppModel {
                 file = loaded
                 plot = PlotDesign()
                 test = TestChoice(.oneSampleT)
+                distributions.reset()
                 forgetModel()
                 step = .data
                 for saved in loaded.saved {

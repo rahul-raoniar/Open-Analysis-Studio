@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum Step: String, CaseIterable, Identifiable {
-    case data, types, statistics, tests, visualize, model, results, fitted
+    case data, types, statistics, distributions, tests, visualize, model, results, fitted
 
     var id: Self { self }
 
@@ -11,6 +11,7 @@ enum Step: String, CaseIterable, Identifiable {
         case .data: "Data"
         case .types: "Data Types"
         case .statistics: "Descriptive Statistics"
+        case .distributions: "Distribution Fitter"
         case .tests: "Hypothesis Tests"
         case .visualize: "Visualize"
         case .model: "Model"
@@ -24,6 +25,7 @@ enum Step: String, CaseIterable, Identifiable {
         case .data: "tablecells"
         case .types: "slider.horizontal.3"
         case .statistics: "sum"
+        case .distributions: "chart.bar.doc.horizontal"
         case .tests: "checkmark.seal"
         case .visualize: "chart.xyaxis.line"
         case .model: "function"
@@ -37,6 +39,7 @@ enum Step: String, CaseIterable, Identifiable {
         switch self {
         case .data: .start
         case .types, .statistics: .data
+        case .distributions: .distributions
         case .tests: .tests
         case .visualize: .plots
         case .model: .models
@@ -99,6 +102,7 @@ struct ContentView: View {
                     case .data: DataScreen(model: model)
                     case .types: DataTypesScreen(model: model)
                     case .statistics: StatisticsScreen(model: model)
+                    case .distributions: DistributionScreen(model: model)
                     case .tests: TestScreen(model: model, help: $help)
                     case .visualize: VisualizeScreen(model: model)
                     case .model: ModelScreen(model: model, help: $help)

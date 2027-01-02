@@ -345,8 +345,8 @@ Rscript --vanilla validate_regimes.R data > reference/r_regimes.csv
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_regimes.py data > reference/python_regimes.csv
 "$PYTHON" compare.py reference/r_regimes.csv reference/python_regimes.csv "$@" || FAILED=1
 
-# The numbers behind the plots, and the hypothesis tests. These take seconds.
-for part in plots tests series; do
+# The numbers behind the plots, the distributions of one variable, and the hypothesis tests. These take seconds.
+for part in plots distributions tests series; do
   set --
   for backend in accelerate swift; do
     "$BIN" data newton $backend $part > "$OUT/$part-$backend.csv"

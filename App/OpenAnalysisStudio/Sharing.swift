@@ -83,7 +83,8 @@ struct PlotCard<Plot: View, Above: View, Below: View>: View {
                 .help("Choose the size, resolution and axis labels, and save or copy this plot")
                 .padding(16)
         }
-        .sheet(isPresented: $isSaving) { PlotSaveSheet(plot: plot, fileName: isExample ? Example.fileName(fileName) : fileName, labels: labels, isExample: isExample) }
+        // Captured, because a value that only the sheet reads does not update it: the axis labels would be missing.
+        .sheet(isPresented: $isSaving) { [labels] in PlotSaveSheet(plot: plot, fileName: isExample ? Example.fileName(fileName) : fileName, labels: labels, isExample: isExample) }
     }
 }
 

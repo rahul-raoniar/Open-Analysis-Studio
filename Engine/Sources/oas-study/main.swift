@@ -15,6 +15,7 @@
 //   oas-study many [repetitions] [case...]           panels with 6 or 10 random parameters and placed draws; the cases are numbered from 1
 //                 [draws=1024] [sets=3,17]        with more draws than 512, or only some of the data sets
 //   oas-study draws [data sets] [draws] [family...]  panels fitted with draws and with exact integration, and whether the app warns
+//   oas-study distributions <csv> [speed|pvalues|size] [data sets]  distributions of one variable: the time, the p-values, and how often they reject the truth
 //   oas-study fit <csv> <family> <outcome> <group> [--event value] [--status column] [--exposure column]
 //                 [--order lowest,...,highest] [--slope variable]... [--independent] [--no-intercept] [--zeros variable[=reference]]... [--random-zeros] <variable[=reference]>...
 //   Random parameters: [--random variable:distribution]... [--draws number] [--placed] [--correlated] [--no-tests] [--base category]. The group is then the panel variable, or - for none.
@@ -681,6 +682,7 @@ struct CMPScenario {
 }
 
 switch arguments.dropFirst().first {
+case "distributions" where arguments.count > 2: try studyDistributions(Array(arguments.dropFirst(2)))
 case "cmp":
     let repetitions = arguments.count > 2 ? Int(arguments[2])! : 500
     let scenarios = [

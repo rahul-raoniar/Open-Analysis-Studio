@@ -16,6 +16,7 @@
 <p align="center">
   <a href="#models">Models</a> ·
   <a href="#time-series">Time series</a> ·
+  <a href="#distribution-fitter">Distribution fitter</a> ·
   <a href="#hypothesis-tests">Hypothesis tests</a> ·
   <a href="#plots">Plots</a> ·
   <a href="#how-the-results-were-checked">How the results were checked</a> ·
@@ -143,6 +144,24 @@ Newey–West errors explains a series and does not forecast it.
   model** does this for ARIMA and exponential smoothing together and ranks them.
 - **See what is left.** Residuals over time, their autocorrelations and the Ljung–Box test.
 
+## Distribution fitter
+
+Fits up to 55 distributions to one variable, ranks them, and tests how well each one fits:
+
+| Values | Distributions |
+| --- | --- |
+| Any value | Normal, Student's t, logistic, Laplace, Cauchy, Gumbel (largest and smallest value), generalized extreme value, skew normal, uniform, Johnson SU, hyperbolic secant, asymmetric Laplace, exponentially modified normal, generalized logistic |
+| Positive values | Exponential, gamma, Weibull, lognormal, log-logistic, inverse Gaussian, Rayleigh, Pareto, Burr XII, half-normal, Maxwell, Dagum, generalized gamma, inverse gamma, Fréchet, Nakagami, Birnbaum–Saunders, Gompertz, exponentiated Weibull, Lévy, chi-squared, generalized Pareto, folded normal, half-Cauchy, half-logistic, Pearson VI |
+| Between 0 and 1 | Beta, Kumaraswamy, logit-normal |
+| Counts | Poisson, negative binomial, geometric, binomial, zero-inflated Poisson and negative binomial, logarithmic, zeta, Yule–Simon, zero-truncated Poisson, discrete uniform |
+
+- **Choose what to compare.** The popular ones, all that suit the values, or your own selection.
+- **Ranking.** By AICc, AIC, BIC, log-likelihood, Anderson–Darling, Cramér–von Mises or Kolmogorov–Smirnov, with a mark on
+  those that the data cannot clearly tell apart.
+- **p-values** from simulated samples, because those of printed tables are wrong when the parameters come from the same data.
+  Counts use the chi-squared test.
+- **Plots.** Histogram with densities, Q–Q, P–P and cumulative distribution.
+
 ## Hypothesis tests
 
 77 tests, most of them labelled parametric or nonparametric:
@@ -219,6 +238,7 @@ The full table, with the Python column, is in
 | Structural models | The normal distribution of the whole series in R, without a Kalman filter, set beside the package `KFAS`, and the exact diffuse filter of statsmodels in Python |
 | Markov switching, threshold autoregression, INGARCH | Separately written in R, set beside the packages `MSwM`, `tsDyn` and `tscount`, and in Python, with the filter of statsmodels for Markov switching |
 | Tests of proportional hazards and parallel lines | `cox.zph` of `survival` and separately written formulas in R and Python, set beside the package `brant` |
+| Distributions of one variable | The densities of `scipy.stats` in Python, or written separately where it has none, and separately written ones in R, each with its own search for the best fit. Set beside SciPy's `fit` and, for twelve of them, `goodness_of_fit` |
 | Hypothesis tests, numbers behind the plots | The functions of R, SciPy and statsmodels where they have the test, otherwise the published formula, written separately in R and Python |
 | Poisson–Lindley, negative binomial–Lindley | Separately written likelihoods in R and Python, and the probabilities of `flexCountReg` |
 
@@ -319,6 +339,7 @@ GitHub's **Cite this repository** button gives the same details.
   - `oas-validate` – prints engine results for comparison with R and Python.
   - `oas-study` – runs the simulation study, and fits a model to a CSV file from the command line.
   - `OASModels` – the statistical models.
+  - `OASDistributions` – the distributions of one variable and their fits.
   - `OASValidation` – every quantity compared with R and Python, used by the tests and `oas-validate`.
 - `Validation/` – test data (simulated, not real crashes) and the R and Python scripts.
 - `Docs/` – the equations of the models with random effects and the time series models, and the methods behind the plots and tests, with their sources.
@@ -377,6 +398,7 @@ bit however many are used, except for CMP with random slopes, where the last dig
   starts in other ways and estimates φ in a second step, so its estimates differ a little.
 - The intervals of models with regimes and of count series come from 10,000 simulated futures with fixed random numbers, so
   they are the same each time.
+- Distributions of positive values have no location parameter here. SciPy's `fit` adds one unless you set `floc=0`.
 - Hypothesis tests: the choices where programs differ, such as continuity corrections and exact p-values, are listed in
   [Docs/Maths.md](Docs/Maths.md#9-hypothesis-tests).
 - Rows with a missing value in any chosen variable are left out, and the app says how many.
