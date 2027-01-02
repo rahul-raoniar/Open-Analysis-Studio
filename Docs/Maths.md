@@ -1,6 +1,6 @@
 # Maths notes
 
-The equations behind the models with random effects and the time series models, one section per model. Sections 8 and 9 name the methods behind the plots and the hypothesis tests.
+The equations behind the models with random effects and the time series models, one section per model. Sections 8 and 9 name the methods behind the plots and the hypothesis tests, and section 37 those of the Distribution Fitter.
 
 - An equation number in brackets after a source, such as "eq. (5)", is that paper's own number.
 - The scripts in [Validation/maths](../Validation/maths) check the derivatives, symbolically with SymPy and
@@ -44,6 +44,7 @@ The equations behind the models with random effects and the time series models, 
 | [34. Difference-in-differences](#34-difference-in-differences) | In the app |
 | [35. Counts before and after, with a comparison group](#35-counts-before-and-after-with-a-comparison-group) | In the app |
 | [36. Empirical Bayes before and after](#36-empirical-bayes-before-and-after) | In the app |
+| [37. Distributions of one variable](#37-distributions-of-one-variable) | In the app |
 
 ## 1. Binary logit and probit with a random intercept
 
@@ -4607,3 +4608,156 @@ The error of the model, $h'Ch$, can be switched off as in (291). A unit with the
 - Hausman, J., Hall, B. H. & Griliches, Z. (1984). Econometric models for count data with an application to the patents–R&D relationship. *Econometrica*, 52(4), 909–938.
 - Persaud, B. & Lyon, C. (2007). Empirical Bayes before–after safety studies: lessons learned from two decades of experience and future directions. *Accident Analysis & Prevention*, 39(3), 546–555.
 - American Association of State Highway and Transportation Officials (2010). *Highway Safety Manual*, chapter 9. The app is independent of AASHTO and not endorsed by it.
+## 37. Distributions of one variable
+
+The Distribution Fitter fits distributions $f(x; \theta)$ to the values $x_1, \dots, x_n$ of one variable and ranks them. Below, $z = (x - \mu)/s$ for a location $\mu$ and a scale $s$, $y = x/s$ for positive values, $\phi$ and $\Phi$ are the standard normal density and distribution function, and $B$ is the beta function. The forms are those of Johnson, Kotz & Balakrishnan (1994, 1995) and Johnson, Kemp & Kotz (2005) unless another source is named. Distributions of positive values have no location parameter: with a free one the likelihood of several of them has no maximum.
+
+### Any value
+
+| Distribution | Density | |
+|---|---|---|
+| Normal | $\phi((x-\mu)/\sigma)/\sigma$ | (295) |
+| Student’s t | $\frac{\Gamma((\nu+1)/2)}{\Gamma(\nu/2)\sqrt{\nu\pi}\,s}\,(1 + z^2/\nu)^{-(\nu+1)/2}$ | (296) |
+| Logistic | $e^{-z}/[s(1 + e^{-z})^2]$ | (297) |
+| Laplace | $e^{-\lvert z\rvert}/(2s)$ | (298) |
+| Cauchy | $1/[\pi s(1 + z^2)]$ | (299) |
+| Gumbel, largest value | $\exp(-z - e^{-z})/s$ | (300) |
+| Gumbel, smallest value | $\exp(z - e^{z})/s$ | (301) |
+| Generalized extreme value | $t^{1+\xi}e^{-t}/s,\; t = (1 + \xi z)^{-1/\xi}$ | (302) |
+| Skew normal (Azzalini 1985) | $2\phi(z)\Phi(\alpha z)/s$ | (303) |
+| Uniform | $1/(b - a)$ | (304) |
+| Johnson SU (Johnson 1949) | $\frac{\delta}{s\sqrt{1 + z^2}}\,\phi(\gamma + \delta\sinh^{-1}z)$ | (305) |
+| Hyperbolic secant | $1/(\pi s\cosh z)$ | (306) |
+| Asymmetric Laplace (Kotz et al. 2001) | $\frac{1}{s(\kappa + 1/\kappa)}\,e^{-\kappa z} \text{ for } z \ge 0,\; e^{z/\kappa} \text{ for } z < 0$ | (307) |
+| Exponentially modified normal | $\frac1\tau\exp\Bigl(\frac{\sigma^2}{2\tau^2} - \frac{x-\mu}{\tau}\Bigr)\Phi\Bigl(\frac{x-\mu}{\sigma} - \frac\sigma\tau\Bigr)$ | (308) |
+| Generalized logistic, type I | $c\,e^{-z}/[s(1 + e^{-z})^{c+1}]$ | (309) |
+
+### Positive values
+
+| Distribution | Density | |
+|---|---|---|
+| Exponential | $e^{-y}/s$ | (310) |
+| Gamma | $y^{k-1}e^{-y}/[s\,\Gamma(k)]$ | (311) |
+| Weibull | $(k/s)\,y^{k-1}\exp(-y^k)$ | (312) |
+| Lognormal | $\phi((\log x - \mu)/\sigma)/(\sigma x)$ | (313) |
+| Log-logistic | $(k/s)\,y^{k-1}/(1 + y^k)^2$ | (314) |
+| Inverse Gaussian | $\sqrt{\lambda/(2\pi x^3)}\,\exp(-\lambda(x-\mu)^2/(2\mu^2x))$ | (315) |
+| Rayleigh | $(x/s^2)\exp(-y^2/2)$ | (316) |
+| Pareto | $\alpha m^\alpha x^{-\alpha-1} \text{ for } x \ge m$ | (317) |
+| Burr XII (Burr 1942) | $(ab/s)\,y^{a-1}(1 + y^a)^{-b-1}$ | (318) |
+| Dagum, Burr III (Dagum 1977) | $(ab/s)\,y^{-a-1}(1 + y^{-a})^{-b-1}$ | (319) |
+| Half-normal | $2\phi(y)/s$ | (320) |
+| Maxwell | $\sqrt{2/\pi}\,(y^2/s)\exp(-y^2/2)$ | (321) |
+| Generalized gamma (Stacy 1962) | $k\,y^{ak-1}\exp(-y^k)/[s\,\Gamma(a)]$ | (322) |
+| Inverse gamma | $y^{-k-1}e^{-1/y}/[s\,\Gamma(k)]$ | (323) |
+| Fréchet | $(k/s)\,y^{-k-1}\exp(-y^{-k})$ | (324) |
+| Nakagami | $\frac{2m^m}{s\,\Gamma(m)}\,y^{2m-1}\exp(-my^2)$ | (325) |
+| Birnbaum–Saunders (1969) | $\frac{y + 1}{2\alpha s\,y^{3/2}}\,\phi\Bigl(\frac{\sqrt y - 1/\sqrt y}{\alpha}\Bigr)$ | (326) |
+| Gompertz | $(c/s)\exp(y - c(e^y - 1))$ | (327) |
+| Exponentiated Weibull (Mudholkar & Srivastava 1993) | $(ak/s)\,y^{k-1}\exp(-y^k)[1 - \exp(-y^k)]^{a-1}$ | (328) |
+| Lévy | $\sqrt{s/(2\pi)}\,x^{-3/2}\exp(-s/(2x))$ | (329) |
+| Chi-squared | $x^{\nu/2-1}e^{-x/2}/[2^{\nu/2}\Gamma(\nu/2)]$ | (330) |
+| Generalized Pareto | $(1 + \xi y)^{-1/\xi-1}/s$ | (331) |
+| Folded normal | $[\phi((x-\mu)/s) + \phi((x+\mu)/s)]/s$ | (332) |
+| Half-Cauchy | $2/[\pi s(1 + y^2)]$ | (333) |
+| Half-logistic | $2e^{-y}/[s(1 + e^{-y})^2]$ | (334) |
+| Pearson VI (beta prime) | $y^{a-1}(1 + y)^{-a-b}/[s\,B(a, b)]$ | (335) |
+
+### Between 0 and 1
+
+| Distribution | Density | |
+|---|---|---|
+| Beta | $x^{a-1}(1-x)^{b-1}/B(a, b)$ | (336) |
+| Kumaraswamy (1980) | $ab\,x^{a-1}(1 - x^a)^{b-1}$ | (337) |
+| Logit-normal | $\phi((\log\frac{x}{1-x} - \mu)/\sigma)/[\sigma x(1-x)]$ | (338) |
+
+### Counts
+
+| Distribution | Probability | |
+|---|---|---|
+| Poisson | $e^{-\lambda}\lambda^x/x!$ | (339) |
+| Negative binomial | $\frac{\Gamma(x+r)}{\Gamma(r)\,x!}\Bigl(\frac{r}{r+\mu}\Bigr)^r\Bigl(\frac{\mu}{r+\mu}\Bigr)^x$ | (340) |
+| Geometric | $p(1-p)^x$ | (341) |
+| Binomial | $\binom Nx p^x(1-p)^{N-x}$ | (342) |
+| Zero-inflated Poisson | $\pi[x = 0] + (1-\pi)\,e^{-\lambda}\lambda^x/x!$ | (343) |
+| Zero-inflated negative binomial | $\pi[x = 0] + (1-\pi)\,f_{NB}(x; r, \mu)$ | (344) |
+| Logarithmic, from 1 | $-p^x/[x\log(1-p)]$ | (345) |
+| Zeta, from 1 | $x^{-s}/\zeta(s)$ | (346) |
+| Yule–Simon, from 1 | $\rho\,B(x, \rho+1)$ | (347) |
+| Zero-truncated Poisson, from 1 | $\lambda^x/[x!\,(e^\lambda - 1)]$ | (348) |
+| Discrete uniform | $1/(b - a + 1)$ | (349) |
+
+### Estimation
+
+The estimates maximize $\ell(\theta) = \sum_i\log f(x_i; \theta)$. The search uses the logarithm of positive parameters, the log odds of probabilities and $\log(s - 1)$ of the zeta distribution, with Newton's method and the exact first and second derivatives, which the program works out with the density itself (forward differentiation). Distributions with more than one possible peak are searched from up to three starting points, and the highest peak counts. Standard errors come from the curvature at the maximum, and the 95% intervals are symmetric on the scale of the search.
+
+Some estimates have a formula instead. Uniform: the smallest and the largest value. Pareto: $\hat m = \min x_i$, $\hat\alpha = n/\sum\log(x_i/\hat m)$ with standard error $\hat\alpha/\sqrt n$. Laplace: $\hat\mu$ is the median and $\hat s$ the mean distance from it, both with standard error $\hat s/\sqrt n$. Asymmetric Laplace (Kotz, Kozubowski & Podgórski 2001): with $a(m)$ and $b(m)$ the means of $\max(x_i - m, 0)$ and $\max(m - x_i, 0)$,
+
+$$\hat\mu = \arg\min_{m \in \{x_i\}}\bigl(\sqrt{a(m)} + \sqrt{b(m)}\bigr), \qquad \hat\kappa = (b/a)^{1/4}, \qquad \hat s = \hat\kappa a + b/\hat\kappa \tag{350}$$
+
+Binomial: $\hat p = \bar x/N$ for the whole number $N \ge \max x_i$ with the highest likelihood, which exists only if the variance is below the mean. The standard error of $\hat p$ takes $N$ as known.
+
+Limits of a range that are estimated, and a shape $\xi \le -1/2$ of the generalized extreme value and Pareto distributions (Smith 1985), get no standard errors. A fit at $\xi \le -1$ is refused, as the likelihood has no maximum there. If the likelihood keeps rising while a parameter moves towards a limit, such as $\nu \to \infty$ for Student's t, the distribution has no best fit of its own and is listed with this reason.
+
+### Comparison
+
+With $k$ parameters,
+
+$$\mathrm{AICc} = -2\ell(\hat\theta) + 2k + \frac{2k(k+1)}{n - k - 1}, \qquad w_j = \frac{e^{-\Delta_j/2}}{\sum_i e^{-\Delta_i/2}}, \quad \Delta_j = \mathrm{AICc}_j - \min_i\mathrm{AICc}_i \tag{351}$$
+
+(Hurvich & Tsai 1989; Burnham & Anderson 2002). With $u_i = F(x_{(i)}; \hat\theta)$ of the ordered values,
+
+$$D = \max_i\max\Bigl(\frac in - u_i,\; u_i - \frac{i-1}n\Bigr), \qquad W^2 = \frac1{12n} + \sum_i\Bigl(u_i - \frac{2i-1}{2n}\Bigr)^2 \tag{352}$$
+
+$$A^2 = -n - \frac1n\sum_i(2i - 1)\bigl[\log u_i + \log(1 - u_{n+1-i})\bigr] \tag{353}$$
+
+(Stephens 1974). $A^2$ is infinite, and not shown, where an end of the distribution is estimated by a value.
+
+### p-values
+
+The usual distributions of $D$, $W^2$ and $A^2$ hold only for parameters known beforehand. With estimated ones the app uses the parametric bootstrap (Stute, González Manteiga & Presedo Quindimil 1993): $B = 999$ samples of size $n$ are drawn from $F(\cdot; \hat\theta)$, the distribution is fitted to each of them, and with the statistic $T_b$ of sample $b$
+
+$$p = \frac{1 + \#\{b : T_b \ge T\}}{B + 1} \tag{354}$$
+
+If more than a tenth of the samples cannot be used, no p-value is given. The random numbers are the same in every run.
+
+For counts, Pearson's $X^2 = \sum_c(O_c - E_c)^2/E_c$ compares observed and expected numbers of rows. Starting from the smallest count, neighboring counts are joined until $E_c \ge 5$, and the last cell takes everything that is left once less than 5 are expected beyond it. The p-value is that of $\chi^2$ with (number of cells) $- 1 - k$ degrees of freedom. As the estimates come from the single counts and not from the cells, it is slightly too small (Chernoff & Lehmann 1954).
+
+### Simulation study
+
+Samples were drawn from each of the 44 distributions of measurements, fitted and tested, 200 times each with 99 bootstrap samples (`oas-study distributions data/distributions.csv size 200`). Means over the distributions:
+
+| Values in a sample | Rejected at 5% | Rejected at 10% | 95% intervals that hold the true value |
+|---|---|---|---|
+| 30 | 4.0% | 8.2% | 94.5% |
+| 200 | 4.6% | 9.2% | 93.9% |
+
+With 30 values the test is careful for flexible distributions: for the skew normal it rejected 0.6% at the 5% level. Distributions with three or four parameters often have no best fit of their own in such small samples: the asymmetric Laplace was fitted and tested in 62 of 200 samples, and Johnson SU in 88. The intervals of some shape parameters are then too short, such as 85% for the generalized gamma. With 200 values at least 184 of 200 samples could be used for every distribution.
+
+### Left out
+
+The beta-binomial needs a known number of trials. Forms with a free location, such as the three-parameter Weibull, gamma (Pearson III) and lognormal, and Johnson SB have likelihoods without a maximum. The Lomax distribution is the generalized Pareto with $\xi > 0$, and the Erlang a gamma with a whole-number shape.
+
+
+### References
+
+- Azzalini, A. (1985). A class of distributions which includes the normal ones. *Scandinavian Journal of Statistics*, 12(2), 171–178.
+- Birnbaum, Z. W. & Saunders, S. C. (1969). A new family of life distributions. *Journal of Applied Probability*, 6(2), 319–327.
+- Burnham, K. P. & Anderson, D. R. (2002). *Model Selection and Multimodel Inference* (2nd ed.). Springer.
+- Burr, I. W. (1942). Cumulative frequency functions. *Annals of Mathematical Statistics*, 13(2), 215–232.
+- Chernoff, H. & Lehmann, E. L. (1954). The use of maximum likelihood estimates in χ² tests for goodness of fit. *Annals of Mathematical Statistics*, 25(3), 579–586.
+- Dagum, C. (1977). A new model of personal income distribution: specification and estimation. *Économie Appliquée*, 30(3), 413–437.
+- Hurvich, C. M. & Tsai, C.-L. (1989). Regression and time series model selection in small samples. *Biometrika*, 76(2), 297–307.
+- Johnson, N. L. (1949). Systems of frequency curves generated by methods of translation. *Biometrika*, 36(1–2), 149–176.
+- Johnson, N. L., Kemp, A. W. & Kotz, S. (2005). *Univariate Discrete Distributions* (3rd ed.). Wiley.
+- Johnson, N. L., Kotz, S. & Balakrishnan, N. (1994, 1995). *Continuous Univariate Distributions* (2nd ed., Vols. 1 and 2). Wiley.
+- Kotz, S., Kozubowski, T. J. & Podgórski, K. (2001). *The Laplace Distribution and Generalizations*. Birkhäuser.
+- Kumaraswamy, P. (1980). A generalized probability density function for double-bounded random processes. *Journal of Hydrology*, 46(1–2), 79–88.
+- Marsaglia, G. & Tsang, W. W. (2000). A simple method for generating gamma variables. *ACM Transactions on Mathematical Software*, 26(3), 363–372.
+- Michael, J. R., Schucany, W. R. & Haas, R. W. (1976). Generating random variates using transformations with multiple roots. *The American Statistician*, 30(2), 88–90.
+- Mudholkar, G. S. & Srivastava, D. K. (1993). Exponentiated Weibull family for analyzing bathtub failure-rate data. *IEEE Transactions on Reliability*, 42(2), 299–302.
+- Owen, D. B. (1956). Tables for computing bivariate normal probabilities. *Annals of Mathematical Statistics*, 27(4), 1075–1090.
+- Smith, R. L. (1985). Maximum likelihood estimation in a class of nonregular cases. *Biometrika*, 72(1), 67–90.
+- Stacy, E. W. (1962). A generalization of the gamma distribution. *Annals of Mathematical Statistics*, 33(3), 1187–1192.
+- Stephens, M. A. (1974). EDF statistics for goodness of fit and some comparisons. *Journal of the American Statistical Association*, 69(347), 730–737.
+- Stute, W., González Manteiga, W. & Presedo Quindimil, M. (1993). Bootstrap based goodness-of-fit-tests. *Metrika*, 40, 243–256.

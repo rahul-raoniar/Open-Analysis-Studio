@@ -77,7 +77,7 @@ struct StudyChoice: Equatable, Sendable {
         if method == .comparison || method == .empiricalBayes && !isGiven {
             if group == nil { return "Choose the variable that says which units get the intervention." }
         }
-        if group != nil, treated == nil, method != .totals { return "Choose the value of the units that get the intervention." }
+        if group != nil, treated == nil { return "Choose the value of the units that get the intervention." }
         if method == .empiricalBayes {
             if unit == nil { return "Choose the variable that names the units." }
             if isGiven, expected == nil { return "Choose the variable with the expected numbers." }
@@ -90,7 +90,7 @@ struct StudyChoice: Equatable, Sendable {
         guard missing == nil, let outcome, let time else { return nil }
         var form = CountStudyForm(method, outcome: outcome, time: time)
         (form.exposure, form.start, form.after, form.unit) = (exposure, start, after, unit)
-        if method != .totals { (form.group, form.treated) = (group, treated) }
+        (form.group, form.treated) = (group, treated)
         (form.variance, form.limits, form.confidence) = (variance, limits, confidence)
         if method == .empiricalBayes {
             if isGiven {
@@ -233,12 +233,13 @@ private struct StudySetup: View {
     @Binding var choice: StudyChoice
     let variables: [Variable]
 
-    private var hasGroup: Bool { choice.method != .totals }
+    /// Whether every unit in the data may have the intervention.
+    private var canBeAll: Bool { choice.method == .totals || choice.method == .empiricalBayes && choice.isGiven }
 
     var body: some View {
         Card(title: "\(Text(choice.method.title))", symbol: "slider.horizontal.3", tint: .indigo) {
             RolePicker(title: "Counts", none: "Choose…", variables: variables.filter(StudyChoice.isNumber), selection: choice.outcome) { choice.set(\.outcome, $0) }
-            if hasGroup { group }
+            group
             time
             RolePicker(title: "Unit", none: choice.method == .empiricalBayes ? "Choose…" : "None: take all rows of a group together", variables: variables.filter(ModelDraft.canBeCluster), selection: choice.unit) { choice.set(\.unit, $0) }
             note("The place, person or other unit that was counted again and again.")
@@ -265,10 +266,10 @@ private struct StudySetup: View {
     }
 
     @ViewBuilder private var group: some View {
-        RolePicker(title: "Which units get the intervention", none: choice.method == .empiricalBayes && choice.isGiven ? "None: all of them" : "Choose…", variables: variables.filter(StudyChoice.isTwoValued), selection: choice.group) { choice.set(\.group, $0) }
+        RolePicker(title: "Which units get the intervention", none: canBeAll ? "None: all of them" : "Choose…", variables: variables.filter(StudyChoice.isTwoValued), selection: choice.group) { choice.set(\.group, $0) }
         if let id = choice.group, variables.indices.contains(id) {
             Picker("They have the value", selection: $choice.treated) { ForEach(variables[id].column.levels, id: \.self) { Text($0).tag(Optional($0)) } }.pickerStyle(.segmented).fixedSize()
-            note("The same in all rows of a unit, also in those from before the start.")
+            note(canBeAll ? "The same in all rows of a unit, also in those from before the start. The other units are left out." : "The same in all rows of a unit, also in those from before the start.")
         }
     }
 

@@ -25,6 +25,14 @@ import Testing
         #expect(parser.parse())
     }
 
+    @Test func titleStaysWithItsPlot() {
+        let image = ReportContent.Part.image(Data([1]), width: 400, height: 300, description: "A plot")
+        let parts: [ReportContent.Part] = [.paragraph("Free"), .paragraph("Title"), image]
+        let text = String(decoding: WordExport.document(ReportContent(title: "", parts: parts), pageWidth: 595.28, pageHeight: 841.89), as: UTF8.self)
+        #expect(text.contains("<w:p><w:pPr><w:keepNext/></w:pPr><w:r><w:t xml:space=\"preserve\">Title</w:t>"))
+        #expect(text.contains("<w:p><w:r><w:t xml:space=\"preserve\">Free</w:t>"))
+    }
+
     @Test func columnsFitThePage() {
         let widths = WordExport.columnWidths(["Name", "p"], [[String(repeating: "x", count: 500), "0.1"]], total: 100)
         #expect(abs(widths.reduce(0, +) - 100) < 1e-9 && widths[1] > 5)

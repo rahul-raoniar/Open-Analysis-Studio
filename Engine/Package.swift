@@ -7,7 +7,7 @@ let package = Package(
     products: [
         .library(name: "OASCore", targets: ["OASCore"]),
         .library(name: "OASData", targets: ["OASData"]),
-        .library(name: "OASModels", targets: ["OASModels"]),
+        .library(name: "OASModels", targets: ["OASModels", "OASDistributions"]),
         .executable(name: "oas-validate", targets: ["oas-validate"]),
     ],
     targets: [
@@ -21,13 +21,16 @@ let package = Package(
         .target(name: "OASCore", dependencies: ["CAccelerateShim"]),
         .target(name: "OASData"),
         .target(name: "OASModels", dependencies: ["OASCore", "OASData"]),
+        // Distributions of one variable. A module of its own, because its operators would slow down the compiler in all the others.
+        .target(name: "OASDistributions", dependencies: ["OASCore"]),
         // The quantities compared with R and Python, shared by the tests and oas-validate.
-        .target(name: "OASValidation", dependencies: ["OASCore", "OASData", "OASModels"]),
+        .target(name: "OASValidation", dependencies: ["OASCore", "OASData", "OASModels", "OASDistributions"]),
         .executableTarget(name: "oas-validate", dependencies: ["OASCore", "OASValidation"]),
         // Simulation studies, and single fits for comparison with other programs' packages.
-        .executableTarget(name: "oas-study", dependencies: ["OASCore", "OASData", "OASModels"]),
+        .executableTarget(name: "oas-study", dependencies: ["OASCore", "OASData", "OASModels", "OASDistributions"]),
         .testTarget(name: "OASCoreTests", dependencies: ["OASCore"]),
         .testTarget(name: "OASDataTests", dependencies: ["OASData"]),
+        .testTarget(name: "OASDistributionsTests", dependencies: ["OASDistributions", "OASData"]),
         .testTarget(name: "OASModelsTests", dependencies: ["OASModels", "OASValidation"]),
     ]
 )

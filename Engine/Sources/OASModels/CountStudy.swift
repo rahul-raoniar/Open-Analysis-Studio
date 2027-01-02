@@ -27,7 +27,7 @@ public struct CountStudyForm: Equatable, Sendable {
     public var start: Double?
     /// The value that means after, for a time with two values.
     public var after: String?
-    /// The variable that says which units get the intervention at any time. Nil if all do.
+    /// The variable that says which units get the intervention at any time. Nil if all do. Without a comparison group the other units are left out.
     public var group: DataColumn.ID?
     public var treated: String?
     public var unit: DataColumn.ID?
@@ -40,7 +40,7 @@ public struct CountStudyForm: Equatable, Sendable {
 
     /// Every column in use, without repeats.
     public var columns: [DataColumn.ID] {
-        var own: [DataColumn.ID?] = [outcome, exposure, time, method == .totals ? nil : group, unit]
+        var own: [DataColumn.ID?] = [outcome, exposure, time, group, unit]
         if method == .empiricalBayes {
             switch source {
             case .fitted(let predictors, _, _), .fittedBefore(let predictors, _): own += predictors.map(\.column)
@@ -141,7 +141,7 @@ public struct CountStudy: Sendable {
     public init(_ form: CountStudyForm, columns: [DataColumn], backend: any LinearAlgebraBackend = LinearAlgebra.defaultBackend, method: Optimizer.Method = .newtonRaphson) throws {
         func column(_ id: Int) -> DataColumn { columns.first { $0.id == id }! }
         func stop(_ text: String) -> TestProblem { TestProblem(text) }
-        let roles = [form.outcome, form.exposure, form.time, form.method == .totals ? nil : form.group, form.unit].compactMap { $0 }
+        let roles = [form.outcome, form.exposure, form.time, form.group, form.unit].compactMap { $0 }
         for (k, id) in roles.enumerated() where roles.prefix(k).contains(id) { throw ModelError.usedTwice(column(id).name) }
         var explanatory: [ModelSpecification.Predictor] = [], isFromBefore = false
         if form.method == .empiricalBayes {
@@ -168,7 +168,7 @@ public struct CountStudy: Sendable {
 
         // Who gets the intervention.
         var isTreated = [Bool](repeating: true, count: outcome.cells.count), names = (treated: "", others: "")
-        if form.method != .totals, let id = form.group {
+        if let id = form.group {
             let group = column(id)
             guard group.levels.count == 2, let value = form.treated, let place = group.levels.firstIndex(of: value) else { throw ModelError.beforeAfter(.groupNeedsTwoValues(group.name)) }
             let own = group.levelIndices
@@ -209,7 +209,7 @@ public struct CountStudy: Sendable {
             guard let levels, let side = sides[levels[i]!] else { return true }
             return isUsed(side)
         }
-        unitsLeftOut = sides.values.count { !isUsed($0) }
+        unitsLeftOut = sides.values.count { ($0.2 || needsOthers) && !isUsed($0) }
         for (own, name) in [(true, names.treated)] + (needsOthers ? [(false, names.others)] : []) {
             for after in [false, true] where !kept.contains(where: { isTreated[$0] == own && timeline.isAfter[$0]! == after }) {
                 if name.isEmpty { throw stop("No complete row lies \(after ? "after" : "before") the start.") }

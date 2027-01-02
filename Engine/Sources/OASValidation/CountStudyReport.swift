@@ -14,14 +14,7 @@ func countStudyReport(_ folder: URL, _ method: Optimizer.Method, _ backend: any 
         if units { form.unit = at("site") }
         if isManual { form.variance = .manual }
         if isNormal { form.limits = .normal }
-        // Without a comparison group only the sites with the programme belong in the data.
-        let programme = columns[at("programme")]
-        let own = kind != .totals ? columns : columns.map { c in
-            var d = DataColumn(id: c.id, name: c.name, cells: c.cells.indices.filter { programme.text(row: $0) == "yes" }.map { c.cells[$0] })
-            d.setKind(c.kind)
-            return d
-        }
-        let r = try CountStudy(form, columns: own, backend: backend, method: method)
+        let r = try CountStudy(form, columns: columns, backend: backend, method: method)
         func put(_ key: String, _ x: Double?) { if let x { out("\(name).\(key)", x) } }
         if kind == .empiricalBayes {
             let site = r.units.first { $0.name == "S13" } ?? r.units[1]

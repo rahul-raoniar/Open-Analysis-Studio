@@ -146,13 +146,45 @@ public enum Distributions {
 
     // MARK: Special functions
 
+    /// P(a, x) and Q(a, x), the regularised incomplete gamma functions, each accurate when it is small.
+    package static func gammaTails(a: Double, x: Double) -> (lower: Double, upper: Double) {
+        guard x > 0 else { return (0, 1) }
+        guard x.isFinite else { return (1, 0) }
+        if x >= a + 1 {
+            let upper = upperGamma(a: a, x: x)
+            return (1 - upper, upper)
+        }
+        var term = 1 / a, sum = term, n = a
+        while term > sum * 1e-17 { n += 1; term *= x / n; sum += term }
+        let lower = min(1, exp(a * log(x) - x - lgamma(a)) * sum)
+        return (lower, 1 - lower)
+    }
+
+    /// Iₓ(a, b) and 1 − Iₓ(a, b), each accurate when it is small.
+    package static func betaTails(_ x: Double, complement: Double, a: Double, b: Double) -> (lower: Double, upper: Double) {
+        (regularizedBeta(x, complement: complement, a: a, b: b), regularizedBeta(complement, complement: x, a: b, b: a))
+    }
+
+    /// The first two derivatives of log Γ, by recurrence and the asymptotic series (DLMF 5.5.2, 5.11.2 and 5.15.8).
+    package static func logGammaDerivatives(_ x: Double) -> (first: Double, second: Double) {
+        var x = x, first = 0.0, second = 0.0
+        while x < 12 { first -= 1 / x; second += 1 / (x * x); x += 1 }
+        let u = 1 / (x * x)
+        let a = u * (1.0 / 12 - u * (1.0 / 120 - u * (1.0 / 252 - u * (1.0 / 240 - u * (1.0 / 132 - u * 691.0 / 32760)))))
+        let b = u * (1.0 / 6 - u * (1.0 / 30 - u * (1.0 / 42 - u * (1.0 / 30 - u * (5.0 / 66 - u * 691.0 / 2730)))))
+        first += log(x) - 0.5 / x - a
+        second += 1 / x + u / 2 + b / x
+        return (first, second)
+    }
+
     /// Regularised incomplete beta Iₓ(a, b), by continued fraction (DLMF 8.17.22).
     /// `complement` is 1 − x, passed separately because it is often tiny.
     static func regularizedBeta(_ x: Double, complement: Double, a: Double, b: Double) -> Double {
         guard x > 0 else { return 0 }
         guard complement > 0 else { return 1 }
-        // The fraction converges fast on this side; use symmetry on the other.
-        if x > (a + 1) / (a + b + 2) { return 1 - regularizedBeta(complement, complement: x, a: b, b: a) }
+        // The fraction converges fast for x ≤ (a + 1)/(a + b + 2); use symmetry on the other side. Written so that rounding
+        // can never make it true for both sides, which would go back and forth without end.
+        if x * (b + 1) > complement * (a + 1) { return 1 - regularizedBeta(complement, complement: x, a: b, b: a) }
         func logOf(_ v: Double, _ rest: Double) -> Double { rest < 0.5 ? log1p(-rest) : log(v) }
         let front = exp(a * logOf(x, complement) + b * logOf(complement, x) - logBeta(a, b)) / a
         let fraction = continuedFraction { n in

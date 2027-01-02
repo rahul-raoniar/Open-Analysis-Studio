@@ -33,9 +33,12 @@ import Testing
         #expect(abs(r.effect.ratio - 61 / expected / (1 + v)) < 1e-14)
         #expect(abs(r.effect.upper / r.effect.ratio - exp(1.959963984540054 * (1 / 61.0 + v).squareRoot())) < 1e-12)
         #expect(r.warnings == [.driftUnknown] && r.comparison?.drift == nil)
+        // On their own, only the units with the intervention count, or every row if no variable names them.
         let first = try CountStudy(form(.totals, data) { $0.start = nil; $0.after = "2023"; $0.unit = nil }, columns: data)
-        // Without a comparison group every row counts.
-        #expect(first.before == 324 && first.after == 323 && first.comparison == nil)
+        #expect(first.before == 84 && first.after == 61 && first.expected == 84 && first.comparison == nil && first.rows == 2)
+        #expect(first.periods.allSatisfy { $0.others == nil })
+        let all = try CountStudy(form(.totals, data) { $0.start = nil; $0.after = "2023"; $0.unit = nil; $0.group = nil }, columns: data)
+        #expect(all.before == 324 && all.after == 323 && all.rows == 4)
     }
 
     /// The two forms of the variance differ by one factor, and the ratio does not.
@@ -142,6 +145,9 @@ import Testing
     /// Units seen on one side only are left out, except as reference.
     @Test func incompleteUnits() throws {
         #expect(try CountStudy(form(.comparison), columns: Self.sites).unitsLeftOut == 2)
+        // The one without the intervention is not part of the study here.
+        let alone = try CountStudy(form(.totals), columns: Self.sites)
+        #expect(alone.unitsLeftOut == 1 && alone.units.count == 19)
         let r = try CountStudy(form(.empiricalBayes) { $0.source = .fitted(predictors: [], hasPeriodLevels: true, hasModelError: true) }, columns: Self.sites)
         #expect(r.unitsLeftOut == 1 && r.units.count == 19 && r.rowsLeftOut == 2)
         #expect(r.periods.count == 7 && r.periods[4].isAfter && !r.periods[3].isAfter)
