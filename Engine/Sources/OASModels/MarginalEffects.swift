@@ -1,9 +1,12 @@
 import Foundation
 import OASCore
+import OASData
 
 /// How a single index becomes the expected outcome.
 enum SingleResponse {
     case binary(BinaryLink), exponential
+    /// Linear regression.
+    case identity
     /// Averaged over groups between which the index is normal with this standard deviation.
     case averaged(BinaryLink, sigma: Double), averagedExponential(sigma: Double)
 
@@ -18,6 +21,7 @@ enum SingleResponse {
         switch self {
         case .binary(let link): link.probability(index)
         case .exponential: exp(index)
+        case .identity: index
         case .averaged, .averagedExponential: derivatives(index).mean
         }
     }
@@ -25,7 +29,7 @@ enum SingleResponse {
     /// The mean and its derivatives in the index, with the third and fourth only where random effects need them.
     func derivatives(_ index: Double) -> (mean: Double, slope: Double, bend: Double, third: Double, fourth: Double) {
         switch self {
-        case .binary, .exponential: return (mean(index), slope(index), bend(index), 0, 0)
+        case .binary, .exponential, .identity: return (mean(index), slope(index), bend(index), 0, 0)
         case .averagedExponential(let sigma):
             // The average is its own derivative; (37).
             let mean = exp(index + sigma * sigma / 2)
@@ -63,6 +67,7 @@ enum SingleResponse {
         switch self {
         case .binary(let link): link.density(index)
         case .exponential: exp(index)
+        case .identity: 1
         case .averaged, .averagedExponential: derivatives(index).slope
         }
     }
@@ -70,45 +75,95 @@ enum SingleResponse {
         switch self {
         case .binary(let link): link.densitySlope(index)
         case .exponential: exp(index)
+        case .identity: 0
         case .averaged, .averagedExponential: derivatives(index).bend
+        }
+    }
+    func third(_ index: Double) -> Double {
+        switch self {
+        case .binary(.logit):
+            let density = BinaryLink.logit.density(index)
+            return density * (1 - 6 * density)
+        case .binary(.probit): return (index * index - 1) * Distributions.normalDensity(index)
+        case .exponential: return exp(index)
+        case .identity: return 0
+        case .averaged, .averagedExponential: return derivatives(index).third
         }
     }
 }
 
 extension FittedModel {
-    /// Average marginal effects with delta-method standard errors: the mean slope for a
-    /// numeric variable, and for a category the mean change in the expected outcome when
-    /// every row moves from the reference to that category.
-    static func marginalEffects(_ design: Design, _ response: SingleResponse, _ b: [Double],
-                                _ v: Matrix, _ index: [Double]) -> [Estimate] {
-        let n = index.count, x = design.x
-        return design.terms.flatMap { term in
-            term.columns.map { j in
-                var effect = 0.0
-                var jacobian = [Double](repeating: 0, count: x.columns)
-                if term.isNumeric {
-                    for i in 0..<n {
-                        let slope = response.slope(index[i]), bend = response.bend(index[i])
-                        effect += slope * b[j]
-                        for k in jacobian.indices { jacobian[k] += bend * x[i, k] * b[j] }
-                        jacobian[j] += slope
-                    }
-                } else {
-                    for i in 0..<n {
-                        let base = index[i] - term.columns.reduce(0) { $0 + x[i, $1] * b[$1] }
-                        let moved = base + b[j]
-                        effect += response.mean(moved) - response.mean(base)
-                        let after = response.slope(moved), before = response.slope(base)
-                        for k in jacobian.indices where !term.columns.contains(k) {
-                            jacobian[k] += (after - before) * x[i, k]
+    /// Average marginal effects with delta-method standard errors: the mean slope for a numeric variable, and for a category the
+    /// mean change in the expected outcome when every row moves from the reference to that category. For a product it is the change
+    /// of one variable's effect with the other. Docs/Maths.md, (258) to (263).
+    static func marginalEffects(_ design: Design, _ response: SingleResponse, _ b: [Double], _ v: Matrix, _ index: [Double],
+                                residualDF: Int? = nil, without left: Set<DataColumn.ID> = []) -> [Estimate] {
+        let x = design.x, width = x.columns, n = Double(index.count), products = design.products, unsupported = design.unsupportedColumns
+        // Each column of a product with the two columns it multiplies.
+        let pairs = products.flatMap { p in p.columns.map { (column: $0, factors: p.factors(of: $0)) } }
+
+        /// `numbers` are the columns to take the derivative in, and `categories` the columns to compare with the reference.
+        func average(numbers: [Int], categories: [(columns: Range<Int>, column: Int)]) -> (value: Double, standardError: Double) {
+            var total = 0.0, jacobian = [Double](repeating: 0, count: width)
+            var row = jacobian
+            // The derivatives of the row in each number, and in both.
+            var changes = numbers.map { _ in jacobian }
+            for (k, j) in numbers.enumerated() { changes[k][j] = 1 }
+            let both = numbers.count == 2 ? pairs.first { Set([$0.factors.first, $0.factors.second]) == Set(numbers) }?.column : nil
+            for i in index.indices {
+                for state in 0..<(1 << categories.count) {
+                    for k in 0..<width { row[k] = x[i, k] }
+                    var sign = 1.0, eta = index[i]
+                    if !categories.isEmpty {
+                        for (c, category) in categories.enumerated() {
+                            let isMoved = state >> c & 1 == 1
+                            if !isMoved { sign = -sign }
+                            for k in category.columns { row[k] = isMoved && k == category.column ? 1 : 0 }
                         }
-                        jacobian[j] += after
+                        design.setProducts(&row)
+                        for k in 0..<width { eta += (row[k] - x[i, k]) * b[k] }
+                    }
+                    for (k, j) in numbers.enumerated() {
+                        for pair in pairs {
+                            if pair.factors.first == j { changes[k][pair.column] = row[pair.factors.second] }
+                            if pair.factors.second == j { changes[k][pair.column] = row[pair.factors.first] }
+                        }
+                    }
+                    func slope(_ k: Int) -> Double { (0..<width).reduce(0) { $0 + changes[k][$1] * b[$1] } }
+                    switch numbers.count {
+                    case 0:
+                        total += sign * response.mean(eta)
+                        let weight = sign * response.slope(eta)
+                        for k in 0..<width { jacobian[k] += weight * row[k] }
+                    case 1:
+                        let own = slope(0), first = sign * response.slope(eta), second = sign * response.bend(eta) * own
+                        total += first * own
+                        for k in 0..<width { jacobian[k] += second * row[k] + first * changes[0][k] }
+                    default:
+                        let d = slope(0), e = slope(1), joint = both.map { b[$0] } ?? 0
+                        let first = response.slope(eta), second = response.bend(eta), third = response.third(eta)
+                        total += first * joint + second * d * e
+                        for k in 0..<width {
+                            jacobian[k] += (second * joint + third * d * e) * row[k] + second * (e * changes[0][k] + d * changes[1][k])
+                        }
+                        if let both { jacobian[both] += first }
                     }
                 }
-                let se = quadraticForm(jacobian.map { $0 / Double(n) }, v).squareRoot()
-                return estimate(id: j, term: term, column: j, value: effect / Double(n),
-                                standardError: se, residualDF: nil)
             }
+            return (total / n, quadraticForm(jacobian.map { $0 / n }, v).squareRoot())
+        }
+
+        typealias Effect = (column: Int, term: Design.Term?, product: Design.Product?)
+        let effects: [Effect] = design.terms.filter { !left.contains($0.id) }.flatMap { t in t.columns.map { ($0, t, nil) } } + products.flatMap { p in p.columns.map { ($0, nil, p) } }
+        return Parallel.map(effects.count, cost: index.count * width) { k in
+            let (column, term, product) = effects[k]
+            let parts = term.map { [($0, column)] } ?? product.map { p in
+                let factors = p.factors(of: column)
+                return [(p.first, factors.first), (p.second, factors.second)]
+            }!
+            let result = average(numbers: parts.filter(\.0.isNumeric).map(\.1), categories: parts.filter { !$0.0.isNumeric }.map { ($0.0.columns, $0.1) })
+            return estimate(id: column, term: term, product: product, column: column, value: result.value,
+                            standardError: unsupported.contains(column) ? .nan : result.standardError, residualDF: residualDF)
         }
     }
 }

@@ -19,6 +19,8 @@ public struct Estimate: Sendable, Codable, Identifiable {
     /// 95% confidence limits.
     public let lower: Double
     public let upper: Double
+    /// Belongs to the product of two variables; missing for all others.
+    public var isInteraction: Bool?
 }
 
 public struct SignificanceTest: Sendable, Codable {
@@ -77,6 +79,17 @@ public struct SignificanceTest: Sendable, Codable {
         pValue = statistic > 0 ? Distributions.chiSquaredUpperP(statistic, df: 1) / 2 : 1
     }
 
+    /// For a test that the number of clusters does not allow.
+    static func unavailable(df: Int) -> SignificanceTest { SignificanceTest(unavailable: df) }
+    private init(unavailable df: Int) {
+        kind = .f
+        statistic = .nan
+        self.df = df
+        residualDF = nil
+        pValue = .nan
+        reference = .unknown
+    }
+
     init(f: Double, df: Int, residualDF: Int) {
         kind = .f
         statistic = f
@@ -102,8 +115,12 @@ public struct VariableDiagnostics: Sendable, Codable, Identifiable {
     public let test: SignificanceTest
     /// Variance inflation factor. For a variable with several coefficients this is
     /// GVIF^(1/df) (Fox & Monette, 1992), which reads on the same scale. Nil when
-    /// there is only one explanatory variable.
+    /// there is only one explanatory variable, and for interactions and their variables, where it is high by construction.
     public let vif: Double?
+    /// The interactions that are tested together with the variable, by name. Missing if it is in none.
+    public var interactions: [String]?
+    /// With clusters there may be too few of them for the test, which is then missing its values.
+    public var isAvailable: Bool { test.statistic.isFinite }
 }
 
 public struct Prediction: Sendable {
@@ -192,8 +209,8 @@ public struct ExtraParameter: Sendable, Codable, Identifiable {
     }
 
     /// A positive quantity exp(log), given the standard error of its logarithm.
-    init(_ kind: Kind, log value: Double, standardError: Double) {
-        let margin = Distributions.normalQuantile(0.975) * standardError
+    init(_ kind: Kind, log value: Double, standardError: Double, residualDF: Int? = nil) {
+        let margin = (residualDF.map { Distributions.studentTwoSidedQuantile(0.05, df: Double($0)) } ?? Distributions.normalQuantile(0.975)) * standardError
         self.kind = kind
         self.value = exp(value)
         self.standardError = exp(value) * standardError
@@ -253,6 +270,8 @@ public struct FittedModel: Sendable {
     public let outcomeName: String
     public let design: Design
     public let coefficients: [Estimate]
+    /// What a difference-in-differences says about the intervention.
+    public internal(set) var beforeAfter: BeforeAfterResult?
     /// Coefficients of the second part, for models that have one: on the logit of the chance
     /// of an extra zero, or on log ν in the heterogeneous CMP model.
     public let secondCoefficients: [Estimate]
@@ -337,6 +356,9 @@ public struct FittedModel: Sendable {
     public var family: ModelFamily { specification.family }
     public var observations: Int { design.y.count }
     public var residualDF: Int { observations - design.x.columns }
+    /// Degrees of freedom of t for the limits and tests of a coefficient, or nil for the normal distribution: clusters minus 1, or those of
+    /// the residuals in linear regression.
+    public var inferenceDF: Int? { design.clusterCount.map { $0 - 1 } ?? (specification.isLeastSquares ? residualDF : nil) }
     public var aic: Double { -2 * logLikelihood + 2 * Double(parameterCount) }
     public var bic: Double { -2 * logLikelihood + Double(parameterCount) * log(Double(observations)) }
     /// McFadden's pseudo R².
@@ -482,7 +504,8 @@ public struct FittedModel: Sendable {
             }
             return x
         }
-        let x = try row(design.terms, design.x.columns)
+        var x = try row(design.terms, design.x.columns)
+        design.setProducts(&x)
         let spread = design.random.flatMap { $0.width == nil && !$0.isByPart ? RandomSpread($0, parameters).row { x[$0] } : nil }
         var offset = 0.0
         if let id = specification.exposure, let value = values[id] {
@@ -583,7 +606,7 @@ public struct FittedModel: Sendable {
         let variance = quadraticForm(x, covariance)
         if let response = SingleResponse(family) {
             // Limits are set on the index and then transformed, so they stay in range.
-            let margin = Distributions.normalQuantile(0.975) * variance.squareRoot()
+            let margin = (inferenceDF.map { Distributions.studentTwoSidedQuantile(0.05, df: Double($0)) } ?? Distributions.normalQuantile(0.975)) * variance.squareRoot()
             return Prediction(value: response.mean(index), lower: response.mean(index - margin),
                               upper: response.mean(index + margin), observation: nil)
         }
@@ -592,12 +615,13 @@ public struct FittedModel: Sendable {
             let margin = Distributions.normalQuantile(0.975) * variance.squareRoot()
             return Prediction(value: index, lower: index - margin, upper: index + margin, observation: nil)
         }
-        let t = Distributions.studentTwoSidedQuantile(0.05, df: Double(residualDF))
+        let t = Distributions.studentTwoSidedQuantile(0.05, df: Double(inferenceDF!))
         let margin = t * variance.squareRoot()
         let sigma = residualStandardError!
         let wide = t * (variance + sigma * sigma).squareRoot()
         return Prediction(value: index, lower: index - margin, upper: index + margin,
-                          observation: (index - wide)...(index + wide))
+                          // The range for one row needs an error with the same spread in every row.
+                          observation: design.clusterCount == nil ? (index - wide)...(index + wide) : nil)
     }
 }
 

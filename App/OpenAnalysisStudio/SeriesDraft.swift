@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The time series models on the Model screen. Each stands for a family: AR, MA and seasonal models are ARIMA with other orders, and Holt–Winters is one form of exponential smoothing.
 enum SeriesKind: String, CaseIterable, Identifiable {
-    case arima, smoothing, best, structural, relatedErrors, neweyWest, ardl, errorCorrection, vector, vectorCorrection, volatility, regimes, threshold, counts
+    case arima, smoothing, best, structural, interrupted, relatedErrors, neweyWest, ardl, errorCorrection, vector, vectorCorrection, volatility, regimes, threshold, counts
 
     static let groupTitle: LocalizedStringResource = "Time series"
     static let color = Color.indigo
@@ -17,6 +17,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .smoothing: "chart.line.uptrend.xyaxis"
         case .best: "trophy"
         case .structural: "square.3.layers.3d"
+        case .interrupted: "calendar.badge.clock"
         case .relatedErrors: "link"
         case .neweyWest: "ruler"
         case .ardl: "clock.arrow.trianglehead.counterclockwise.rotate.90"
@@ -36,6 +37,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .smoothing: "Exponential smoothing"
         case .best: "Find the best forecast model"
         case .structural: "Structural model (state space)"
+        case .interrupted: "Interrupted time series"
         case .relatedErrors: "Regression with autocorrelated errors"
         case .neweyWest: "Regression with Newey–West errors"
         case .ardl: "ARDL"
@@ -56,6 +58,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .smoothing: "A level, a trend and a season that move with every value. Also Holt and Holt–Winters"
         case .structural: "Takes a series apart: level, slope, season and effects that can change over time"
         case .best: "Compares ARIMA and smoothing on the last values, kept aside"
+        case .interrupted: "Before and after: did a series change when something was introduced?"
         case .relatedErrors: "A linear regression whose errors depend on the ones before"
         case .neweyWest: "An ordinary regression with standard errors that suit a series"
         case .ardl: "Effects that come partly now and partly later"
@@ -77,6 +80,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .volatility: "Forecasts the size of the swings"
         case .vector, .vectorCorrection: "Explains and forecasts all of them"
         case .neweyWest: "Explains, without forecasts"
+        case .interrupted: "Measures a change, without forecasts"
         case .relatedErrors, .ardl, .errorCorrection: "Explains and forecasts"
         }
     }
@@ -87,6 +91,7 @@ enum SeriesKind: String, CaseIterable, Identifiable {
         case .smoothing: "For a level that shifts, with or without a trend and a season. The app finds the best form, or you set its parts."
         case .structural: "To see what a series is made of: its level, its slope and its season at each time, with limits. Effects of other variables can be added, and can change over time."
         case .best: "If you want a forecast and do not know which model to use. The app finds the best ARIMA model and the best exponential smoothing without the last values, and shows which of the two forecasts them better."
+        case .interrupted: "To find out whether a law, a program or a repair changed a series. The app carries the earlier level and trend forward and compares them with what happened. A second series without the change can be added."
         case .relatedErrors: "To explain a series by other variables whose effects come at once, when the errors depend on the errors before them."
         case .neweyWest: "An ordinary linear regression with standard errors that stay right if the errors depend on each other or vary in size. It explains, and does not forecast."
         case .ardl: "For effects that come partly now and partly later. It also gives the effect in the long run."
@@ -103,8 +108,8 @@ enum SeriesKind: String, CaseIterable, Identifiable {
     var needsPredictors: Bool { [.relatedErrors, .neweyWest, .ardl, .errorCorrection].contains(self) || isSystem }
     /// All chosen series explain each other.
     var isSystem: Bool { self == .vector || self == .vectorCorrection }
-    var takesPredictors: Bool { needsPredictors || [.arima, .structural, .regimes, .counts].contains(self) }
-    var forecasts: Bool { self != .neweyWest }
+    var takesPredictors: Bool { needsPredictors || [.arima, .structural, .regimes, .counts, .interrupted].contains(self) }
+    var forecasts: Bool { self != .neweyWest && self != .interrupted }
 }
 
 /// The time series choices on the Model screen. What a model does not use stays here for the next one that does.
@@ -150,6 +155,14 @@ struct SeriesDraft: Equatable {
     var threshold = ThresholdForm(lags: 1, delay: 1)
     var findsDelay = true
     var counts = CountForm()
+    /// When something was introduced, as a place on the axis of time. Nil until the user chooses.
+    var start: Double?
+    var change = InterventionForm.Change.levelAndSlope
+    /// Nil takes what suits the length of the series.
+    var chosenErrors: InterventionForm.Errors?
+    var transition = 0
+    /// A series without the intervention.
+    var comparison: Int?
     var horizon = 12
     var holdout = 0
 
@@ -158,7 +171,7 @@ struct SeriesDraft: Equatable {
 
     var usesSeason: Bool {
         switch kind {
-        case .best, .structural: true
+        case .best, .structural, .interrupted: true
         case .volatility: false
         case .arima: findsForm || hasSeasonalPart
         case .smoothing: findsForm || seasonal != .none
@@ -172,19 +185,27 @@ struct SeriesDraft: Equatable {
         var c = SeriesChoice(value: value, time: time)
         (c.spacing, c.measure, c.fillsGaps, c.usesLogarithm) = (spacing, measure, fillsGaps, usesLogarithm)
         c.predictors = kind.takesPredictors ? predictors : []
+        c.comparison = kind == .interrupted ? comparison : nil
         return c
     }
 
     /// A length of 1 stands for no season.
-    var seasonIsOptional: Bool { isAutomatic || kind == .structural }
-    func season(_ data: SeriesData?) -> Int? { season ?? data?.suggestedSeason ?? (seasonIsOptional ? 1 : nil) }
+    var seasonIsOptional: Bool { isAutomatic || kind == .structural || kind == .interrupted }
+    /// Very short series have too few values to see how the errors depend on each other. Docs/Maths.md, section 33.
+    func errors(_ data: SeriesData?) -> InterventionForm.Errors { chosenErrors ?? ((data?.count ?? 100) <= 12 ? .independent : .related) }
+    func season(_ data: SeriesData?) -> Int? {
+        // Every time of the season gets a level of its own here, which takes a few whole seasons.
+        if kind == .interrupted, season == nil, let m = data?.suggestedSeason, data!.count < 3 * m { return 1 }
+        return usual(data)
+    }
+    private func usual(_ data: SeriesData?) -> Int? { season ?? data?.suggestedSeason ?? (seasonIsOptional ? 1 : nil) }
 
     /// The differences of both kinds. With two or more there is no constant.
     var differences: Int { d + (hasSeasonalPart ? seasonalD : 0) }
 
     /// The best model is found on values that are kept aside, so there are always some.
     func keptAside(_ data: SeriesData?) -> Int {
-        kind == .neweyWest ? 0 : holdout > 0 || kind != .best ? holdout : suggestedHoldout(data)
+        kind?.forecasts == false ? 0 : holdout > 0 || kind != .best ? holdout : suggestedHoldout(data)
     }
     func suggestedHoldout(_ data: SeriesData?) -> Int { max(1, min(horizon, (data?.count ?? 10) / 5)) }
 
@@ -199,6 +220,7 @@ struct SeriesDraft: Equatable {
         case .smoothing where findsForm: [.automaticSmoothing(season: m)]
         case .smoothing: [.smoothing(SmoothingForm(relativeErrors: hasRelativeErrors || seasonal == .multiplicative, trend: trend, seasonal: seasonal, season: m))]
         case .structural: [.structural(StructuralForm(structure.trend, season: m, changesCoefficients: structure.changesCoefficients && !predictors.isEmpty))]
+        case .interrupted: [.interrupted(intervention(data, season: m))]
         case .relatedErrors: [.arima(ARIMAOrders(errorP, 0, errorQ), hasConstant: true)]
         case .neweyWest: [.neweyWest(lags: findsLags ? nil : lags)]
         case .ardl: [findsLags ? .automaticARDL(most: mostLags) : .ardl(p: max(1, lags), q: predictors.map { predictorLags[$0] ?? 1 })]
@@ -217,11 +239,22 @@ struct SeriesDraft: Equatable {
         }
     }
 
+    private func intervention(_ data: SeriesData?, season m: Int) -> InterventionForm {
+        var form = InterventionForm(start: start ?? 0)
+        (form.change, form.errors, form.transition, form.season) = (change, errors(data), transition, m > 1 ? m : nil)
+        form.lags = form.errors == .neweyWest && !findsLags ? lags : nil
+        return form
+    }
+
     /// What still has to be chosen.
     func missing(_ data: SeriesData?) -> LocalizedStringResource? {
         guard let kind else { return "Choose a model." }
         if value == nil { return kind.forecasts ? "Choose the variable to forecast." : "Choose the variable to explain." }
         if kind.needsPredictors, predictors.isEmpty { return kind.isSystem ? "Choose at least one more series." : "Choose at least one explanatory variable." }
+        if kind == .interrupted {
+            // Another time variable or another period can have moved the axis.
+            guard let start, data.map({ $0.places.contains(start) }) ?? true else { return "Choose when the change was introduced." }
+        }
         if kind.isSystem, predictors.count > 7 { return "Choose at most 8 series together." }
         if usesSeason, !seasonIsOptional, (season(data) ?? 1) < 2 { return "Enter the length of the season, such as 12 for months." }
         return nil
@@ -238,6 +271,7 @@ struct SeriesDraft: Equatable {
             hasSuggestedTime = time != nil
         }
         if time == value { time = nil }
-        predictors = predictors.filter { isNumeric($0) && $0 != value && $0 != time }
+        if let c = comparison, !isNumeric(c) || c == value || c == time { comparison = nil }
+        predictors = predictors.filter { isNumeric($0) && $0 != value && $0 != time && $0 != comparison }
     }
 }

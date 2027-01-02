@@ -20,7 +20,9 @@ struct SeriesResultView: View {
                 .textSelection(.enabled)
                 if fit.holdoutAccuracy != nil { ahead }
                 if fit.forecasts.isEmpty {
-                    PlotCard(title: "Observed and fitted", fileName: "Fitted values of \(data.name)", plot: ForecastPlot(data: data, fit: fit)) { EmptyView() }
+                    PlotCard(title: "Observed and fitted", fileName: "Fitted values of \(data.name)", plot: ForecastPlot(data: data, fit: fit)) {
+                        if fit.model.isInterrupted { Text("The vertical line is the first time with the change. Orange: what was expected without it\(data.comparison == nil ? ", with its 95% interval" : "").").font(.note).foregroundStyle(.secondary) }
+                    }
                 } else {
                     PlotCard(title: "Forecast", fileName: "Forecast of \(data.name)", plot: ForecastPlot(data: data, fit: fit, isNear: isNear)) {
                         Toggle("Show only the last part of the series", isOn: $isNear)
@@ -154,7 +156,7 @@ struct SeriesRanking: View {
     static func problem(_ reports: [SeriesReport]) -> LocalizedStringKey? {
         guard let first = reports.first?.fit else { return nil }
         if reports.contains(where: { $0.fit.data.name != first.data.name }) { return "The models have different outcomes, so their forecasts cannot be compared." }
-        if reports.contains(where: { $0.fit.model.isExplanation }) { return "A regression with Newey–West errors explains a series and forecasts nothing, so it cannot be compared with other time series models here." }
+        if reports.contains(where: { $0.fit.model.isExplanation }) { return "Interrupted time series and regressions with Newey–West errors forecast nothing, so they cannot be compared with other time series models here." }
         if reports.contains(where: { $0.fit.holdoutAccuracy == nil }) {
             return "Time series models are compared by how well they forecast values they have not seen. Fit each of them with the same number of last values kept aside, in the Forecast card of the Model screen."
         }

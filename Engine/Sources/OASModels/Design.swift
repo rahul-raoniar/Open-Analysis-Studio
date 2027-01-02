@@ -15,6 +15,31 @@ public struct Design: Sendable {
         public var isNumeric: Bool { reference == nil }
     }
 
+    /// The product of two explanatory variables, with a column for each pair of their columns. Docs/Maths.md, section 31.
+    public struct Product: Sendable, Identifiable {
+        /// Below zero, so never that of a variable.
+        public let id: Int
+        public let first: Term, second: Term
+        public let columns: Range<Int>
+
+        public var name: String { "\(first.name) × \(second.name)" }
+        /// The two columns that are multiplied.
+        func factors(of column: Int) -> (first: Int, second: Int) {
+            let (i, j) = (column - columns.lowerBound).quotientAndRemainder(dividingBy: second.columns.count)
+            return (first.columns.lowerBound + i, second.columns.lowerBound + j)
+        }
+        /// "Dark", "Dark × Wet", or nil for two numbers.
+        func level(of column: Int) -> String? {
+            let factors = factors(of: column)
+            let names = [(first, factors.first), (second, factors.second)].filter { !$0.0.isNumeric }.map { $0.levels[$1 - $0.columns.lowerBound] }
+            return names.isEmpty ? nil : names.joined(separator: " × ")
+        }
+        var reference: String? {
+            let names = [first.reference, second.reference].compactMap(\.self)
+            return names.isEmpty ? nil : names.joined(separator: " × ")
+        }
+    }
+
     /// Column 0 is the constant.
     public let x: Matrix
     /// The outcome. 1 marks the event in binary models; for an outcome with several
@@ -30,6 +55,12 @@ public struct Design: Sendable {
     /// The variable that forms the groups.
     public let groupVariable: String?
     let groups: [Int]
+    /// The cluster of each row, counted from 0, if the standard errors allow for related rows.
+    let clusters: [Int]
+    public let clusterVariable: String?
+    public let clusterCount: Int?
+    /// The columns that the app made for a difference-in-differences.
+    let comparisonParts: Set<DataColumn.ID>
     /// Models with random effects.
     let random: RandomStructure?
     /// Models with random parameters: which coefficients are random, the rows of each unit, and the variable that forms the units.
@@ -52,6 +83,8 @@ public struct Design: Sendable {
     public let exposure: [Double]?
     public let exposureName: String?
     public let terms: [Term]
+    /// The products of two of them, if the model has interactions.
+    public let products: [Product]
     /// The second part of a model that has one: its own matrix, with a constant, and terms.
     public let second: (x: Matrix, terms: [Term])?
     /// For each matrix row, the row of the data table it came from.
@@ -112,6 +145,12 @@ public struct Design: Sendable {
             panelColumn = c
         }
         let groupValues = (groupColumn ?? panelColumn)?.levelIndices
+        var clusterValues: [Int?]?
+        if let id = spec.cluster {
+            guard spec.family.supportsClusters, spec.effects == .none else { throw ModelError.unsupportedClusters }
+            guard id != spec.outcome, id != spec.exposure || !spec.family.isCount else { throw ModelError.usedTwice(column(id).name) }
+            clusterValues = column(id).levelIndices
+        }
         var eventValues: [Double?]?
         if spec.family.isSurvival, let id = spec.status {
             let c = column(id)
@@ -159,7 +198,7 @@ public struct Design: Sendable {
         // Use only rows that are complete for every chosen variable.
         let others = columns.filter { spec.alsoComplete.contains($0.id) }.map(\.levelIndices)
         let complete = response.indices.filter { i in
-            response[i] != nil && others.allSatisfy { $0[i] != nil } && groupValues.map { $0[i] != nil } ?? true && exposureValues.map { $0[i] != nil } ?? true
+            response[i] != nil && others.allSatisfy { $0[i] != nil } && groupValues.map { $0[i] != nil } ?? true && clusterValues.map { $0[i] != nil } ?? true && exposureValues.map { $0[i] != nil } ?? true
                 && eventValues.map { $0[i] != nil } ?? true && (sources + secondSources).allSatisfy {
                 switch $0.1 {
                 case .numbers(let v): v[i] != nil
@@ -189,6 +228,13 @@ public struct Design: Sendable {
             unitRows = members
         }
         groupVariable = groupColumn?.name
+        let rowClusters = clusterValues.map { values in complete.map { values[$0]! } } ?? [], usedClusters = Set(rowClusters).sorted()
+        if let id = spec.cluster, usedClusters.count < 2 { throw ModelError.unsuitableClusters(column(id).name) }
+        let clusterPosition = Dictionary(uniqueKeysWithValues: usedClusters.enumerated().map { ($1, $0) })
+        clusters = rowClusters.map { clusterPosition[$0]! }
+        clusterVariable = spec.cluster.map { column($0).name }
+        clusterCount = spec.cluster == nil ? nil : usedClusters.count
+        comparisonParts = spec.comparisonParts ?? []
         groupNames = groupColumn.map { c in usedGroups.map { c.levels[$0] } } ?? []
         var events: [Double]?
         if spec.family.isSurvival {
@@ -250,7 +296,8 @@ public struct Design: Sendable {
             }
             return (data, terms)
         }
-        let (data, terms) = try matrix(sources)
+        var (data, terms) = try matrix(sources)
+        products = try Self.products(spec, terms, &data)
         let second = spec.family.hasSecondPart ? try matrix(secondSources) : nil
         let coefficients = data.count + (second?.data.count ?? 0)
         guard y.count > coefficients else {
@@ -547,8 +594,12 @@ public struct Design: Sendable {
         }
     }
 
-    /// "speed_limit" or "lighting = Dark"
-    func label(_ column: Int) -> String { Self.label(column, terms) }
+    /// "speed_limit" or "lighting = Dark", and "speed_limit × lighting = Dark" for a product.
+    func label(_ column: Int) -> String {
+        guard let product = products.first(where: { $0.columns.contains(column) }) else { return Self.label(column, terms) }
+        let factors = product.factors(of: column)
+        return "\(Self.label(factors.first, terms)) × \(Self.label(factors.second, terms))"
+    }
     static func label(_ column: Int, _ terms: [Term]) -> String {
         guard let term = terms.first(where: { $0.columns.contains(column) }) else { return "Constant" }
         return term.isNumeric ? term.name : "\(term.name) = \(term.levels[column - term.columns.lowerBound])"
@@ -593,9 +644,67 @@ public struct Design: Sendable {
         }
     }
 
-    /// The design matrix without one term, for testing that term.
-    func matrix(without term: Term) -> Matrix { Self.matrix(x, without: term) }
-    static func matrix(_ x: Matrix, without term: Term) -> Matrix {
-        Matrix(columns: (0..<x.columns).filter { !term.columns.contains($0) }.map(x.column))
+    /// The columns that go together in the test of a variable, which are also those of its products, or of a product. Docs/Maths.md, section 31, *Tests*.
+    var tested: [(id: Int, name: String, columns: [Int])] {
+        terms.map { term in
+            (term.id, term.name, Array(term.columns) + products.filter { $0.first.id == term.id || $0.second.id == term.id }.flatMap(\.columns))
+        } + products.map { ($0.id, $0.name, Array($0.columns)) }
+    }
+    /// Whether the variable is in a product.
+    public func hasInteraction(_ variable: DataColumn.ID) -> Bool { products.contains { $0.first.id == variable || $0.second.id == variable } }
+    /// The design matrix without some columns, for testing them.
+    func matrix(without columns: [Int]) -> Matrix { Self.matrix(x, without: columns) }
+    static func matrix(_ x: Matrix, without columns: some Collection<Int>) -> Matrix {
+        Matrix(columns: (0..<x.columns).filter { !columns.contains($0) }.map(x.column))
+    }
+
+    /// Sets the columns of products in a row whose other columns are known.
+    func setProducts(_ row: inout [Double]) {
+        for product in products {
+            for column in product.columns {
+                let factors = product.factors(of: column)
+                row[column] = row[factors.first] * row[factors.second]
+            }
+        }
+    }
+
+    /// Adds the columns of the products, or says why one cannot be estimated.
+    private static func products(_ spec: ModelSpecification, _ terms: [Term], _ data: inout [[Double]]) throws -> [Product] {
+        guard !spec.interactions.isEmpty else { return [] }
+        guard spec.family.supportsInteractions, spec.effects == .none else { throw ModelError.unsupportedInteractions }
+        guard Set(spec.interactions.map { Set([$0.first, $0.second]) }).count == spec.interactions.count else { throw ModelError.unsuitableInteraction }
+        let rows = data[0].count
+        /// The rows in each category, with the reference first.
+        func categories(_ term: Term) -> [(name: String, contains: (Int) -> Bool)] {
+            let data = data
+            return [("\(term.name) = \(term.reference!)", { i in term.columns.allSatisfy { data[$0][i] == 0 } })]
+                + term.columns.map { j in (label(j, terms), { data[j][$0] == 1 }) }
+        }
+        return try spec.interactions.enumerated().map { k, interaction in
+            guard interaction.first != interaction.second, let first = terms.first(where: { $0.id == interaction.first }),
+                  let second = terms.first(where: { $0.id == interaction.second }) else { throw ModelError.unsuitableInteraction }
+            let product = Product(id: -1 - k, first: first, second: second, columns: data.count..<data.count + first.columns.count * second.columns.count)
+            guard product.columns.upperBound < rows else { throw ModelError.tooFewRows(complete: rows, coefficients: product.columns.upperBound) }
+            switch (first.isNumeric, second.isNumeric) {
+            case (true, true): break
+            case (false, false):
+                let others = categories(second)
+                for a in categories(first) {
+                    let own = (0..<rows).filter(a.contains)
+                    for b in others where !own.contains(where: b.contains) { throw ModelError.emptyCombination(a.name, b.name) }
+                }
+            default:
+                let number = first.isNumeric ? first : second, values = data[number.columns.lowerBound]
+                for category in categories(first.isNumeric ? second : first) {
+                    let own = (0..<rows).filter(category.contains)
+                    if own.allSatisfy({ values[$0] == values[own[0]] }) { throw ModelError.constantWithin(variable: number.name, category: category.name) }
+                }
+            }
+            for column in product.columns {
+                let factors = product.factors(of: column)
+                data.append(zip(data[factors.first], data[factors.second]).map(*))
+            }
+            return product
+        }
     }
 }

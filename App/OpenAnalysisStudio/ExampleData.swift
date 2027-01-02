@@ -27,6 +27,8 @@ struct ExampleSheet {
     var effects = RandomEffects.none
     /// The variable whose effect differs between groups, or between the units of a panel.
     var differing: String?
+    /// Before and after with a comparison group.
+    var comparison: (group: String, treated: String, time: String, start: Double, unit: String)?
     /// Dates are written as text, which only a CSV file gives back as dates.
     var hasDates = false
 
@@ -109,6 +111,53 @@ extension ExampleSheet {
             .init(name: "garden", meaning: "Yes or No."),
             .init(name: "district", meaning: "One of three districts."),
         ], rows: rows, family: .linear, outcome: "price_thousands", predictors: ["area_m2", "age_years", "garden", "district"])
+    }
+
+    static func careHomes() -> ExampleSheet {
+        var random = ExampleNumbers(31)
+        let years = [0.05, -0.04, 0.10, 0.16, 0.13, 0.26, 0.31, 0.38]
+        let rows: [[ExportTable.Value]] = (1...60).flatMap { home -> [[ExportTable.Value]] in
+            let isTrained = home.isMultiple(of: 2), residents = random.uniform(30, 110).rounded(), level = -1.5 + 0.25 * random.normal() + (isTrained ? 0.15 : 0)
+            return years.indices.map { k in
+                let index = level + years[k] + (isTrained && k >= 5 ? -0.36 : 0)
+                return [.text("H" + String(format: "%02d", home)), .number(Double(2018 + k)), yes(isTrained), .number(residents), .number(random.poisson(residents * exp(index)))]
+            }
+        }
+        return ExampleSheet(fileName: "Example Before and after with a comparison group", story: "Each row is one year of one care home. Half of the homes trained their staff to prevent falls, all from 2023 on. The other homes never did.", columns: [
+            .init(name: "home", meaning: "The name of the home. It has one row for each year."),
+            .init(name: "year", meaning: "2018 to 2025. The training started in 2023."),
+            .init(name: "training", meaning: "Yes for the homes that got the training at some time, also in their rows from before it. No for the others."),
+            .init(name: "residents", meaning: "How many people live in the home."),
+            .init(name: "falls", meaning: "How many falls there were in that year. This is the outcome, a count."),
+        ], rows: rows, family: .poisson, outcome: "falls", exposure: "residents", predictors: [], comparison: ("training", "Yes", "year", 2023, "home"))
+    }
+
+    static func junctions() -> ExampleSheet {
+        var random = ExampleNumbers(58)
+        let years = [0, 0.05, -0.03, 0.06, 0.08, 0.04, 0.1, 0.12]
+        var places = (1...150).map { _ -> (traffic: Double, hasSignals: Bool, level: Double, before: [Double]) in
+            let traffic = 9 + 0.5 * random.normal(), hasSignals = random.chance(0.4), level = -5.3 + 0.7 * traffic - (hasSignals ? 0.3 : 0) + 0.5 * random.normal()
+            return (traffic, hasSignals, level, [])
+        }
+        for i in places.indices { places[i].before = years.prefix(4).map { random.poisson(exp(places[i].level + $0)) } }
+        func total(_ i: Int) -> Double { places[i].before.reduce(0, +) }
+        // Every second one of the 50 highest counts, so that others like them stay as reference.
+        let rebuilt = Set(places.indices.sorted { (total($0), $1) > (total($1), $0) }.prefix(50).enumerated().filter { $0.offset.isMultiple(of: 2) }.map(\.element))
+        let rows: [[ExportTable.Value]] = places.indices.flatMap { i -> [[ExportTable.Value]] in
+            let place = places[i], isRebuilt = rebuilt.contains(i)
+            return years.indices.map { k in
+                let crashes = k < 4 ? place.before[k] : random.poisson(exp(place.level + years[k] + (isRebuilt ? -0.25 : 0)))
+                return [.text("J" + String(format: "%03d", i + 1)), .number(Double(2017 + k)), yes(isRebuilt), .number((place.traffic * 1000).rounded() / 1000), yes(place.hasSignals), .number(crashes)]
+            }
+        }
+        return ExampleSheet(fileName: "Example Counts before and after", story: "Each row is one year of one road junction. Of the 50 junctions with the most crashes, 25 were rebuilt, all from 2021 on.", columns: [
+            .init(name: "junction", meaning: "The name of the junction. It has one row for each year."),
+            .init(name: "year", meaning: "2017 to 2024. The rebuilt junctions opened in 2021."),
+            .init(name: "rebuilt", meaning: "Yes for the junctions that were rebuilt, also in their rows from before. No for the others."),
+            .init(name: "log_traffic", meaning: "The logarithm of the vehicles per day."),
+            .init(name: "signals", meaning: "Whether the junction has traffic signals."),
+            .init(name: "crashes", meaning: "How many crashes there were in that year."),
+        ], rows: rows, family: .negativeBinomial, outcome: "crashes", predictors: ["log_traffic", "signals"], comparison: ("rebuilt", "Yes", "year", 2021, "junction"))
     }
 
     static func bloodPressure() -> ExampleSheet {
@@ -550,5 +599,18 @@ extension HypothesisTest {
         case .oneProportion, .binomial: 0.5
         default: nil
         }
+    }
+}
+
+extension StudyChoice {
+    /// Every choice of an example filled in.
+    init(_ sheet: ExampleSheet, _ variables: [Variable]) {
+        func id(_ name: String) -> Variable.ID? { variables.first { $0.column.name == name }?.id }
+        self.init()
+        method = .empiricalBayes
+        outcome = id(sheet.outcome)
+        predictors = sheet.predictors.compactMap(id)
+        for p in predictors where variables[p].column.levels.contains("No") { references[p] = "No" }
+        if let c = sheet.comparison { (group, treated, time, start, unit) = (id(c.group), c.treated, id(c.time), c.start, id(c.unit)) }
     }
 }

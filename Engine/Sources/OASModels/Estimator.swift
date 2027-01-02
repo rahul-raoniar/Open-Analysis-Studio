@@ -7,7 +7,7 @@ struct Estimator {
     struct Result {
         let parameters: [Double]
         let value: Double
-        let covariance: Matrix
+        var covariance: Matrix
         let iterations: Int
         /// Models with random slopes: the log-likelihood of every model with only some of the random effects,
         /// by the columns that keep theirs.
@@ -518,7 +518,7 @@ struct Estimator {
         case .cmp:
             [ExtraParameter(.cmpDispersion, log: result.parameters[k], standardError: result.covariance[k, k].squareRoot())]
         case .negativeBinomial, .zeroInflatedNegativeBinomial, .negativeBinomialLindley:
-            [ExtraParameter(.overdispersion, log: result.parameters[k], standardError: result.covariance[k, k].squareRoot())]
+            [ExtraParameter(.overdispersion, log: result.parameters[k], standardError: result.covariance[k, k].squareRoot(), residualDF: design.clusterCount.map { $0 - 1 })]
         case .linear:
             [ExtraParameter(.errorDeviation, log: result.parameters[k], standardError: result.covariance[k, k].squareRoot())]
         case .mixed where design.random != nil:

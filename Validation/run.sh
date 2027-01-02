@@ -24,6 +24,18 @@ wait $R_JOB
 wait $PYTHON_JOB
 "$PYTHON" compare.py reference/r.csv reference/python.csv "$@" || FAILED=1
 
+# Models with interactions. These take seconds.
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend interactions > "$OUT/interactions-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/interactions-$method-$backend.csv"
+  done
+done
+Rscript --vanilla validate_interactions.R data > reference/r_interactions.csv
+"$PYTHON" validate_interactions.py data > reference/python_interactions.csv
+"$PYTHON" compare.py reference/r_interactions.csv reference/python_interactions.csv "$@" || FAILED=1
+
 # Models with random slopes take about half an hour in R, so they run after the others.
 set --
 for method in newton bfgs; do
@@ -296,6 +308,36 @@ done
 Rscript --vanilla validate_dynamic_models.R data > reference/r_dynamic_models.csv
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_dynamic_models.py data > reference/python_dynamic_models.csv
 "$PYTHON" compare.py reference/r_dynamic_models.csv reference/python_dynamic_models.csv "$@" || FAILED=1
+
+# Interrupted time series. They use neither the optimizer nor the matrix library.
+"$BIN" data interrupted > "$OUT/interrupted.csv"
+Rscript --vanilla validate_interrupted.R data > reference/r_interrupted.csv
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_interrupted.py data > reference/python_interrupted.csv
+"$PYTHON" compare.py reference/r_interrupted.csv reference/python_interrupted.csv "engine=$OUT/interrupted.csv" || FAILED=1
+
+# Difference-in-differences.
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend before-after > "$OUT/before-after-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/before-after-$method-$backend.csv"
+  done
+done
+Rscript --vanilla validate_before_after.R data > reference/r_before_after.csv
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_before_after.py data > reference/python_before_after.csv
+"$PYTHON" compare.py reference/r_before_after.csv reference/python_before_after.csv "$@" || FAILED=1
+
+# Counts before and after, with a comparison group and by Empirical Bayes.
+set --
+for method in newton bfgs; do
+  for backend in accelerate swift; do
+    "$BIN" data $method $backend count-studies > "$OUT/count-studies-$method-$backend.csv"
+    set -- "$@" "$method-$backend=$OUT/count-studies-$method-$backend.csv"
+  done
+done
+Rscript --vanilla validate_count_studies.R data > reference/r_count_studies.csv
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "$PYTHON" validate_count_studies.py data > reference/python_count_studies.csv
+"$PYTHON" compare.py reference/r_count_studies.csv reference/python_count_studies.csv "$@" || FAILED=1
 
 # Models of volatility.
 set --

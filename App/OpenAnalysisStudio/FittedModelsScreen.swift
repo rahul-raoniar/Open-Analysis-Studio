@@ -133,7 +133,7 @@ private struct FittedRow: View {
     }
 
     private func description(_ fit: FittedModel) -> String {
-        let variables = fit.design.terms.map(\.name).formatted(.list(type: .and))
+        let variables = (fit.design.terms.map(\.name) + fit.design.products.map(\.name)).formatted(.list(type: .and))
         let effects = switch fit.specification.effects {
         case .none where fit.family != .mixed: ""
         case .none, .mixed: String(localized: ", random effects by \(fit.design.groupVariable ?? "")")
@@ -234,7 +234,7 @@ private struct SideBySide: View {
         func name(_ e: Estimate) -> String {
             (e.category.map { "\($0): " } ?? "") + e.variable + (e.level.map { " = \($0)" } ?? "") + (e.reference.map { String(localized: " (compared with \($0))") } ?? "")
         }
-        for (i, fit) in fits.enumerated() { for e in fit.coefficients { set(name(e), i, e.value, e.standardError) } }
+        for (i, fit) in fits.enumerated() { for e in fit.shownCoefficients { set(name(e), i, e.value, e.standardError) } }
         for (i, fit) in fits.enumerated() {
             let part = fit.family.isZeroInflated ? String(localized: "Extra zeros") : String(localized: "Dispersion")
             for e in fit.secondCoefficients { set("\(part): \(name(e))", i, e.value, e.standardError) }

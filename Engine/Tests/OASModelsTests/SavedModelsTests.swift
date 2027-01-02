@@ -79,7 +79,7 @@ struct SavedModelsTests {
         }
         #expect(throws: SavedModels.Problem.notSavedModels) { _ = try SavedModels(Data("a,b\n1,2".utf8)) }
         #expect(throws: SavedModels.Problem.notSavedModels) { _ = try SavedModels(data.prefix(data.count / 2)) }
-        #expect(throws: SavedModels.Problem.newerVersion) { try open("\"version\":1", "\"version\":3") }
+        #expect(throws: SavedModels.Problem.newerVersion) { try open("\"version\":1", "\"version\":4") }
         #expect(throws: SavedModels.Problem.damaged) { try open("\"outcome\":3", "\"outcome\":30") }
         #expect(throws: SavedModels.Problem.damaged) { try open("\"draws\":200", "\"draws\":2000000") }
         #expect(throws: SavedModels.Problem.damaged) { try open("\"columns\":5", "\"columns\":4") }
@@ -118,7 +118,8 @@ struct SavedModelsTests {
                 make(.volatility(.init(.garch, variances: 0))) { $0.value = at("bursts") },
                 make(.vectorAutoregression(lags: nil), ["stable"]), make(.vectorCorrection(lags: 1, rank: 1), ["stable"], holdout: 4),
                 make(.structural(StructuralForm(.slope)), []), make(.structural(StructuralForm(.level, changesCoefficients: true)), ["stable"], holdout: 4),
-                make(.regimes(RegimeForm()), []), make(.threshold(ThresholdForm(lags: 2)), [], holdout: 4), make(.counts(CountForm(isNegativeBinomial: false)), ["stable"]) { $0.value = at("count") }]
+                make(.regimes(RegimeForm()), []), make(.threshold(ThresholdForm(lags: 2)), [], holdout: 4), make(.counts(CountForm(isNegativeBinomial: false)), ["stable"]) { $0.value = at("count") },
+                make(.interrupted(InterventionForm(start: try! SeriesData(SeriesChoice(value: at("effect"), time: at("month")), columns: months).places[40]))) { $0.comparison = at("stable") }]
     }
 
     @Test(arguments: seriesSpecifications.indices)

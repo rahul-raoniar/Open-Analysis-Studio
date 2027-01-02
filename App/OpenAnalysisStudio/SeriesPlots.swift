@@ -29,6 +29,7 @@ struct ForecastPlot: View {
     var body: some View {
         let ahead = fit?.forecasts ?? [], first = isNear && !ahead.isEmpty ? max(0, data.count - max(4 * ahead.count, 24)) : 0
         let places = Array(data.places[first...]), values = Array(data.original[first...])
+        let expected = fit?.paths.first { $0.kind == .expected }, start = expected.flatMap { e in e.values.firstIndex { $0 != nil } }
         let last = SeriesPoint(id: -1, x: places.last!, y: values.last!)
         Chart {
             ForEach(ahead) { f in
@@ -36,6 +37,17 @@ struct ForecastPlot: View {
             }
             ForEach(ahead) { f in
                 AreaMark(x: .value("Time", f.place), yStart: .value("Lower", f.lower80), yEnd: .value("Upper", f.upper80), series: .value("Interval", "80%")).foregroundStyle(.orange.opacity(0.24))
+            }
+            if let expected, let start {
+                if let low = expected.lower, let high = expected.upper {
+                    ForEach(start..<data.count, id: \.self) { i in
+                        AreaMark(x: .value("Time", data.places[i]), yStart: .value("Lower", low[i] ?? 0), yEnd: .value("Upper", high[i] ?? 0), series: .value("Interval", "expected")).foregroundStyle(.orange.opacity(0.16))
+                    }
+                }
+                RuleMark(x: .value("Time", data.places[start])).foregroundStyle(.secondary).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                ForEach(SeriesPoint.list(data.places, expected.values)) { p in
+                    LineMark(x: .value("Time", p.x), y: .value("Value", p.y), series: .value("Line", "expected")).foregroundStyle(by: .value("Line", String(localized: "Expected without the change"))).lineStyle(StrokeStyle(lineWidth: 2))
+                }
             }
             LinePlot(SeriesPoint.list(places, values), x: .value("Time", \.x), y: .value("Value", \.y)).foregroundStyle(by: .value("Line", String(localized: "Observed"))).lineStyle(StrokeStyle(lineWidth: 1.5))
             if let fit {
@@ -62,6 +74,7 @@ struct ForecastPlot: View {
         if let fit {
             n.append(String(localized: "Fitted"))
             if !fit.forecasts.isEmpty { n.append(String(localized: "Forecast")) }
+            if fit.paths.contains(where: { $0.kind == .expected }) { n.append(String(localized: "Expected without the change")) }
             if fit.forecasts.contains(where: { $0.observed != nil }) { n.append(String(localized: "Kept aside")) }
         }
         return n
@@ -114,6 +127,7 @@ struct SeriesPathPlot: View {
         switch path.kind {
         case .volatility: "The standard deviation of the errors at each time. Orange: the forecast."
         case .probability: "Between 0 and 1, from all values of the series. Orange: the forecast."
+        case .effect: "How far the model lies from what was expected without the change. The band is the 95% interval at each time."
         default: path.lower == nil ? nil : "The band is the 95% interval."
         }
     }
@@ -141,6 +155,6 @@ ForEach(ahead) { p in
 private extension View {
     /// Chances fill the plot from 0 to 1.
     @ViewBuilder func pathScale(_ kind: SeriesPath.Kind) -> some View {
-        if kind == .probability { chartYScale(domain: 0...1) } else { chartYScale(domain: .automatic(includesZero: kind == .volatility)) }
+        if kind == .probability { chartYScale(domain: 0...1) } else { chartYScale(domain: .automatic(includesZero: kind == .volatility || kind == .effect)) }
     }
 }

@@ -7,7 +7,8 @@ enum ResultTables {
     typealias Value = ExportTable.Value
 
     static func all(_ fit: FittedModel, name: String) -> [ExportTable] {
-        var tables = [summary(fit, name: name), estimates(fit.coefficients, title: String(localized: "Coefficients"), fit, ratio: fit.family.ratioName.map { String(localized: $0) })]
+        var tables = [summary(fit, name: name), estimates(fit.shownCoefficients, title: String(localized: "Coefficients"), fit, ratio: fit.family.ratioName.map { String(localized: $0) }, notes: fit.unitLevelNote.map { [$0] } ?? [])]
+        if let result = fit.beforeAfter { tables.insert(contentsOf: beforeAfter(result, fit), at: 1) }
         if !fit.secondCoefficients.isEmpty {
             tables.append(estimates(fit.secondCoefficients, title: fit.family.isZeroInflated ? String(localized: "Extra zeros") : String(localized: "Dispersion"),
                                     fit, ratio: fit.family.isZeroInflated ? String(localized: "Odds ratio") : String(localized: "Ratio of ν")))
@@ -90,12 +91,12 @@ enum ResultTables {
         add(String(localized: "Intraclass correlation"), fit.intraclassCorrelation)
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         return ExportTable(title: String(localized: "Model"), headers: [String(localized: "Item"), String(localized: "Value")], rows: rows,
-                           notes: fit.design.notes + [String(localized: "Open Analysis Studio \(version)")])
+                           notes: fit.design.notes + (fit.clusterLine.map { [$0] } ?? []) + fit.clusterWarningTexts + [String(localized: "Open Analysis Studio \(version)")])
     }
 
-    private static func estimates(_ estimates: [Estimate], title: String, _ fit: FittedModel, ratio: String?) -> ExportTable {
+    private static func estimates(_ estimates: [Estimate], title: String, _ fit: FittedModel, ratio: String?, notes: [String] = []) -> ExportTable {
         let hasCategory = estimates.contains { $0.category != nil }
-        let statistic = fit.specification.isLeastSquares ? "t" : "z"
+        let statistic = fit.inferenceDF != nil ? "t" : "z"
         let headers = (hasCategory ? [String(localized: "Outcome category")] : [])
             + [String(localized: "Variable"), String(localized: "Category"), String(localized: "Compared with"), String(localized: "Estimate"), String(localized: "Std. error"),
                statistic, String(localized: "p-value"), String(localized: "95% low"), String(localized: "95% high")] + (ratio.map { [$0] } ?? [])
@@ -103,13 +104,34 @@ enum ResultTables {
             let names: [Value] = (hasCategory ? [.text(e.category ?? "")] : []) + [.text(e.variable), .text(e.level ?? ""), .text(e.reference ?? "")]
             let numbers: [Value] = [e.value, e.standardError, e.statistic, e.pValue, e.lower, e.upper].map(Value.number)
             return names + numbers + (ratio == nil ? [] : [e.isConstant ? .text("") : .number(exp(e.value))])
-        })
+        }, notes: notes)
+    }
+
+    /// The effect of a difference-in-differences with its limits, the four means, and both groups over time.
+    private static func beforeAfter(_ result: BeforeAfterResult, _ fit: FittedModel) -> [ExportTable] {
+        let low = String(localized: "95% low"), high = String(localized: "95% high"), treated = result.treatedName, others = result.untreatedName
+        var effects: [[Value]] = result.effects(fit).map { row in
+            [.text(row.name)] + [row.effect.value, row.effect.standardError, row.effect.statistic, row.effect.pValue, row.effect.lower, row.effect.upper].map(Value.number)
+        }
+        if let t = result.gapTrend { effects.append([.text(String(localized: "Change of the gap per period before the start"))] + [t.value, t.standardError, t.statistic, t.pValue, t.lower, t.upper].map(Value.number)) }
+        var tables = [
+            ExportTable(title: String(localized: "Effect of the intervention"),
+                        headers: [String(localized: "Effect"), String(localized: "Estimate"), String(localized: "Std. error"), fit.inferenceDF != nil ? "t" : "z", String(localized: "p-value"), low, high],
+                        rows: effects, notes: result.lines(fit)),
+            ExportTable(title: String(localized: "Averages before and after"), headers: [String(localized: "Group"), String(localized: "Time"), String(localized: "Rows"), result.outcomeTitle(fit)],
+                        rows: result.cells.map { [.text($0.isTreated ? treated : others), .text($0.isAfter ? String(localized: "After") : String(localized: "Before")), .number(Double($0.rows)), .number($0.mean)] })]
+        if result.periods.count > 2 {
+            tables.append(ExportTable(title: String(localized: "Both groups over time"), headers: [String(localized: "Time"), treated, others, String(localized: "\(treated), expected without the intervention")],
+                                      rows: result.periods.map { p in [.text(p.label)] + [p.treated, p.others, p.expected].map { $0.map(Value.number) ?? .text("") } }))
+        }
+        return tables
     }
 
     private static func tests(_ fit: FittedModel) -> ExportTable {
         var rows: [[Value]] = []
         func add(_ name: String, _ test: SignificanceTest?, vif: Double? = nil) {
-            guard let test else { return }
+            // A test that the number of groups does not allow has no values.
+            guard let test, test.statistic.isFinite else { return }
             let note = switch test.reference {
             case .upperBound: String(localized: "The p-value is the largest possible one")
             case .unknown: String(localized: "The distribution of this statistic is not known")
@@ -123,7 +145,7 @@ enum ResultTables {
             : fit.specification.effects == .mixed || fit.family == .mixed ? String(localized: "All random effects") : String(localized: "Compared with the simpler model"), fit.extraTest)
         add(String(localized: "Correlations"), fit.correlationTest)
         add(String(localized: "Random constant"), fit.randomConstantTest)
-        for d in fit.diagnostics { add(d.name, d.test, vif: d.vif) }
+        for d in fit.diagnostics { add(d.testName, d.test, vif: d.vif) }
         for d in fit.diagnostics { add(String(localized: "Random coefficient of \(d.name)"), fit.slopeTests[d.id]) }
         for d in fit.secondDiagnostics { add(String(localized: "Random coefficient of \(d.name), extra zeros"), fit.zeroSlopeTests[d.id]) }
         add(String(localized: "Random intercept of the expected count"), fit.interceptTests[.groupDeviation])

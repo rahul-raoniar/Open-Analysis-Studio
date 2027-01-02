@@ -41,7 +41,7 @@ extension SeriesFit {
     /// Throws `SavedModels.Problem.damaged` if the results cannot belong to these data.
     init(_ stored: StoredSeries, columns: [DataColumn]) throws {
         let damaged = SavedModels.Problem.damaged, spec = stored.specification, choice = spec.data
-        guard ([choice.value] + [choice.time].compactMap { $0 } + choice.predictors).allSatisfy(columns.indices.contains),
+        guard ([choice.value] + [choice.time, choice.comparison].compactMap { $0 } + choice.predictors).allSatisfy(columns.indices.contains),
               let whole = try? SeriesData(choice, columns: columns), spec.holdout >= 0, spec.holdout <= whole.count / 2 else { throw damaged }
         let data = spec.holdout == 0 ? whole : whole.withoutLast(spec.holdout)
         let steps = spec.model.isExplanation ? 0 : spec.holdout > 0 ? spec.holdout : spec.horizon

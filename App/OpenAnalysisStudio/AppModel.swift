@@ -23,6 +23,8 @@ final class AppModel {
     var test = TestChoice(.oneSampleT)
     /// Shows every test. Once one is chosen only its name stays, so that its choices and result are in view.
     var isChoosingTest = true
+    /// The choices on the Before and After screen.
+    var study = StudyChoice()
     /// The choices on the Model screen. Only one of the two has a model at a time.
     var draft = ModelDraft()
     var series = SeriesDraft()
@@ -101,6 +103,9 @@ final class AppModel {
             case .series(let kind):
                 series = kind.exampleDraft(columns)
                 step = .model
+            case .study:
+                study = StudyChoice(example.sheet, variables)
+                step = .beforeAfter
             case .plot(let kind):
                 plot = kind.exampleDesign(columns)
                 step = .visualize
@@ -123,15 +128,36 @@ final class AppModel {
         file = nil
         plot = PlotDesign()
         test = TestChoice(.oneSampleT)
+        study = StudyChoice()
         isChoosingTest = true
         forgetModel()
         step = .data
+    }
+
+    /// Opens the Model screen with a difference-in-differences for this kind of outcome. Choices made there earlier stay if they fit.
+    func openDifferences(_ family: ModelFamily) {
+        let variables = file?.variables ?? []
+        series.kind = nil
+        if draft.families != [family] {
+            draft.clearModels()
+            draft.toggle(family, variables)
+        }
+        draft.setEffects(.none)
+        if draft.chosenComparison == nil { draft.setComparison(BeforeAfterChoice()) }
+        step = .model
+    }
+
+    func openInterruptedSeries() {
+        draft.clearModels()
+        series.kind = .interrupted
+        step = .model
     }
 
     func setKind(_ kind: ColumnKind, of variable: Variable.ID) {
         file?.variables[variable].setKind(kind)
         plot.makeSuitable(file?.variables ?? [])
         test.makeSuitable(file?.variables ?? [])
+        study.makeSuitable(file?.variables ?? [])
         series.makeSuitable(file?.variables ?? [])
         draft.removeUnsuitable(file?.variables ?? [])
     }
@@ -331,6 +357,7 @@ final class AppModel {
                 file = loaded
                 plot = PlotDesign()
                 test = TestChoice(.oneSampleT)
+                study = StudyChoice()
                 forgetModel()
                 step = .data
                 for saved in loaded.saved {

@@ -1,4 +1,5 @@
 // Work that is too slow for the unit tests, or that is compared with other packages.
+//   oas-study interactions [repetitions] [family...]  models with interactions: the average effects, and how often the tests are wrong
 //   oas-study simulate [repetitions] [family...]     simulation study of random intercepts, prints a table
 //   oas-study slopes [repetitions] [family...]       the same with a random slope too
 //   oas-study parameters [repetitions] [family...]   random parameters, with single rows and with a panel
@@ -37,6 +38,12 @@ struct SeededGenerator: RandomNumberGenerator {
     }
     mutating func uniform() -> Double { Double.random(in: Double.leastNormalMagnitude..<1, using: &self) }
     mutating func normal() -> Double { Distributions.normalQuantile(uniform()) }
+    /// Events at rate 1 that happen before a time of length `mean`.
+    mutating func events(_ mean: Double) -> Double {
+        var count = 0.0, time = -log(uniform())
+        while time < mean { count += 1; time -= log(uniform()) }
+        return count
+    }
 }
 
 func text(_ value: Double, _ digits: Int = 3) -> String { String(format: "%.\(digits)f", value) }
@@ -127,6 +134,204 @@ struct ChoiceScenario {
         let warned = fits.count { $0.warnings.contains { if case .fewDraws = $0 { true } else { $0 == .severalPeaks } } }
         print("  warned of too few draws or several solutions: \(warned); without standard errors: \(fits.count { $0.coefficients[0].standardError.isNaN })")
         if sigma > 0 { printTable(truth, fits.filter { !$0.coefficients[0].standardError.isNaN }) }
+    }
+}
+
+/// Two numbers, a number with a category and two categories, all in one model. The last product has no effect, so its test should be
+/// significant in 5% of the data sets.
+struct InteractionStudy {
+    let family: ModelFamily, rows: Int
+    private let error = 1.0, alpha = 0.5
+    private struct Row { var v, w, g, h: Double }
+    private var b: [Double] { family.isCount ? [0.3, 0.3, -0.2, 0.3, 0.2, 0.2, -0.25, 0] : [-0.2, 0.5, -0.3, 0.5, 0.3, 0.3, -0.5, 0] }
+
+    private func mean(_ r: Row) -> Double {
+        let index = b[0] + b[1] * r.v + b[2] * r.w + b[3] * r.g + b[4] * r.h + b[5] * r.v * r.w + b[6] * r.v * r.g + b[7] * r.g * r.h
+        return switch family {
+        case .logit: 1 / (1 + exp(-index))
+        case .probit: Distributions.normalCDF(index)
+        case .linear: index
+        default: exp(index)
+        }
+    }
+
+    func run(_ repetitions: Int) {
+        var random = SeededGenerator(state: UInt64(rows) * 31 + UInt64(family.rawValue.count))
+        let data = (0..<rows).map { _ in Row(v: random.normal(), w: random.uniform() * 2, g: random.uniform() < 0.5 ? 1 : 0, h: random.uniform() < 0.4 ? 1 : 0) }
+        func average(_ change: (Row) -> Row) -> Double { data.reduce(0) { $0 + mean(change($1)) } / Double(rows) }
+        // The true averages for these rows, by differences.
+        let s = 1e-3
+        func slope(_ g: Double?) -> Double {
+            (average { var r = $0; r.v += s; r.g = g ?? r.g; return r } - average { var r = $0; r.v -= s; r.g = g ?? r.g; return r }) / (2 * s)
+        }
+        func corner(_ a: Double, _ c: Double) -> Double { average { var r = $0; r.v += a * s; r.w += c * s; return r } }
+        func state(_ g: Double, _ h: Double) -> Double { average { var r = $0; r.g = g; r.h = h; return r } }
+        let truth = [("v", slope(nil)), ("v × w", (corner(1, 1) - corner(1, -1) - corner(-1, 1) + corner(-1, -1)) / (4 * s * s)),
+                     ("v × g", slope(1) - slope(0)), ("g × h", state(1, 1) - state(0, 1) - state(1, 0) + state(0, 0))]
+        let seeds = (0..<repetitions).map { _ in random.next() }
+        func column(_ id: Int, _ name: String, _ values: [Double]) -> DataColumn {
+            var c = DataColumn(id: id, name: name, cells: values.map(Cell.number))
+            c.setKind(.numeric)
+            return c
+        }
+        func label(_ id: Int, _ name: String, _ values: [Double]) -> DataColumn { DataColumn(id: id, name: name, cells: values.map { .text($0 == 1 ? "Yes" : "No") }) }
+        let inputs = [column(1, "v", data.map(\.v)), column(2, "w", data.map(\.w)), label(3, "g", data.map(\.g)), label(4, "h", data.map(\.h))]
+        let fits = Parallel.map(repetitions, cost: 100_000) { k -> FittedModel? in
+            var random = SeededGenerator(state: seeds[k])
+            func poisson(_ mean: Double) -> Double {
+                var product = random.uniform(), count = 0.0, left = exp(-mean)
+                while product > left { product *= random.uniform(); count += 1; if left == 0 { left = .leastNormalMagnitude } }
+                return count
+            }
+            let y = data.map { r -> Double in
+                let m = mean(r)
+                switch family {
+                case .linear: return m + error * random.normal()
+                case .poisson: return poisson(m)
+                case .negativeBinomial:
+                    // With alpha = 1/2 the gamma distribution is a sum of two exponentials.
+                    return poisson(m * alpha * -(log(random.uniform()) + log(random.uniform())))
+                default: return random.uniform() < m ? 1 : 0
+                }
+            }
+            var spec = ModelSpecification(family: family, outcome: 0, event: "Yes", predictors: [.init(column: 1), .init(column: 2), .init(column: 3, reference: "No"), .init(column: 4, reference: "No")])
+            spec.interactions = [.init(1, 2), .init(1, 3), .init(3, 4)]
+            return try? FittedModel(spec, columns: [family.isBinary ? label(0, "y", y) : column(0, "y", y)] + inputs)
+        }.compactMap(\.self)
+        print("\(family.rawValue), \(rows) rows, \(fits.count) of \(repetitions) fitted")
+        print("  average effect       true   mean est.   spread   mean se   95% covers")
+        for (name, value) in truth {
+            let e = fits.map { f in f.marginalEffects.first { $0.variable == name }! }, n = Double(e.count), mean = e.reduce(0) { $0 + $1.value } / n
+            let spread = (e.reduce(0) { $0 + ($1.value - mean) * ($1.value - mean) } / (n - 1)).squareRoot()
+            let covered = 100 * Double(e.count { $0.lower <= value && value <= $0.upper }) / n
+            print("  " + name.padding(toLength: 15, withPad: " ", startingAt: 0) + zip([text(value, 4), text(mean, 4), text(spread, 4), text(e.reduce(0) { $0 + $1.standardError } / n, 4), text(covered, 1) + "%"], [10, 12, 9, 10, 13])
+                .map { String(repeating: " ", count: max(0, $1 - $0.count)) + $0 }.joined())
+        }
+        let wrong = fits.count { f in f.diagnostics.first { $0.name == "g × h" }!.test.pValue < 0.05 }
+        print("  the test of g × h, which is 0, is significant in \(text(100 * Double(wrong) / Double(fits.count), 1))%\n")
+    }
+}
+
+/// How well 95% limits with clustered errors work, by the number of clusters and of those with the intervention. Docs/Maths.md, section 32.
+struct ClusterStudy {
+    let family: ModelFamily, clusters: Int, treated: Int
+    /// Rows for each cluster, half of them before and half after.
+    private let size = 10, effect = 0.3
+
+    func run(_ repetitions: Int) {
+        var random = SeededGenerator(state: UInt64(clusters) * 101 + UInt64(treated) * 7 + UInt64(family.rawValue.count))
+        let seeds = (0..<repetitions).map { _ in random.next() }, n = clusters * size
+        func label(_ id: Int, _ name: String, _ value: (Int) -> Bool) -> DataColumn { DataColumn(id: id, name: name, cells: (0..<n).map { .text(value($0) ? "Yes" : "No") }) }
+        func number(_ id: Int, _ name: String, _ values: [Double]) -> DataColumn {
+            var c = DataColumn(id: id, name: name, cells: values.map(Cell.number))
+            c.setKind(.numeric)
+            return c
+        }
+        let inputs = [label(1, "treated") { $0 / size < treated }, label(2, "after") { $0 % size >= size / 2 }, number(3, "cluster", (0..<n).map { Double($0 / size) })]
+        // Limits with and without the clusters, for the extra change of the treated.
+        let limits = Parallel.map(repetitions, cost: 100_000) { k -> [(Estimate, Bool)] in
+            var random = SeededGenerator(state: seeds[k])
+            let level = (0..<clusters).map { _ in 0.3 * random.normal() }, change = (0..<clusters).map { _ in 0.3 * random.normal() }
+            let y = (0..<n).map { i -> Double in
+                let g = i / size, after = i % size >= size / 2
+                let index = 0.5 + level[g] + (after ? 0.1 + change[g] + (g < treated ? effect : 0) : 0)
+                if family == .linear { return index + 0.5 * random.normal() }
+                var product = random.uniform(), count = 0.0
+                while product > exp(-exp(index)) { product *= random.uniform(); count += 1 }
+                return count
+            }
+            var spec = ModelSpecification(family: family, outcome: 0, predictors: [.init(column: 1, reference: "No"), .init(column: 2, reference: "No")])
+            spec.interactions = [.init(1, 2)]
+            return [nil, 3].compactMap { cluster in
+                spec.cluster = cluster
+                return (try? FittedModel(spec, columns: [number(0, "y", y)] + inputs)).map { ($0.coefficients.last!, cluster != nil) }
+            }
+        }.flatMap(\.self)
+        func covered(_ isClustered: Bool) -> String {
+            let own = limits.filter { $0.1 == isClustered }.map(\.0)
+            return text(100 * Double(own.count { $0.lower <= effect && effect <= $0.upper }) / Double(own.count), 1) + "% of \(own.count)"
+        }
+        print("\(family.rawValue), \(clusters) clusters, \(treated) treated: covers \(covered(true)), and \(covered(false)) without clusters")
+    }
+}
+
+/// How often 95% limits of an interrupted time series hold the true effect, by the kind of errors. Docs/Maths.md, section 33.
+struct InterruptedStudy {
+    let before: Int, after: Int, rho: Double
+
+    func run(_ repetitions: Int) {
+        var random = SeededGenerator(state: UInt64(before * 1000 + after) + UInt64(rho * 100))
+        let seeds = (0..<repetitions).map { _ in random.next() }, n = before + after, level = -2.0, slope = -0.1
+        func column(_ id: Int, _ name: String, _ values: [Double]) -> DataColumn {
+            var c = DataColumn(id: id, name: name, cells: values.map(Cell.number))
+            c.setKind(.numeric)
+            return c
+        }
+        let time = column(1, "t", (0..<n).map(Double.init)), last = level + slope * Double(after - 1)
+        let held = Parallel.map(repetitions, cost: 1_000_000) { k -> [[Bool]?] in
+            var random = SeededGenerator(state: seeds[k]), e = random.normal() / (1 - rho * rho).squareRoot()
+            let y = (0..<n).map { t -> Double in
+                if t > 0 { e = rho * e + random.normal() }
+                return 20 + 0.1 * Double(t) + (t >= before ? level + slope * Double(t - before) : 0) + e
+            }
+            return InterventionForm.Errors.allCases.map { errors in
+                var form = InterventionForm(start: Double(before))
+                form.errors = errors
+                guard let fit = try? SeriesFit.fit(SeriesSpecification(data: SeriesChoice(value: 0, time: 1), model: .interrupted(form)), columns: [column(0, "y", y), time]) else { return nil }
+                let effects = fit.estimates.filter { $0.part == .effect }.dropFirst()
+                return zip([effects.first!, effects.last!], [level, last]).map { $0.lower! <= $1 && $1 <= $0.upper! }
+            }
+        }
+        print("\(before) + \(after) values, ρ = \(rho): share of limits that hold the change in level / the effect at the last time")
+        for (i, errors) in InterventionForm.Errors.allCases.enumerated() {
+            let own = held.compactMap { $0[i] }
+            func share(_ j: Int) -> String { text(100 * Double(own.count { $0[j] }) / Double(own.count), 1) }
+            print("  " + errors.rawValue.padding(toLength: 13, withPad: " ", startingAt: 0) + "\(share(0)) / \(share(1))   (\(own.count) of \(repetitions) fitted)")
+        }
+    }
+}
+
+/// Limits of a difference-in-differences, and how often it says that the groups differed before when they did not. Docs/Maths.md, section 34.
+struct BeforeAfterStudy {
+    let units: Int, treated: Int, before: Int
+    /// How much more the treated units rise in each period, without any intervention.
+    var drift = 0.0
+
+    func run(_ family: ModelFamily, _ repetitions: Int) {
+        let after = 3, periods = before + after, n = units * periods, effect = family == .linear ? -0.5 : -0.3, drift = drift * (family == .linear ? 1 : 0.5), (units, treated, before) = (units, treated, before)
+        var random = SeededGenerator(state: UInt64(units * 1000 + treated * 10 + before))
+        let seeds = (0..<repetitions).map { _ in random.next() }
+        func column(_ id: Int, _ name: String, _ kind: ColumnKind, _ cell: (Int) -> Cell) -> DataColumn {
+            var c = DataColumn(id: id, name: name, cells: (0..<n).map(cell))
+            c.setKind(kind)
+            return c
+        }
+        let fixed = [column(1, "group", .binary) { .text($0 / periods < treated ? "yes" : "no") }, column(2, "time", .numeric) { .number(Double($0 % periods)) }, column(3, "unit", .categorical) { .text("u\($0 / periods)") }]
+        var spec = ModelSpecification(family: family, outcome: 0, predictors: [])
+        var form = BeforeAfterForm(group: 1, treated: "yes", time: 2)
+        (form.start, form.unit) = (Double(before), 3)
+        (spec.beforeAfter, spec.cluster, spec.skipsVariableTests) = (form, 3, true)
+        let all = Parallel.map(repetitions, cost: 1_000_000) { k -> (value: Double, holds: Bool, gap: Double?, trend: Double?)? in
+            var random = SeededGenerator(state: seeds[k]), y: [Double] = []
+            let shocks = (0..<periods).map { _ in 0.3 * random.normal() }
+            for unit in 0..<units {
+                let level = 0.5 * random.normal(), isTreated = unit < treated
+                var e = random.normal()
+                for t in 0..<periods {
+                    if t > 0 { e = 0.5 * e + 0.75.squareRoot() * random.normal() }
+                    let index = level + shocks[t] + (isTreated ? 0.3 + drift * Double(t) + (t >= before ? effect : 0) : 0)
+                    y.append(family == .linear ? index + e : random.events(exp(1 + index + 0.3 * e)))
+                }
+            }
+            guard let r = try? FittedModel(spec, columns: [column(0, "y", .numeric) { .number(y[$0]) }] + fixed).beforeAfter else { return nil }
+            return (r.coefficient.value, r.coefficient.lower <= effect && effect <= r.coefficient.upper, r.gapTest?.pValue, r.gapTrend?.pValue)
+        }.compactMap { $0 }
+        func share(_ count: Int, _ total: Int) -> String { total == 0 ? "–" : text(100 * Double(count) / Double(total), 1) }
+        let gaps = all.compactMap { $0.gap }
+        let trends = all.compactMap { $0.trend }
+        let holding = all.count { $0.holds }
+        print("\(family.rawValue), \(units) units, \(treated) with it, \(before) periods before\(drift == 0 ? "" : ", drift \(drift)"): mean \(text(all.reduce(0) { $0 + $1.value } / Double(all.count), 3)) (true \(effect)), "
+            + "limits hold it \(share(holding, all.count)), p < 0.05 for the gaps \(share(gaps.count { $0 < 0.05 }, gaps.count)), for their trend \(share(trends.count { $0 < 0.05 }, trends.count)) (\(all.count) fitted)")
     }
 }
 
@@ -797,6 +1002,29 @@ case "simulate":
     for (seed, scenario) in (scenarios + more).enumerated() where chosen.isEmpty || chosen.contains(scenario.family.rawValue) {
         scenario.run(repetitions, seed: UInt64(seed + 1))
     }
+case "before-after":
+    let repetitions = arguments.count > 2 ? Int(arguments[2])! : 2000
+    for family in [ModelFamily.linear, .poisson] where arguments.count < 4 || arguments[3] == family.rawValue {
+        for (units, treated, before) in [(12, 6, 3), (12, 6, 5), (20, 10, 3), (20, 10, 5), (20, 10, 8), (30, 15, 4), (30, 15, 6), (50, 3, 3), (50, 5, 3), (50, 10, 3), (50, 10, 5), (50, 20, 5), (50, 20, 8), (50, 20, 12)] {
+            BeforeAfterStudy(units: units, treated: treated, before: before).run(family, repetitions)
+        }
+        for units in [20, 50] { BeforeAfterStudy(units: units, treated: units / 2, before: 5, drift: 0.1).run(family, repetitions) }
+    }
+case "interrupted":
+    let repetitions = arguments.count > 2 ? Int(arguments[2])! : 4000
+    for (before, after) in [(12, 12), (24, 24), (60, 36)] { for rho in [0, 0.3, 0.6] { InterruptedStudy(before: before, after: after, rho: rho).run(repetitions) } }
+case "clusters":
+    let repetitions = arguments.count > 2 ? Int(arguments[2])! : 4000
+    for family in [ModelFamily.linear, .poisson] {
+        for (clusters, treated) in [(6, 3), (10, 5), (20, 10), (30, 15), (50, 25), (20, 2), (50, 3), (50, 5), (50, 10)] {
+            ClusterStudy(family: family, clusters: clusters, treated: treated).run(repetitions)
+        }
+    }
+case "interactions":
+    let repetitions = arguments.count > 2 ? Int(arguments[2])! : 2000, chosen = arguments.dropFirst(3)
+    for family in [ModelFamily.linear, .logit, .probit, .poisson, .negativeBinomial] where chosen.isEmpty || chosen.contains(family.rawValue) {
+        for rows in [150, 600] { InteractionStudy(family: family, rows: rows).run(repetitions) }
+    }
 case "frailty":
     // The Cox model with a random intercept. The last arguments choose some of the cases by number.
     let repetitions = arguments.count > 2 ? Int(arguments[2])! : 1000, chosen = arguments.dropFirst(3).compactMap { Int($0) }
@@ -939,6 +1167,36 @@ case "draws":
                 + zip([sizes.0] + counts, [7, 7, 10, 18, 22]).map { String(repeating: " ", count: $1 - "\($0)".count) + "\($0)" }.joined())
         }
     }
+case "interrupt" where arguments.count > 7:
+    // An interrupted time series: file, value, time, the year and month of the start, related, neweyWest or independent, the length of a season or 0, and predictors.
+    let table = try TextTable.read(contentsOf: URL(fileURLWithPath: arguments[2]))
+    var choice = SeriesChoice(value: table[arguments[3]]!.id, time: table[arguments[4]]!.id)
+    let month = arguments[5].split(separator: "-").map { Int($0)! }
+    var form = InterventionForm(start: TimePeriod.month.start(of: 12 * month[0] + month[1] - 1))
+    (form.errors, form.season) = (.init(rawValue: arguments[6])!, Int(arguments[7])! == 0 ? nil : Int(arguments[7])!)
+    choice.predictors = arguments.dropFirst(8).map { table[$0]!.id }
+    for e in try SeriesFit.fit(SeriesSpecification(data: choice, model: .interrupted(form)), columns: table.columns).estimates {
+        print("\(e.part) \(e.name.replacing(",", with: "")),\(e.value),\(e.standardError ?? .nan)")
+    }
+case "compare" where arguments.count > 9:
+    // A difference-in-differences: file, family, outcome, group, its value with the intervention, time, start and unit, and then options and predictors.
+    let table = try TextTable.read(contentsOf: URL(fileURLWithPath: arguments[2]))
+    var spec = ModelSpecification(family: ModelFamily(rawValue: arguments[3])!, outcome: table[arguments[4]]!.id, predictors: [])
+    var form = BeforeAfterForm(group: table[arguments[5]]!.id, treated: arguments[6], time: table[arguments[7]]!.id)
+    (form.start, form.unit, spec.cluster) = (Double(arguments[8]), table[arguments[9]]!.id, table[arguments[9]]!.id)
+    var rest = Array(arguments.dropFirst(10))
+    while let option = rest.first {
+        rest.removeFirst()
+        switch option {
+        case "--both": (form.hasPeriodEffects, form.hasUnitEffects) = (true, true)
+        case "--event": spec.event = rest.removeFirst()
+        default: spec.predictors.append(.init(column: table[option]!.id))
+        }
+    }
+    spec.beforeAfter = form
+    let result = try FittedModel(spec, columns: table.columns).beforeAfter!
+    for (name, e) in [("coefficient", result.coefficient), ("effect", result.effect)] + (result.gapTrend.map { [("trend", $0)] } ?? []) { print("\(name),\(e.value),\(e.standardError),\(e.pValue)") }
+    if let test = result.gapTest { print("gap,\(test.statistic),0,\(test.pValue)") }
 case "fit" where arguments.count > 6:
     let table = try TextTable.read(contentsOf: URL(fileURLWithPath: arguments[2]))
     var spec = ModelSpecification(family: ModelFamily(rawValue: arguments[3])!, outcome: table[arguments[4]]!.id,
@@ -947,6 +1205,11 @@ case "fit" where arguments.count > 6:
     while let option = rest.first {
         rest.removeFirst()
         switch option {
+        case "--interact":
+            // Such as curvature:surface.
+            let parts = rest.removeFirst().split(separator: ":").map(String.init)
+            spec.interactions.append(.init(table[parts[0]]!.id, table[parts[1]]!.id))
+        case "--cluster": spec.cluster = table[rest.removeFirst()]!.id
         case "--event": spec.event = rest.removeFirst()
         case "--status": spec.status = table[rest.removeFirst()]!.id
         case "--exposure": spec.exposure = table[rest.removeFirst()]!.id
@@ -1005,6 +1268,7 @@ case "fit" where arguments.count > 6:
         print("\(name),\(e.value),\(e.standardError)")
     }
     print("loglik,\(fit.logLikelihood),0")
+    if !spec.interactions.isEmpty { for e in fit.marginalEffects { print("effect \(e.variable)\(e.level ?? ""),\(e.value),\(e.standardError)") } }
     if let test = fit.randomConstantTest { print("test random constant,\(test.statistic),\(test.pValue)") }
     for warning in fit.warnings { print("warning,\(warning)") }
     if let test = fit.correlationTest { print("test of correlations,\(test.statistic),\(test.pValue)") }

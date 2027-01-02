@@ -31,9 +31,17 @@ public enum SeriesModel: Equatable, Sendable, Codable {
     case regimes(RegimeForm)
     case threshold(ThresholdForm)
     case counts(CountForm)
+    /// A level and a trend that may change when something is introduced.
+    case interrupted(InterventionForm)
 
+    public var isInterrupted: Bool { if case .interrupted = self { true } else { false } }
     /// Explains the series, and forecasts nothing.
-    public var isExplanation: Bool { if case .neweyWest = self { true } else { false } }
+    public var isExplanation: Bool {
+        switch self {
+        case .neweyWest, .interrupted: true
+        default: false
+        }
+    }
     /// The predictors are forecast too, so none of their later values are needed.
     public var isSystem: Bool {
         switch self {
@@ -54,7 +62,7 @@ public struct SeriesSpecification: Equatable, Sendable, Codable {
 }
 
 public struct SeriesEstimate: Sendable, Codable, Identifiable {
-    public enum Part: String, Sendable, Codable { case regression, arma, smoothing, start, longRun, adjustment, shortRun, variance, finish, deviation, spread, transition, dispersion }
+    public enum Part: String, Sendable, Codable { case regression, arma, smoothing, start, longRun, adjustment, shortRun, variance, finish, deviation, spread, transition, dispersion, effect, share }
     public let id: Int
     public let part: Part
     public let name: String
@@ -65,6 +73,8 @@ public struct SeriesEstimate: Sendable, Codable, Identifiable {
     public var lower: Double?, upper: Double?
     /// The equation or the regime it belongs to, in models with several.
     public var group: String?
+    /// Of t, where each estimate has its own number.
+    public var degreesOfFreedom: Double?
 }
 
 public struct SeriesForecast: Sendable, Codable, Identifiable {
@@ -182,6 +192,8 @@ public struct SeriesFit: Sendable {
         var reach: (Double, Double)?
         /// The intervals themselves, if they come from simulated futures.
         var limits: [(low80: Double, high80: Double, low95: Double, high95: Double)]?
+        /// The model takes the errors as independent, or as depending on the one before.
+        var isAboutTime: Bool { if case .interrupted(let form) = model { form.errors != .neweyWest } else { false } }
         var paths: [SeriesPath] = [], figures: [SeriesFigure] = [], system: SeriesSystem?
     }
 
@@ -231,6 +243,7 @@ public struct SeriesFit: Sendable {
             return fit
         case .regimes(let form): return SeriesFit(specification, data, try RegimeFit(form, data, method: method, isCancelled).parts(data, horizon), observed)
         case .threshold(let form): return SeriesFit(specification, data, try ThresholdFit(form, data, isCancelled).parts(data, horizon), observed)
+        case .interrupted(let form): return SeriesFit(specification, data, try InterruptedFit(form, data).parts(data), observed)
         case .counts(let form): return SeriesFit(specification, data, try CountFit(form, data, method: method, isCancelled).parts(data, horizon), observed)
         case .structural(let form): return SeriesFit(specification, data, try StructuralFit(form, data, method: method, isCancelled).parts(data, horizon), observed)
         case .vectorAutoregression(let lags?): return SeriesFit(specification, data, try SystemFit(data, lags: lags).parts(data, horizon), observed)
@@ -267,7 +280,7 @@ public struct SeriesFit: Sendable {
         ljungBox = p.degreesOfFreedom == nil ? Self.ljungBox(errors, fitted: p.fittedLags, season: p.season) : nil
         accuracy = SeriesAccuracy(zip(data.original, fitted).compactMap { y, f in f.map { (y, $0) } }, history: data.original, season: p.season)
         warnings = p.warnings
-        if !p.model.isExplanation, let chance = ljungBox?.pValue ?? checks.first(where: { $0.kind.isAboutRelatedErrors })?.pValue, chance < 0.05 { warnings.append(.relatedErrors) }
+        if !p.model.isExplanation || p.isAboutTime, let chance = ljungBox?.pValue ?? checks.first(where: { $0.kind.isAboutRelatedErrors })?.pValue, chance < 0.05 { warnings.append(.relatedErrors) }
         if !p.model.isSystem, !data.predictors.isEmpty, data.futurePredictors[0].count < p.forecasts.count { warnings.append(.predictorsHeld(steps: p.forecasts.count - data.futurePredictors[0].count)) }
         if p.observations < 30 { warnings.append(.fewValues) }
     }

@@ -26,6 +26,7 @@ public enum ModelComparison {
         if families.contains(where: \.hasSecondPart) { needed += base.secondPredictors.map(\.column) }
         if families.contains(where: \.isCount), let id = base.exposure { needed.append(id) }
         if families.contains(where: \.isSurvival), let id = base.status { needed.append(id) }
+        if let id = base.cluster { needed.append(id) }
         let hasGroups = families.contains(.mixed) || base.effects == .mixed && families.contains { $0.supports(.mixed) }
         if hasGroups, let id = base.group { needed.append(id) }
         if base.effects == .randomParameters, families.contains(where: { $0.supports(.randomParameters) }), let id = base.panel { needed.append(id) }
@@ -33,6 +34,8 @@ public enum ModelComparison {
             var specification = base
             specification.family = $0
             if !$0.supports(base.effects) { specification.effects = .none }
+            if !$0.supportsClusters || specification.effects != .none { specification.cluster = nil }
+            if !$0.supportsInteractions || specification.effects != .none { specification.interactions = [] }
             if !$0.hasSecondPart { specification.secondPredictors = [] }
             if !$0.isZeroInflated { (specification.hasRandomZeroIntercept, specification.randomZeroSlopes) = (false, []) }
             specification.alsoComplete = Set(needed)

@@ -30,7 +30,10 @@ struct ModelScreen: View {
                         Card(title: "Explanatory variables") {
                             PredictorChooser(draft: $model.draft, variables: file.variables)
                         }
+                        BeforeAfterCard(draft: $model.draft, variables: file.variables)
+                        InteractionCard(draft: $model.draft, variables: file.variables)
                         SecondPartCard(draft: $model.draft, variables: file.variables)
+                        ClusterCard(draft: $model.draft, variables: file.variables)
                         RandomEffectsCard(draft: $model.draft, variables: file.variables)
                     }
                 }
@@ -507,6 +510,75 @@ struct RoleCard: View {
 
     private func note(_ text: LocalizedStringKey) -> some View {
         Text(text).font(.note).foregroundStyle(.secondary)
+    }
+}
+
+/// Pairs of explanatory variables whose product is added to the model.
+struct InteractionCard: View {
+    @Binding var draft: ModelDraft
+    let variables: [Variable]
+    @State private var first: Variable.ID?
+    @State private var second: Variable.ID?
+
+    var body: some View {
+        if draft.offersInteractions {
+            Card(title: "Interactions (optional)") {
+                note("Add one if the effect of a variable may depend on another, such as a treatment that works better for some people, or a change that is larger at treated sites.")
+                let chosen = variables.filter { draft.predictors.contains($0.id) }
+                if draft.effects != .none {
+                    note("Interactions are not available together with random effects yet.")
+                } else if chosen.count < 2 {
+                    note("Choose at least two explanatory variables first.")
+                } else {
+                    ForEach(draft.interactions, id: \.self) { pair in
+                        HStack {
+                            Text("\(variables[pair.first].column.name) × \(variables[pair.second].column.name)")
+                            Spacer()
+                            Button("Remove", systemImage: "minus.circle") { draft.removeInteraction(pair) }.labelStyle(.iconOnly).buttonStyle(.borderless)
+                                .accessibilityLabel("Remove \(variables[pair.first].column.name) × \(variables[pair.second].column.name)")
+                        }
+                    }
+                    // A variable can have been removed from the model since it was picked.
+                    let a = first.flatMap { id in chosen.first { $0.id == id }?.id }, b = second.flatMap { id in chosen.first { $0.id == id }?.id }
+                    HStack(spacing: 10) {
+                        RolePicker(title: "First variable", none: "Choose…", variables: chosen, selection: a) { first = $0?.id }.labelsHidden()
+                        Text(verbatim: "×").accessibilityHidden(true)
+                        RolePicker(title: "Second variable", none: "Choose…", variables: chosen.filter { $0.id != a }, selection: b == a ? nil : b) { second = $0?.id }.labelsHidden()
+                        Button("Add") {
+                            if let a, let b { draft.addInteraction(a, b) }
+                            (first, second) = (nil, nil)
+                        }
+                        .disabled(!draft.canPair(a, b))
+                    }
+                    if !draft.canPair(a, b), let a, let b, a != b { note("This pair is in the model already.") }
+                }
+            }
+        }
+    }
+}
+
+/// Which rows belong together, for standard errors that allow for it. Shown only if every selected model can have them.
+struct ClusterCard: View {
+    @Binding var draft: ModelDraft
+    let variables: [Variable]
+
+    var body: some View {
+        if draft.offersClusters {
+            Card(title: "Related rows (optional)") {
+                note("Choose a variable here if several rows come from the same place, person or other unit, such as a site seen in many months. The coefficients stay the same. The standard errors and p-values then allow for rows of one unit being alike.")
+                if draft.effects != .none {
+                    note("Not needed with random effects, which allow for related rows in their own way.")
+                } else {
+                    RolePicker(title: "Rows are related within", none: "None: every row is independent", variables: variables.filter(draft.canCluster), selection: draft.cluster) { draft.setCluster($0) }
+                    if let id = draft.cluster {
+                        let count = Set(variables[id].column.levelIndices.compactMap(\.self)).count
+                        if count < Design.enoughClusters {
+                            note("There are \(count) groups of related rows. With fewer than about \(Design.enoughClusters), the standard errors can be too small.")
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

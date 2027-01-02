@@ -24,6 +24,7 @@ struct SeriesReport: Identifiable, Sendable {
         if fit.tried > 0, let system = fit.system {
             s.append(String(localized: "\(fit.tried) numbers of lags were compared as vector autoregressions, and \(fit.candidates[0].name) has the lowest AICc.") + (system.rank == nil ? "" : " " + String(localized: "Error correction needs one lag less.")))
         } else if fit.tried > 0 { s.append(String(localized: "\(fit.tried) models were tried, and \(fit.name) has the lowest AICc.")) }
+        s += interruption
         for e in fit.estimates where e.part == .regression && !hasLongRun && data.predictorNames.contains(e.name) {
             guard let p = e.pValue, p < 0.05 else { continue }
             let place = e.group.map { " (\($0))" } ?? ""
@@ -41,6 +42,31 @@ struct SeriesReport: Identifiable, Sendable {
     }
 
     private func figure(_ kind: SeriesFigure.Kind) -> Double? { fit.figures.first { $0.kind == kind }?.value }
+
+    private var intervention: InterventionForm? { if case .interrupted(let form) = fit.model { form } else { nil } }
+
+    /// Whether the series differs from what its past led to expect, and in what way.
+    private var interruption: [String] {
+        guard let form = intervention else { return [] }
+        let name = fit.data.name, effects = fit.estimates.filter { $0.part == .effect && $0.name != "Trend after" }, shares = fit.estimates.filter { $0.part == .share }
+        // The average if the effect can change, and otherwise the only one there is.
+        guard let i = effects.firstIndex(where: { $0.name.hasPrefix("Average") || $0.name == "Effect" }), let p = effects[i].pValue, let low = effects[i].lower, let high = effects[i].upper else { return [] }
+        let e = effects[i], share = shares.first { $0.name == e.name }
+        let size = if let share, let a = share.lower, let b = share.upper {
+            String(localized: "\(Format.number(abs(share.value)))% (95% interval from \(Format.number(a))% to \(Format.number(b))%)")
+        } else { String(localized: "\(Format.number(abs(e.value))) (95% interval from \(Format.number(low)) to \(Format.number(high)))") }
+        let base = fit.data.comparisonName.map { String(localized: "the earlier trend and \($0)") } ?? String(localized: "the earlier trend")
+        var s = [p >= 0.05 ? String(localized: "It is not clear whether \(name) changed. After the start it differs on average by \(e.value < 0 ? "−" : "")\(size) from what \(base) led to expect (p \(Self.p(p))).")
+                 : e.value > 0 ? String(localized: "After the start \(name) is higher on average than \(base) led to expect, by \(size), p \(Self.p(p)).")
+                 : String(localized: "After the start \(name) is lower on average than \(base) led to expect, by \(size), p \(Self.p(p)).")]
+        func change(_ name: String) -> SeriesEstimate? { fit.estimates.first { $0.part == .regression && $0.name == name } }
+        if form.change == .levelAndSlope, let level = change("Change in level")?.pValue, let slope = change("Change in slope")?.pValue {
+            s.append(String(localized: "The level at the start: \(level < 0.05 ? String(localized: "a clear change") : String(localized: "no clear change")) (p \(Self.p(level))). The trend after it: \(slope < 0.05 ? String(localized: "a clear change") : String(localized: "no clear change")) (p \(Self.p(slope)))."))
+        }
+        s.append(fit.data.comparison == nil ? String(localized: "This takes for granted that the earlier trend would have gone on. Anything else that happened at the same time counts as part of the effect. A comparison series can rule some of that out.")
+                 : String(localized: "This takes for granted that both series would have moved alike without the change."))
+        return s
+    }
 
     /// How large the swings are now, and how they change.
     private var volatility: [String] {
@@ -187,7 +213,7 @@ struct SeriesReport: Identifiable, Sendable {
     var tables: [ExportTable] { shownTables + (fit.forecasts.isEmpty ? [] : [forecasts]) + (fit.system.map(longTables) ?? []) + [values] }
 
     /// Without the long lists of forecasts and values.
-    var shownTables: [ExportTable] { ([model] as [ExportTable?] + (fit.system.map(tables) ?? []) + [SeriesEstimate.Part.longRun, .adjustment, .regression, .finish, .deviation, .shortRun, .spread, .transition, .dispersion, .variance, .arma, .smoothing, .start].flatMap(estimates) + [bounds, accuracy, candidates]).compactMap { $0 } }
+    var shownTables: [ExportTable] { ([model] as [ExportTable?] + (fit.system.map(tables) ?? []) + [SeriesEstimate.Part.share, .effect, .longRun, .adjustment, .regression, .finish, .deviation, .shortRun, .spread, .transition, .dispersion, .variance, .arma, .smoothing, .start].flatMap(estimates) + [bounds, accuracy, candidates]).compactMap { $0 } }
 
     private typealias V = ExportTable.Value
     private static func optional(_ x: Double?) -> V { x.map(V.number) ?? .text("") }
@@ -199,8 +225,14 @@ struct SeriesReport: Identifiable, Sendable {
         func add(_ name: String, _ x: Double) { rows.append([.text(name), .number(x)]) }
         add(String(localized: "Values in the likelihood"), Double(fit.observations))
         add(String(localized: "Parameters, with the variance"), Double(fit.parameterCount))
-        add(String(localized: "Log-likelihood"), fit.logLikelihood)
-        add("AIC", fit.aic); add("AICc", fit.aicc); add("BIC", fit.bic)
+        if intervention?.errors == .related {
+            // It cannot compare models with different variables, so there is no AIC.
+            add(String(localized: "Restricted log-likelihood"), fit.logLikelihood)
+        } else {
+            add(String(localized: "Log-likelihood"), fit.logLikelihood)
+            add("AIC", fit.aic); add("AICc", fit.aicc); add("BIC", fit.bic)
+        }
+        if let name = d.comparisonName { rows.append([.text(String(localized: "Comparison series")), .text(name)]) }
         add(String(localized: "Variance of the errors"), fit.variance)
         if let r = fit.rSquared { add(String(localized: "R²"), r) }
         for f in fit.figures { add(Self.title(f.kind), f.value) }
@@ -232,7 +264,7 @@ struct SeriesReport: Identifiable, Sendable {
         var notes: [String] = []
         if d.filled > 0 { notes.append(String(localized: "\(d.filled) missing values were filled in along a straight line.")) }
         if d.leftOut > 0 { notes.append(String(localized: "\(d.leftOut) rows at the start or end without a value were left out.")) }
-        if d.usesLogarithm { notes.append(String(localized: "Forecasts are turned back from logarithms. They are medians, not means.")) }
+        if d.usesLogarithm, !fit.forecasts.isEmpty { notes.append(String(localized: "Forecasts are turned back from logarithms. They are medians, not means.")) }
         return ExportTable(title: String(localized: "Model"), headers: [String(localized: "Item"), String(localized: "Value")], rows: rows, notes: notes)
     }
 
@@ -247,7 +279,9 @@ struct SeriesReport: Identifiable, Sendable {
         let list = fit.estimates.filter { $0.part == part && $0.group == group }
         let kind = switch part {
         case .regression: String(localized: "Regression")
-        case .arma: String(localized: "ARMA coefficients")
+        case .effect: fit.data.usesLogarithm ? String(localized: "Effect on the logarithm") : String(localized: "Effect, in the unit of the series")
+        case .share: fit.data.comparison == nil ? String(localized: "Effect in per cent of what was expected") : String(localized: "Effect in per cent, against the comparison series")
+        case .arma: intervention == nil ? String(localized: "ARMA coefficients") : String(localized: "How errors depend on the one before")
         case .smoothing: String(localized: "Smoothing parameters")
         case .start: String(localized: "First state")
         case .longRun: String(localized: "Long-run relation")
@@ -271,8 +305,14 @@ struct SeriesReport: Identifiable, Sendable {
         guard list.contains(where: { $0.statistic != nil }) else {
             return ExportTable(title: title, headers: [name, estimate, String(localized: "Std. error"), String(localized: "95% low"), String(localized: "95% high")],
                                rows: list.map { [.text($0.name), .number($0.value), Self.optional($0.standardError), Self.optional($0.lower), Self.optional($0.upper)] },
-                               notes: part == .deviation ? [String(localized: "How far each part moves in one step. Zero means that it stays as it is.")]
+                               notes: part == .share ? [String(localized: "The test of the effect is in the next table.")] : part == .deviation ? [String(localized: "How far each part moves in one step. Zero means that it stays as it is.")]
                                    : part == .dispersion ? [String(localized: "The variance is the mean plus the squared mean divided by φ. A large φ is close to Poisson.")] : [])
+        }
+        // Where each estimate has its own degrees of freedom, they get a column.
+        if list.contains(where: { $0.degreesOfFreedom != nil }) {
+            return ExportTable(title: title, headers: [name, estimate, String(localized: "Std. error"), "t", "df", String(localized: "p-value"), String(localized: "95% low"), String(localized: "95% high")],
+                               rows: list.map { [.text($0.name), .number($0.value), Self.optional($0.standardError), Self.optional($0.statistic), Self.optional($0.degreesOfFreedom), Self.optional($0.pValue), Self.optional($0.lower), Self.optional($0.upper)] },
+                               notes: part == .regression ? [String(localized: "Trends are per step of time. The constant is the level one step before the series starts.")] : [])
         }
         return ExportTable(title: title, headers: [name, estimate, String(localized: "Std. error"), fit.degreesOfFreedom.flatMap { usesT ? "t, \($0) df" : nil } ?? "z", String(localized: "p-value"), String(localized: "95% low"), String(localized: "95% high")],
                            rows: list.map { [.text($0.name), .number($0.value), Self.optional($0.standardError), Self.optional($0.statistic), Self.optional($0.pValue), Self.optional($0.lower), Self.optional($0.upper)] },
@@ -304,11 +344,13 @@ struct SeriesReport: Identifiable, Sendable {
         case .season: String(localized: "Season")
         case .coefficient: String(localized: "Coefficient of \(path.name)")
         case .probability: String(localized: "Chance of \(path.name)")
+        case .expected: String(localized: "Expected without the change")
+        case .effect: String(localized: "Effect over time")
         }
     }
 
-    /// With two regimes the chance of one says it all.
-    var shownPaths: [SeriesPath] { fit.paths.count == 2 && fit.paths[0].kind == .probability ? [fit.paths[1]] : fit.paths }
+    /// With two regimes the chance of one says it all. What was expected is part of the main plot.
+    var shownPaths: [SeriesPath] { intervention != nil ? fit.paths.filter { $0.kind == .effect } : fit.paths.count == 2 && fit.paths[0].kind == .probability ? [fit.paths[1]] : fit.paths }
 
     private var bounds: ExportTable? {
         guard let check = fit.checks.first(where: { $0.kind == .bounds }) else { return nil }
@@ -318,6 +360,7 @@ struct SeriesReport: Identifiable, Sendable {
     }
 
     private var accuracy: ExportTable? {
+        guard intervention == nil else { return nil }
         let rows = [(String(localized: "One step ahead, within the series"), fit.accuracy), (String(localized: "Values kept aside"), fit.holdoutAccuracy)]
             .compactMap { name, a in a.map { [V.text(name), .number($0.rootMeanSquare), .number($0.meanAbsolute), $0.meanAbsolutePercent.map { .text(Format.percent($0)) } ?? .text("–"), Self.optional($0.scaled)] } }
         guard !rows.isEmpty else { return nil }

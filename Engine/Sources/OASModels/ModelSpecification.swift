@@ -43,6 +43,12 @@ extension ModelFamily {
     /// Whether the effects of variables can differ between groups too. Only models that have passed validation.
     public var supportsRandomSlopes: Bool { supports(.mixed) && self != .cox || self == .mixed }
 
+    /// Whether two variables can have an interaction, in a model without random effects. Only models that have passed validation.
+    public var supportsInteractions: Bool { self == .linear || isBinary || self == .poisson || self == .negativeBinomial }
+
+    /// Whether the standard errors can allow for related rows, in a model without random effects. Only models that have passed validation.
+    public var supportsClusters: Bool { supportsInteractions }
+
     /// Only combinations that have passed validation.
     public func supports(_ effects: RandomEffects) -> Bool {
         switch effects {
@@ -52,6 +58,18 @@ extension ModelFamily {
         case .randomParameters: supports(.mixed) && self != .cox || self == .linear
         }
     }
+}
+
+/// Two explanatory variables whose product is in the model too, so that the effect of each depends on the other.
+public struct Interaction: Hashable, Sendable, Codable {
+    public let first: DataColumn.ID, second: DataColumn.ID
+
+    public init(_ first: DataColumn.ID, _ second: DataColumn.ID) {
+        self.first = first
+        self.second = second
+    }
+
+    public func contains(_ variable: DataColumn.ID) -> Bool { first == variable || second == variable }
 }
 
 /// One coefficient of a multinomial model: that of a variable, or of the constant, for one outcome category.
@@ -150,6 +168,23 @@ public struct ModelSpecification: Equatable, Sendable, Codable {
     public var predictors: [Predictor]
     /// Explanatory variables of the second part, for models that have one.
     public var secondPredictors: [Predictor]
+    /// Missing in models without interactions and in those saved by earlier versions.
+    private var savedInteractions: [Interaction]?
+    /// Both variables of each must be explanatory variables too. Docs/Maths.md, section 31.
+    public var interactions: [Interaction] {
+        get { savedInteractions ?? [] }
+        set { savedInteractions = newValue.isEmpty ? nil : newValue }
+    }
+    /// The column that says which rows are related, for standard errors that allow for it. Missing in models saved by earlier versions.
+    /// The coefficients do not change. Docs/Maths.md, section 32.
+    public var cluster: DataColumn.ID?
+    /// Compares two groups before and after an intervention. Its variables are not among the predictors. Missing in all other models and in
+    /// those saved by earlier versions. Docs/Maths.md, section 34.
+    public var beforeAfter: BeforeAfterForm?
+    /// In the ordinary model behind such a comparison: the columns made for it, its group, and the levels of units among them.
+    var comparisonParts: Set<DataColumn.ID>?
+    var comparisonGroup: DataColumn.ID?
+    var unitEffects: DataColumn.ID?
     /// Other columns that must have a value in every row used, so that models can be compared.
     public var alsoComplete: Set<DataColumn.ID> = []
 
@@ -203,6 +238,14 @@ public enum ModelError: LocalizedError, Equatable {
     case constantPredictor(String)
     case emptyReference(variable: String, level: String)
     case collinear([String])
+    case unsupportedInteractions
+    case unsupportedClusters
+    case unsuitableClusters(String)
+    case beforeAfter(BeforeAfterProblem)
+    case unsuitableInteraction
+    /// Two categories that never occur together, as "lighting = Dark".
+    case emptyCombination(String, String)
+    case constantWithin(variable: String, category: String)
     case separation([String])
     case needsOrder(String)
     case needsBaseOutcome(String)
@@ -317,6 +360,19 @@ public enum ModelError: LocalizedError, Equatable {
             "“\(name)” has the same value in every row used. Remove it from the model."
         case .emptyReference(let variable, let level):
             "No complete row has “\(level)”, the reference category of “\(variable)”. Choose another reference."
+        case .unsupportedInteractions:
+            "Interactions are not available for this model yet, or together with random effects."
+        case .unsupportedClusters:
+            "Standard errors for related rows are not available for this model yet, or together with random effects."
+        case .unsuitableClusters(let name):
+            "“\(name)” has the same value in every row used, so there is only one group of related rows. At least two are needed."
+        case .beforeAfter(let problem): problem.message
+        case .unsuitableInteraction:
+            "An interaction needs two different explanatory variables that are both in the model, and each pair only once."
+        case .emptyCombination(let first, let second):
+            "No complete row has both \(first) and \(second), so this interaction cannot be estimated. Merge categories, or remove the interaction."
+        case .constantWithin(let variable, let category):
+            "“\(variable)” has the same value in every row with \(category), so its effect there cannot be estimated. Remove the interaction."
         case .collinear(let names):
             "Some variables carry exactly the same information, so their effects cannot be separated. Remove or change: \(names.joined(separator: ", "))."
         case .separation(let names):

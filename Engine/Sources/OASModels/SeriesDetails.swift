@@ -3,7 +3,10 @@ import OASCore
 
 /// A quantity that changes over time inside a model, such as the volatility, the level or the chance of a regime.
 public struct SeriesPath: Sendable, Codable, Identifiable {
-    public enum Kind: String, Sendable, Codable { case volatility, level, slope, season, coefficient, probability }
+    public enum Kind: String, Sendable, Codable { case volatility, level, slope, season, coefficient, probability
+        /// The values expected without an intervention, in the units of the series, and its effect on the scale of the model.
+        case expected, effect
+    }
     public let id: Int
     public let kind: Kind
     /// The predictor or the regime it belongs to. Empty if there is only one of its kind.

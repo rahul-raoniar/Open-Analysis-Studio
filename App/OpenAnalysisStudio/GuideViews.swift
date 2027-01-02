@@ -6,12 +6,12 @@ import UniformTypeIdentifiers
 // The step-by-step guides in Help: one for each model, and one for each kind of random effects.
 
 enum Guide: Hashable, Identifiable {
-    case model(ModelFamily), linearGroups, linearParameters, groups, zeroGroups, categoryGroups, parameters, zeroParameters
+    case model(ModelFamily), linearGroups, linearParameters, groups, zeroGroups, categoryGroups, parameters, zeroParameters, beforeAfter
 
     var id: Self { self }
 
     static let effects: [Guide] = [.linearGroups, .linearParameters, .groups, .zeroGroups, .categoryGroups, .parameters, .zeroParameters]
-    static let all = OutcomeType.allCases.flatMap(\.families).map(Guide.model) + effects
+    static let all = OutcomeType.allCases.flatMap(\.families).map(Guide.model) + effects + [.beforeAfter]
 
     var title: LocalizedStringResource {
         switch self {
@@ -23,6 +23,7 @@ enum Guide: Hashable, Identifiable {
         case .categoryGroups: "Random effects of a multinomial logit"
         case .parameters: "Random parameters"
         case .zeroParameters: "Random parameters for zero-inflated counts"
+        case .beforeAfter: "Before and after with a comparison group"
         }
     }
 
@@ -36,6 +37,7 @@ enum Guide: Hashable, Identifiable {
         case .categoryGroups: "arrow.triangle.branch"
         case .parameters: "shuffle"
         case .zeroParameters: "shuffle.circle"
+        case .beforeAfter: "arrow.left.arrow.right.square"
         }
     }
 
@@ -49,12 +51,14 @@ enum Guide: Hashable, Identifiable {
         case .categoryGroups: .cafes()
         case .parameters: .purchases()
         case .zeroParameters: .gymVisits()
+        case .beforeAfter: .careHomes()
         }
     }
 
     var purpose: LocalizedStringResource {
         switch self {
         case .model(let family): family.advice
+        case .beforeAfter: "For an intervention that only some places, people or other units got, such as new cameras at some crossings or a training in some homes. It compares how much they changed with how much the others changed over the same time, so that whatever happened to all of them does not count as effect. This is called a difference-in-differences. It works with linear, logit, probit, Poisson and negative binomial models. It does not work if units start at different dates, or if they were chosen because their last numbers were unusually high: such numbers often fall again by themselves."
         case .linearGroups: "For measurements taken several times at the same site or on the same person. Rows from one group are alike, and ignoring that usually makes standard errors too small. Each group gets its own intercept, and the effects of variables can differ between groups too. This is also called a linear mixed effects model."
         case .linearParameters: "For a measurement in which the effect of a variable differs from one person, or one home, to the next for reasons that were not measured. Each coefficient that differs can have a normal, uniform, triangular or lognormal distribution. If all of them are normal and there are at most three, a random intercept and random slopes describe the same kind of model without simulation, so use that guide first."
         case .groups: "For rows that come in groups, such as patients of the same clinic or pupils of the same school. Each group gets its own intercept, and the effect of a variable can differ between groups. This guide adds them to a binary logit. The steps are the same for every model whose card on the Model screen says that it allows them; the zero-inflated and multinomial models have their own guides."
@@ -70,6 +74,7 @@ enum Guide: Hashable, Identifiable {
         switch self {
         case .groups, .zeroGroups, .categoryGroups: "One row for each observation, not one for each group. A column names the group, and its value is repeated in every row of that group. Each group needs several rows, and 20 or more groups are best."
         case .parameters, .zeroParameters, .linearParameters: "One row for each observation. If the same person or site has several rows, a column names it, and its value is repeated in each of those rows. Values that belong to the person, such as income, are repeated too."
+        case .beforeAfter: "One row for each unit and period, such as one home in one year. One column says whether the unit ever gets the intervention, and it has the same value in all rows of the unit, also before the start. Another column has the time."
         case .linearGroups: "One row for each measurement, not one column for each week. A column names the person or site, and its value is repeated in every row of that person or site."
         case .model(let family) where family.isSurvival: "One row for each duration. The duration is a number above 0, in any unit. If some had not ended when recording stopped, add a column with two values that says which ones ended."
         case .model(let family) where family.isCount: "One row for each unit that was counted, such as a person, a site or an hour. The counts are whole numbers from 0. Keep the rows with 0: the model needs them."
@@ -113,11 +118,20 @@ private extension Guide {
             list.append(.init("status", "Did each duration end?", .optional, "A column with two values. Without it, every duration counts as ended. If some were still running, leaving this out makes the results wrong."))
             list.append(.init("ended", "Ended when the value is", .ifNeeded, "Shown after you choose the column above. It says which value means that the duration ended."))
         }
-        list.append(.init("predictors", "Explanatory variables", .required, "The variables that may explain the outcome. Tick one or more. Leave out names and row numbers."))
+        if self == .beforeAfter {
+            list.append(.init("predictors", "Explanatory variables", .optional, "Other things that may explain the outcome. Leave out whatever the intervention itself can have changed."))
+        } else { list.append(.init("predictors", "Explanatory variables", .required, "The variables that may explain the outcome. Tick one or more. Leave out names and row numbers.")) }
         list.append(.init("reference", "Compare with", .ifNeeded, "Shown for each variable with categories. The others are compared with this reference category. The first one is chosen until you change it."))
         if family.isZeroInflated { list.append(.init("second", "Variables for the extra zeros", .optional, "Variables that may explain why some rows are zero for a separate reason. With none, that chance is the same in every row.")) }
         if family == .heterogeneousCMP { list.append(.init("second", "Variables for the dispersion", .required, "Variables that may explain why some counts are steadier than others. They can be the same variables as above.")) }
         switch self {
+        case .beforeAfter:
+            list.append(.init("group", "Which units get it", .required, "A column with two values: one for the units that get the intervention at some time, and one for those that never do."))
+            list.append(.init("time", "Time", .required, "Dates, numbers such as years, or a column with two values for before and after."))
+            list.append(.init("start", "First time with it", .required, "The same for all units. The units without the intervention need rows before and after it too."))
+            list.append(.init("unit", "Unit", .optional, "The place or person that is seen again and again. Choose it whenever units have several rows, because the standard errors are wrong otherwise."))
+            list.append(.init("periods", "A level for every period", .optional, "Use it with more than two periods. It allows for anything that happened to all units in a period."))
+            list.append(.init("units", "A level for every unit", .optional, "For linear and Poisson regression. It allows for anything about a unit that stays the same over time."))
         case .linearGroups, .groups:
             list.append(.init("effects", "Random intercept and slopes", .required, "Select it under Random effects."))
             list.append(.init("group", "Groups", .required, "The variable that names the group of each row."))
@@ -180,10 +194,17 @@ private extension Guide {
         if let base = sheet.base { steps.append("At **Compare other outcomes with**, choose the base category, here **\(base)**.") }
         if let exposure = sheet.exposure { steps.append("Under **Exposure (optional)**, choose **\(exposure)**. Leave it at **None** if every row had the same opportunity for events.") }
         if let status = sheet.status, let event = sheet.event { steps.append("Under **Did each duration end?**, choose **\(status)**, and then **\(event)** as the value that means it ended. Leave it at **All durations ended** if that is true of your data.") }
-        steps.append("Under **Explanatory variables**, tick \(names(sheet.predictors)).")
+        if !sheet.predictors.isEmpty { steps.append("Under **Explanatory variables**, tick \(names(sheet.predictors)).") }
         let references = (sheet.predictors + sheet.second).filter { column($0)?.kind != .numeric }
         if let first = references.first, let level = column(first)?.levels.first {
             steps.append("Check the reference category at **Compare with**. For **\(first)** it is **\(level)**, so the results say how the others differ from it.")
+        }
+        if let c = sheet.comparison {
+            steps.append("Under **Before and after with a comparison group (optional)**, turn on **Estimate the effect of an intervention**.")
+            steps.append("At **Which units get it**, choose **\(c.group)**, and then **\(c.treated)** as the value of those that get it.")
+            steps.append("At **Time**, choose **\(c.time)**, and at **First time with it**, choose **\(BeforeAfterForm.text(c.start))**.")
+            steps.append("At **Unit**, choose **\(c.unit)**. The app then also uses it under **Related rows (optional)**.")
+            steps.append("Turn on **A level for every period**. It is the better choice whenever there are more than two periods.")
         }
         if family.isZeroInflated { steps.append("Under **Variables for the extra zeros (optional)**, tick \(names(sheet.second)).") }
         if family == .heterogeneousCMP { steps.append("Under **Variables for the dispersion**, tick \(names(sheet.second)).") }
@@ -205,7 +226,7 @@ private extension Guide {
             steps.append("Leave both boxes beside **Intercept** ticked, and the random effects **Correlated**. To let the effect of a variable differ between groups, tick a category beside it. This is optional.")
         }
         steps.append("Click **Fit Model**. If something is missing, the bar at the bottom says what.")
-        steps.append(family.readingAdvice)
+        steps.append(sheet.comparison == nil ? family.readingAdvice : "On **Results**, read **Effect of the intervention** first, and then the plot of both groups. Before the start, the two lines should rise and fall together. If they already moved apart, do not trust the effect.")
         if sheet.effects == .randomParameters {
             steps.append("Look at **Coefficients that differ between units**: the standard deviation shows how much they differ, and “Above 0” for how many the effect is positive. If the app says that there were too few draws, click the button beside the warning.")
         } else if sheet.differing != nil || sheet.effects == .mixed {
@@ -219,6 +240,7 @@ extension Guide {
     /// True of the example data, which are made to show it.
     var expected: LocalizedStringResource {
         switch self {
+        case .beforeAfter: return "With the training, there are about 27% fewer falls than expected without it: an effect ratio of 0.73. Falls became more common in both groups over the years, so a look at the trained homes alone would show a much smaller effect."
         case .linearGroups: return "Blood pressure falls by about 0.8 each week, and it is about 7 higher with the usual treatment than with the new one. The patients differ a lot from each other, and the standard deviation of the random intercept shows it."
         case .linearParameters: return "Each degree of cold adds about 2 to the energy used, guests add about 9, and each square meter about 0.25. The standard deviation of the coefficient of the cold is about 0.8, so some homes need much more heating than others."
         case .groups: return "More sessions make an improvement more likely, and a higher age makes it less likely. The standard deviations are clearly above 0: the clinics differ in how many patients improve, and in how much the sessions help."

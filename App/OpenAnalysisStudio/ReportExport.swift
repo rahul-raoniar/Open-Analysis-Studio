@@ -24,6 +24,7 @@ struct ReportDocument {
     init(_ result: ModelResult, name: String) {
         let summary = PlainSummary(fit: result.fit).lines
         var parts: [ReportContent.Part] = summary.isEmpty ? [] : [.heading(String(localized: "In plain words"))] + summary.map(ReportContent.Part.paragraph)
+        if let comparison = result.fit.beforeAfter { parts.insert(contentsOf: [.heading(String(localized: "Before and after"))] + comparison.lines(result.fit).map(ReportContent.Part.paragraph), at: 0) }
         if let problem = PoissonFit(result.fit) { parts.insert(.paragraph(problem.text), at: 0) }
         parts += Self.parts(ResultTables.all(result.fit, name: name))
         let plots = Self.plots(result)
@@ -56,6 +57,7 @@ struct ReportDocument {
             if let data = PlotImage.png(plot, options) { plots.append((title, .image(data, width: options.width, height: options.height, description: title))) }
         }
         let fit = result.fit
+        if let result = fit.beforeAfter, result.periods.count > 1 { add(String(localized: "Both groups over time"), BeforeAfterPlot(result: result, outcome: result.outcomeTitle(fit))) }
         if fit.family.isBinary {
             add(String(localized: "ROC curve"), CurvePlot(points: result.roc, showsPoints: false, x: "False positive rate", y: "True positive rate"))
             add(String(localized: "Predicted and observed"), CurvePlot(points: result.calibration, showsPoints: true, x: "Mean predicted probability", y: "Observed share"))

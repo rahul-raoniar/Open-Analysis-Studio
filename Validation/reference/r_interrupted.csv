@@ -1,0 +1,827 @@
+plain.loglik,-320.43750292582649
+plain.rho[Autocorrelation ρ],0.8276323766471112
+plain.rho.se[Autocorrelation ρ],0.082382730174570776
+plain.variance,69.515664277280791
+plain.coef[Constant],153.71699296266655
+plain.coef.se[Constant],10.818317671085754
+plain.coef.p[Constant],0.00058624024579022338
+plain.coef.lower[Constant],120.17096559898599
+plain.coef.df[Constant],3.1453324976878601
+plain.coef[Trend before],0.16469356848411507
+plain.coef.se[Trend before],0.3122502888267546
+plain.coef.p[Trend before],0.62851271344107473
+plain.coef.lower[Trend before],-0.73895276621630424
+plain.coef.df[Trend before],3.6235667951921751
+plain.coef[Change in level],-13.591853290429002
+plain.coef.se[Change in level],8.2806120546513622
+plain.coef.p[Change in level],0.1062688594285572
+plain.coef.lower[Change in level],-30.176694010408475
+plain.coef.df[Change in level],56.496838683851649
+plain.coef[Change in slope],-0.14585184962844178
+plain.coef.se[Change in slope],0.61562041512520038
+plain.coef.p[Change in slope],0.82663461157931706
+plain.coef.lower[Change in slope],-2.0049681561738737
+plain.coef.df[Change in slope],3.3108603181673564
+plain.effect[Trend after],0.018841718855675649
+plain.effect.se[Trend after],0.41855424211287612
+plain.effect.p[Trend after],0.96613425195086877
+plain.effect.lower[Trend after],-1.1174895553845374
+plain.effect.df[Trend after],4.2427841387230085
+plain.effect[Effect at 2020-07],-13.591853290429002
+plain.effect.se[Effect at 2020-07],8.2806120546513622
+plain.effect.p[Effect at 2020-07],0.1062688594285572
+plain.effect.lower[Effect at 2020-07],-30.176694010408475
+plain.effect.df[Effect at 2020-07],56.496838683851649
+plain.share[Effect at 2020-07],-8.3500793516649132
+plain.share.se[Effect at 2020-07],4.9024282866561606
+plain.share.lower[Effect at 2020-07],-18.171700613379215
+plain.share.df[Effect at 2020-07],55.774240242176177
+plain.effect[Average effect 2020-07 to 2023-12],-16.581816207812054
+plain.effect.se[Average effect 2020-07 to 2023-12],14.741467884212039
+plain.effect.p[Average effect 2020-07 to 2023-12],0.31295010351785524
+plain.effect.lower[Average effect 2020-07 to 2023-12],-54.765689494374961
+plain.effect.df[Average effect 2020-07 to 2023-12],4.8768117698757347
+plain.share[Average effect 2020-07 to 2023-12],-9.9799462784809876
+plain.share.se[Average effect 2020-07 to 2023-12],8.0254931837320989
+plain.share.lower[Average effect 2020-07 to 2023-12],-30.587440091422394
+plain.share.df[Average effect 2020-07 to 2023-12],5.0183698483783834
+plain.effect[Effect at 2023-12],-19.571779125195157
+plain.effect.se[Effect at 2023-12],26.164729030634504
+plain.effect.p[Effect at 2023-12],0.50127809340746088
+plain.effect.lower[Effect at 2023-12],-96.275699246450756
+plain.effect.df[Effect at 2023-12],3.5219506937427623
+plain.share[Effect at 2023-12],-11.544894134881975
+plain.share.se[Effect at 2023-12],14.111800992515574
+plain.share.lower[Effect at 2023-12],-52.948936912520679
+plain.share.df[Effect at 2023-12],3.5156607281177314
+plain.fitted[1],153.88168653115065
+plain.residual[1],6.8016526689914674
+plain.fitted[60],149.27749453314232
+plain.residual[60],8.6260454036837366
+plain.fitted[96],149.95579641194661
+plain.residual[96],10.957819510742443
+plain.expected[60],163.59860707171353
+plain.expected.lower[60],129.54624879535913
+plain.path[60],-14.321112538571207
+plain.path.upper[60],3.4650174780482814
+plain.expected[96],169.52757553714167
+plain.expected.lower[96],106.25723213949286
+plain.path[96],-19.571779125195157
+plain.path.upper[96],57.13214099606045
+season.loglik,-253.87662468715308
+season.rho[Autocorrelation ρ],0.4906903679292911
+season.rho.se[Autocorrelation ρ],0.10459817425674856
+season.variance,34.770607130363707
+season.coef[Constant],161.35009439737621
+season.coef.se[Constant],3.5873537853869752
+season.coef.p[Constant],9.8572645555692284e-22
+season.coef.lower[Constant],153.87181317681171
+season.coef.df[Constant],20.202588337870683
+season.coef[Trend before],0.35511564868579565
+season.coef.se[Trend before],0.095086985254856149
+season.coef.p[Trend before],0.0025338104041265691
+season.coef.lower[Trend before],0.14951628521990967
+season.coef.df[Trend before],12.891174639362601
+season.coef[Change in level],-14.258402133628383
+season.coef.se[Change in level],4.1913502801433724
+season.coef.p[Change in level],0.0029532342360176979
+season.coef.lower[Change in level],-23.024041306768609
+season.coef.df[Change in level],19.22545771541235
+season.coef[Change in slope],-0.5028358963270988
+season.coef.se[Change in slope],0.17238037289545277
+season.coef.p[Change in slope],0.013630293399871474
+season.coef.lower[Change in slope],-0.88092230668293481
+season.coef.df[Change in slope],11.323996853679338
+season.coef[Season 2],1.3658448026515924
+season.coef.se[Season 2],2.4192629244134669
+season.coef.p[Season 2],0.57418324621899575
+season.coef.lower[Season 2],-3.4598198758838361
+season.coef.df[Season 2],69.510932649132741
+season.coef[Season 3],-2.9366908089602948
+season.coef.se[Season 3],3.0298829256605746
+season.coef.p[Season 3],0.33534642526722291
+season.coef.lower[Season 3],-8.9663781001106759
+season.coef.df[Season 3],79.975713005908602
+season.coef[Season 4],-8.9956513830548577
+season.coef.se[Season 4],3.4936028369781997
+season.coef.p[Season 4],0.011953392436046081
+season.coef.lower[Season 4],-15.952822678893824
+season.coef.df[Season 4],76.641535490154638
+season.coef[Season 5],-17.829307224825079
+season.coef.se[Season 5],4.3489161683856477
+season.coef.p[Season 5],9.9831343501781137e-05
+season.coef.lower[Season 5],-26.48599398109889
+season.coef.df[Season 5],78.774297135775541
+season.coef[Season 6],-21.601657668541833
+season.coef.se[Season 6],5.492859226786325
+season.coef.p[Season 6],0.00017784688601905237
+season.coef.lower[Season 6],-32.532916251775049
+season.coef.df[Season 6],79.942663518761165
+season.coef[Season 7],-20.493802134297738
+season.coef.se[Season 7],6.9452142620026986
+season.coef.p[Season 7],0.0041957956104278641
+season.coef.lower[Season 7],-34.323048108949962
+season.coef.df[Season 7],77.154679241254911
+season.coef[Season 8],-18.143678699909646
+season.coef.se[Season 8],6.7648773005064999
+season.coef.p[Season 8],0.0089427917090031152
+season.coef.lower[Season 8],-31.613329181684648
+season.coef.df[Season 8],77.338620791995069
+season.coef[Season 9],-12.86396847215196
+season.coef.se[Season 9],6.8165752035562157
+season.coef.p[Season 9],0.062936178461261608
+season.coef.lower[Season 9],-26.439143124502635
+season.coef.df[Season 9],76.421719280673273
+season.coef[Season 10],-9.7780662907971738
+season.coef.se[Season 10],5.7944948252806263
+season.coef.p[Season 10],0.095564147071173361
+season.coef.lower[Season 10],-21.316607948792139
+season.coef.df[Season 10],76.904623758072887
+season.coef[Season 11],-8.2734891026027917
+season.coef.se[Season 11],4.0905343664093454
+season.coef.p[Season 11],0.046547962307817797
+season.coef.lower[Season 11],-16.417318698655595
+season.coef.df[Season 11],77.877820985732768
+season.coef[Season 12],-2.7893815395699582
+season.coef.se[Season 12],2.7776394057969105
+season.coef.p[Season 12],0.31863462752692739
+season.coef.lower[Season 12],-8.3265749466661276
+season.coef.df[Season 12],71.946421223982085
+season.coef[temperature],-0.51382513534330854
+season.coef.se[temperature],0.34147234200359305
+season.coef.p[temperature],0.13705801018905078
+season.coef.lower[temperature],-1.1953152619979535
+season.coef.df[temperature],67.493091490396381
+season.effect[Trend after],-0.14772024764130173
+season.effect.se[Trend after],0.13630240937734053
+season.effect.p[Trend after],0.29684782368549045
+season.effect.lower[Trend after],-0.44016394740381981
+season.effect.df[Trend after],13.947076051237065
+season.effect[Effect at 2020-07],-14.258402133628383
+season.effect.se[Effect at 2020-07],4.1913502801433724
+season.effect.p[Effect at 2020-07],0.0029532342360176979
+season.effect.lower[Effect at 2020-07],-23.024041306768609
+season.effect.df[Effect at 2020-07],19.22545771541235
+season.share[Effect at 2020-07],-9.4371869763965783
+season.share.se[Effect at 2020-07],2.646149405848619
+season.share.lower[Effect at 2020-07],-14.969331948802342
+season.share.df[Effect at 2020-07],19.32562609795454
+season.effect[Average effect 2020-07 to 2023-12],-24.566538008333801
+season.effect.se[Average effect 2020-07 to 2023-12],5.0118016890463997
+season.effect.p[Average effect 2020-07 to 2023-12],0.00022611999045545904
+season.effect.lower[Average effect 2020-07 to 2023-12],-35.304523567580148
+season.effect.df[Average effect 2020-07 to 2023-12],14.158238282418909
+season.share[Average effect 2020-07 to 2023-12],-14.172144923817438
+season.share.se[Average effect 2020-07 to 2023-12],2.526363269744091
+season.share.lower[Average effect 2020-07 to 2023-12],-19.581799513236909
+season.share.df[Average effect 2020-07 to 2023-12],14.24859632047129
+season.effect[Effect at 2023-12],-34.874673883039257
+season.effect.se[Effect at 2023-12],7.5923874211160909
+season.effect.p[Effect at 2023-12],0.00064569187597044494
+season.effect.lower[Effect at 2023-12],-51.448745393479605
+season.effect.df[Effect at 2023-12],11.796659771594076
+season.share[Effect at 2023-12],-18.23864213080315
+season.share.se[Effect at 2023-12],3.4056941619872929
+season.share.lower[Effect at 2023-12],-25.678210518868486
+season.share.df[Effect at 2023-12],11.727082218108057
+season.fitted[1],162.93839037088597
+season.residual[1],2.6676846054483372
+season.fitted[60],162.58124502834696
+season.residual[60],-1.187598834946002
+season.fitted[96],156.33843086964214
+season.residual[96],1.4585656676159979
+season.expected[60],179.35382664361074
+season.expected.lower[60],170.863305262778
+season.path[60],-16.772581615263856
+season.path.upper[60],-8.1010381745925084
+season.expected[96],191.21310475268155
+season.expected.lower[96],176.22461101684382
+season.path[96],-34.874673883039257
+season.path.upper[96],-18.30060237259891
+transition.loglik,-293.03230616348418
+transition.rho[Autocorrelation ρ],0.66210743439029107
+transition.rho.se[Autocorrelation ρ],0.095159682658561881
+transition.variance,45.328398309224106
+transition.coef[Constant],162.05865396983631
+transition.coef.se[Constant],4.5674234118062866
+transition.coef.p[Constant],2.6827120328361293e-10
+transition.coef.lower[Constant],151.57773377454785
+transition.coef.df[Constant],8.2326157486161957
+transition.coef[Trend before],0.15573529605454267
+transition.coef.se[Trend before],0.128989837501266
+transition.coef.p[Trend before],0.25671096134304716
+transition.coef.lower[Trend before],-0.13404657999487146
+transition.coef.df[Trend before],9.4294824001504285
+transition.coef[Change in level],-14.478900746060713
+transition.coef.se[Change in level],7.3963034645039469
+transition.coef.p[Change in level],0.079610948166463649
+transition.coef.lower[Change in level],-31.025631567027617
+transition.coef.df[Change in level],9.7109245545942642
+transition.coef[temperature],-1.2658456755187744
+transition.coef.se[temperature],0.17068603616739331
+transition.coef.p[temperature],3.6817196545838508e-10
+transition.coef.lower[temperature],-1.6069119576974553
+transition.coef.df[temperature],63.213500515766633
+transition.coef[Introduction 2020-07],-7.0609037971009805
+transition.coef.se[Introduction 2020-07],7.0298156461262895
+transition.coef.p[Introduction 2020-07],0.31790342784626247
+transition.coef.lower[Introduction 2020-07],-21.029371591726168
+transition.coef.df[Introduction 2020-07],88.827465815729198
+transition.coef[Introduction 2020-08],-8.6950008045037102
+transition.coef.se[Introduction 2020-08],8.3374488650319059
+transition.coef.p[Introduction 2020-08],0.30077108528481988
+transition.coef.lower[Introduction 2020-08],-25.338349060382534
+transition.coef.df[Introduction 2020-08],66.623113863149882
+transition.coef[Introduction 2020-09],-6.1637636865912393
+transition.coef.se[Introduction 2020-09],8.6154471527854977
+transition.coef.p[Introduction 2020-09],0.47854016415057266
+transition.coef.lower[Introduction 2020-09],-23.581779457650288
+transition.coef.df[Introduction 2020-09],39.595156634720283
+transition.effect[Effect],-14.478900746060713
+transition.effect.se[Effect],7.3963034645039469
+transition.effect.p[Effect],0.079610948166463649
+transition.effect.lower[Effect],-31.025631567027617
+transition.effect.df[Effect],9.7109245545942642
+transition.share[Effect],-8.8227602226911994
+transition.share.se[Effect],4.1739441664370363
+transition.share.lower[Effect],-18.166459546069817
+transition.share.df[Effect],9.6672640998917423
+transition.fitted[1],165.25241888713592
+transition.residual[1],0.56024396235918994
+transition.fitted[60],155.65802531152934
+transition.residual[60],1.3833164326201732
+transition.fitted[96],158.98597375355914
+transition.residual[96],1.3854194713488441
+transition.expected[60],170.13692605759007
+transition.expected.lower[60],158.87716279524227
+transition.path[60],-14.478900746060713
+transition.path.upper[60],2.0678300749061904
+transition.expected[96],173.46487449961978
+transition.expected.lower[96],152.83157749278453
+transition.path[96],-14.478900746060713
+transition.path.upper[96],2.0678300749061904
+newey.lags,3
+newey.loglik,-308.53829805909061
+newey.r2,0.80821933706796345
+newey.variance,42.944267911326634
+newey.coef[Constant],161.44943048258187
+newey.coef.se[Constant],3.6151586482787024
+newey.coef.lower[Constant],154.25639876297481
+newey.coef.df[Constant],81
+newey.coef[Trend before],0.37467572604154453
+newey.coef.se[Trend before],0.07588415776658497
+newey.coef.p[Trend before],4.1730179461095114e-06
+newey.coef.lower[Trend before],0.22369005516632454
+newey.coef.df[Trend before],81
+newey.coef[Change in level],-15.548690133106305
+newey.coef.se[Change in level],2.8766590458750816
+newey.coef.p[Change in level],6.3684332070699892e-07
+newey.coef.lower[Change in level],-21.272339293932539
+newey.coef.df[Change in level],81
+newey.coef[Change in slope],-0.49699672628931513
+newey.coef.se[Change in slope],0.10899901687352373
+newey.coef.p[Change in slope],1.7961733631219609e-05
+newey.coef.lower[Change in slope],-0.7138705794328134
+newey.coef.df[Change in slope],81
+newey.coef[Season 2],1.6866980463165775
+newey.coef.se[Season 2],3.8953994878482723
+newey.coef.p[Season 2],0.66616743325863859
+newey.coef.lower[Season 2],-6.0639250390561514
+newey.coef.df[Season 2],81
+newey.coef[Season 3],-4.1266039073664862
+newey.coef.se[Season 3],3.9186477759190099
+newey.coef.p[Season 3],0.29544096950278576
+newey.coef.lower[Season 3],-11.923483793557349
+newey.coef.df[Season 3],81
+newey.coef[Season 4],-11.314905861049533
+newey.coef.se[Season 4],3.7280212415537282
+newey.coef.p[Season 4],0.0032324191790082456
+newey.coef.lower[Season 4],-18.732498738925806
+newey.coef.df[Season 4],81
+newey.coef[Season 5],-22.253207814732587
+newey.coef.se[Season 5],4.1152796585410609
+newey.coef.p[Season 5],6.307696261709449e-07
+newey.coef.lower[Season 5],-30.441323468532126
+newey.coef.df[Season 5],81
+newey.coef[Season 6],-28.316509768415631
+newey.coef.se[Season 6],4.0962510226891924
+newey.coef.p[Season 6],9.9323273027613548e-10
+newey.coef.lower[Season 6],-36.46676440570667
+newey.coef.df[Season 6],81
+newey.coef[Season 7],-29.686225455460409
+newey.coef.se[Season 7],3.7127398123710096
+newey.coef.p[Season 7],7.6581250244148022e-12
+newey.coef.lower[Season 7],-37.073413082688951
+newey.coef.df[Season 7],81
+newey.coef[Season 8],-27.062402818357299
+newey.coef.se[Season 8],3.7952525476422818
+newey.coef.p[Season 8],3.769661607846839e-10
+newey.coef.lower[Season 8],-34.613764906466116
+newey.coef.df[Season 8],81
+newey.coef[Season 9],-21.938580181254189
+newey.coef.se[Season 9],4.1097452667976144
+newey.coef.p[Season 9],8.3722700663993342e-07
+newey.coef.lower[Season 9],-30.11568413149314
+newey.coef.df[Season 9],81
+newey.coef[Season 10],-17.189757544151075
+newey.coef.se[Season 10],3.7960516219642044
+newey.coef.p[Season 10],2.0218571432702909e-05
+newey.coef.lower[Season 10],-24.742709539509644
+newey.coef.df[Season 10],81
+newey.coef[Season 11],-12.690934907047957
+newey.coef.se[Season 11],3.2995013513777871
+newey.coef.p[Season 11],0.00023786236271422357
+newey.coef.lower[Season 11],-19.255907620111905
+newey.coef.df[Season 11],81
+newey.coef[Season 12],-4.9421122699448423
+newey.coef.se[Season 12],3.1070968631516909
+newey.coef.p[Season 12],0.11559784464645066
+newey.coef.lower[Season 12],-11.124260404213604
+newey.coef.df[Season 12],81
+newey.effect[Trend after],-0.12232100024776818
+newey.effect.se[Trend after],0.077812602494088709
+newey.effect.p[Trend after],0.11985002758961906
+newey.effect.lower[Trend after],-0.27714367122284495
+newey.effect.df[Trend after],81
+newey.effect[Effect at 2020-07],-15.548690133106305
+newey.effect.se[Effect at 2020-07],2.8766590458750816
+newey.effect.p[Effect at 2020-07],6.3684332070699892e-07
+newey.effect.lower[Effect at 2020-07],-21.272339293932539
+newey.effect.df[Effect at 2020-07],81
+newey.share[Effect at 2020-07],-10.204536575745456
+newey.share.se[Effect at 2020-07],1.8142933510381025
+newey.share.lower[Effect at 2020-07],-13.814411243044761
+newey.share.df[Effect at 2020-07],81
+newey.effect[Average effect 2020-07 to 2023-12],-25.73712302203726
+newey.effect.se[Average effect 2020-07 to 2023-12],3.6716314337446048
+newey.effect.p[Average effect 2020-07 to 2023-12],6.4584283827762452e-10
+newey.effect.lower[Average effect 2020-07 to 2023-12],-33.042517870533359
+newey.effect.df[Average effect 2020-07 to 2023-12],81
+newey.share[Average effect 2020-07 to 2023-12],-14.763250412654918
+newey.share.se[Average effect 2020-07 to 2023-12],1.8312759485896128
+newey.share.lower[Average effect 2020-07 to 2023-12],-18.406915122039237
+newey.share.df[Average effect 2020-07 to 2023-12],81
+newey.effect[Effect at 2023-12],-35.925555910968249
+newey.effect.se[Effect at 2023-12],5.3546603877220118
+newey.effect.p[Effect at 2023-12],2.441614255945576e-09
+newey.effect.lower[Effect at 2023-12],-46.579650451175169
+newey.effect.df[Effect at 2023-12],81
+newey.share[Effect at 2023-12],-18.664935283982555
+newey.share.se[Effect at 2023-12],2.2906099955198531
+newey.share.lower[Effect at 2023-12],-23.222530664442083
+newey.share.df[Effect at 2023-12],81
+newey.fitted[1],161.82410620862342
+newey.residual[1],4.1758937913765806
+newey.fitted[60],160.95418801057687
+newey.residual[60],0.045811989423128807
+newey.fitted[96],156.55063200165728
+newey.residual[96],-0.55063200165727721
+newey.expected[60],178.98786177512977
+newey.expected.lower[60],171.88179835904367
+newey.path[60],-18.03367376455288
+newey.path.upper[60],-12.19060093657755
+newey.expected[96],192.47618791262545
+newey.expected.lower[96],180.8208608651419
+newey.path[96],-35.925555910968249
+newey.path.upper[96],-25.27146137076133
+newey.7.lags,7
+newey.7.loglik,-376.24663932034804
+newey.7.r2,0.21401101259629896
+newey.7.variance,158.40152505959733
+newey.7.coef[Constant],147.52201257861677
+newey.7.coef.se[Constant],5.0229180540323304
+newey.7.coef.lower[Constant],137.54310916062943
+newey.7.coef.df[Constant],90
+newey.7.coef[Trend before],0.3587955021917234
+newey.7.coef.se[Trend before],0.14954680201741197
+newey.7.coef.p[Trend before],0.018492197534715184
+newey.7.coef.lower[Trend before],0.061694677980064228
+newey.7.coef.df[Trend before],90
+newey.7.coef[Change in level],-15.100185471837424
+newey.7.coef.se[Change in level],5.4592873092149459
+newey.7.coef.p[Change in level],0.0068866238556067189
+newey.7.coef.lower[Change in level],-25.946012579441934
+newey.7.coef.df[Change in level],90
+newey.7.coef[Change in slope],-0.55870169356133104
+newey.7.coef.se[Change in slope],0.18927277154061919
+newey.7.coef.p[Change in slope],0.004027887236989023
+newey.7.coef.lower[Change in slope],-0.93472509002951987
+newey.7.coef.df[Change in slope],90
+newey.7.coef[Introduction 2020-07],-30.255765199161328
+newey.7.coef.se[Introduction 2020-07],4.6348027769066702
+newey.7.coef.p[Introduction 2020-07],3.8462342074372292e-09
+newey.7.coef.lower[Introduction 2020-07],-39.463609877224933
+newey.7.coef.df[Introduction 2020-07],90
+newey.7.coef[Introduction 2020-08],-22.614560701353049
+newey.7.coef.se[Introduction 2020-08],4.7608448287880609
+newey.7.coef.p[Introduction 2020-08],7.6463407607285614e-06
+newey.7.coef.lower[Introduction 2020-08],-32.072809914947477
+newey.7.coef.df[Introduction 2020-08],90
+newey.7.effect[Trend after],-0.19990619136960516
+newey.7.effect.se[Trend after],0.1151275150970452
+newey.7.effect.p[Trend after],0.085916843531140638
+newey.7.effect.lower[Trend after],-0.42862709454739351
+newey.7.effect.df[Trend after],90
+newey.7.effect[Effect at 2020-09],-15.100185471837424
+newey.7.effect.se[Effect at 2020-09],5.4592873092149459
+newey.7.effect.p[Effect at 2020-09],0.0068866238556067189
+newey.7.effect.lower[Effect at 2020-09],-25.946012579441934
+newey.7.effect.df[Effect at 2020-09],90
+newey.7.share[Effect at 2020-09],-8.9896313398295771
+newey.7.share.se[Effect at 2020-09],3.0189092582527564
+newey.7.share.lower[Effect at 2020-09],-14.987221503895224
+newey.7.share.df[Effect at 2020-09],90
+newey.7.effect[Average effect 2020-09 to 2023-12],-25.994868496283381
+newey.7.effect.se[Average effect 2020-09 to 2023-12],7.7427698234955287
+newey.7.effect.p[Average effect 2020-09 to 2023-12],0.0011547691770707573
+newey.7.effect.lower[Average effect 2020-09 to 2023-12],-41.377232179151349
+newey.7.effect.df[Average effect 2020-09 to 2023-12],90
+newey.7.share[Average effect 2020-09 to 2023-12],-14.856768608039218
+newey.7.share.se[Average effect 2020-09 to 2023-12],3.8053138605692376
+newey.7.share.lower[Average effect 2020-09 to 2023-12],-22.416688774219288
+newey.7.share.df[Average effect 2020-09 to 2023-12],90
+newey.7.effect[Effect at 2023-12],-36.88955152072937
+newey.7.effect.se[Effect at 2023-12],10.832425471758446
+newey.7.effect.p[Effect at 2023-12],0.00098859962076849536
+newey.7.effect.lower[Effect at 2023-12],-58.410055419542871
+newey.7.effect.df[Effect at 2023-12],90
+newey.7.share[Effect at 2023-12],-20.272729149622545
+newey.7.share.se[Effect at 2023-12],4.8661908526339133
+newey.7.share.lower[Effect at 2023-12],-29.9402666267559
+newey.7.share.df[Effect at 2023-12],90
+newey.7.fitted[1],147.88080808080855
+newey.7.residual[1],18.119191919191451
+newey.7.fitted[60],152.27345215759874
+newey.7.residual[60],8.7265478424012599
+newey.7.fitted[96],145.07682926829293
+newey.7.residual[96],10.923170731707074
+newey.7.expected[60],169.04974271012014
+newey.7.expected.lower[60],158.56546140590734
+newey.7.path[60],-16.776290552521409
+newey.7.path.upper[60],-5.4211864176176654
+newey.7.expected[96],181.96638078902225
+newey.7.expected.lower[96],161.44365054627531
+newey.7.path[96],-36.88955152072937
+newey.7.path.upper[96],-15.369047621915865
+independent.loglik,-381.98296180673316
+independent.r2,0.1142369296746516
+independent.variance,178.50914380425311
+independent.coef[Constant],151.3135075720173
+independent.coef.se[Constant],4.1521738969127568
+independent.coef.lower[Constant],143.06448940244599
+independent.coef.df[Constant],90
+independent.coef[Trend before],0.15686273960880651
+independent.coef.se[Trend before],0.09456967450827361
+independent.coef.p[Trend before],0.10065749299533766
+independent.coef.lower[Trend before],-0.031016425059422759
+independent.coef.df[Trend before],90
+independent.coef[Change in slope],-0.59732676003569818
+independent.coef.se[Change in slope],0.20234436269788578
+independent.coef.p[Change in slope],0.0040255456531102362
+independent.coef.lower[Change in slope],-0.99931915386251702
+independent.coef.df[Change in slope],90
+independent.coef[Season 2],0.38369007707261099
+independent.coef.se[Season 2],3.8572270047752357
+independent.coef.p[Season 2],0.92098393192586026
+independent.coef.lower[Season 2],-7.2793646110293997
+independent.coef.df[Season 2],90
+independent.coef[Season 3],-0.89928651252132363
+independent.coef.se[Season 3],3.8581750497360878
+independent.coef.p[Season 3],0.81622393458114317
+independent.coef.lower[Season 3],-8.5642246574105023
+independent.coef.df[Season 3],90
+independent.coef[Season 4],0.4259588462195662
+independent.coef.se[Season 4],3.8597872477764152
+independent.coef.p[Season 4],0.91237108763819152
+independent.coef.lower[Season 4],-7.2421822114709027
+independent.coef.df[Season 4],90
+independent.effect[Trend after],-0.44046402042689065
+independent.effect.se[Trend after],0.13120367021232399
+independent.effect.p[Trend after],0.0011555381359215438
+independent.effect.lower[Trend after],-0.701123011684608
+independent.effect.df[Trend after],90
+independent.effect[Average effect 2020-07 to 2023-12],-12.245198580731817
+independent.effect.se[Average effect 2020-07 to 2023-12],4.1480594353066582
+independent.effect.p[Average effect 2020-07 to 2023-12],0.0040255456531102275
+independent.effect.lower[Average effect 2020-07 to 2023-12],-20.486042654181603
+independent.effect.df[Average effect 2020-07 to 2023-12],90
+independent.share[Average effect 2020-07 to 2023-12],-7.506679671195938
+independent.share.se[Average effect 2020-07 to 2023-12],2.3606765268606171
+independent.share.lower[Average effect 2020-07 to 2023-12],-12.19657562594692
+independent.share.df[Average effect 2020-07 to 2023-12],90
+independent.effect[Effect at 2023-12],-24.490397161463633
+independent.effect.se[Effect at 2023-12],8.2961188706133164
+independent.effect.p[Effect at 2023-12],0.0040255456531102275
+independent.effect.lower[Effect at 2023-12],-40.972085308363205
+independent.effect.df[Effect at 2023-12],90
+independent.share[Effect at 2023-12],-14.682642877527554
+independent.share.se[Effect at 2023-12],4.4862647096485251
+independent.share.lower[Effect at 2023-12],-23.595390759044058
+independent.share.df[Effect at 2023-12],90
+independent.fitted[1],151.47037031162611
+independent.residual[1],14.529629688373888
+independent.fitted[60],158.16459699458673
+independent.residual[60],2.8354030054132693
+independent.fitted[96],142.30789225921865
+independent.residual[96],13.692107740781353
+independent.expected[60],161.15123079476521
+independent.expected.lower[60],153.3879493024769
+independent.path[60],-2.9866338001784847
+independent.path.upper[60],-0.97667183104439026
+independent.expected[96],166.79828942068229
+independent.expected.lower[96],153.52753904528637
+independent.path[96],-24.490397161463633
+independent.path.upper[96],-8.0087090145640651
+log.loglik,151.360944857644
+log.rho[Autocorrelation ρ],0.45603324506479154
+log.rho.se[Autocorrelation ρ],0.1047086968919911
+log.variance,0.0014488092760294433
+log.coef[Constant],5.0826564613011227
+log.coef.se[Constant],0.022108808908663975
+log.coef.lower[Constant],5.0368613915181104
+log.coef.df[Constant],22.472181797851739
+log.coef[Trend before],0.0022580985672655154
+log.coef.se[Trend before],0.0005800674640239991
+log.coef.p[Trend before],0.0016175877737610799
+log.coef.lower[Trend before],0.0010142648478109781
+log.coef.df[Trend before],14.034547634914261
+log.coef[Change in level],-0.091298509201361552
+log.coef.se[Change in level],0.02586483558652232
+log.coef.p[Change in level],0.00212417824389677
+log.coef.lower[Change in level],-0.1452787049319329
+log.coef.df[Change in level],19.844622243504688
+log.coef[Change in slope],-0.0031755609450124364
+log.coef.se[Change in slope],0.0010467309166350123
+log.coef.p[Change in slope],0.0099777447551803507
+log.coef.lower[Change in slope],-0.0054461947485605717
+log.coef.df[Change in slope],12.495859437178963
+log.coef[Season 2],0.010210729818568491
+log.coef.se[Season 2],0.015729434750060157
+log.coef.p[Season 2],0.51837026429877608
+log.coef.lower[Season 2],-0.021161476231182037
+log.coef.df[Season 2],69.893853440795212
+log.coef[Season 3],-0.024901607251525064
+log.coef.se[Season 3],0.018959473706335078
+log.coef.p[Season 3],0.19276127755617872
+log.coef.lower[Season 3],-0.062626393953003637
+log.coef.df[Season 3],80.804845637349217
+log.coef[Season 4],-0.069167716612668198
+log.coef.se[Season 4],0.020264542153263718
+log.coef.p[Season 4],0.0010553223779737957
+log.coef.lower[Season 4],-0.10956163013664388
+log.coef.df[Season 4],72.28415736798793
+log.coef[Season 5],-0.14037935765121054
+log.coef.se[Season 5],0.020840153001383255
+log.coef.p[Season 5],5.6659213479491114e-09
+log.coef.lower[Season 5],-0.18202206051104144
+log.coef.df[Season 5],63.234309225381935
+log.coef[Season 6],-0.18166518382902105
+log.coef.se[Season 6],0.021102133494769137
+log.coef.p[Season 6],5.8363883330148351e-12
+log.coef.lower[Season 6],-0.223904566557491
+log.coef.df[Season 6],58.072763750372289
+log.coef[Season 7],-0.19351526301962399
+log.coef.se[Season 7],0.021156462614275305
+log.coef.p[Season 7],1.0253342774000452e-12
+log.coef.lower[Season 7],-0.23589480529846074
+log.coef.df[Season 7],56.116714530797395
+log.coef[Season 8],-0.17448813894596363
+log.coef.se[Season 8],0.021092678515108366
+log.coef.p[Season 8],2.2706027285658765e-11
+log.coef.lower[Season 8],-0.21671696775518323
+log.coef.df[Season 8],57.53634160531707
+log.coef[Season 9],-0.1389075294101661
+log.coef.se[Season 9],0.020886517120804311
+log.coef.p[Season 9],8.5220262575798474e-09
+log.coef.lower[Season 9],-0.1806566372033136
+log.coef.df[Season 9],62.18307462342915
+log.coef[Season 10],-0.10564721641369752
+log.coef.se[Season 10],0.020394401090110283
+log.coef.p[Season 10],2.0029814743071168e-06
+log.coef.lower[Season 10],-0.14631555481358324
+log.coef.df[Season 10],70.693294486459195
+log.coef[Season 11],-0.076141229871553376
+log.coef.se[Season 11],0.019236469574210342
+log.coef.p[Season 11],0.00016247700588560487
+log.coef.lower[Season 11],-0.11442221265749571
+log.coef.df[Season 11],80.110645317259099
+log.coef[Season 12],-0.027075681023207124
+log.coef.se[Season 12],0.016318212011080076
+log.coef.p[Season 12],0.10129496904729325
+log.coef.lower[Season 12],-0.05958953222922278
+log.coef.df[Season 12],74.122932133215983
+log.effect[Trend after],-0.00091746237774684429
+log.effect.se[Trend after],0.00083336163507830648
+log.effect.p[Trend after],0.28816033021722537
+log.effect.lower[Trend after],-0.0026925894870975407
+log.effect.df[Trend after],15.111533639312603
+log.effect[Effect at 2020-07],-0.091298509201361552
+log.effect.se[Effect at 2020-07],0.02586483558652232
+log.effect.p[Effect at 2020-07],0.00212417824389677
+log.effect.lower[Effect at 2020-07],-0.1452787049319329
+log.effect.df[Effect at 2020-07],19.844622243504688
+log.share[Effect at 2020-07],-8.7254792614017145
+log.share.se[Effect at 2020-07],2.3608004721424662
+log.share.lower[Effect at 2020-07],-13.521875927577575
+log.share.df[Effect at 2020-07],19.844622243504688
+log.effect[Average effect 2020-07 to 2023-12],-0.15639750857411633
+log.effect.se[Average effect 2020-07 to 2023-12],0.030662616915095982
+log.effect.p[Average effect 2020-07 to 2023-12],0.00012452875942745047
+log.effect.lower[Average effect 2020-07 to 2023-12],-0.22166910753494803
+log.effect.df[Average effect 2020-07 to 2023-12],15.225543653911602
+log.share[Average effect 2020-07 to 2023-12],-14.478083415700805
+log.share.se[Average effect 2020-07 to 2023-12],2.6223257660691601
+log.share.lower[Average effect 2020-07 to 2023-12],-19.88195749552607
+log.share.df[Average effect 2020-07 to 2023-12],15.225543653911602
+log.effect[Effect at 2023-12],-0.22149650794687276
+log.effect.se[Effect at 2023-12],0.046176753556277553
+log.effect.p[Effect at 2023-12],0.00035336855529533262
+log.effect.lower[Effect at 2023-12],-0.32130204041579691
+log.effect.df[Effect at 2023-12],12.940405627435792
+log.share[Effect at 2023-12],-19.86812796094075
+log.share.se[Effect at 2023-12],3.700229707150807
+log.share.lower[Effect at 2023-12],-27.479582306394189
+log.share.df[Effect at 2023-12],12.940405627435792
+log.fitted[1],161.56613441607684
+log.residual[1],0.024094164618245765
+log.fitted[60],161.4007464043502
+log.residual[60],-6.7045187631319721e-05
+log.fitted[96],156.15697241859465
+log.residual[96],0.01399792526155001
+log.expected[60],179.66009315603128
+log.expected.lower[60],170.57833200971953
+log.path[60],-0.10717631392642359
+log.path.upper[60],-0.053846515244527299
+log.expected[96],194.87498350528705
+log.expected.lower[96],177.91580180131379
+log.path[96],-0.22149650794687276
+log.path.upper[96],-0.12169097547794863
+log.comparison.loglik,173.53281515995869
+log.comparison.rho[Autocorrelation ρ],0.39067076242148674
+log.comparison.rho.se[Autocorrelation ρ],0.10349165768398823
+log.comparison.variance,0.0013990150018887806
+log.comparison.coef[Constant],0.22663810042757898
+log.comparison.coef.se[Constant],0.016410292500806629
+log.comparison.coef.p[Constant],2.9865138230611766e-10
+log.comparison.coef.lower[Constant],0.19182222846172411
+log.comparison.coef.df[Constant],15.845400825801029
+log.comparison.coef[Trend before],-0.00044291319079402258
+log.comparison.coef.se[Trend before],0.00051337661942656035
+log.comparison.coef.p[Trend before],0.40030070872214352
+log.comparison.coef.lower[Trend before],-0.0015261501481138844
+log.comparison.coef.df[Trend before],16.977990935734823
+log.comparison.coef[Change in level],-0.061976180370735254
+log.comparison.coef.se[Change in level],0.023080877665279064
+log.comparison.coef.p[Change in level],0.013312509993646046
+log.comparison.coef.lower[Change in level],-0.10976087094971881
+log.comparison.coef.df[Change in level],22.671948342036274
+log.comparison.coef[Change in slope],-0.0032844252072495557
+log.comparison.coef.se[Change in slope],0.00092359909135621219
+log.comparison.coef.p[Change in slope],0.0027739426270792936
+log.comparison.coef.lower[Change in slope],-0.0052486927681626612
+log.comparison.coef.df[Change in slope],15.39011228086582
+log.comparison.effect[Trend after],-0.0037273383980435753
+log.comparison.effect.se[Trend after],0.00073933662332587946
+log.comparison.effect.p[Trend after],8.3372090400119845e-05
+log.comparison.effect.lower[Trend after],-0.0052799494299814315
+log.comparison.effect.df[Trend after],18.110258662801673
+log.comparison.effect[Effect at 2020-07],-0.061976180370735254
+log.comparison.effect.se[Effect at 2020-07],0.023080877665279064
+log.comparison.effect.p[Effect at 2020-07],0.013312509993646046
+log.comparison.effect.lower[Effect at 2020-07],-0.10976087094971881
+log.comparison.effect.df[Effect at 2020-07],22.671948342036274
+log.comparison.share[Effect at 2020-07],-6.0094725280360421
+log.comparison.share.se[Effect at 2020-07],2.1693838662754512
+log.comparison.share.lower[Effect at 2020-07],-10.395161912233863
+log.comparison.share.df[Effect at 2020-07],22.671948342036274
+log.comparison.effect[Average effect 2020-07 to 2023-12],-0.12930689711935114
+log.comparison.effect.se[Average effect 2020-07 to 2023-12],0.027180087408959976
+log.comparison.effect.p[Average effect 2020-07 to 2023-12],0.00015281594676217961
+log.comparison.effect.lower[Average effect 2020-07 to 2023-12],-0.18636375480429992
+log.comparison.effect.df[Average effect 2020-07 to 2023-12],18.206489431644432
+log.comparison.share[Average effect 2020-07 to 2023-12],-12.129574764321017
+log.comparison.share.se[Average effect 2020-07 to 2023-12],2.3883258385682371
+log.comparison.share.lower[Average effect 2020-07 to 2023-12],-17.002836610389792
+log.comparison.share.df[Average effect 2020-07 to 2023-12],18.206489431644432
+log.comparison.effect[Effect at 2023-12],-0.1966376138679671
+log.comparison.effect.se[Effect at 2023-12],0.040764734065905361
+log.comparison.effect.p[Effect at 2023-12],0.00019199752111656452
+log.comparison.effect.lower[Effect at 2023-12],-0.28312235689374265
+log.comparison.effect.df[Effect at 2023-12],15.84809750708442
+log.comparison.share[Effect at 2023-12],-17.851172466266053
+log.comparison.share.se[Effect at 2023-12],3.3487751082385886
+log.comparison.share.lower[Effect at 2023-12],-24.657240484057763
+log.comparison.share.df[Effect at 2023-12],15.84809750708442
+log.comparison.fitted[1],166.75810936020301
+log.comparison.residual[1],-0.0041944220575135232
+log.comparison.fitted[60],158.11259806276237
+log.comparison.residual[60],-0.0056786944340838849
+log.comparison.fitted[96],161.95965290448291
+log.comparison.residual[96],-0.032870603532608927
+log.comparison.expected[60],171.0072120918897
+log.comparison.path[60],-0.078398306406983032
+log.comparison.path.upper[60],-0.031259987672069743
+log.comparison.expected[96],197.15394335722576
+log.comparison.path[96],-0.1966376138679671
+log.comparison.path.upper[96],-0.11015287084219154
+comparison.lags,3
+comparison.loglik,-297.36856394503707
+comparison.r2,0.81721247958182719
+comparison.variance,29.959934234338032
+comparison.coef[Constant],29.823200559049688
+comparison.coef.se[Constant],1.6925052950356698
+comparison.coef.lower[Constant],26.461738951212009
+comparison.coef.df[Constant],92
+comparison.coef[Trend before],0.015856680007622304
+comparison.coef.se[Trend before],0.04936933898199896
+comparison.coef.p[Trend before],0.74879888264903405
+comparison.coef.lower[Trend before],-0.082195088621447865
+comparison.coef.df[Trend before],92
+comparison.coef[Change in level],-11.528097582946179
+comparison.coef.se[Change in level],2.5411591989168425
+comparison.coef.p[Change in level],1.7225438303509798e-05
+comparison.coef.lower[Change in level],-16.575059097109417
+comparison.coef.df[Change in level],92
+comparison.coef[Change in slope],-0.51646441033741808
+comparison.coef.se[Change in slope],0.099393832940710011
+comparison.coef.p[Change in slope],1.2176223319874674e-06
+comparison.coef.lower[Change in slope],-0.71386914193028872
+comparison.coef.df[Change in slope],92
+comparison.effect[Trend after],-0.50060773032979522
+comparison.effect.se[Trend after],0.086918775107126936
+comparison.effect.p[Trend after],1.1071085502141451e-07
+comparison.effect.lower[Trend after],-0.67323592025621248
+comparison.effect.df[Trend after],92
+comparison.effect[Effect at 2020-07],-11.528097582946179
+comparison.effect.se[Effect at 2020-07],2.5411591989168425
+comparison.effect.p[Effect at 2020-07],1.7225438303509798e-05
+comparison.effect.lower[Effect at 2020-07],-16.575059097109417
+comparison.effect.df[Effect at 2020-07],92
+comparison.effect[Average effect 2020-07 to 2023-12],-22.11561799486325
+comparison.effect.se[Average effect 2020-07 to 2023-12],2.6113547785416849
+comparison.effect.p[Average effect 2020-07 to 2023-12],3.7790489180096692e-13
+comparison.effect.lower[Average effect 2020-07 to 2023-12],-27.301993989229839
+comparison.effect.df[Average effect 2020-07 to 2023-12],92
+comparison.effect[Effect at 2023-12],-32.703138406780326
+comparison.effect.se[Effect at 2023-12],3.9350056714039257
+comparison.effect.p[Effect at 2023-12],8.0977864083026007e-13
+comparison.effect.lower[Effect at 2023-12],-40.518399327880758
+comparison.effect.df[Effect at 2023-12],92
+comparison.fitted[1],162.8390572390573
+comparison.residual[1],3.1609427609426923
+comparison.fitted[60],156.66418172487377
+comparison.residual[60],4.3358182751262362
+comparison.fitted[96],162.64230343300113
+comparison.residual[96],-6.6423034330011363
+comparison.expected[60],170.77460135950705
+comparison.path[60],-14.110419634633269
+comparison.path.upper[60],-9.3355142462393523
+comparison.expected[96],195.34544183978144
+comparison.path[96],-32.703138406780326
+comparison.path.upper[96],-24.887877485679894
+comparison.related.loglik,-288.79752713894374
+comparison.related.rho[Autocorrelation ρ],0.49808096582775191
+comparison.related.rho.se[Autocorrelation ρ],0.09649030623972249
+comparison.related.variance,30.344391731104484
+comparison.related.coef[Constant],32.534008562836739
+comparison.related.coef.se[Constant],2.7480099149724246
+comparison.related.coef.p[Constant],3.1699809929101183e-08
+comparison.related.coef.lower[Constant],26.582380479753191
+comparison.related.coef.df[Constant],12.687191200347147
+comparison.related.coef[Trend before],-0.12778225754056768
+comparison.related.coef.se[Trend before],0.075394347517822979
+comparison.related.coef.p[Trend before],0.11477219996665051
+comparison.related.coef.lower[Trend before],-0.29127034985434586
+comparison.related.coef.df[Trend before],12.54068516023349
+comparison.related.coef[Change in slope],-0.60749736141067134
+comparison.related.coef.se[Change in slope],0.16061224972399307
+comparison.related.coef.p[Change in slope],0.0023571148174841411
+comparison.related.coef.lower[Change in slope],-0.95516578741909708
+comparison.related.coef.df[Change in slope],12.75216122521203
+comparison.related.effect[Trend after],-0.73527961895123883
+comparison.related.effect.se[Trend after],0.10388931768903557
+comparison.related.effect.p[Trend after],8.8890715215455787e-06
+comparison.related.effect.lower[Trend after],-0.95999448333060644
+comparison.related.effect.df[Trend after],12.84498835538894
+comparison.related.effect[Average effect 2020-07 to 2023-12],-12.453695908918764
+comparison.related.effect.se[Average effect 2020-07 to 2023-12],3.2925511193418582
+comparison.related.effect.p[Average effect 2020-07 to 2023-12],0.0023571148175007338
+comparison.related.effect.lower[Average effect 2020-07 to 2023-12],-19.580898642094599
+comparison.related.effect.df[Average effect 2020-07 to 2023-12],12.752161225158471
+comparison.related.effect[Effect at 2023-12],-24.907391817837528
+comparison.related.effect.se[Effect at 2023-12],6.5851022386837164
+comparison.related.effect.p[Effect at 2023-12],0.0023571148175007338
+comparison.related.effect.lower[Effect at 2023-12],-39.161797284189198
+comparison.related.effect.df[Effect at 2023-12],12.752161225158471
+comparison.related.fitted[1],165.40622630529617
+comparison.related.residual[1],0.51487929702118373
+comparison.related.fitted[60],161.82958630334932
+comparison.related.residual[60],-2.5405612025176829
+comparison.related.fitted[96],159.35952002110471
+comparison.related.residual[96],-3.8103830906532781
+comparison.related.expected[60],164.86707311040269
+comparison.related.path[60],-3.0374868070533556
+comparison.related.path.upper[60],-1.29914467700901
+comparison.related.expected[96],184.26691183894226
+comparison.related.path[96],-24.907391817837528
+comparison.related.path.upper[96],-10.652986351485859

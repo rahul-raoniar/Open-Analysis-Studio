@@ -10,6 +10,17 @@ extension FittedModel {
                 backend: any LinearAlgebraBackend = LinearAlgebra.defaultBackend,
                 method: Optimizer.Method = .newtonRaphson, progress: FitProgress? = nil,
                 isCancelled: @escaping @Sendable () -> Bool = { false }) throws {
+        // A difference-in-differences is an ordinary model of the same data with a few columns more.
+        let chosen = spec, source = columns, plan = try spec.beforeAfter.map { try BeforeAfterPlan($0, spec, columns) }
+        let spec = plan?.specification ?? spec, columns = plan?.columns ?? columns
+        func compare() throws {
+            guard let plan else { return }
+            beforeAfter = try BeforeAfterResult(plan, self, source) { check, columns in
+                var check = check
+                check.skipsVariableTests = true
+                return try FittedModel(check, columns: columns, backend: backend, method: method, isCancelled: isCancelled)
+            }
+        }
         let design = try Design(spec, columns: columns)
         let n = Double(design.y.count)
 
@@ -25,13 +36,20 @@ extension FittedModel {
             throw ModelError.collinear(columns.map { Design.label($0, second.terms) })
         }
 
-        specification = spec
+        specification = chosen
         outcomeName = columns.first { $0.id == spec.outcome }!.name
         self.design = design
         let vifs = try Self.inflationFactors(design, backend: backend)
-        func diagnostics(_ test: (Design.Term) throws -> SignificanceTest) rethrows -> [VariableDiagnostics] {
-            try design.terms.map {
-                VariableDiagnostics(id: $0.id, name: $0.name, test: try test($0), vif: vifs[$0.id])
+        let tested = design.tested
+        // With clusters, tests of coefficients take the place of comparisons of likelihoods; (266).
+        let clusterDF = design.clusterCount.map { $0 - 1 }, unsupported = design.unsupportedColumns
+        func clusterTest(_ columns: [Int], _ b: [Double], _ v: Matrix) -> SignificanceTest? {
+            unsupported.isDisjoint(with: columns) ? ClusterCovariance.test(columns, b, v, clusters: clusterDF! + 1, backend: backend) : nil
+        }
+        func diagnostics(_ test: (_ columns: [Int], _ name: String) throws -> SignificanceTest) rethrows -> [VariableDiagnostics] {
+            try tested.map { t in
+                let products = design.products.filter { $0.first.id == t.id || $0.second.id == t.id }.map(\.name)
+                return VariableDiagnostics(id: t.id, name: t.name, test: try test(t.columns, t.name), vif: vifs[t.id], interactions: products.isEmpty ? nil : products)
             }
         }
         // The multinomial model has a set of coefficients for each category but the base.
@@ -45,7 +63,7 @@ extension FittedModel {
                                       backend: backend, method: method, isCancelled: isCancelled,
                                       drawSource: design.randomParameters.map { OASModels.drawSource($0, units: design.unitCount) },
                                       skipsSpreadTests: spec.skipsSpreadTests == true)
-            let testCount = spec.skipsVariableTests ? 0 : (slopes == 0 ? 0 : 1) + design.terms.count
+            let testCount = spec.skipsVariableTests ? 0 : (slopes == 0 ? 0 : 1) + (design.clusterCount == nil ? tested.count : 0)
             estimator.progress = progress
             progress?.plan([.model: estimator.modelCount, .tests: testCount + (design.second?.terms.count ?? 0),
                             .effects: design.randomParameters == nil || spec.family.isSurvival || spec.family == .linear ? 0 : design.x.columns - 1
@@ -53,12 +71,17 @@ extension FittedModel {
             try estimator.checkErrorWithinUnits()
             var main = estimator
             main.isMain = true
-            let result: Estimator.Result
+            var result: Estimator.Result
             do { result = try main.fit(design.x) } catch ModelError.didNotConverge where design.randomParameters != nil {
                 // Near the top, few draws can be too rough for the climb to come to rest.
                 throw ModelError.drawsDidNotConverge(spec.draws)
             }
             progress?.complete(.model)
+            if let count = design.clusterCount {
+                // (264) and (265)
+                result.covariance = ClusterCovariance.matrix(inverse: result.covariance, scores: main.rowScores(result.parameters), clusters: design.clusters,
+                                                             count: count, factor: Double(count) / Double(count - 1), backend: backend)
+            }
             let v = result.covariance, p = result.parameters
             // Cut-points, or the baseline hazard in Cox, take the place of the constant.
             let first = spec.family.isOrdered || spec.family == .cox ? 1 : 0
@@ -83,7 +106,7 @@ extension FittedModel {
                 return random.covariance.entries.count - random.columns.count - (kept.covariance.entries.count - kept.columns.count)
             }
             /// Compares with a model that lacks these columns and their random slopes.
-            func test(_ value: Double, without columns: Range<Int>) -> SignificanceTest {
+            func test(_ value: Double, without columns: some Collection<Int>) -> SignificanceTest {
                 let ratio = 2 * (result.value - value), df = columns.count * equations
                 if let structure = design.randomParameters {
                     let columns = design.places(of: columns), removed = structure.entries.filter { columns.contains($0.column) }
@@ -101,7 +124,7 @@ extension FittedModel {
 
             parameters = p
             covariance = v
-            let ordinary = Self.estimates(design, spec.family, p, v, residualDF: nil), structure = design.randomParameters
+            let ordinary = Self.estimates(design, spec.family, p, v, residualDF: clusterDF), structure = design.randomParameters
             coefficients = structure.map { estimator.estimates($0, result, ordinary: ordinary) } ?? ordinary
             let groupAverages = design.random?.width == nil ? nil : GroupAverages(design, p, isProbit: spec.family == .multinomialProbit)
             let averages = structure.map { DrawAverages(design, spec.family, $0, p, estimator.drawSource!) }
@@ -118,21 +141,19 @@ extension FittedModel {
             nullLogLikelihood = null.value
             parameterCount = p.count
             iterations = result.iterations
-            overallTest = slopes == 0 ? nil
+            overallTest = slopes == 0 ? nil : design.clusterCount != nil ? clusterTest(Array(1..<design.x.columns), p, v)
                 : test(null.value, without: 1..<(design.x.columns))
             // Models whose rows are not computed in parallel have their tests done side by side.
             let cost = spec.family.computesRowsInParallel || spec.effects != .none && spec.family != .cox ? 0 : design.x.rows * design.x.columns
-            let reduced = Parallel.map(design.terms.count, cost: cost) { k in
-                let dropped = design.places(of: design.terms[k].columns)
+            let reduced = Parallel.map(design.clusterCount == nil ? tested.count : 0, cost: cost) { k in
+                let dropped = design.places(of: tested[k].columns)
                 defer { if testCount > 0 { progress?.finish(.tests) } }
-                return Swift.Result { try spec.skipsVariableTests ? result.value : estimator.fit(design.matrix(without: design.terms[k]), isReduced: true, near: remaining(dropped),
+                return Swift.Result { try spec.skipsVariableTests ? result.value : estimator.fit(design.matrix(without: tested[k].columns), isReduced: true, near: remaining(dropped),
                                                         dropped: dropped).value }
             }
-            self.diagnostics = try diagnostics { term in
-                let value = try reduced[design.terms.firstIndex { $0.id == term.id }!].get()
-                return test(value, without: term.columns)
-            }
-            extraTest = try estimator.extraTest(result)
+            var results = reduced.makeIterator()
+            self.diagnostics = try diagnostics { columns, _ in design.clusterCount != nil ? clusterTest(columns, p, v) ?? .unavailable(df: columns.count) : test(try results.next()!.get(), without: columns) }
+            extraTest = design.clusterCount == nil ? try estimator.extraTest(result) : nil
             secondCoefficients = design.second.map { second in
                 (0..<second.x.columns).map { j in
                     let k = design.x.columns + j
@@ -143,7 +164,7 @@ extension FittedModel {
             secondDiagnostics = try design.second?.terms.map { term in
                 defer { progress?.finish(.tests) }
                 let places = term.columns.map { $0 + design.x.columns }
-                let reduced = try estimator.fit(design.x, second: Design.matrix(design.second!.x, without: term), isReduced: true,
+                let reduced = try estimator.fit(design.x, second: Design.matrix(design.second!.x, without: term.columns), isReduced: true,
                                                 near: remaining(places), dropped: places)
                 let ratio = 2 * (result.value - reduced.value), effects = design.random?.columns.count(where: places.contains) ?? 0
                 return VariableDiagnostics(id: term.id, name: term.name, test: effects == 0 ? SignificanceTest(likelihoodRatio: ratio, df: term.columns.count)
@@ -283,7 +304,7 @@ extension FittedModel {
                     marginalEffects = Self.marginalEffects(design, spec.family, spread, p, v, index)
                 } else {
                     fitted = index.map(response.mean)
-                    marginalEffects = Self.marginalEffects(design, response, p, v, index)
+                    marginalEffects = Self.marginalEffects(design, response, p, v, index, residualDF: clusterDF, without: Set([spec.comparisonGroup].compactMap { $0 }).union(design.comparisonParts))
                 }
                 categoryProbabilities = []
                 shareCorrect = nil
@@ -316,6 +337,7 @@ extension FittedModel {
             pearsonDispersion = spec.family == .poisson && spread == nil && averages == nil
                 ? zip(design.y, fitted).reduce(0) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) / $1.1 }
                     / Double(design.y.count - design.x.columns) : nil
+            try compare()
             return
         }
 
@@ -331,10 +353,13 @@ extension FittedModel {
         let df = design.y.count - design.x.columns
         let variance = rss / Double(df)
         let inverse = ols.inverseCrossProduct
-        covariance = Matrix(rows: inverse.rows, columns: inverse.columns,
-                            columnMajor: inverse.storage.map { $0 * variance })
+        covariance = design.clusterCount.map { count in
+            let errors = zip(design.y, fitted).map(-), k = design.x.columns
+            return ClusterCovariance.matrix(inverse: inverse, scores: Matrix(columns: (0..<k).map { j in errors.enumerated().map { design.x[$0, j] * $1 } }),
+                                            clusters: design.clusters, count: count, factor: Double(count) / Double(count - 1) * (n - 1) / (n - Double(k - design.nestedColumns(spec.unitEffects))), backend: backend)
+        } ?? Matrix(rows: inverse.rows, columns: inverse.columns, columnMajor: inverse.storage.map { $0 * variance })
         parameters = ols.coefficients
-        coefficients = Self.estimates(design, .linear, ols.coefficients, covariance, residualDF: df)
+        coefficients = Self.estimates(design, .linear, ols.coefficients, covariance, residualDF: clusterDF ?? df)
         extraParameters = []
         extraTest = nil
         pearsonDispersion = nil
@@ -364,44 +389,48 @@ extension FittedModel {
         parameterCount = design.x.columns + 1
         iterations = 0
         self.fitted = fitted
-        overallTest = slopes == 0 ? nil
+        let (b, v) = (ols.coefficients, covariance)
+        overallTest = slopes == 0 ? nil : design.clusterCount != nil ? clusterTest(Array(1..<design.x.columns), b, v)
             : SignificanceTest(f: (total - rss) / Double(slopes) / variance, df: slopes, residualDF: df)
-        self.diagnostics = try diagnostics { term in
-            let x = design.matrix(without: term)
+        self.diagnostics = try diagnostics { columns, name in
+            if design.clusterCount != nil { return clusterTest(columns, b, v) ?? .unavailable(df: columns.count) }
+            let x = design.matrix(without: columns)
             guard case .solved(let reduced) = try LinearAlgebra.leastSquares(x: x, y: design.y, backend: backend)
-            else { throw ModelError.collinear([term.name]) }
-            let q = term.columns.count
+            else { throw ModelError.collinear([name]) }
+            let q = columns.count
             return SignificanceTest(f: (residualSum(x, reduced.coefficients).0 - rss) / Double(q) / variance,
                                     df: q, residualDF: df)
         }
-        marginalEffects = []
+        // Without products the average effects are the coefficients.
+        marginalEffects = design.products.isEmpty ? [] : Self.marginalEffects(design, .identity, ols.coefficients, covariance, fitted, residualDF: clusterDF ?? df)
         rSquared = 1 - rss / total
         adjustedRSquared = 1 - variance / (total / (n - 1))
         residualStandardError = variance.squareRoot()
         areaUnderROC = nil
+        try compare()
     }
 
     // MARK: Parts
 
     /// `column` is the design matrix column; `residualDF` selects the t distribution, nil means normal.
-    static func estimate(id: Int, category: String? = nil, term: Design.Term?, column: Int, value: Double,
+    static func estimate(id: Int, category: String? = nil, term: Design.Term?, product: Design.Product? = nil, column: Int, value: Double,
                          standardError: Double, residualDF: Int?) -> Estimate {
         let statistic = value / standardError
         let margin = standardError * (residualDF.map {
             Distributions.studentTwoSidedQuantile(0.05, df: Double($0))
         } ?? Distributions.normalQuantile(0.975))
         return Estimate(
-            id: id, category: category, variable: term?.name ?? "Constant", isConstant: term == nil,
-            level: term.flatMap { $0.isNumeric ? nil : $0.levels[column - $0.columns.lowerBound] },
-            reference: term?.reference, value: value, standardError: standardError, statistic: statistic,
+            id: id, category: category, variable: term?.name ?? product?.name ?? "Constant", isConstant: term == nil && product == nil,
+            level: term.flatMap { $0.isNumeric ? nil : $0.levels[column - $0.columns.lowerBound] } ?? product?.level(of: column),
+            reference: term?.reference ?? product?.reference, value: value, standardError: standardError, statistic: statistic,
             pValue: residualDF.map { Distributions.studentTwoSidedP(statistic, df: Double($0)) }
                 ?? Distributions.normalTwoSidedP(statistic),
-            lower: value - margin, upper: value + margin)
+            lower: value - margin, upper: value + margin, isInteraction: product == nil ? nil : true)
     }
 
     private static func estimates(_ design: Design, _ family: ModelFamily, _ b: [Double], _ v: Matrix,
                                   residualDF: Int?) -> [Estimate] {
-        let p = design.x.columns
+        let p = design.x.columns, unsupported = design.unsupportedColumns
         // Cut-points, or the baseline hazard in Cox, take the place of the constant.
         let first = family.isOrdered || family == .cox ? 1 : 0
         let equations: [String?] = family.isMultinomial ? Array(design.categories.dropFirst()) : [nil]
@@ -409,7 +438,7 @@ extension FittedModel {
             (first..<p).map { j in
                 let k = e * p + j - first
                 return estimate(id: k, category: category, term: design.terms.first { $0.columns.contains(j) },
-                                column: j, value: b[k], standardError: v[k, k].squareRoot(), residualDF: residualDF)
+                                product: design.products.first { $0.columns.contains(j) }, column: j, value: b[k], standardError: unsupported.contains(j) ? .nan : v[k, k].squareRoot(), residualDF: residualDF)
             }
         }
     }
@@ -417,7 +446,9 @@ extension FittedModel {
     /// Generalised variance inflation: det(R₁)·det(R₂)/det(R) for the correlation
     /// matrix R of the design (Fox & Monette, 1992), raised to 1/df.
     private static func inflationFactors(_ design: Design, backend: any LinearAlgebraBackend) throws -> [Int: Double] {
-        guard design.terms.count > 1 else { return [:] }
+        // By construction a product overlaps with its variables, so these have no factor.
+        let terms = design.terms.filter { !design.hasInteraction($0.id) }
+        guard design.terms.count > 1, !terms.isEmpty else { return [:] }
         let p = design.x.columns - 1
         let standardised = (1...p).map { j in
             let c = design.x.column(j), mean = c.reduce(0, +) / Double(c.count)
@@ -433,7 +464,7 @@ extension FittedModel {
         }
         let all = try logDeterminant(Array(0..<p))
         var result: [Int: Double] = [:]
-        for term in design.terms {
+        for term in terms {
             let own = term.columns.map { $0 - 1 }
             let others = (0..<p).filter { !own.contains($0) }
             result[term.id] = exp((try logDeterminant(own) + logDeterminant(others) - all) / Double(own.count))

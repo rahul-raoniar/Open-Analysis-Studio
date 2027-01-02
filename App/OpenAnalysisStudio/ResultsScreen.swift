@@ -74,7 +74,14 @@ struct ResultView: View {
 
     var body: some View {
         let fit = result.fit
-        let sections = ResultSection.allCases.filter { $0 != .effects || !fit.marginalEffects.isEmpty }
+        let sections = ResultSection.allCases.filter { section in
+            switch section {
+            case .effects: !fit.marginalEffects.isEmpty
+            // The form asks for one value of each column, which means little for the columns of a comparison of two groups.
+            case .prediction: fit.beforeAfter == nil
+            default: true
+            }
+        }
         let shown = sections.contains(section) ? section : .coefficients
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -89,6 +96,7 @@ struct ResultView: View {
                 .labelsHidden()
                 switch shown {
                 case .coefficients:
+                    if let result = fit.beforeAfter { BeforeAfterResultCards(fit: fit, result: result) }
                     PlainSummary(fit: fit)
                     CoefficientTable(fit: fit)
                     if fit.specification.effects == .randomParameters {
@@ -321,6 +329,53 @@ extension NumberTable.Row {
     }
 }
 
+/// What the standard errors allow for, and when there are too few groups of related rows for them.
+struct ClusterNote: View {
+    let fit: FittedModel
+
+    var body: some View {
+        if let line = fit.clusterLine {
+            Text(line).font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            ForEach(fit.clusterWarningTexts, id: \.self) { text in
+                Label { Text(text).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange) }.font(.note)
+            }
+        }
+    }
+}
+
+extension FittedModel {
+    var clusterLine: String? {
+        guard let name = design.clusterVariable, let count = design.clusterCount else { return nil }
+        return String(localized: "The standard errors allow for related rows within \(name) (\(count) groups). Tests and limits use the t distribution with \(count - 1) degrees of freedom. AIC and BIC still take the rows as independent.")
+    }
+
+    var clusterWarningTexts: [String] {
+        design.clusterWarnings.map { warning in
+            switch warning {
+            case .fewClusters(let count): String(localized: "There are only \(count) groups of related rows. With fewer than about \(Design.enoughClusters), the limits can be too narrow and the p-values too small.")
+            case .fewClustersWith(let name, let count): String(localized: "Only \(count) groups have \(name). With fewer than about \(Design.enoughWithCategory), the limits for this variable are often much too narrow.")
+            case .oneCluster(let name): String(localized: "Only one group has \(name), so the error for this variable cannot be found.")
+            }
+        }
+    }
+}
+
+/// How to read coefficients when a variable is in an interaction.
+struct InteractionNote: View {
+    let hasRatios: Bool
+
+    var body: some View {
+        Text("A row with × says how much the coefficient of one variable changes with the other. The coefficient of a variable in an interaction holds only where the other variable is 0 or at its reference category. For its effect over all rows, see the average marginal effects.")
+            .font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        if hasRatios { Text("The ratio in a row with × is a ratio of two ratios.").font(.note).foregroundStyle(.secondary) }
+    }
+}
+
+extension VariableDiagnostics {
+    /// "speed_limit, with its interactions"
+    var testName: String { interactions == nil ? name : String(localized: "\(name), with its interactions") }
+}
+
 struct CoefficientTable: View {
     let fit: FittedModel
 
@@ -328,11 +383,11 @@ struct CoefficientTable: View {
         let ratio = fit.family.ratioName, hasIntercepts = fit.specification.effects == .mixed
         // Counts and durations have the same ratio within a group and over all groups.
         let isOnlyWithin = hasIntercepts && (fit.family.isBinary || fit.family.isOrdered || fit.family.isMultinomial)
-        ForEach(EstimateGroup.split(fit.coefficients)) { group in
+        ForEach(EstimateGroup.split(fit.shownCoefficients)) { group in
             let slopes = fit.randomSlopes.map(\.name) + fit.categoryEffects.filter { $0.category == group.category }.compactMap(\.variable)
             Card(title: group.category.map { "\($0), compared with \(fit.design.categories[0])" } ?? "Coefficients") {
                 NumberTable(
-                    headers: ["Coefficient", "Std. error", fit.specification.isLeastSquares ? "t" : "z", "p-value", "95% low", "95% high"]
+                    headers: ["Coefficient", "Std. error", fit.inferenceDF != nil ? "t" : "z", "p-value", "95% low", "95% high"]
                         + (ratio.map { [!isOnlyWithin ? $0 : fit.family.isMultinomial ? "Relative risk ratio within group" : "Odds ratio within group"] } ?? []),
                     rows: group.estimates.map { e in
                         .init(e, values: [Format.number(e.value), Format.number(e.standardError),
@@ -341,6 +396,9 @@ struct CoefficientTable: View {
                               + (ratio == nil ? [] : [e.isConstant ? "" : Format.ratio(exp(e.value))]))
                     })
                 Text("Rows with p below 0.05 are in heavier type.").font(.note).foregroundStyle(.secondary)
+                ClusterNote(fit: fit)
+                if let note = fit.unitLevelNote { Text(note).font(.note).foregroundStyle(.secondary) }
+                if !fit.design.products.isEmpty { InteractionNote(hasRatios: ratio != nil) }
                 let random = fit.randomCoefficients.filter { c in group.estimates.contains { $0.id == (fit.family.isOrdered ? c.id - 1 : c.id) } }
                 if let note = fit.family.coefficientNote, fit.family.isNoteForReading { Text(note).font(.note).foregroundStyle(.secondary) }
                 let hidden = fit.family.isNoteForReading ? nil : fit.family.coefficientNote
@@ -570,7 +628,7 @@ struct TestTable: View {
     let fit: FittedModel
 
     var body: some View {
-        let isF = fit.specification.isLeastSquares
+        let isF = fit.inferenceDF != nil, isClustered = fit.design.clusterCount != nil
         if let test = fit.overallTest {
             Card(title: "Whole model") {
                 Text(isF
@@ -578,8 +636,12 @@ struct TestTable: View {
                      : test.reference == .unknown ? "Likelihood ratio χ² = \(Format.statistic(test.statistic)), no p-value"
                      : "Likelihood ratio χ²(\(test.df)) = \(Format.statistic(test.statistic)), p \(pText(test.pValue))")
                     .monospacedDigit().textSelection(.enabled)
-                Text("Compared with the same model without explanatory variables.").font(.note).foregroundStyle(.secondary)
+                Text(isClustered ? "Tests whether all coefficients but the constant are 0." : "Compared with the same model without explanatory variables.").font(.note).foregroundStyle(.secondary)
                 referenceNote(test)
+            }
+        } else if let count = fit.design.clusterCount, !fit.diagnostics.isEmpty {
+            Card(title: "Whole model") {
+                Text("There is no test of the whole model, because there are too few groups of related rows for it (\(count)).").fixedSize(horizontal: false, vertical: true)
             }
         }
         if let test = fit.extraTest {
@@ -665,7 +727,7 @@ struct TestTable: View {
             NumberTable(
                 headers: [isF ? "F" : "LR χ²", "df", "p-value", "VIF"],
                 rows: fit.diagnostics.map { d in
-                    .init(id: d.id, name: d.name, values: [
+                    .init(id: d.id, name: d.testName, values: [
                         Format.statistic(d.test.statistic), "\(d.test.df)", Format.p(d.test.pValue),
                         d.vif.map(Format.number) ?? "–",
                     ], isSignificant: d.test.pValue < 0.05)
@@ -680,10 +742,17 @@ struct TestTable: View {
                         ], isSignificant: d.test.pValue < 0.05)
                     })
             }
+            if fit.diagnostics.contains(where: { !$0.isAvailable && $0.test.kind == .f }) {
+                Text("A dash means that there are too few groups of related rows for that test.").font(.note).foregroundStyle(.secondary)
+            }
             Text("A small p-value means the variable improves the model. A VIF above 5 to 10 means it overlaps a lot with the others.").font(.note).foregroundStyle(.secondary)
             MoreAbout {
+                if isClustered { Text("With related rows, each test asks whether the coefficients of the variable are all 0 (a Wald test), because models can no longer be compared by their likelihood.") }
                 Text("Each test compares the model with and without that variable, all its categories together. VIF shows overlap with the other variables: 1 means none. For variables with several categories it is GVIF^(1/df).")
-                if fit.diagnostics.contains(where: { $0.test.reference == .unknown }) {
+                if !fit.design.products.isEmpty {
+                    Text("A variable in an interaction is tested together with it, because a test of its coefficient alone would depend on where the other variable is 0. These have no VIF, because a product always overlaps with its variables.")
+                }
+                if fit.diagnostics.contains(where: { $0.test.reference == .unknown && $0.isAvailable }) {
                     Text("A lognormal coefficient is never 0, so its test has no known distribution and no p-value.")
                 }
                 if fit.categoryEffects.contains(where: { $0.variable != nil }) {
@@ -782,7 +851,7 @@ struct MarginalEffectTable: View {
         ForEach(EstimateGroup.split(fit.marginalEffects)) { group in
             Card(title: group.category.map { "Average marginal effects on the probability of \($0)" } ?? "Average marginal effects") {
                 NumberTable(
-                    headers: ["Effect", "Std. error", "z", "p-value", "95% low", "95% high"],
+                    headers: ["Effect", "Std. error", fit.inferenceDF != nil ? "t" : "z", "p-value", "95% low", "95% high"],
                     rows: group.estimates.map { e in
                         .init(e, values: [Format.number(e.value), Format.number(e.standardError),
                                           Format.statistic(e.statistic), Format.p(e.pValue),
@@ -796,7 +865,13 @@ struct MarginalEffectTable: View {
         if fit.specification.effects == .randomParameters {
             Text("Averaged over the draws of the random parameters, so they describe the whole population.").font(.note).foregroundStyle(.secondary)
         }
-        Text(fit.family.isCount
+        if !fit.design.products.isEmpty {
+            Text("A row with × is the interaction on this scale: how much the average effect of one variable changes with the other, per unit or compared with the reference category. In a model that is not linear this is not the coefficient of the product, and it can even have the other sign.")
+                .font(.note).foregroundStyle(.secondary)
+        }
+        Text(fit.family == .linear
+             ? "The average change in the outcome: per one-unit increase for a numeric variable, or from the reference category to the one shown."
+             : fit.family.isCount
              ? "The average change in the expected count, at each row's own exposure: per one-unit increase for a numeric variable, or from the reference category to the one shown."
              : "The average change in probability: per one-unit increase for a numeric variable, or from the reference category to the one shown. 0.05 means 5 percentage points.")
             .font(.note).foregroundStyle(.secondary)

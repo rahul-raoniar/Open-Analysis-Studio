@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum Step: String, CaseIterable, Identifiable {
-    case data, types, statistics, tests, visualize, model, results, fitted
+    case data, types, statistics, tests, beforeAfter, visualize, model, results, fitted
 
     var id: Self { self }
 
@@ -12,6 +12,7 @@ enum Step: String, CaseIterable, Identifiable {
         case .types: "Data Types"
         case .statistics: "Descriptive Statistics"
         case .tests: "Hypothesis Tests"
+        case .beforeAfter: "Before and After"
         case .visualize: "Visualize"
         case .model: "Model"
         case .results: "Results"
@@ -25,6 +26,7 @@ enum Step: String, CaseIterable, Identifiable {
         case .types: "slider.horizontal.3"
         case .statistics: "sum"
         case .tests: "checkmark.seal"
+        case .beforeAfter: "arrow.left.arrow.right.square"
         case .visualize: "chart.xyaxis.line"
         case .model: "function"
         case .results: "chart.bar.xaxis"
@@ -38,6 +40,7 @@ enum Step: String, CaseIterable, Identifiable {
         case .data: .start
         case .types, .statistics: .data
         case .tests: .tests
+        case .beforeAfter: .beforeAfter
         case .visualize: .plots
         case .model: .models
         case .results, .fitted: .results
@@ -100,6 +103,7 @@ struct ContentView: View {
                     case .types: DataTypesScreen(model: model)
                     case .statistics: StatisticsScreen(model: model)
                     case .tests: TestScreen(model: model, help: $help)
+                    case .beforeAfter: CountStudyScreen(model: model)
                     case .visualize: VisualizeScreen(model: model)
                     case .model: ModelScreen(model: model, help: $help)
                     case .results: ResultsScreen(model: model)

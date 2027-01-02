@@ -61,7 +61,7 @@ It needs macOS 15 or later and runs on Apple silicon and Intel Macs. The app is 
 
 ## Models
 
-The app has 20 models for outcomes of six kinds, and six more for [time series](#time-series). This table shows which of the 20 can have random effects:
+The app has 20 models for outcomes of six kinds, and many more for [time series](#time-series). This table shows which of the 20 can have random effects:
 
 <table>
   <thead>
@@ -107,6 +107,18 @@ The app has 20 models for outcomes of six kinds, and six more for [time series](
   panel, because single rows say too little about them. Poisson with random parameters can need 5,000 Halton draws, or
   placed draws; random intercept and slopes need none.
 
+- **Before and after.** Estimate the effect of an intervention that only some units got, by comparing their change with that of
+  the others (difference-in-differences), for linear, logit, probit, Poisson and negative binomial models. The app shows both
+  groups over time, checks whether they were already moving apart before the start, and warns when there are too few units.
+  For one place or one total over time, use an interrupted [time series](#time-series).
+- **Counts before and after.** The Before and After screen estimates how many crashes, falls or other events an intervention
+  prevented: with a comparison group, or with the Empirical Bayes method (Hauer 1997; Hauer et al. 2002) for places that were chosen because their
+  counts were high. The model of what is usual can come from the other places, or from all places before the start, for when the
+  others come from the same list. Limits can include the error of that model, which the usual method leaves out. The variance
+  formulas of Hauer and of the *Highway Safety Manual* (AASHTO 2010) are both there. The app is independent, not affiliated with or
+  endorsed by AASHTO, and has no crash prediction models of its own: you fit one to your data or bring its expected numbers.
+- **Interactions.** Let the effect of a variable depend on another in the same five models, with average effects on the scale of the outcome.
+- **Related rows.** Standard errors that allow for several rows from one person or place, without random effects.
 - **Help with the choice.** One question, whether several rows come from the same person, place or group, leads to the
   right kind of random effects. If counts vary more or less than a Poisson model allows, the app says so and offers a
   model that fits better.
@@ -130,6 +142,11 @@ Newey–West errors explains a series and does not forecast it.
 | ARIMA | AR, MA, ARMA, ARIMA, seasonal ARIMA, ARIMA with predictors (ARIMAX), and an automatic choice |
 | Exponential smoothing | Simple, Holt, damped trend, Holt–Winters, every other form of ETS with added trends, and an automatic choice |
 | Regression over time | Regression with autocorrelated errors, regression with Newey–West errors, ARDL with long-run effects and the bounds test, error correction model |
+| Effect of an intervention | Interrupted time series: the change in level and slope at a known time, with related, Newey–West or independent errors, a season, and a series without the intervention to compare with |
+| Structural models | Level, trend, season and coefficients that change over time |
+| Volatility | ARCH, GARCH, GJR-GARCH and EGARCH, with normal or t errors |
+| Several series | Vector autoregression and vector error correction |
+| Regimes and counts | Markov switching, threshold autoregression, count series (INGARCH) |
 
 - **Time.** The app finds out from the dates whether the rows are hours, days, weeks, months, quarters or years, puts rows of
   one period together if you ask for it, and says which values are missing.
@@ -208,6 +225,11 @@ The full table, with the Python column, is in
 | Exponential smoothing | Separately written recursions in R, started from `ets` of the package `forecast`, and statsmodels (`ETSModel`) in Python |
 | Regression with autocorrelated errors | The whole covariance matrix in R, `gls` of the package `nlme`, and statsmodels (`SARIMAX`) in Python |
 | Newey–West errors, ARDL, error correction model | `lm` with the packages `sandwich` and `lmtest` in R, and statsmodels (HAC errors, `ARDL`, `UECM`, `coint`) in Python |
+| Interactions | `lm`, `glm` and `MASS`, with effects and errors written separately in R and Python, and the package `marginaleffects` |
+| Standard errors for related rows | Separately written in R and Python, and the packages `sandwich` and `fixest` |
+| Interrupted time series | `gls` of the package `nlme` and `NeweyWest` of `sandwich` in R, separately written likelihoods in Python, and the printed results of Linden (2015) |
+| Difference-in-differences | Separately written in R and Python, and the packages `fixest`, `marginaleffects` and `sandwich` |
+| Counts before and after, Empirical Bayes | Separately written in R and Python, with the negative binomial model of `MASS` and statsmodels |
 | Hypothesis tests, numbers behind the plots | The functions of R, SciPy and statsmodels where they have the test, otherwise the published formula, written separately in R and Python |
 | Poisson–Lindley, negative binomial–Lindley | Separately written likelihoods in R and Python, and the probabilities of `flexCountReg` |
 
@@ -258,11 +280,17 @@ Some models were also compared with specialized packages ([packages_choice.R](Va
 zeros. There the app, R and Python integrate fully and agree with each other. More of these comparisons are in sections 13,
 15 and 17 to 21 of [Docs/Maths.md](Docs/Maths.md).
 
+Interactions, related rows, interrupted time series and difference-in-differences are compared with packages in
+[packages_interactions.R](Validation/packages_interactions.R), [packages_clusters.R](Validation/packages_clusters.R),
+[packages_clusters.py](Validation/packages_clusters.py), [packages_interrupted.R](Validation/packages_interrupted.R) and
+[packages_before_after.R](Validation/packages_before_after.R), the last two on real data. Simulations of how often their 95%
+limits hold the true effect are in sections 32 to 36 of the same file.
+
 To run the check yourself:
 
     ./Validation/run.sh
 
-It takes several hours, mostly for random slopes and random parameters. It needs R with the packages `glmmTMB`, `lme4`, `urca`, `lmtest`, `forecast`, `sandwich` and `nlme`, for the comparison with specialized packages also `GLMMadaptive`, `flexCountReg` and `mlogit`, and Python with NumPy, SciPy, statsmodels, scikit-learn and openpyxl. It
+It takes several hours, mostly for random slopes and random parameters. It needs R with the packages `glmmTMB`, `lme4`, `urca`, `lmtest`, `forecast`, `sandwich` and `nlme`, for the comparison with specialized packages also `GLMMadaptive`, `flexCountReg`, `mlogit`, `marginaleffects` and `fixest`, and Python with NumPy, SciPy, statsmodels, scikit-learn and openpyxl. It
 prints the table and fails if any number differs. The engine's own tests repeat the comparison against the saved
 R and Python results, so they need neither installed:
 

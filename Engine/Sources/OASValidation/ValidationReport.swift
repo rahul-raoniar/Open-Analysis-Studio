@@ -14,9 +14,11 @@ public enum ValidationPart: CaseIterable, Sendable {
     /// Time series models, in Validation/validate_series_models.R and validate_series_models.py.
     case seriesModels
     /// Regressions of time series, in Validation/validate_dynamic_models.R and validate_dynamic_models.py.
-    case dynamicModels, volatility, systems, structural, regimes
+    case dynamicModels, volatility, systems, structural, regimes, interrupted, beforeAfter, countStudies
     /// Written independently in Validation/validate.R and validate.py.
     case ordinary
+    /// Models with interactions of two variables and with standard errors for related rows, in Validation/validate_interactions.R and validate_interactions.py.
+    case interactions
     /// Models with random slopes, in Validation/validate_slopes.R and validate_slopes.py.
     case randomSlopes
     /// Models with random parameters, in Validation/validate_random.R and validate_random.py.
@@ -72,6 +74,18 @@ public func validationReport(
         try dynamicModelsReport(dataFolder, method: method, out)
         return results
     }
+    if part == .beforeAfter {
+        try beforeAfterReport(dataFolder, method, backend, out)
+        return results
+    }
+    if part == .countStudies {
+        try countStudyReport(dataFolder, method, backend, out)
+        return results
+    }
+    if part == .interrupted {
+        try interruptedReport(dataFolder, out)
+        return results
+    }
     if part == .regimes {
         try regimesReport(dataFolder, method: method, out)
         return results
@@ -102,10 +116,10 @@ public func validationReport(
                 slopes: [String] = [], intercept: Bool = true, zeroIntercept: Bool = false, zeroSlopes: [String] = [], isCorrelated: Bool = true, exposure: String? = nil,
                 random: [String: CoefficientDistribution] = [:], constant: CoefficientDistribution? = nil,
                 byCategory: [(variable: String?, category: String, CoefficientDistribution)] = [], groupEffects: [(variable: String?, category: String)] = [], panel: String? = nil, hasCorrelations: Bool = false, draws: Int = 500, kind: DrawKind = .halton,
-                second: [(name: String, reference: String?, at: FittedModel.Value)] = [],
+                second: [(name: String, reference: String?, at: FittedModel.Value)] = [], interactions: [(String, String)] = [], cluster: String? = nil,
                 _ predictors: [(name: String, reference: String?, at: FittedModel.Value)]) throws {
         // What has no value, such as the p-value of a lognormal coefficient, is not compared.
-        func put(_ key: String, _ value: Double) { if !value.isNaN { out("\(name).\(key)", value) } }
+        func put(_ key: String, _ value: Double) { if !value.isNaN { out("\(name).\(key)".replacingOccurrences(of: " × ", with: ":"), value) } }
         func plain(_ label: String) -> String { label.replacingOccurrences(of: " = ", with: "=") }
         var spec = ModelSpecification(
             family: family, outcome: table[outcome]!.id, event: event,
@@ -113,6 +127,8 @@ public func validationReport(
             group: group.map { table[$0]!.id }, exposure: exposure.map { table[$0]!.id },
             predictors: predictors.map { .init(column: table[$0.name]!.id, reference: $0.reference) },
             secondPredictors: second.map { .init(column: table[$0.name]!.id, reference: $0.reference) })
+        spec.interactions = interactions.map { .init(table[$0]!.id, table[$1]!.id) }
+        spec.cluster = cluster.map { table[$0]!.id }
         spec.effects = effects
         spec.randomSlopes = Set(slopes.map { table[$0]!.id })
         spec.hasRandomIntercept = intercept
@@ -266,7 +282,7 @@ public func validationReport(
         for d in fit.diagnostics {
             put("test.stat[\(d.name)]", d.test.statistic)
             put("test.p[\(d.name)]", d.test.pValue)
-            put("vif[\(d.name)]", d.vif!)
+            if let vif = d.vif { put("vif[\(d.name)]", vif) }
         }
         for e in fit.marginalEffects {
             put("ame" + label(e), e.value)
@@ -291,6 +307,34 @@ public func validationReport(
         }
     }
 
+    if part == .interactions {
+        try report("linear.speeds", load("speeds.xlsx"), .linear, outcome: "speed85",
+                   interactions: [("speed_limit", "heavy_share"), ("lane_width", "median"), ("road_type", "median")], [
+            ("speed_limit", nil, .number(80)), ("lane_width", nil, .number(3.5)), ("heavy_share", nil, .number(10)),
+            ("road_type", "Rural", .level("Urban")), ("median", "No", .level("Yes")),
+        ])
+        for family in [ModelFamily.logit, .probit] {
+            try report("\(family.rawValue).crashes", load("crashes.xlsx"), family, outcome: "injury", event: "1",
+                       interactions: [("speed_limit", "aadt"), ("helmet", "speed_limit"), ("lighting", "helmet")], [
+                ("speed_limit", nil, .number(70)), ("aadt", nil, .number(9000)), ("lighting", "Daylight", .level("Dark - unlit")),
+                ("helmet", "No", .level("Yes")), ("vehicles", nil, .number(2)),
+            ])
+        }
+        // The rows of a route are related.
+        for family in [ModelFamily.linear, .logit, .probit, .poisson, .negativeBinomial] {
+            try report("\(family.rawValue).routes", load("routes.xlsx"), family, outcome: family == .linear ? "traffic_thousands" : family.isCount ? "crashes" : "speeding",
+                       event: "Yes", exposure: family.isCount ? "length_km" : nil, interactions: [("curvature", "median")], cluster: "route", [
+                ("curvature", nil, .number(2)), ("surface", "Good", .level("Poor")), ("median", "No", .level("Yes")),
+            ])
+        }
+        for family in [ModelFamily.poisson, .negativeBinomial] {
+            try report("\(family.rawValue).segments", load("segments.xlsx"), family, outcome: "crashes", exposure: "length_km",
+                       interactions: [("aadt_thousands", "curvature"), ("curvature", "surface"), ("surface", "shoulder")], [
+                ("aadt_thousands", nil, .number(8)), ("curvature", nil, .number(2)), ("surface", "Dry", .level("Wet")), ("shoulder", "No", .level("Yes")),
+            ])
+        }
+        return results
+    }
     if part == .randomSlopes {
         let routes = try load("routes.xlsx")
         func routesReport(_ family: ModelFamily, _ suffix: String = "", slopes: [String] = ["curvature"], intercept: Bool = true,

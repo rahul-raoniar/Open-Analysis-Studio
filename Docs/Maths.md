@@ -33,6 +33,17 @@ The equations behind the models with random effects and the time series models, 
 | [23. Time series: exponential smoothing](#23-time-series-exponential-smoothing) | In the app |
 | [24. Time series: regression with Newey–West errors](#24-time-series-regression-with-neweywest-errors) | In the app |
 | [25. Time series: ARDL and error correction](#25-time-series-ardl-and-error-correction) | In the app |
+| [26. Checks of proportional hazards and parallel lines](#26-checks-of-proportional-hazards-and-parallel-lines) | In the app |
+| [27. Volatility](#27-volatility) | In the app |
+| [28. Several series together](#28-several-series-together) | In the app |
+| [29. Structural models](#29-structural-models) | In the app |
+| [30. Regimes and counts over time](#30-regimes-and-counts-over-time) | In the app |
+| [31. Interaction terms](#31-interaction-terms) | In the app |
+| [32. Standard errors for related rows](#32-standard-errors-for-related-rows) | In the app |
+| [33. Interrupted time series](#33-interrupted-time-series) | In the app |
+| [34. Difference-in-differences](#34-difference-in-differences) | In the app |
+| [35. Counts before and after, with a comparison group](#35-counts-before-and-after-with-a-comparison-group) | In the app |
+| [36. Empirical Bayes before and after](#36-empirical-bayes-before-and-after) | In the app |
 
 ## 1. Binary logit and probit with a random intercept
 
@@ -4061,3 +4072,538 @@ The later values of these models have no simple distribution. The app follows 10
 - Liboschik, T., Fokianos, K. & Fried, R. (2017). tscount: An R package for analysis of count time series following generalized linear models. *Journal of Statistical Software*, 82(5), 1–51.
 - Park, S. K. & Miller, K. W. (1988). Random number generators: good ones are hard to find. *Communications of the ACM*, 31(10), 1192–1201.
 - Tong, H. (1990). *Non-linear Time Series: A Dynamical System Approach*. Oxford University Press.
+
+## 31. Interaction terms
+
+### Model
+
+The index gets the product of two explanatory variables that are also in the model on their own:
+
+$$\eta_i = b_0 + b_1v_i + b_2w_i + b_{12}v_iw_i + c_i'g + o_i, \qquad E[y_i] = F(\eta_i) \tag{257}$$
+
+A variable with categories has one column for each category but the reference, and the product has one column for each pair of such columns. $F$ is the logistic or normal distribution function, $e^\eta$ for counts, or $\eta$ itself in linear regression. The likelihood, its derivatives and the estimation do not change, because a product is one more column of $x_i$.
+
+### Average effect of one variable
+
+Let $x_i(v)$ be row $i$ with $v$ set to a value **in every column that contains it**, and $d_i = \partial x_i/\partial v$, which is 1 in the column of $v$ and $w_i$ in the column of the product.
+
+$$\text{Number:}\quad m = \frac1n\sum_i F'(\eta_i)\,d_i'b, \qquad \frac{\partial m}{\partial b} = \frac1n\sum_i\big(F''(\eta_i)\,(d_i'b)\,x_i + F'(\eta_i)\,d_i\big) \tag{258}$$
+
+$$\text{Category:}\quad m = \frac1n\sum_i\big(F(\eta_i^1) - F(\eta_i^0)\big), \qquad \frac{\partial m}{\partial b} = \frac1n\sum_i\big(F'(\eta_i^1)\,x_i^1 - F'(\eta_i^0)\,x_i^0\big) \tag{259}$$
+
+$x_i^1$ and $x_i^0$ are the row in the category and in the reference. Without an interaction these are the formulas the app has now. The standard error is $\big(\tfrac{\partial m}{\partial b}{}'V\tfrac{\partial m}{\partial b}\big)^{1/2}$.
+
+### Interaction effect
+
+It says how much the effect of one variable on the **expected outcome** changes with the other (Ai & Norton 2003). In a nonlinear model it is not $b_{12}$, can have the other sign, and can be there even if $b_{12} = 0$. With $e_i = \partial x_i/\partial w$ and $r_i = \partial^2x_i/\partial v\,\partial w$:
+
+$$\text{Two numbers:}\quad \frac1n\sum_i\big(F'(\eta_i)\,r_i'b + F''(\eta_i)\,(d_i'b)(e_i'b)\big) \tag{260}$$
+
+$$\text{Number and category:}\quad \frac1n\sum_i\big(F'(\eta_i^1)\,d_i^{1\prime}b - F'(\eta_i^0)\,d_i^{0\prime}b\big) \tag{261}$$
+
+$$\text{Two categories:}\quad \frac1n\sum_i\big(F(\eta_i^{11}) - F(\eta_i^{01}) - F(\eta_i^{10}) + F(\eta_i^{00})\big) \tag{262}$$
+
+(260) for one row is their eq. (2), and the delta method their eq. (5). They give the effect for each row; the app averages it over the rows. The gradient of (260) is the mean of
+
+$$F''(r'b)\,x + F'r + F'''(d'b)(e'b)\,x + F''\big((e'b)\,d + (d'b)\,e\big) \tag{263}$$
+
+and those of (261) and (262) follow from (258) and (259). In linear regression all three are $b_{12}$.
+
+### Tests
+
+If $w$ is replaced by $w + a$, the same model has $b_1 + ab_{12}$ in place of $b_1$. So a test of $b_1 = 0$ alone depends on where $w$ has its zero. The app tests
+
+- the product: all its columns are left out;
+- each of its variables **together with** the products that contain it.
+
+Neither depends on the zero of the other variable or on the reference category.
+
+### Limits
+
+- Every pair of categories needs rows. Otherwise the app names the pair that has none.
+- VIF is not shown for a variable with a product, because it is high by construction.
+- Not with random effects, and not in the second part of a model with two parts.
+
+### References
+
+- Ai, C. & Norton, E. C. (2003). Interaction terms in logit and probit models. *Economics Letters*, 80(1), 123–129.
+
+## 32. Standard errors for related rows
+
+Rows $i$ belong to clusters $g = 1, \dots, G$, such as the unit observed several times. The coefficients are those of the ordinary model. Only their covariance changes:
+
+$$V = c\;H^{-1}\Big(\sum_{g=1}^G s_gs_g'\Big)H^{-1}, \qquad s_g = \sum_{i \in g}s_i \tag{264}$$
+
+$s_i$ is the gradient of row $i$'s log-likelihood in **all** parameters, and $H$ minus the Hessian at the estimates. For least squares $s_i = x_i\hat u_i$ and $H = X'X$, which is eq. (10) and (11) of Cameron & Miller (2015). It allows for any relation between rows of a cluster and for variances that differ, and takes the clusters to be independent (Liang & Zeger 1986, cited in Cameron & Miller 2015).
+
+| Model | $s_i$ for $b$ | Further parameter |
+| --- | --- | --- |
+| Linear | $x_i\hat u_i$ | – |
+| Logit, Poisson | $x_i(y_i - F(\eta_i))$, $x_i(y_i - \mu_i)$ | – |
+| Probit | $x_iq_im_i$ of (6) | – |
+| NB2 | $x_i(y_i - \mu_i)/(1 + \alpha\mu_i)$ | $\log\alpha$: $\sum_{k<y_i}\frac{\alpha k}{1+\alpha k} + \frac{\log(1+\alpha\mu_i)}{\alpha} - \frac{(1+\alpha y_i)\mu_i}{1+\alpha\mu_i}$ |
+
+### Small samples
+
+$$c = \frac{G}{G-1}\cdot\frac{n-1}{n-k} \;\text{(least squares)}, \qquad c = \frac{G}{G-1} \;\text{(maximum likelihood)} \tag{265}$$
+
+(Cameron & Miller 2015, eq. 12 and the text after it.) Limits and tests of one coefficient use $t$ with $G-1$ degrees of freedom, and a test of $h$ coefficients
+
+$$F = \frac1h\,(Rb)'(RVR')^{-1}(Rb) \sim F(h, G-1) \tag{266}$$
+
+For models other than least squares most programs use the normal and $\chi^2$ distributions. Cameron & Miller (2015, section VII.A) find it reasonable to use $t$ and $F$ there too, and the app does.
+
+### Limits
+
+- The rank of $V$ is at most $\min(k, G-1)$, so (266) needs $h \le G - 1$. Otherwise the joint test is left out with the reason.
+- Likelihood ratio tests do not hold for related rows. (266) takes their place. AIC and BIC get a note.
+- Few clusters make the limits too narrow. So do few clusters **with the intervention**, even if there are many others (section VI.D.2 there).
+- Average effects (258) to (263) use $V$ as it is.
+
+Trial, 4,000 data sets each: share of 95% limits that hold the true extra change of the treated. 10 rows per cluster.
+
+| Clusters, treated | Linear, normal | Linear, $t$ | Poisson, normal | Poisson, $t$ |
+| --- | --- | --- | --- | --- |
+| 6, 3 | 85.5% | 92.3% | 81.2% | 89.0% |
+| 10, 5 | 90.7% | 93.7% | 87.8% | 92.0% |
+| 20, 10 | 92.1% | 93.5% | 91.8% | 93.8% |
+| 50, 25 | 94.2% | 94.8% | 94.2% | 94.9% |
+| 20, 2 | 72.9% | 75.3% | 70.1% | 72.5% |
+| 50, 3 | 79.4% | 80.2% | 77.1% | 77.9% |
+
+The app's own engine, by `oas-study clusters`, with the same number of data sets: 92.0% (linear) and 91.2% (Poisson) with 6 clusters, 3 treated; 94.6% and 94.5% with 30, 15 treated; 88.4% and 87.1% with 50, 5 treated; 93.5% and 93.2% with 50, 10 treated. So the app warns below about 30 clusters, and below 10 on either side of a comparison.
+
+### Compared with packages
+
+| Package | Result |
+| --- | --- |
+| `sandwich` (`vcovCL`) | Same for linear (type HC1), logit and Poisson (HC0). Probit: uses the expected information, 2% apart in the trial. NB2: leaves $\alpha$ out, up to 18% apart |
+| statsmodels | Same for linear, logit, probit, Poisson and NB2, after its factor $(n-1)/(n-\text{parameters})$ |
+| `fixest` | Same for linear and logit, after the same factor |
+
+### References
+
+- Cameron, A. C. & Miller, D. L. (2015). A practitioner's guide to cluster-robust inference. *Journal of Human Resources*, 50(2), 317–372.
+- Liang, K.-Y. & Zeger, S. L. (1986). Longitudinal data analysis using generalized linear models. *Biometrika*, 73(1), 13–22.
+
+## 33. Interrupted time series
+
+### Model
+
+$$y_t = \beta_0 + \beta_1t + \beta_2D_t + \beta_3(t - T_0)D_t + x_t'\gamma + e_t, \qquad D_t = 1 \text{ from } t = T_0 \text{ on, before } 0 \tag{267}$$
+
+$T_0$ is the first time with the intervention. $\beta_1$ is the slope before it, $\beta_2$ the change in level at $T_0$, $\beta_3$ the change in slope, and $\beta_1 + \beta_3$ the slope after it. $x_t$ holds the season, as indicators, and other predictors. This is eq. (1) of Turner et al. (2021), the corrected equation of Lopez Bernal et al. (2020), and eq. (1) of Linden (2015) with the coding of his section 2.3. With $tD_t$ in place of $(t - T_0)D_t$, $\beta_2$ would be the change at $t = 0$, which means nothing.
+
+A change in level only leaves out $\beta_3$, one in slope only $\beta_2$. The user chooses before seeing the results.
+
+### Effects
+
+With $z_t$ the row of (267) and $z_t^0$ the same row with $D_t = 0$, so without the intervention:
+
+$$\delta_h = (z_{T_0+h} - z^0_{T_0+h})'\beta = \beta_2 + \beta_3h, \qquad \mathrm{Var}(\delta_h) = w'Vw, \quad w = z - z^0 \tag{268}$$
+
+$$\text{Average over the } m \text{ times from } T_0: \quad \bar\delta = \beta_2 + \beta_3\frac{m-1}2 \tag{269}$$
+
+$$\text{In per cent of the value expected without it:}\quad p = \frac{w'\beta}{z^{0\prime}\beta}, \qquad \frac{\partial p}{\partial\beta} = \frac{w - p\,z^0}{z^{0\prime}\beta} \tag{270}$$
+
+For the average, $w$ and $z^0$ are averages over these times. If the outcome is a logarithm, the change is $100(e^{\delta_h} - 1)$ per cent, with the limits of $\delta_h$ turned in the same way. (270) is not shown if the expected value is 0 or below.
+
+### Errors that depend on the one before
+
+$$e_t = \rho e_{t-1} + a_t, \quad a_t \sim N(0, \sigma^2), \quad |\rho| < 1 \tag{271}$$
+
+The covariance of $e$ is $\sigma^2P^{-1}$, where $P$ has $1, 1+\rho^2, \dots, 1+\rho^2, 1$ on the diagonal, $-\rho$ beside it, and the determinant $1 - \rho^2$. With $I = Z'PZ$, $\hat\beta = I^{-1}Z'Py$ and $S = (y - Z\hat\beta)'P(y - Z\hat\beta)$, the **restricted** log-likelihood is
+
+$$\ell_R(\rho, \sigma^2) = -\frac12\Big((n-k)\log(2\pi\sigma^2) + \frac S{\sigma^2} - \log(1-\rho^2) + \log|I| - \log|Z'Z|\Big) \tag{272}$$
+
+$$\hat\sigma^2 = \frac S{n-k}, \qquad V = \hat\sigma^2I^{-1} \tag{273}$$
+
+Ordinary maximum likelihood, as in section 22, takes $\rho$ too small in short series. Turner et al. (2021) recommend (272) after 800 scenarios. Put $\hat\sigma^2$ into (272) and only $\rho$ is left to search for.
+
+The limits allow for not knowing $\rho$ through Satterthwaite's degrees of freedom. For an effect $w'\beta$ with variance $q = w'Vw$,
+
+$$\nu = \frac{2q^2}{g'Ag}, \qquad g = \Big(\frac{\partial q}{\partial\rho}, \frac{\partial q}{\partial\log\sigma^2}\Big) = \Big(-\frac{w'V(Z'\dot PZ)Vw}{\hat\sigma^2},\; q\Big) \tag{274}$$
+
+$A$ is the inverse of minus the Hessian of (272) in $(\rho, \log\sigma^2)$, and $\dot P = \partial P/\partial\rho$ has $0, 2\rho, \dots, 2\rho, 0$ on the diagonal and $-1$ beside it. $\nu$ is at least 2, as Turner et al. advise, and at most $n - k$.
+
+Trial, 2,500 to 3,000 data sets each: share of 95% limits that hold the true effect, for the change in level / the effect at the last time.
+
+| Values before + after, $\rho$ | Least squares | Newey–West | AR(1), ML | (272), $t_{n-k}$ | (272), (274) |
+| --- | --- | --- | --- | --- | --- |
+| 12 + 12, 0 | 95 / 95 | 84 / 85 | 90 / 90 | 93 / 93 | 95 / 95 |
+| 12 + 12, 0.6 | 77 / 69 | 75 / 65 | 83 / 77 | 90 / 89 | 92 / 95 |
+| 24 + 24, 0 | 95 / 95 | 87 / 88 | 92 / 93 | 93 / 93 | 94 / 95 |
+| 24 + 24, 0.6 | 71 / 66 | 76 / 71 | 88 / 85 | 92 / 92 | 93 / 95 |
+
+### Errors by Newey–West
+
+Least squares with (221). It allows for more kinds of dependence, but its limits are too narrow unless the series is long, as the table shows. The app needs the whole matrix for (268) to (270), not only its diagonal.
+
+The app's own engine, by `oas-study interrupted`, 4,000 data sets each, for the change in level / the effect at the last time:
+
+| Times before and after | $\rho$ | Related errors | Newey–West | Independent |
+| --- | --- | --- | --- | --- |
+| 12 and 12 | 0 | 94.6% / 95.5% | 85.6% / 84.3% | 95.2% / 94.5% |
+| 12 and 12 | 0.3 | 93.0% / 95.8% | 79.9% / 76.4% | 88.2% / 85.8% |
+| 12 and 12 | 0.6 | 92.4% / 95.0% | 73.8% / 65.3% | 76.5% / 69.9% |
+| 24 and 24 | 0 | 94.9% / 95.5% | 87.3% / 87.7% | 94.8% / 95.4% |
+| 24 and 24 | 0.3 | 94.8% / 94.9% | 83.9% / 80.9% | 87.0% / 84.6% |
+| 24 and 24 | 0.6 | 92.6% / 95.6% | 76.3% / 71.9% | 70.3% / 66.1% |
+| 60 and 36 | 0 | 95.1% / 95.7% | 90.5% / 92.6% | 94.6% / 95.4% |
+| 60 and 36 | 0.3 | 94.5% / 95.6% | 86.4% / 87.7% | 84.6% / 84.5% |
+| 60 and 36 | 0.6 | 94.0% / 95.2% | 80.1% / 80.0% | 68.4% / 67.5% |
+
+### Transition
+
+Times while the intervention is being introduced get an indicator each, and $T_0$ is the first time after them. For least squares this gives the coefficients of a series without these times, and their residuals are 0, while the distances between the other times stay right.
+
+### Comparison series
+
+With a second series without the intervention, $y^1_t$ and $y^0_t$, (267) is fitted to the difference $y^1_t - y^0_t$. For least squares the coefficients are $\hat\beta^1 - \hat\beta^0$, which are $\beta_4$ to $\beta_7$ of eq. (3) of Linden (2015). Fitting both series together, as he does, takes their errors as independent. The difference allows for what they share, so its limits are narrower if both move together. Both need the same times and the same unit. For logarithms the effect is a ratio of ratios.
+
+### Limits
+
+- (267) needs at least two times on each side. Below 24 values in all the app warns, as Turner et al. advise at least 24. With 12 or fewer they prefer ordinary least squares, whatever the dependence.
+- Dependence is not tested first to choose a method, because such tests miss it in short series (the same paper).
+- Without a comparison series, anything else that happened at $T_0$ counts as effect.
+
+### Published example
+
+Cigarette sales per head in California, 1970 to 2000, with Proposition 99 from 1989 (Linden 2015, pp. 489–490): all printed digits of the four coefficients, their Newey–West errors with one lag, the slope after 1989 and the F test agree.
+
+### References
+
+- Abadie, A., Diamond, A. & Hainmueller, J. (2010). Synthetic control methods for comparative case studies. *Journal of the American Statistical Association*, 105(490), 493–505.
+- Linden, A. (2015). Conducting interrupted time-series analysis for single- and multiple-group comparisons. *Stata Journal*, 15(2), 480–500.
+- Linden, A. (2017). A comprehensive set of postestimation measures to enrich interrupted time-series analysis. *Stata Journal*, 17(1), 73–88.
+- Lopez Bernal, J., Cummins, S. & Gasparrini, A. (2017). Interrupted time series regression for the evaluation of public health interventions: a tutorial. *International Journal of Epidemiology*, 46(1), 348–355. Corrected in 2020, 50(3), 1045.
+- Turner, S. L., Forbes, A. B., Karahalios, A., Taljaard, M. & McKenzie, J. E. (2021). Evaluation of statistical methods used in the analysis of interrupted time series studies: a simulation study. *BMC Medical Research Methodology*, 21, 181.
+
+## 34. Difference-in-differences
+
+### Model
+
+Row $i$ belongs to a unit, such as a site. $T_i$ is 1 if the unit ever gets the intervention, and $A_i$ is 1 from its start on, for **all** units:
+
+$$\eta_i = b_0 + b_1T_i + b_2A_i + b_3D_i + c_i'g + o_i, \qquad D_i = T_iA_i, \qquad E[y_i] = F(\eta_i) \tag{275}$$
+
+$F$ is that of (257). Linear, logit, probit, Poisson and NB2 can be used. With two groups, two periods and no $c_i$, least squares gives the difference of the differences of the four means.
+
+$A_i$ can give way to a level for every period but the first, which takes up whatever happened to all units in a period. In linear and Poisson regression $T_i$ can give way to a level for every unit but the first. Logit, probit and NB2 are left out there, because the many levels of units bias their estimates or errors when units have few rows.
+
+### Effect
+
+$\eta_i^0 = \eta_i - b_3D_i$ is the index without the intervention. With $n_1$ rows that have $D_i = 1$, the average effect on the treated is
+
+$$\tau = \frac1{n_1}\sum_{D_i = 1}\big(F(\eta_i) - F(\eta_i^0)\big), \qquad \frac{\partial\tau}{\partial b} = \frac1{n_1}\sum_{D_i = 1}\big(F'(\eta_i)\,x_i - F'(\eta_i^0)\,x_i^0\big) \tag{276}$$
+
+with $x_i^0$ the row with $D_i = 0$. This is the effect of Puhani (2012) for models that are not linear. It is **not** the interaction effect (262), which would take the difference of the differences on the scale of $F$. In linear regression $\tau = b_3$. For counts the app also gives the ratio and the change in per cent
+
+$$e^{b_3}, \qquad 100\,(e^{b_3} - 1) \tag{277}$$
+
+with the limits of $b_3$ turned in the same way: how many times as many events there are as without the intervention. What the treated rows were expected to have without it is the mean of $F(\eta_i^0)$, for each period in the plot. With an exposure $z_i$ the plot shows $\sum y_i/\sum z_i$.
+
+### Standard errors
+
+Those of section 32, with the units as clusters unless the user chooses larger ones. The number of coefficients $k$ in $c$ leaves out the levels of units that lie within one cluster each:
+
+$$c = \frac G{G - 1}\,\frac{n - 1}{n - (k - N + 1)} \tag{278}$$
+
+with $N$ units, because those levels do not take anything from the clusters (Cameron & Miller 2015, section III.B). In Poisson regression units without any event say nothing about the other coefficients and are left out.
+
+### Were the groups alike before?
+
+The model takes for granted that without the intervention both groups would have changed alike on the scale of $\eta$. That cannot be tested. What can be tested is whether they did before it. With periods $p = 1, \dots, P$ before the start and levels for all periods, two models add to (275)
+
+$$\sum_{p=1}^{P-1}\lambda_p\,T_i\,1[p_i = p], \qquad H_0\colon \lambda = 0 \tag{279}$$
+
+$$\lambda\,T_i\,(p_i - P)\,1[p_i \le P], \qquad H_0\colon \lambda = 0 \tag{280}$$
+
+(279) asks whether the gap between the groups was the same in all periods before, and (280) whether it grew or shrank steadily. Both need $P \ge 3$. (279) has $P - 1$ coefficients, and its test by (266) is only shown if the smaller group has at least five clusters for each of them; the trials below say why. A large p-value does **not** show that the groups were alike: the data may be too few to tell.
+
+### Limits
+
+- One start for all units. If the group of a unit changes over time, or units start at different dates, the app stops. (275) then compares units that start late with units that have already started, and can mix up the effects (Goodman-Bacon 2021).
+- All four combinations of $T$ and $A$ need rows.
+- Few units with the intervention make the errors much too small, however many others there are (section 32).
+- The effect is that on the units that got the intervention, and not on any others.
+
+### Trials
+
+`oas-study before-after`, 1,000 data sets for each line. Units with a level of their own, shocks shared by all units in a period, errors that depend on the one before (0.5) and three periods after the start. The units are the clusters. Share of 95% limits that hold the true effect, and share of data sets in which each test before the start has $p < 0.05$ although the groups did **not** differ. 5% would be right. Linear / Poisson.
+
+| Units, with it | Periods before | Limits hold the effect | (279) | (280) |
+| --- | --- | --- | --- | --- |
+| 12, 6 | 3 | 94.8% / 93.5% | 5.8% / 9.5% | 4.5% / 6.9% |
+| 12, 6 | 5 | 94.5% / 91.2% | 14.8% / 25.2% | 5.6% / 7.1% |
+| 20, 10 | 3 | 93.9% / 93.1% | 4.7% / 9.0% | 4.9% / 7.1% |
+| 20, 10 | 5 | 95.1% / 94.1% | 8.8% / 16.0% | 4.7% / 6.7% |
+| 20, 10 | 8 | 94.6% / 92.8% | 19.3% / 30.0% | 4.6% / 6.5% |
+| 30, 15 | 4 | 94.9% / 93.8% | 6.3% / 10.6% | 5.9% / 6.5% |
+| 30, 15 | 6 | 94.7% / 93.1% | 7.0% / 14.0% | 4.4% / 6.1% |
+| 50, 20 | 5 | 94.9% / 93.5% | 7.1% / 9.0% | 5.3% / 6.0% |
+| 50, 20 | 8 | 93.8% / 93.7% | 10.2% / 12.7% | 5.4% / 5.8% |
+| 50, 20 | 12 | 94.3% / 94.9% | 16.2% / 22.8% | 4.5% / 5.8% |
+| 50, 10 | 3 | 92.8% / 92.1% | 10.2% / 8.9% | 6.6% / 7.7% |
+| 50, 10 | 5 | 92.5% / 91.3% | 13.4% / 18.4% | 5.7% / 10.1% |
+| 50, 5 | 3 | 86.5% / 85.4% | 21.1% / 23.1% | 11.0% / 12.8% |
+| 50, 3 | 3 | 79.3% / 78.7% | 41.7% / 42.0% | 19.5% / 21.6% |
+
+- (279) finds differences that are not there unless the **smaller** group has many clusters for each coefficient. With at least five, its share is between 4.7% and 10.6%, so the app shows it only then. (280) has one coefficient and holds up much better.
+- With fewer than 10 units in the smaller group the limits are too narrow, and the app warns.
+
+If the treated units drift away by 0.1 (linear) or 0.05 (Poisson) in each period, with five periods before, the effect is badly wrong, and the tests mostly do not notice:
+
+| Units, with it | True effect | Mean estimate | Limits hold the effect | (280) notices |
+| --- | --- | --- | --- | --- |
+| 20, 10 | −0.5 / −0.3 | −0.11 / −0.10 | 84.2% / 81.7% | 9.1% / 10.9% |
+| 50, 25 | −0.5 / −0.3 | −0.11 / −0.10 | 66.2% / 68.1% | 18.7% / 14.2% |
+
+This is why the app says next to both tests that a large p-value proves nothing.
+
+### Compared with packages
+
+On `base_did`, the panel that comes with the R package `fixest` (108 units, ten periods), `Validation/packages_before_after.R` gets the same as `fixest` for the effect, its error and (279) in least squares, with and without levels of units and periods, and for Poisson regression after the factor $(n-1)/(n-k)$. The average effect (276) of a logit is that of `marginaleffects` with the errors of `sandwich`.
+
+### References
+
+- Puhani, P. A. (2012). The treatment effect, the cross difference, and the interaction term in nonlinear "difference-in-differences" models. *Economics Letters*, 115(1), 85–87.
+- Goodman-Bacon, A. (2021). Difference-in-differences with variation in treatment timing. *Journal of Econometrics*, 225(2), 254–277.
+- Cameron, A. C., & Miller, D. L. (2015). A practitioner's guide to cluster-robust inference. *Journal of Human Resources*, 50(2), 317–372.
+
+## 35. Counts before and after, with a comparison group
+
+For counts of events, such as crashes or falls, at units that all got the intervention, and at other units that did not. One number for each group before and after is enough.
+
+### Notation
+
+| Symbol | Meaning |
+| --- | --- |
+| $K$, $L$ | Events in the group with the intervention, before and after |
+| $M$, $N$ | Events in the comparison group, before and after |
+| $d$ | Time (or other exposure) after, divided by that before, for the same group |
+| $\pi$ | Number expected after the start without the intervention |
+| $\theta$ | Effect ratio: expected number with the intervention, divided by $\pi$. For crashes, the crash modification factor (CMF) |
+
+Counts are Poisson given the level of the unit. All variances below follow from this.
+
+### The ratio
+
+From an estimate $\hat\pi$ with variance $V$, and with $v = V/\hat\pi^2$:
+
+$$\hat\theta = \frac{L/\hat\pi}{1 + v} \tag{281}$$
+
+The divisor is there because $E[1/\hat\pi] \approx (1 + v)/\pi$. The change in per cent is $100(\hat\theta - 1)$. Two forms of its variance are in use:
+
+$$\text{Var}\,\hat\theta = \left(\frac{L}{\hat\pi}\right)^2\frac{1/L + v}{(1 + v)^2} \quad \text{(Hauer)} \qquad \left(\frac{L}{\hat\pi}\right)^2\frac{1/L + v}{1 + v} \quad \text{(Highway Safety Manual)} \tag{282}$$
+
+- The first is that of Hauer (1997), as given by Persaud & Lyon (2007), eq. (6), and is what the delta method gives. They print it with $\hat\theta$; the delta method has $L/\hat\pi$ in its place, which is used here, and which held the true effect more often in the trials.
+- The user chooses. The first is the default. The estimate is the same.
+
+**Limits.** On the log scale, which keeps them above 0:
+
+$$\hat\theta\exp\left(\pm z\sqrt{1/L + v}\right) \tag{283}$$
+
+The user can choose $\hat\theta \pm z\sqrt{\text{Var}\,\hat\theta}$ with either form of (282) instead. The choice of form only matters there. The p-value for $\theta = 1$ uses the same scale as the limits.
+
+### Without a comparison group
+
+Sums over the units $j$, each with its own $d_j$:
+
+$$\hat\pi = \sum_j d_jK_j, \qquad V = \sum_j d_j^2K_j \tag{284}$$
+
+This counts everything that changed over time as effect. It is shown as a first look, with that warning.
+
+### With a comparison group
+
+$$\hat\pi = \hat r\sum_j d_jK_j, \qquad \hat r = \frac{N/d_C}{M + 1}, \qquad v = \frac{\sum_j d_j^2K_j}{\left(\sum_j d_jK_j\right)^2} + \frac1M + \frac1N + \hat\omega^2 \tag{285}$$
+
+- $d_C$ is the time ratio of the comparison group. $\hat r$ is its change in the rate. $M + 1$ is the same as $(N/M)/(1 + 1/M)$ and takes away nearly all bias, because $E[1/(M+1)] = (1 - e^{-m})/m$.
+- $\hat\omega^2$ is how much the two groups drift apart by themselves, (287).
+- Without $\hat\omega^2$ and the corrections, the ratio and the error of its log are those of a Poisson model with the group, the period and their product: section 34 without levels of units. If the data have several units in both groups, section 34 is the better choice.
+
+### Is the comparison group a good one?
+
+With $P \ge 3$ periods of equal length before the start, and counts $K_t$ and $M_t$ in them, one ratio for each pair of neighbours (Hauer 1997, as described by Persaud & Lyon 2007, p. 552):
+
+$$o_t = \frac{K_tM_{t+1}/(M_tK_{t+1})}{1 + 1/M_t + 1/K_{t+1}}, \qquad t = 1, \dots, P-1 \tag{286}$$
+
+If both groups move alike, their mean $\bar o$ is close to 1. The app shows $\bar o \pm z\,s_o/\sqrt{P-1}$, with the standard deviation $s_o$, and warns if 1 is outside. What their spread has beyond chance is the drift:
+
+$$\hat\omega^2 = \max\left(0,\ s_o^2 - \frac{1}{P-1}\sum_t\left(\frac1{K_t} + \frac1{K_{t+1}} + \frac1{M_t} + \frac1{M_{t+1}}\right)\right) \tag{287}$$
+
+With fewer than three periods $\hat\omega^2$ is left out, and the app says that the limits are then too narrow if the groups drift.
+
+### Trials
+
+`comparison_group.py`. Share of 95% limits that hold the true ratio, 200,000 data sets each, no drift. Ratio 1, and 0.7 in brackets if it differs by more than 0.5 points:
+
+| Expected $K$, $M$ | Hauer, $L/\hat\pi$ | Manual | Hauer, $\hat\theta$ | Log (283) |
+| --- | --- | --- | --- | --- |
+| 10, 20 | 86.9% (86.2%) | 88.6% (87.9%) | 83.1% (82.5%) | 95.5% |
+| 20, 50 | 90.7% | 91.5% | 89.2% (88.6%) | 95.2% |
+| 50, 200 | 93.4% | 93.7% | 92.8% | 95.1% |
+| 200, 1000 | 94.6% | 94.7% | 94.4% | 95.0% |
+
+So (283) is the default for the limits. With groups that drift (60 and 240 events in a period, standard deviation 0.15 of the log ratio, 20,000 data sets), log limits:
+
+| Drift | Periods before | Without $\hat\omega^2$ | With $\hat\omega^2$ |
+| --- | --- | --- | --- |
+| None | 3, 5, 8 | 95.1%, 95.0%, 95.4% | 96.9%, 96.9%, 97.3% |
+| Own in each period | 3, 5, 8 | 83.0%, 84.0%, 84.0% | 91.6%, 94.5%, 95.9% |
+| Adds up over time | 3, 5, 8 | 66.2%, 58.3%, 50.2% | 78.9%, 76.6%, 71.8% |
+
+(287) repairs drift that comes and goes, but not groups that steadily wander apart. The app says so.
+
+### Limits
+
+- $K$, $L$, $M$ and $N$ must all be above 0, and every $K_t$ and $M_t$ for (286). Below 10 events in any of the four the app warns.
+- **Regression to the mean is not removed.** If the units were chosen because their counts were high, use section 36.
+- The intervention may also change the comparison group, for example if traffic moves there. The ratio is then wrong.
+
+## 36. Empirical Bayes before and after
+
+For units that were chosen because their counts were high. Such counts tend to fall again by themselves. A reference model, fitted to similar units that were not chosen, says what is usual.
+
+### Model
+
+Unit $i$ has expected numbers $\mu_{it}$ from the reference model for each period $t$, with sums $P_i$ over the periods before and $A_i$ over those after. Its own level $u_i$ stays the same over time:
+
+$$K_i \mid u_i \sim \text{Poisson}(u_iP_i), \qquad u_i \sim \text{gamma with mean 1 and variance } \alpha \tag{288}$$
+
+Each period is then NB2 with the same $\alpha$, as in the app's negative binomial model.
+
+### Expected without the intervention
+
+Given $K_i$, $u_iP_i$ has the mean $E_i$ and the variance $(1 - w_i)E_i$ (Hauer et al. 2002, eqs. 1, 3 and 7, with $\phi = 1/\alpha$):
+
+$$w_i = \frac{1}{1 + \alpha P_i}, \qquad E_i = w_iP_i + (1 - w_i)K_i \tag{289}$$
+
+$$\hat\pi_i = E_i\frac{A_i}{P_i}, \qquad V_i = \left(\frac{A_i}{P_i}\right)^2(1 - w_i)E_i \tag{290}$$
+
+With $\hat\pi = \sum\hat\pi_i$, $L = \sum L_i$ and $V = \sum V_i$, the ratio, its variance and its limits are (281) to (283). $A_i/P_i$ carries what changed for everybody, so the reference model needs a level for each period, or one for before and after.
+
+### The error of the reference model
+
+$V$ takes the reference model as exact, which is the usual practice. When the app fits the model itself, it knows better. With the covariance matrix $C$ of $(b, \alpha)$, clustered by unit (section 32):
+
+$$V = \sum_iV_i + g'Cg, \qquad g_b = \sum_i\hat\pi_i\left(\bar x_{Ai} - (1 - w_i)\bar x_{Bi}\right), \qquad g_\alpha = \sum_iA_i(K_i - P_i)w_i^2 \tag{291}$$
+
+$\bar x_{Bi}$ and $\bar x_{Ai}$ are the means of the explanatory variables over the periods before and after, weighted by $\mu_{it}$. It is on by default; the user can switch it off to get the usual method.
+
+(291) is our own derivation by the delta method, not taken from the sources.
+
+### Where the expected numbers come from
+
+- **Fitted in the app**: NB2 on the reference units, one row for each unit and period.
+- **From elsewhere**: the user gives a column with $\mu_{it}$ and types $\alpha$. Then (291) is not possible, and the app says that the limits leave out the error of that model.
+- $\alpha$ may be given per unit of length, $\alpha_i = \alpha/\ell_i$, as is usual for road segments.
+- The app has no built-in crash prediction models.
+
+### Trials
+
+`empirical_bayes.py`. 30 units with the intervention, 1,000 data sets for each line, $\alpha = 0.5$, and 16% more events after the start for everybody. Mean ratio, and share of 95% log limits that hold the true one:
+
+| Chosen for | Reference units | True | Naive (284) | Comparison (285) | Usual (290) | With (291) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6 or more events | 50 | 1.0 | 0.974, 94.6% | 0.835, 71.6% | 1.027, 73.7% | 1.014, 94.2% |
+| 6 or more events | 50 | 0.8 | 0.778, 94.8% | 0.672, 74.2% | 0.823, 76.7% | 0.814, 93.8% |
+| 6 or more events | 200 | 1.0 | 0.975, 94.3% | 0.838, 56.9% | 1.006, 89.1% | 1.003, 93.7% |
+| 6 or more events | 200 | 0.8 | 0.777, 94.4% | 0.668, 58.8% | 0.803, 90.2% | 0.800, 95.1% |
+| 6 or more events | 500 | 1.0 | 0.971, 93.4% | 0.837, 49.7% | 1.001, 93.4% | 1.000, 94.5% |
+| 6 or more events | 500 | 0.8 | 0.780, 93.3% | 0.672, 55.9% | 0.803, 91.3% | 0.802, 93.6% |
+| Nothing | 50 | 1.0 | 1.168, 80.4% | 1.008, 95.2% | 1.011, 85.8% | 1.001, 94.4% |
+| Nothing | 200 | 1.0 | 1.158, 84.1% | 0.996, 95.4% | 0.992, 93.6% | 0.989, 95.6% |
+| Nothing | 500 | 1.0 | 1.163, 83.0% | 1.002, 95.9% | 0.997, 94.6% | 0.996, 95.4% |
+
+- Units chosen for high counts: a comparison group shows a fall of 16% that is not there. Empirical Bayes does not.
+- The naive ratio looks right in the upper lines only by luck: the general rise and the fall back to the mean happen to cancel. In the lower lines it is off by 16%.
+- With few reference units the usual limits are much too narrow. (291) repairs that.
+
+### Units taken from the same list as the reference units
+
+If the units with the intervention are the highest counts of a list, and the rest of the list is the reference, the reference units were in turn chosen for low counts. Theirs rise again after the start, (290) takes that rise for a general trend, and the model expects too much. The reference units should therefore include some with counts as high as those of the chosen ones. The app says so next to the choice of the reference model. It cannot see from the data how the units were chosen.
+
+For this case there is a second choice, **All units before the start**. The method above stays the default.
+
+#### Step 1: what is usual
+
+The NB2 model is fitted to the rows **before the start of all units**, with and without the intervention. Nobody had the intervention yet, and the high and the low counts are both there. The model has no term for before and after. $P_i$, $w_i$ and $E_i$ follow from (289). For the periods after the start, $\tilde A_i$ is the sum of $\exp(x_{it}'b)$ times the exposure, without any trend, and
+
+$$S_i = E_i\frac{\tilde A_i}{P_i}, \qquad S_T = \sum_{i \in T}S_i, \qquad S_C = \sum_{i \in C}S_i \tag{292}$$
+
+with $T$ the units with the intervention and $C$ the others.
+
+#### Step 2: the general trend
+
+The others are compared with their own expected numbers, not with their raw counts. With $N$ their events after the start:
+
+$$\hat c = \frac{N}{S_C}, \qquad \hat\pi = \hat c\,S_T \tag{293}$$
+
+Any factor that is common to all rows after the start cancels in (293).
+
+#### Variance
+
+$$v = \frac{\sum_{i \in T}V_i}{S_T^2} + \frac1N + \frac{\sum_{i \in C}V_i}{S_C^2} + h'Ch, \qquad h = \frac{g_T}{S_T} - \frac{g_C}{S_C} \tag{294}$$
+
+$V_i$ is (290) with $\tilde A_i$, and $g_T$ and $g_C$ are the sums of (291) over each group, $C$ in $h'Ch$ being the covariance matrix of $(b, \alpha)$ clustered by unit. The ratio and its limits are (281) to (283) with $\hat\pi$ and $v$.
+
+Why it holds: given the counts before the start, the later counts depend only on the level of the unit. How the units were picked from those earlier counts then does not matter.
+
+The error of the model, $h'Ch$, can be switched off as in (291). A unit with the intervention needs periods before and after the start. Another unit without periods after the start helps to fit the model only, and one without periods before is left out.
+
+(292) to (294) are our own derivation from (288), not taken from the sources. $h$ agrees with numerical derivatives. For $\alpha \to \infty$ and a model with only a constant, $\hat\pi$ becomes that of the comparison group, (285) without its $+1$.
+
+#### Trials
+
+`reference_pool.py`. 1,000 data sets for each line, four periods before and four after, and 15% more events after the start for everybody. Mean ratio, and share of 95% log limits that hold the true one. The levels of the units follow the gamma distribution that the method assumes, or a log-normal one that it does not.
+
+| Levels | Got the intervention | Units | True | Other units (291) | All units before (294) | One model |
+| --- | --- | --- | --- | --- | --- | --- |
+| gamma | any | 25 of 150 | 0.8 | 0.796, 95.2% | 0.796, 94.9% | 0.800, 94.6% |
+| gamma | any | 25 of 150 | 1.0 | 0.994, 95.5% | 0.993, 95.1% | 0.999, 95.2% |
+| gamma | any | 20 of 520 | 0.8 | 0.797, 95.0% | 0.796, 95.1% | 0.800, 95.1% |
+| gamma | any | 20 of 520 | 1.0 | 0.997, 95.4% | 0.997, 95.6% | 1.003, 95.4% |
+| gamma | half highest | 25 of 150 | 0.8 | 0.802, 95.7% | 0.802, 95.7% | 0.804, 95.4% |
+| gamma | half highest | 25 of 150 | 1.0 | 0.998, 94.3% | 0.999, 94.5% | 1.002, 94.6% |
+| gamma | half highest | 20 of 520 | 0.8 | 0.813, 93.9% | 0.799, 94.4% | 0.800, 94.5% |
+| gamma | half highest | 20 of 520 | 1.0 | 1.013, 95.3% | 0.997, 96.3% | 0.998, 96.2% |
+| gamma | all highest | 25 of 150 | 0.8 | 0.898, 77.9% | 0.803, 96.0% | 0.805, 95.6% |
+| gamma | all highest | 25 of 150 | 1.0 | 1.126, 75.4% | 1.003, 95.2% | 1.007, 95.0% |
+| gamma | all highest | 20 of 520 | 0.8 | 0.835, 89.3% | 0.802, 95.0% | 0.804, 95.1% |
+| gamma | all highest | 20 of 520 | 1.0 | 1.042, 88.0% | 1.000, 94.5% | 1.002, 95.0% |
+| log-normal | any | 25 of 150 | 0.8 | 0.799, 95.5% | 0.798, 95.7% | 0.802, 95.7% |
+| log-normal | any | 25 of 150 | 1.0 | 0.996, 95.2% | 0.995, 94.8% | 1.000, 94.7% |
+| log-normal | any | 20 of 520 | 0.8 | 0.794, 95.1% | 0.794, 94.9% | 0.798, 94.9% |
+| log-normal | any | 20 of 520 | 1.0 | 0.998, 94.4% | 0.998, 94.6% | 1.003, 94.4% |
+| log-normal | half highest | 25 of 150 | 0.8 | 0.804, 94.2% | 0.800, 94.8% | 0.810, 94.9% |
+| log-normal | half highest | 25 of 150 | 1.0 | 1.006, 95.0% | 0.998, 95.5% | 1.011, 95.0% |
+| log-normal | half highest | 20 of 520 | 0.8 | 0.837, 90.0% | 0.817, 93.2% | 0.829, 92.0% |
+| log-normal | half highest | 20 of 520 | 1.0 | 1.049, 88.7% | 1.023, 93.2% | 1.039, 91.2% |
+| log-normal | all highest | 25 of 150 | 0.8 | 0.959, 57.9% | 0.814, 93.7% | 0.829, 92.7% |
+| log-normal | all highest | 25 of 150 | 1.0 | 1.195, 57.2% | 1.017, 94.4% | 1.037, 91.9% |
+| log-normal | all highest | 20 of 520 | 0.8 | 0.884, 67.4% | 0.831, 89.6% | 0.845, 85.5% |
+| log-normal | all highest | 20 of 520 | 1.0 | 1.103, 66.3% | 1.036, 91.1% | 1.054, 86.8% |
+
+- Picked at random, both methods agree. If all the highest counts got the intervention, the first method is off by 4% to 20%, and its limits hold the true ratio in only 57% to 89% of cases. The second is off by 0% to 4%, and its limits hold it in 90% to 96%.
+- What is left comes from the log-normal levels: the more extreme the choice (20 of 520), the more the shape of that distribution matters.
+- "One model" is the likelihood of all counts with a gamma level for each unit (Hausman, Hall & Griliches 1984). It does about as well, and a little worse with log-normal levels. The app uses the two steps, because they keep the weights and the table of units.
+
+#### Limits of this choice
+
+- The general trend must be the same for both groups, and the other units must have events after the start.
+- It needs a model fitted in the app. With numbers from elsewhere, (290) stays as it is.
+
+### Limits
+
+- Only NB2. The weights do not hold for zero-inflated, Lindley or CMP models.
+- Each unit must keep its own level over time, and the reference units must be like the chosen ones. The app warns if the explanatory variables of a chosen unit lie outside the range of the reference units.
+- $\alpha$ must be above 0. At 0 the unit's own count has no weight.
+
+### References
+
+- Hauer, E. (1997). *Observational Before–After Studies in Road Safety*. Pergamon. Cited in Persaud & Lyon (2007).
+- Hauer, E., Harwood, D. W., Council, F. M. & Griffith, M. S. (2002). Estimating safety by the empirical Bayes method: a tutorial. *Transportation Research Record*, 1784, 126–131.
+- Hausman, J., Hall, B. H. & Griliches, Z. (1984). Econometric models for count data with an application to the patents–R&D relationship. *Econometrica*, 52(4), 909–938.
+- Persaud, B. & Lyon, C. (2007). Empirical Bayes before–after safety studies: lessons learned from two decades of experience and future directions. *Accident Analysis & Prevention*, 39(3), 546–555.
+- American Association of State Highway and Transportation Officials (2010). *Highway Safety Manual*, chapter 9. The app is independent of AASHTO and not endorsed by it.

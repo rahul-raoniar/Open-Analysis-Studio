@@ -3,6 +3,32 @@ import OASData
 import OASModels
 import SwiftUI
 
+/// The choices for a difference-in-differences, some of which can still be open.
+struct BeforeAfterChoice: Equatable {
+    var group: Variable.ID?, treated: String?
+    var time: Variable.ID?
+    /// The first time with the intervention, or the value that means after.
+    var start: Double?, after: String?
+    var unit: Variable.ID?
+    var hasPeriodLevels = false
+    var hasUnitLevels = false
+
+    static func canBeTime(_ variable: Variable) -> Bool { [.date, .numeric, .binary].contains(variable.column.kind) }
+
+    mutating func remove(_ id: Variable.ID) {
+        if group == id { (group, treated) = (nil, nil) }
+        if time == id { (time, start, after) = (nil, nil, nil) }
+        if unit == id { unit = nil }
+    }
+
+    func form(hasUnitLevels offers: Bool) -> BeforeAfterForm? {
+        guard let group, let treated, let time else { return nil }
+        var form = BeforeAfterForm(group: group, treated: treated, time: time)
+        (form.start, form.after, form.unit, form.hasPeriodEffects, form.hasUnitEffects) = (start, after, unit, hasPeriodLevels, hasUnitLevels && offers)
+        return form
+    }
+}
+
 /// The choices on the Model screen, kept while the user moves between screens.
 struct ModelDraft: Equatable {
     /// The selected models, all from one group. One is fitted; several are compared.
@@ -57,6 +83,54 @@ struct ModelDraft: Equatable {
     private(set) var secondPredictors: Set<Variable.ID> = []
     var references: [Variable.ID: String] = [:]
 
+    /// Pairs of variables that the user wants to multiply. Only those of explanatory variables count.
+    private var pairs: [Interaction] = []
+    /// Every selected model can have interactions.
+    var offersInteractions: Bool { families.allSatisfy(\.supportsInteractions) }
+    var interactions: [Interaction] {
+        offersInteractions && effects == .none ? pairs.filter { predictors.contains($0.first) && predictors.contains($0.second) } : []
+    }
+
+    /// Whether the two can be added: two different variables that are not paired yet.
+    func canPair(_ first: Variable.ID?, _ second: Variable.ID?) -> Bool {
+        guard let first, let second, first != second else { return false }
+        return !interactions.contains { $0.contains(first) && $0.contains(second) }
+    }
+
+    mutating func addInteraction(_ first: Variable.ID, _ second: Variable.ID) {
+        pairs.removeAll { $0.contains(first) && $0.contains(second) }
+        pairs.append(Interaction(first, second))
+    }
+
+    mutating func removeInteraction(_ interaction: Interaction) { pairs.removeAll { $0 == interaction } }
+
+    /// The variable whose values mark rows that are related, for standard errors that allow for it.
+    private var chosenCluster: Variable.ID?
+    /// Every selected model can have such standard errors. Random effects allow for related rows in their own way.
+    var offersClusters: Bool { families.allSatisfy(\.supportsClusters) }
+    var cluster: Variable.ID? { offersClusters && effects == .none ? chosenCluster : nil }
+
+    static func canBeCluster(_ variable: Variable) -> Bool { [.numeric, .binary, .categorical].contains(variable.column.kind) }
+
+    /// The outcome and the exposure cannot also say which rows are related.
+    func canCluster(_ variable: Variable) -> Bool { Self.canBeCluster(variable) && variable.id != outcome && variable.id != exposure }
+
+    mutating func setCluster(_ variable: Variable?) { chosenCluster = variable?.id }
+
+    /// Before and after with a comparison group. Nil until the user asks for it.
+    private(set) var chosenComparison: BeforeAfterChoice?
+    /// Every selected model can have it, without random effects.
+    var offersBeforeAfter: Bool { families.allSatisfy(\.supportsBeforeAfter) }
+    var beforeAfter: BeforeAfterChoice? { offersBeforeAfter && effects == .none ? chosenComparison : nil }
+    var offersUnitLevels: Bool { families.allSatisfy(\.supportsUnitEffects) }
+
+    /// The unit also marks the related rows, unless the user has chosen something else for them.
+    mutating func setComparison(_ new: BeforeAfterChoice?) {
+        if new?.unit != chosenComparison?.unit, chosenCluster == nil || chosenCluster == chosenComparison?.unit { chosenCluster = new?.unit }
+        chosenComparison = new
+        removeSpecial()
+    }
+
     static func canBeOutcome(_ variable: Variable, for family: ModelFamily) -> Bool {
         variable.column.kind == (family.isBinary ? .binary : family.isCategorical ? .categorical : .numeric)
     }
@@ -66,7 +140,7 @@ struct ModelDraft: Equatable {
     }
 
     /// Columns with a role of their own, which cannot also be explanatory variables.
-    private var special: Set<Variable.ID> { Set([outcome, status, group, panel, exposure].compactMap { $0 }) }
+    private var special: Set<Variable.ID> { Set([outcome, status, group, panel, exposure, beforeAfter?.group, beforeAfter?.time, beforeAfter?.unit].compactMap { $0 }) }
 
     func isAvailable(_ variable: Variable) -> Bool {
         Self.canBePredictor(variable) && !special.contains(variable.id)
@@ -234,6 +308,7 @@ struct ModelDraft: Equatable {
             if group == id { group = nil }
             if panel == id { panel = nil }
             if exposure == id { exposure = nil }
+            chosenComparison?.remove(id)
         }
         removeSpecial()
     }
@@ -248,6 +323,7 @@ struct ModelDraft: Equatable {
         effects = new
         if !usesGroups { group = nil }
         if new != .randomParameters { panel = nil }
+        removeSpecial()
     }
 
     mutating func setGroup(_ variable: Variable?) {
@@ -257,11 +333,13 @@ struct ModelDraft: Equatable {
 
     mutating func setExposure(_ variable: Variable?) {
         exposure = variable?.id
+        if let exposure { chosenComparison?.remove(exposure) }
         removeSpecial()
     }
 
     private mutating func removeSpecial() {
         predictors.subtract(special)
+        if let id = chosenCluster, id == outcome || id == exposure { chosenCluster = nil }
         secondPredictors.subtract(special)
     }
 
@@ -282,6 +360,16 @@ struct ModelDraft: Equatable {
         if let id = outcome, !Self.canBeOutcome(variables[id], for: family) { setOutcome(nil) }
         if let id = status, variables[id].column.kind != .binary { setStatus(nil) }
         if let id = exposure, variables[id].column.kind != .numeric { exposure = nil }
+        if let id = chosenCluster, !Self.canBeCluster(variables[id]) { chosenCluster = nil }
+        if let c = chosenComparison {
+            if let id = c.group, variables[id].column.kind != .binary { chosenComparison?.remove(id) }
+            if let id = c.time, !BeforeAfterChoice.canBeTime(variables[id]) { chosenComparison?.remove(id) }
+            if let id = c.unit, !Self.canBeCluster(variables[id]) { chosenComparison?.remove(id) }
+            if let id = c.time, variables[id].column.kind == .binary ? c.after.map(variables[id].column.levels.contains) != true : c.after != nil {
+                chosenComparison?.start = nil
+                chosenComparison?.after = nil
+            }
+        }
         predictors = predictors.filter { Self.canBePredictor(variables[$0]) }
         secondPredictors = secondPredictors.filter { Self.canBePredictor(variables[$0]) }
     }
@@ -307,7 +395,12 @@ struct ModelDraft: Equatable {
         }
         if family.isSurvival, status != nil, event == nil { return "Choose the value that means the duration ended." }
         if usesGroups, group == nil { return "Choose the variable that groups the rows." }
-        if predictors.isEmpty { return "Choose at least one explanatory variable." }
+        if let c = beforeAfter {
+            if c.group == nil || c.treated == nil { return "Choose the variable that says which units get the intervention." }
+            if c.time == nil { return "Choose the variable with the time." }
+            if c.start == nil, c.after == nil { return "Choose when the intervention started." }
+            if c.hasUnitLevels, offersUnitLevels, c.unit == nil { return "Choose the variable that names the units, so that each can have its own level." }
+        } else if predictors.isEmpty { return "Choose at least one explanatory variable." }
         if canHaveSlopes {
             let count = randomEffectCount(variables), most = ModelSpecification.mostRandomEffects
             if count == 0 { return "Choose a random intercept, or a variable whose effect differs between groups." }
@@ -343,7 +436,12 @@ struct ModelDraft: Equatable {
         guard let specification = specification(variables), let outcome else { return nil }
         func names(_ ids: some Sequence<Variable.ID>) -> String { ids.sorted().map { variables[$0].column.name }.formatted(.list(type: .and)) }
         let models = isComparison ? String(localized: "\(families.count) models") : String(localized: family.title)
-        var text = String(localized: "\(models): \(variables[outcome].column.name) on \(names(predictors))")
+        var text = predictors.isEmpty ? "\(models): \(variables[outcome].column.name)" : String(localized: "\(models): \(variables[outcome].column.name) on \(names(predictors))")
+        if let group = beforeAfter?.group { text += String(localized: "; before and after by \(variables[group].column.name)") }
+        if !interactions.isEmpty {
+            text += interactions.count == 1 ? String(localized: "; 1 interaction") : String(localized: "; \(interactions.count) interactions")
+        }
+        if let cluster { text += String(localized: "; related rows by \(variables[cluster].column.name)") }
         if usesGroups, let group {
             text += String(localized: "; random effects by \(variables[group].column.name)")
         }
@@ -367,6 +465,9 @@ struct ModelDraft: Equatable {
             family: family == .linear && usesGroups ? .mixed : family, outcome: outcome, event: event, order: order, baseOutcome: baseOutcome(variables),
             status: status, group: group, exposure: exposure,
             predictors: chosen(predictors), secondPredictors: family.hasSecondPart ? chosen(secondPredictors) : [])
+        specification.interactions = interactions
+        specification.cluster = cluster
+        specification.beforeAfter = beforeAfter?.form(hasUnitLevels: offersUnitLevels)
         // The engine has linear regression with random effects as a model of its own.
         specification.effects = family == .linear && usesGroups ? .none : effects
         if canHaveSlopes {
@@ -414,6 +515,9 @@ extension ModelDraft {
         if sheet.effects == .randomParameters { setPanel(variable(sheet.group)) } else { setGroup(variable(sheet.group)) }
         sheet.predictors.compactMap(variable).forEach { toggle($0) }
         sheet.second.compactMap(variable).forEach { toggleSecond($0) }
+        if let c = sheet.comparison {
+            setComparison(BeforeAfterChoice(group: variable(c.group)?.id, treated: c.treated, time: variable(c.time)?.id, start: c.start, unit: variable(c.unit)?.id, hasPeriodLevels: true))
+        }
         hasRandomZeroIntercept = family.isZeroInflated && sheet.effects == .mixed
         if let differing = variable(sheet.differing) {
             if sheet.effects == .randomParameters { setRandomCoefficient(.normal, of: differing) } else { toggleSlope(differing) }

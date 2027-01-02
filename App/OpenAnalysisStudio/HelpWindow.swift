@@ -2,7 +2,7 @@ import OASModels
 import SwiftUI
 
 enum HelpTopic: String, CaseIterable, Identifiable {
-    case start, data, plots, tests, series, models, results, otherSoftware
+    case start, data, plots, tests, beforeAfter, series, models, results, otherSoftware
 
     var id: Self { self }
 
@@ -12,6 +12,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .data: "Preparing your data"
         case .plots: "Making a plot"
         case .tests: "Choosing a test"
+        case .beforeAfter: "Counts before and after"
         case .series: "Forecasting a time series"
         case .models: "Choosing a model"
         case .results: "Reading a model’s results"
@@ -25,6 +26,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .data: "tablecells"
         case .plots: "chart.xyaxis.line"
         case .tests: "checkmark.seal"
+        case .beforeAfter: "arrow.left.arrow.right.square"
         case .series: "clock.arrow.trianglehead.counterclockwise.rotate.90"
         case .models: "function"
         case .results: "chart.bar.xaxis"
@@ -105,6 +107,7 @@ struct HelpWindow: View {
                     ForEach(OutcomeType.allCases, id: \.self) { type in group("\(Text(type.title))", "function", type.families.map { .guide(.model($0)) }) }
                     group("\(Text(SeriesKind.groupTitle))", "clock", [.topic(.series)] + SeriesKind.allCases.map(HelpDestination.series))
                     group("Random effects", "square.stack.3d.up", Guide.effects.map(HelpDestination.guide))
+                    group("Before and after", "arrow.left.arrow.right.square", [.topic(.beforeAfter), .guide(.beforeAfter)])
                 }
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 320)
@@ -240,6 +243,7 @@ private extension HelpTopic {
         case .data: HelpEntry.data
         case .plots: HelpEntry.plots
         case .tests: HelpEntry.tests
+        case .beforeAfter: HelpEntry.beforeAfter
         case .series: HelpEntry.series
         case .models: HelpEntry.models
         case .results: HelpEntry.results
@@ -255,6 +259,7 @@ private struct HelpPage: View {
     var body: some View {
         ForEach(topic.entries.indices, id: \.self) { HelpSection(entry: topic.entries[$0]) }
         if topic == .models { ModelAdvice() }
+        if topic == .beforeAfter { TryExampleBox(example: .study) }
         if topic == .plots { PlotAdvice { open(.plot($0)) } }
     }
 }
@@ -320,9 +325,23 @@ private extension HelpEntry {
         HelpEntry("Save the result", "**Copy Summary** copies the answer in one sentence. **Save** writes a report for Word or PDF, or all tables with every digit for Excel or CSV."),
     ]
 
+    static let beforeAfter = [
+        HelpEntry("What it is for", "The **Before and After** screen asks how many events an intervention prevented: crashes after a junction was rebuilt, falls after a training, infections after a new rule. Three methods there work with counts. The screen also lists **Difference-in-differences**, for measurements, yes or no outcomes and counts, and **Interrupted time series**, for one series. Those two are models, so they open on the Model screen."),
+        HelpEntry("Lay out your data", "One row for each unit and period, such as one junction in one year, with the number of events. One column says whether the unit gets the intervention at any time, and it is the same in all its rows. Units that start at different dates do not fit here."),
+        HelpEntry("Before and after only", "Compares the two counts and nothing else. It is a first look: if events became rarer everywhere, that counts as effect too."),
+        HelpEntry("Comparison group", "Takes the change in similar units without the intervention as what would have happened anyway. With three or more periods before the start, the app checks whether both groups moved alike. The comparison group must not be changed by the intervention itself, for example if traffic moves to other roads."),
+        HelpEntry("Regression to the mean", "Places are often chosen because their last counts were high. Part of such a count is chance, so it tends to fall again without any work. A simple comparison then shows an effect that is not there."),
+        HelpEntry("Empirical Bayes", "Takes that fall out. A model of the other units says what is usual for such a place, and the expected number lies between the model and the place’s own count. The model can be fitted here, or you can bring expected numbers and the overdispersion α from a model made elsewhere. Use as many reference units as you can, 200 or more if possible."),
+        HelpEntry("Which units can be the reference", "Units like the chosen ones, including some with counts just as high. If every unit with a high count got the intervention, those left over look too safe and rise again later, and a real effect comes out too small. In simulations with the 25 highest of 150 units, a true ratio of 0.80 came out as 0.90. With half of the 50 highest, it was 0.80. If you cannot avoid this, choose **All units before the start**."),
+        HelpEntry("All units before the start", "A second way to get the expected numbers in Empirical Bayes. The model is fitted to the periods before the start, of the chosen and the other units together, so high and low counts are both in it. The other units are then compared with their own expected numbers, which shows the general trend. Use it if the chosen units were picked from the same list as the others because of their counts. It needs events after the start in the other units, and both groups must follow the same trend. In the same simulations with the 25 highest it gave the true 0.80."),
+        HelpEntry("Effect ratio", "The events that happened, divided by those expected without the intervention, with a small correction. 0.80 means 20% fewer. For crashes it is known as the crash modification factor (CMF)."),
+        HelpEntry("Which limits to choose", "Keep the log scale: in simulations its 95% limits held the true effect about 95% of the time also with few events. The variance formulas of Hauer (1997) and of the Highway Safety Manual (2010) are there to match other reports. The app is independent and not endorsed by AASHTO, the publisher of the manual."),
+    ]
+
     static let models = [
         HelpEntry("Start from the outcome", "The kind of outcome you want to explain decides which models fit."),
         HelpEntry("Compare models", "Select two or more models in a group, choose the outcome and variables once, and click **Compare**. Each model is fitted and ranked, and a progress bar shows how many are done. Only one group can be used at a time, because models of different kinds of outcome cannot be compared. Click **Clear** to use another group. Zero-inflated models and heterogeneous CMP have a second list of variables: for the extra zeros, and for the dispersion. A row with a missing value in any chosen variable is left out of every model, so that the ranking is fair."),
+        HelpEntry("Interactions", "Add an interaction if the effect of one variable may depend on another, such as a treatment that works better for older people. Choose both as explanatory variables, pick them under **Interactions** and click **Add**. Two numbers, a number with categories, and two sets of categories all work, and a model can have several pairs. Every combination of two categories needs rows; if one has none, the app names it. Interactions are available for linear, logit, probit, Poisson and negative binomial models without random effects. If a comparison includes another model, they are not offered."),
         HelpEntry("Random effects", "Use a random intercept when several rows come from the same site, person or other group. Rows of one group are alike, and ignoring that usually makes standard errors too small. Open **Random effects** on the Model screen, select **Random intercept and slopes** (**Random intercept** for Cox), and choose the variable that names the groups. It is available for linear regression, logit, probit, Poisson, negative binomial, Poisson–Lindley, NB–Lindley, both CMP models, ordered logit, ordered probit, multinomial logit, multinomial probit, exponential, Weibull, log-normal, log-logistic and Cox models. In the zero-inflated models you choose them for the expected count, for the chance of an extra zero, or for both, up to three in all. In the multinomial models you choose the intercepts and slopes for each outcome category, up to three in all. The groups need several rows each, and with fewer than about 20 groups the results are less reliable. If the groups do not differ, the app tells you to use the model without random effects."),
         HelpEntry("Random slopes", "Use a random slope when the effect of a variable may differ between groups, such as a treatment working better at some clinics than at others. Tick the variable under **Effects that differ between groups**. The variable must vary within the groups, preferably in 20 or more of them. A group can have up to three random effects, counting the intercept, because data can rarely tell more apart. In the multinomial models, random parameters with the groups as the panel variable allow up to ten. In the linear mixed-effects model a fit takes a moment. In the other models each further effect multiplies the calculation time: a fit with two takes about a second for a few hundred rows; with three it can take half a minute or more, and **Stop** ends it. The Cox model has a random intercept only."),
         HelpEntry("Correlated or independent", "Correlated random effects are the usual choice: groups with a higher intercept may also have a stronger or weaker slope. With independent effects the results depend on where a variable has its zero, so choose them only when the correlations cannot be estimated. If a variance is estimated as zero, or a correlation as 1 or −1, the app says which part to leave out."),
@@ -341,6 +360,9 @@ private extension HelpEntry {
         HelpEntry("Ratios", "Odds, rate, time and hazard ratios multiply. 1.20 means 20% higher and 0.80 means 20% lower, with the other variables held fixed."),
         HelpEntry("p-value and 95% interval", "A small p-value means the data would be surprising if the variable had no effect. It does not say that the effect is large or important. The interval shows the range of effects that fit the data."),
         HelpEntry("Average marginal effects", "The average change in the probability or the expected count, in the outcome's own units. They are often the clearest numbers to report. The plot above the tables shows them with their 95% intervals. Choose points or bars, the variables, the outcomes, the colors and the order, and select **Save Plot** for a PDF or PNG image."),
+        HelpEntry("Related rows", "Rows of one place or person are often alike, and ordinary standard errors then are too small. Choose the variable that marks them, and the standard errors allow for it. The coefficients do not change. This works well with about 30 groups or more, and with at least 10 groups on each side of a comparison."),
+        HelpEntry("Effect of the intervention", "In a comparison of two groups before and after (a difference-in-differences), the effect is how much the group with the intervention changed beyond what its own past and the change in the other group lead one to expect. For counts, the **effect ratio** says it as a factor: 0.80 means 20% fewer events than expected. For crashes this is known as the crash modification factor (CMF). It is the effect of the intervention only if both groups would have changed alike without it. Nobody can check that. The app checks what can be checked: whether the gap between the groups was steady **before** the start. A large p-value there does not prove that the groups were alike, because small data sets often miss a real difference. If there are fewer than about 10 units in the smaller group, the limits are much too narrow. If units were chosen because their last numbers were unusually high, part of the change would have come by itself, and this model does not remove that."),
+        HelpEntry("Interactions", "A row with × says how much the coefficient of one variable changes with the other. The coefficient of a variable in an interaction holds only where the other variable is 0 or at its reference category, so do not read it as the effect for all rows. The **average marginal effects** give that, and their rows with × give the interaction on the scale of the outcome. In a model that is not linear, the two can differ and even have opposite signs (Ai & Norton, 2003). Under **Tests**, the row with × shows whether the effect of one variable depends on the other, and each variable is tested together with its interactions."),
         HelpEntry("Random intercept", "Coefficients compare rows of the same group. For binary and ordered outcomes, odds ratios over all groups together are closer to 1 than those within a group; for counts and durations the ratios are the same. Marginal effects and predictions are averaged over the groups, so they describe the whole population. The standard deviation between groups shows how much the groups differ. The intraclass correlation is the share of the unexplained variance that lies between them. Counts have none, because their variance depends on the mean."),
         HelpEntry("Random slopes", "The coefficient is the average effect over the groups, and the standard deviation shows how much the effect differs between them. With an average of 0.3 and a standard deviation of 0.2, the effect lies between about −0.1 and 0.7 in 95% of groups. The correlation says whether groups with a higher intercept have stronger or weaker slopes; it applies where the variable is 0, so it changes if you shift the variable. There is no intraclass correlation, because the share of variance between groups then differs from row to row."),
         HelpEntry("Random parameters", "The coefficient of a random parameter is its mean, and the standard deviation shows how much it differs. “Above 0” is the share of rows, or of panel units, whose coefficient is positive: with a mean of 0.3 and a standard deviation of 0.4, the effect is positive for 77% and negative for 23%. With correlated random parameters, a correlation of 0.5 between two coefficients says that a high value of one tends to go with a high value of the other. A ratio belongs to a row with the mean coefficient and is not the average ratio. Marginal effects and predictions are averaged over the draws. The log-likelihood is simulated, so a difference in AIC of 1 or 2 between two such models means little."),

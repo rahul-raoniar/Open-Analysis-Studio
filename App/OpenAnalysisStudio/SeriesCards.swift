@@ -16,6 +16,10 @@ struct SeriesCards: View {
     var body: some View {
         Card(title: "Outcome") { outcome }
         Card(title: "Time") { SeriesTime(draft: $draft, variables: variables, data: data, problem: problem) }
+        if kind == .interrupted {
+            Card(title: "What was introduced, and when") { InterventionSettings(draft: $draft, data: data) }
+            Card(title: "Comparison series (optional)") { comparison }
+        }
         if kind.takesPredictors { Card(title: kind.isSystem ? "Other series" : kind.needsPredictors ? "Explanatory variables" : "Explanatory variables (optional)") { predictors } }
         Card(title: "Model settings") {
             HStack(alignment: .firstTextBaseline) {
@@ -61,8 +65,17 @@ struct SeriesCards: View {
         }
     }
 
+    @ViewBuilder private var comparison: some View {
+        Text("A similar series without the change, such as another region. What both have in common is then not counted as an effect. It must have the same unit and the same times.").font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        Picker("Series without the change", selection: Binding { draft.comparison } set: { draft.comparison = $0; draft.makeSuitable(variables) }) {
+            Text("None").tag(Int?.none)
+            ForEach(numeric.filter { $0.id != draft.value }) { Text(verbatim: $0.column.name).tag(Int?.some($0.id)) }
+        }
+        .fixedSize()
+    }
+
     @ViewBuilder private var predictors: some View {
-        let suitable = numeric.filter { $0.id != draft.value }
+        let suitable = numeric.filter { $0.id != draft.value && (kind != .interrupted || $0.id != draft.comparison) }
         if suitable.isEmpty { Text("There is no other numeric variable.").foregroundStyle(.secondary) }
         VStack(spacing: 0) {
             ForEach(suitable) { v in
@@ -182,6 +195,7 @@ private struct SeriesSettings: View {
                 GridRow { Text("Which value decides"); Toggle("Find how many steps back it is", isOn: $draft.findsDelay) }
                 if !draft.findsDelay { SeriesNumber("Steps back", Binding { draft.threshold.delay ?? 1 } set: { draft.threshold.delay = $0 }, 1...12) }
             case .counts: counts
+            case .interrupted: interrupted
             default: EmptyView()
             }
             if draft.usesSeason { season }
@@ -284,16 +298,39 @@ private struct SeriesSettings: View {
         SeriesNumber("Earlier means", $draft.counts.means, 0...4)
     }
 
+    @ViewBuilder private var interrupted: some View {
+        GridRow {
+            Text("Related errors")
+            Picker("Related errors", selection: Binding { draft.errors(data) } set: { draft.chosenErrors = $0 }) {
+                Text("Each depends on the one before (advised)").tag(InterventionForm.Errors.related)
+                Text("Newey–West errors: for long series").tag(InterventionForm.Errors.neweyWest)
+                Text("Independent: for 12 values or fewer").tag(InterventionForm.Errors.independent)
+            }
+            .labelsHidden().fixedSize()
+        }
+        if draft.errors(data) == .neweyWest { lags }
+        if let note = errorNote { GridRow { Text(verbatim: ""); Text(note).font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) } }
+    }
+
+    private var errorNote: LocalizedStringResource? {
+        guard let data else { return nil }
+        return switch draft.errors(data) {
+        case .neweyWest where data.count < 100: "With \(data.count) values, Newey–West limits are usually too narrow."
+        case .independent where data.count > 12: "If the errors depend on each other, these limits are much too narrow."
+        default: data.count < 24 ? "At least 24 values are advised. There are \(data.count)." : nil
+        }
+    }
+
     /// How many steps back the model looks.
     @ViewBuilder private var lags: some View {
-        GridRow { Text("Lags"); Toggle(kind == .neweyWest ? "Use the usual number for this length" : "Find the best number", isOn: $draft.findsLags) }
+        GridRow { Text("Lags"); Toggle(kind == .neweyWest || kind == .interrupted ? "Use the usual number for this length" : "Find the best number", isOn: $draft.findsLags) }
         if draft.findsLags {
             if kind == .ardl { SeriesNumber("Most lags to try", $draft.mostLags, 1...12) }
         } else if kind == .ardl {
             SeriesNumber("Lags of \(name(draft.value))", Binding { max(1, draft.lags) } set: { draft.lags = $0 }, 1...12)
             ForEach(draft.predictors, id: \.self) { i in SeriesNumber("Lags of \(name(i))", Binding { draft.predictorLags[i] ?? 1 } set: { draft.predictorLags[i] = $0 }, 0...12) }
         } else if kind == .vector { SeriesNumber("Number of lags", Binding { max(1, draft.lags) } set: { draft.lags = $0 }, 1...12)
-        } else { SeriesNumber(kind == .vectorCorrection ? "Lags of the changes" : "Number of lags", $draft.lags, 0...(kind == .neweyWest ? 60 : 12)) }
+        } else { SeriesNumber(kind == .vectorCorrection ? "Lags of the changes" : "Number of lags", $draft.lags, 0...(kind == .neweyWest || kind == .interrupted ? 60 : 12)) }
     }
 
     private func name(_ i: Int?) -> String { variables.first { $0.id == i }?.column.name ?? String(localized: "the outcome") }
@@ -306,6 +343,39 @@ private struct SeriesSettings: View {
                 Text(draft.seasonIsOptional ? "12 for months, 4 for quarters, 7 for days. 1 means no season." : "12 for months, 4 for quarters, 7 for days.").foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+/// When something was introduced, and what it may have changed.
+private struct InterventionSettings: View {
+    @Binding var draft: SeriesDraft
+    let data: SeriesData?
+
+    var body: some View {
+        if let data, data.count > 4 {
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 10) {
+                GridRow {
+                    Text("First time with it")
+                    Picker("First time with it", selection: Binding { draft.start.flatMap { data.places.contains($0) ? $0 : nil } } set: { draft.start = $0 }) {
+                        Text("Choose…").tag(Double?.none)
+                        // At least two values are needed on both sides.
+                        ForEach(2..<(data.count - 1), id: \.self) { Text(verbatim: data.labels[$0]).tag(Double?.some(data.places[$0])) }
+                    }
+                    .labelsHidden().fixedSize()
+                }
+                GridRow {
+                    Text("What may change")
+                    Picker("What may change", selection: $draft.change) {
+                        Text("The level and the trend").tag(InterventionForm.Change.levelAndSlope)
+                        Text("Only the level, at once").tag(InterventionForm.Change.level)
+                        Text("Only the trend, little by little").tag(InterventionForm.Change.slope)
+                    }
+                    .labelsHidden().fixedSize()
+                }
+                SeriesNumber("Times while it was being introduced", $draft.transition, 0...12)
+            }
+            Text("Decide what may change before you look at the results. Times while it was being introduced count neither as before nor as after.").font(.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        } else { Text("Choose the outcome and the time first.").foregroundStyle(.secondary) }
     }
 }
 

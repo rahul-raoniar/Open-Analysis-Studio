@@ -4,7 +4,7 @@ import SwiftUI
 
 /// An example of a guide in Help that the app can open with every choice filled in.
 enum Example: Hashable, Sendable {
-    case model(Guide), test(HypothesisTest), plot(PlotKind), series(SeriesKind)
+    case model(Guide), test(HypothesisTest), plot(PlotKind), series(SeriesKind), study
 
     var sheet: ExampleSheet {
         switch self {
@@ -12,6 +12,7 @@ enum Example: Hashable, Sendable {
         case .test(let test): ExampleSheet(test: test)
         case .plot: .homes()
         case .series(let kind): kind.sheet
+        case .study: .junctions()
         }
     }
 
@@ -22,6 +23,7 @@ enum Example: Hashable, Sendable {
         case .test(let test): .test(test)
         case .plot(let kind): .plot(kind)
         case .series(let kind): .series(kind)
+        case .study: .topic(.beforeAfter)
         }
     }
 
@@ -100,6 +102,7 @@ struct TryExampleBox: View {
     private var description: LocalizedStringResource {
         switch example {
         case .model: "Opens the made-up data below in the main window, with the model and all its choices filled in. Look at the choices, and click **Fit Model**."
+        case .study: "Opens made-up data in the main window: 150 junctions, of which 25 with many crashes were rebuilt. Every choice is filled in, and the result appears at once."
         case .test: "Opens the made-up data below in the main window, with the test and all its choices filled in. The result appears at once."
         case .series: "Opens the made-up data below in the main window, with the model and all its choices filled in. Click **Fit Model** to see the results."
         case .plot: "Opens the made-up data below in the main window and draws the plot. Then change the choices and see what they do."

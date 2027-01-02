@@ -92,11 +92,25 @@ let dataFolder = URL(fileURLWithPath: #filePath)
         try compare(part, method: .newtonRaphson, usesAccelerate: usesAccelerate)
     }
 
+    @Test(arguments: [Optimizer.Method.newtonRaphson, .bfgs], [true, false])
+    func interactionsMatch(method: Optimizer.Method, usesAccelerate: Bool) throws {
+        try compare(.interactions, method: method, usesAccelerate: usesAccelerate)
+    }
+
+    @Test(arguments: [ValidationPart.interrupted, .beforeAfter, .countStudies], [true, false])
+    func beforeAndAfterMatch(part: ValidationPart, usesAccelerate: Bool) throws {
+        try compare(part, method: .newtonRaphson, usesAccelerate: usesAccelerate)
+    }
+
     private func compare(_ part: ValidationPart, method: Optimizer.Method, usesAccelerate: Bool) throws {
         let backend: any LinearAlgebraBackend = usesAccelerate ? LinearAlgebra.defaultBackend : PureSwiftBackend()
         let results = try validationReport(part, dataFolder: dataFolder, method: method, backend: backend)
         for reference in part == .ordinary ? ["r.csv", "python.csv"] : part == .randomSlopes ? ["r_slopes.csv", "python_slopes.csv"]
             : part == .plots ? ["r_plots.csv", "python_plots.csv"] : part == .tests ? ["r_tests.csv", "python_tests.csv"]
+            : part == .interactions ? ["r_interactions.csv", "python_interactions.csv"]
+            : part == .interrupted ? ["r_interrupted.csv", "python_interrupted.csv"]
+            : part == .beforeAfter ? ["r_before_after.csv", "python_before_after.csv"]
+            : part == .countStudies ? ["r_count_studies.csv", "python_count_studies.csv"]
             : part == .series ? ["r_series.csv", "python_series.csv"]
             : part == .dynamicModels ? ["r_dynamic_models.csv", "python_dynamic_models.csv"]
             : part == .seriesModels ? ["r_series_models.csv", "python_series_models.csv"]

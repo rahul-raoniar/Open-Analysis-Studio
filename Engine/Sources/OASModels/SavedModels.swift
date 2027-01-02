@@ -40,7 +40,7 @@ public struct SavedModels: Sendable {
     }
 
     public static let fileExtension = "oasmodel"
-    private static let format = "Open Analysis Studio models", version = 2
+    private static let format = "Open Analysis Studio models", version = 3
 
     public let dataName: String
     public let models: [Model]
@@ -59,8 +59,8 @@ public struct SavedModels: Sendable {
         encoder.outputFormatting = [.sortedKeys]
         encoder.nonConformingFloatEncodingStrategy = .convertToString(positiveInfinity: "Infinity", negativeInfinity: "-Infinity", nan: "NaN")
         return try encoder.encode(File(
-            // Versions of the app before time series models can still open files without them.
-            format: Self.format, version: models.contains { $0.series != nil } ? 2 : 1, dataName: dataName,
+            // Versions of the app before interactions, clustered errors, difference-in-differences or time series models can still open files without them.
+            format: Self.format, version: models.contains { $0.fit?.design.products.isEmpty == false || $0.fit?.specification.cluster != nil || $0.fit?.specification.beforeAfter != nil || $0.series?.model.isInterrupted == true } ? 3 : models.contains { $0.series != nil } ? 2 : 1, dataName: dataName,
             variables: (models.first?.columns ?? []).map { .init(name: $0.name, cells: $0.cells) },
             models: models.map { .init(name: $0.name, types: $0.columns.map(\.kind), fit: $0.fit.map(StoredFit.init), series: $0.series.map(StoredSeries.init)) }, isExample: isExample ? true : nil))
     }
@@ -136,6 +136,7 @@ struct StoredFit: Codable {
     let interceptTests: [ExtraParameter.Kind: SignificanceTest]?
     let zeroRandomSlopes: [RandomSlope]?
     let zeroSlopeTests: [DataColumn.ID: SignificanceTest]?
+    let beforeAfter: BeforeAfterResult?
 
     init(_ fit: FittedModel) {
         specification = fit.specification
@@ -178,19 +179,26 @@ struct StoredFit: Codable {
         interceptTests = fit.interceptTests.isEmpty ? nil : fit.interceptTests
         zeroRandomSlopes = fit.zeroRandomSlopes.isEmpty ? nil : fit.zeroRandomSlopes
         zeroSlopeTests = fit.zeroSlopeTests.isEmpty ? nil : fit.zeroSlopeTests
+        beforeAfter = fit.beforeAfter
     }
 }
 
 extension FittedModel {
     /// Throws `SavedModels.Problem.damaged` if the results cannot belong to these data.
     init(_ stored: StoredFit, columns: [DataColumn]) throws {
-        let damaged = SavedModels.Problem.damaged, spec = stored.specification
-        let used = [spec.outcome] + [spec.status, spec.group, spec.exposure, spec.panel].compactMap { $0 }
-            + (spec.predictors + spec.secondPredictors).map(\.column) + spec.alsoComplete + spec.randomSlopes + spec.randomZeroSlopes
-            + spec.randomCoefficients.keys + spec.randomCategoryCoefficients.keys.compactMap(\.variable)
-            + spec.randomCategoryEffects.compactMap(\.variable)
-        guard used.allSatisfy(columns.indices.contains), spec.effects != .randomParameters || spec.hasValidDraws,
-              let design = try? Design(spec, columns: columns) else { throw damaged }
+        let damaged = SavedModels.Problem.damaged, chosen = stored.specification
+        let used = [chosen.outcome] + [chosen.status, chosen.cluster, chosen.group, chosen.exposure, chosen.panel].compactMap { $0 }
+            + (chosen.predictors + chosen.secondPredictors).map(\.column) + chosen.alsoComplete + chosen.interactions.flatMap { [$0.first, $0.second] } + (chosen.beforeAfter?.columns ?? []) + chosen.randomSlopes + chosen.randomZeroSlopes
+            + chosen.randomCoefficients.keys + chosen.randomCategoryCoefficients.keys.compactMap(\.variable)
+            + chosen.randomCategoryEffects.compactMap(\.variable)
+        guard used.allSatisfy(columns.indices.contains), chosen.effects != .randomParameters || chosen.hasValidDraws,
+              stored.beforeAfter?.form == chosen.beforeAfter else { throw damaged }
+        var spec = chosen, all = columns
+        if let form = chosen.beforeAfter {
+            guard let plan = try? BeforeAfterPlan(form, chosen, columns) else { throw damaged }
+            (spec, all) = (plan.specification, plan.columns)
+        }
+        guard let design = try? Design(spec, columns: all) else { throw damaged }
         let n = design.y.count, count = stored.parameters.count
         let first = spec.family.isOrdered || spec.family == .cox ? 1 : 0
         func fits(_ rows: [Double]) -> Bool { rows.isEmpty || rows.count == n }
@@ -198,7 +206,7 @@ extension FittedModel {
               count >= design.x.columns * design.equations - first + (design.second?.x.columns ?? 0),
               stored.coefficients.count == design.x.columns * design.equations - first,
               stored.secondCoefficients.count == design.second?.x.columns ?? 0,
-              stored.diagnostics.count == design.terms.count,
+              stored.diagnostics.count == design.tested.count,
               fits(stored.fitted), fits(stored.firstIndex), fits(stored.secondIndex), fits(stored.rowDeviations),
               spec.family.isCategorical ? stored.categoryProbabilities.count == design.categories.count && stored.categoryProbabilities.allSatisfy({ $0.count == n })
                   : stored.categoryProbabilities.isEmpty,
@@ -208,7 +216,7 @@ extension FittedModel {
               stored.randomCoefficients.isEmpty == (design.randomParameters == nil),
               design.randomParameters.map({ count >= $0.covariance.entries.count }) ?? true else { throw damaged }
 
-        specification = spec
+        specification = chosen
         outcomeName = columns[spec.outcome].name
         self.design = design
         averages = design.randomParameters.map { DrawAverages(design, spec.family, $0, stored.parameters, drawSource($0, units: design.unitCount)) }
@@ -251,5 +259,6 @@ extension FittedModel {
         interceptTests = stored.interceptTests ?? [:]
         zeroRandomSlopes = stored.zeroRandomSlopes ?? []
         zeroSlopeTests = stored.zeroSlopeTests ?? [:]
+        beforeAfter = stored.beforeAfter
     }
 }
