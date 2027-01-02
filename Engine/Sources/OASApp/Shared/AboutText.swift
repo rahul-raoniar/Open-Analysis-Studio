@@ -15,6 +15,6 @@ enum AboutText {
     static let sourceCode = URL(string: "https://github.com/rahul-raoniar/Open-Analysis-Studio")!
 
     static func citation(_ version: String) -> LocalizedStringResource {
-        "Raoniar, R., & Monika (2027). *Open Analysis Studio* (version \(version)) [Computer software]. \(sourceCode.absoluteString)"
+        "Raoniar, R. (2027). *Open Analysis Studio* (version \(version)) [Computer software]. \(sourceCode.absoluteString)"
     }
 }
