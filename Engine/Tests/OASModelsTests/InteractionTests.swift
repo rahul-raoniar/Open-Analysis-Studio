@@ -29,13 +29,13 @@ import Testing
             let line: Double = 0.2 + 0.4 * v[i] - 0.3 * w[i] + 0.35 * v[i] * w[i]
             return line + inB + yes - both
         }
-        let noise: [Double] = (0..<n).map { Double($0 * 37 % 101) / 101 }, w: [Double] = w.map { $0 + shift }
+        let noise: [Double] = (0..<n).map { Double($0 * 37 % 101) / 101 }, shifted: [Double] = w.map { $0 + shift }
         let outcome = switch family {
         case .linear: number(0, "y", zip(index, noise).map { $0 + 2 * $1 })
         case .logit, .probit: label(0, "y", zip(index, noise).map { $1 < 1 / (1 + exp(-$0)) ? "Yes" : "No" })
         default: number(0, "y", zip(index, noise).map { (exp($0) * 2.2 * $1 * $1 * 1.4).rounded() })
         }
-        return [outcome, number(1, "v", v), number(2, "w", w), label(3, "g", g), label(4, "h", h), number(5, "product", zip(v, w).map(*))]
+        return [outcome, number(1, "v", v), number(2, "w", shifted), label(3, "g", g), label(4, "h", h), number(5, "product", zip(v, shifted).map(*))]
     }
     private static func fit(_ family: ModelFamily, _ columns: [DataColumn], _ predictors: [Int], _ interactions: [Interaction],
                             references: [Int: String] = [3: "a", 4: "no"]) throws -> FittedModel {
