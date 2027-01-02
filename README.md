@@ -5,12 +5,12 @@
 <p align="center">A free, open-source Mac app that brings statistical models together in one place, for any field of research.</p>
 
 <p align="center">
-  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.10.0 for Mac"></a>
+  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.11.0 for Mac"></a>
 </p>
 
 <p align="center">
-  <b>Version 0.10.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
-  <sub>OpenAnalysisStudio.dmg, 9.2 MB, notarised by Apple</sub>
+  <b>Version 0.11.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
+  <sub>OpenAnalysisStudio.dmg, 11.2 MB, notarised by Apple</sub>
 </p>
 
 <p align="center">
@@ -339,7 +339,7 @@ that does not match, please open an issue.
 
 If you use Open Analysis Studio in your work, please credit it with this citation:
 
-> Raoniar, R. (2027). *Open Analysis Studio* (version 0.10.0) [Computer software].
+> Raoniar, R. (2027). *Open Analysis Studio* (version 0.11.0) [Computer software].
 > https://github.com/rahul-raoniar/Open-Analysis-Studio
 
 ```bibtex
@@ -347,7 +347,7 @@ If you use Open Analysis Studio in your work, please credit it with this citatio
   author  = {Raoniar, Rahul},
   title   = {{Open Analysis Studio}},
   year    = {2027},
-  version = {0.10.0},
+  version = {0.11.0},
   url     = {https://github.com/rahul-raoniar/Open-Analysis-Studio}
 }
 ```
