@@ -237,7 +237,7 @@ struct HelpMatchView: Encodable {
 }
 
 struct AboutView: Encodable {
-    let purpose = say(AboutText.purpose), story = say(AboutText.story), developer = AboutText.developer, license = say(AboutText.license), copyright = say(AboutText.copyright)
+    let purpose = say(AboutText.purpose), story = say(AboutText.story), developer = AboutText.developer, contributor = AboutText.contributor, license = say(AboutText.license), copyright = say(AboutText.copyright)
     let website = AboutText.website.absoluteString, sourceCode = AboutText.sourceCode.absoluteString
     let citation: String
     init(version: String) { citation = say(AboutText.citation(version)) }

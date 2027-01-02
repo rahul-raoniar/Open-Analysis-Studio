@@ -28,6 +28,7 @@ public sealed class AboutWindow : Window
         }
         static TextBlock Link(string title, string address) => Ui.Link(title, () => Process.Start(new ProcessStartInfo(address) { UseShellExecute = true }));
         Row("Developer", Ui.Selectable(about.Developer));
+        Row("Contributor", Ui.Selectable(about.Contributor));
         Row("License", Ui.Selectable(about.License));
         Row("Citation", new TextBlock(HelpWindow.Rich(about.Citation)) { TextWrapping = TextWrapping.Wrap, FontSize = 14, Margin = new Thickness(0, 0, 0, 6) });
         var source = Link("Source code", about.SourceCode);

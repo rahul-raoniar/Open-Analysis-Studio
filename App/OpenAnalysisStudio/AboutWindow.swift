@@ -21,6 +21,7 @@ struct AboutWindow: View {
             .fixedSize(horizontal: false, vertical: true)
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 8) {
                 AboutRow(title: "Developer") { Text(verbatim: AboutText.developer) }
+                AboutRow(title: "Contributor") { Text(verbatim: AboutText.contributor) }
                 AboutRow(title: "License") {
                     Text(AboutText.license)
                 }
