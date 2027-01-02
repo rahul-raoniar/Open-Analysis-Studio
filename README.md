@@ -5,8 +5,8 @@
 <p align="center">A free, open-source app for Mac and Windows that brings statistical models together in one place, for any field of research.</p>
 
 <p align="center">
-  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.12.0 for Mac"></a>
   <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudioSetup.exe"><img src="Images/download-windows.svg" width="320" alt="Download Open Analysis Studio 0.12.0 for Windows"></a>
+  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.12.0 for Mac"></a>
 </p>
 
 <p align="center">
