@@ -347,12 +347,12 @@ that does not match, please open an issue.
 
 If you use Open Analysis Studio in your work, please credit it with this citation:
 
-> Raoniar, R. (2027). *Open Analysis Studio* (version 0.11.1) [Computer software].
+> Raoniar, R., & Monika (2027). *Open Analysis Studio* (version 0.11.1) [Computer software].
 > https://github.com/rahul-raoniar/Open-Analysis-Studio
 
 ```bibtex
 @software{raoniar2027openanalysisstudio,
-  author  = {Raoniar, Rahul},
+  author  = {Raoniar, Rahul and {Monika}},
   title   = {{Open Analysis Studio}},
   year    = {2027},
   version = {0.11.1},
@@ -448,3 +448,4 @@ long as you keep the copyright and licence notice. In publications, please also 
 [citation above](#cite-this-software).
 
 Made by [Dr. Rahul Raoniar](https://www.rahulraoniar.com/software/open-analysis-studio/).
+Contributor: [Dr. Monika](https://drmonikamahajan.com/).
