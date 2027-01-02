@@ -15,7 +15,7 @@
 [Setup]
 AppId={{{#Id}}
 AppName={#Name}
-AppVersion=0.11.1
+AppVersion=0.12.0
 AppPublisher=Rahul Raoniar
 AppCopyright=Copyright (c) 2026 Rahul Raoniar
 DefaultDirName={localappdata}\Programs\OpenAnalysisStudio

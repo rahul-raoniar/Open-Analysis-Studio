@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>OpenAnalysisStudio</RootNamespace>
     <AssemblyName>OpenAnalysisStudio</AssemblyName>
-    <Version>0.11.1</Version>
+    <Version>0.12.0</Version>
     <!-- Drawn from the icon of the Mac app by ../make-icon.py. -->
     <ApplicationIcon>icon.ico</ApplicationIcon>
     <Product>Open Analysis Studio</Product>
