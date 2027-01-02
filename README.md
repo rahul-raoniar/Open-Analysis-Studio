@@ -2,15 +2,17 @@
 
 <h1 align="center">Open Analysis Studio</h1>
 
-<p align="center">A free, open-source Mac app that brings statistical models together in one place, for any field of research.</p>
+<p align="center">A free, open-source app for Mac and Windows that brings statistical models together in one place, for any field of research.</p>
 
 <p align="center">
   <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg"><img src="Images/download.svg" width="320" alt="Download Open Analysis Studio 0.12.0 for Mac"></a>
+  <a href="https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudioSetup.exe"><img src="Images/download-windows.svg" width="320" alt="Download Open Analysis Studio 0.12.0 for Windows"></a>
 </p>
 
 <p align="center">
-  <b>Version 0.12.0</b> · macOS 15 (Sequoia) or later · Apple silicon and Intel<br>
-  <sub>OpenAnalysisStudio.dmg, 11.2 MB, notarised by Apple</sub>
+  <b>Version 0.12.0</b><br>
+  <b>Mac:</b> macOS 15 (Sequoia) or later, Apple silicon and Intel · <sub>11.2 MB, notarised by Apple</sub><br>
+  <b>Windows:</b> 64-bit Windows 11 · <sub>75 MB, not signed yet</sub>
 </p>
 
 <p align="center">
@@ -24,7 +26,7 @@
 </p>
 
 Open an Excel or CSV file, check how each variable was read, look at the descriptive statistics, draw plots, run
-hypothesis tests, fit a model and read the results. No code is needed, and your data never leave your Mac.
+hypothesis tests, fit a model and read the results. No code is needed, and your data never leave your computer.
 
 ## Why I built it
 
@@ -63,10 +65,20 @@ possible for me to build it.
 
 ## Install
 
+### Mac
+
 1. Download [OpenAnalysisStudio.dmg](https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudio.dmg).
 2. Open it and drag **Open Analysis Studio** into Applications.
 
 It needs macOS 15 or later and runs on Apple silicon and Intel Macs. The app is notarised by Apple.
+
+### Windows
+
+1. Download [OpenAnalysisStudioSetup.exe](https://github.com/rahul-raoniar/Open-Analysis-Studio/releases/latest/download/OpenAnalysisStudioSetup.exe).
+2. Open it and follow the steps. You do not need administrator rights or any other software.
+
+It needs 64-bit Windows 11. The app is not signed yet, so Windows may say that it "protected your PC". If you downloaded the file
+from this page, click **More info**, then **Run anyway**.
 
 ## Models
 
@@ -361,6 +373,7 @@ GitHub's **Cite this repository** button gives the same details.
 ## Layout
 
 - `App/` – the SwiftUI app (macOS 15 or later). Open `App/OpenAnalysisStudio.xcodeproj`.
+- `Windows/` – the Windows app (WPF, .NET 10), its installer and their tests. It calls the same engine.
 - `Engine/` – a Swift package with no UI code.
   - `OASCore` – matrices, the swappable linear algebra backend, the optimiser.
   - `OASData` – the `.xlsx` and `.csv` readers, variable type detection and descriptive statistics.
@@ -375,6 +388,9 @@ GitHub's **Cite this repository** button gives the same details.
 ## Build it yourself
 
 Open `App/OpenAnalysisStudio.xcodeproj` in Xcode, or run `./make-release.sh` to put the app and a DMG in `dist/`.
+
+On Windows, with Swift, the .NET 10 SDK and Inno Setup installed, run `Windows\build-app.ps1 -Installer` to put the app and its
+installer in `Windows\dist`.
 
 Long fits run on several cores and leave two free (one on Macs with four or fewer). Results are the same to the last
 bit however many are used, except for CMP with random slopes, where the last digits can differ (from about the 12th on). `OAS_WORKERS=1` turns this off for comparison.
